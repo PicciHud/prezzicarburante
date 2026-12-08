@@ -10,7 +10,7 @@ Related documents (update them at the end of each task if they change):
 ## Working Guidelines
 
 - The user is the project owner. Explain every step in Italian, concisely and technically.
-- Code, comments, identifiers, commit messages, and repository documentation must be in English. UI strings must always be stored in Android resources, never hardcoded.
+- Code, comments, identifiers, commit messages, and repository documentation must be in English. Italian is the default UI language. UI strings must always be stored in Android resources, never hardcoded.
 - Analyse before making changes. Keep modifications small and focused. Do not perform unrequested refactoring.
 - Never invent endpoints, fields, dates, prices, or behaviours: inspect the code and the sources.
 - If a new decision or an unforeseen risk arises, stop and ask. A general request does not authorize additional operations.
@@ -46,7 +46,7 @@ Native Android app. No Flutter, React Native, or Rust without justification and 
 
 Architecture: a single module, organized by feature. UI separated from business logic, data access through repositories, ViewModels for state management, Coroutines and Flow, centralized error handling. The package structure must be proposed before implementation. Separate modules only when technically justified.
 
-Open decisions requiring agreement before implementation: dependency injection (Hilt, Koin, or manual), navigation library, MapLibre integration (Compose wrapper or `AndroidView`), default language for UI strings.
+Open decisions requiring agreement before implementation: dependency injection (Hilt, Koin, or manual), navigation library, and MapLibre integration (Compose wrapper or `AndroidView`).
 
 ## Privacy and Security
 

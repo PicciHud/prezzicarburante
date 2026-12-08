@@ -3,7 +3,7 @@ An open-source Android app to find and compare fuel prices across Italy, using p
 
 ## Android bootstrap
 
-The initial screen displays the app name using the system light or dark theme.
+The initial screen searches for petrol prices by Italian municipality and follows the system light or dark theme.
 Build with JDK 17 and Android SDK Platform 37. The minimum device API is 35.
 Gradle selects a locally installed JDK 17 for its daemon. The installation must
 include `bin/javac`. On Linux, Gradle can discover JDKs installed under

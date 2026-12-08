@@ -1,0 +1,141 @@
+package com.dado.prezzicarburante.feature.search
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import com.dado.prezzicarburante.R
+import com.dado.prezzicarburante.data.mimit.OspzStation
+import java.math.BigDecimal
+import java.text.NumberFormat
+import java.util.Locale
+
+@Composable
+internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
+    val form by viewModel.state.collectAsState()
+    val focus = LocalFocusManager.current
+    val submit = {
+        focus.clearFocus()
+        viewModel.search()
+    }
+    val result = form.result
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { Text(stringResource(R.string.search_heading), style = MaterialTheme.typography.headlineMedium) }
+        item { RegionPicker(form.regionId, viewModel::changeRegion) }
+        item {
+            OutlinedTextField(
+                value = form.province, onValueChange = viewModel::changeProvince,
+                label = { Text(stringResource(R.string.search_province)) },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Next),
+            )
+        }
+        item {
+            OutlinedTextField(
+                value = form.town, onValueChange = viewModel::changeTown,
+                label = { Text(stringResource(R.string.search_town)) },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { if (form.canSearch) submit() }),
+            )
+        }
+        item {
+            Text(stringResource(R.string.search_privacy), style = MaterialTheme.typography.bodySmall)
+            Button(onClick = submit, enabled = form.canSearch && result != SearchResult.Loading) {
+                val retry = result == SearchResult.NetworkError || result == SearchResult.InvalidResponse
+                Text(stringResource(if (retry) R.string.search_retry else R.string.search_submit))
+            }
+        }
+        when (result) {
+            SearchResult.Idle -> Unit
+            SearchResult.Loading -> item {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                    StatusText(R.string.search_loading)
+                }
+            }
+            SearchResult.NetworkError -> item { StatusText(R.string.search_network_error) }
+            SearchResult.InvalidResponse -> item { StatusText(R.string.search_data_error) }
+            is SearchResult.Ready -> if (result.stations.isEmpty()) {
+                item { StatusText(R.string.search_empty) }
+            } else {
+                items(result.stations) { StationCard(it) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusText(message: Int) {
+    Text(stringResource(message), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+}
+
+@Composable
+private fun RegionPicker(selected: Int?, onSelect: (Int) -> Unit) {
+    val entries = stringArrayResource(R.array.ospz_regions)
+    val regions = remember(entries) {
+        entries.associate { it.substringBefore('|').toInt() to it.substringAfter('|') }
+    }
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { expanded = true }) {
+            Text(regions[selected] ?: stringResource(R.string.search_region))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            regions.forEach { (id, name) ->
+                DropdownMenuItem(text = { Text(name) }, onClick = {
+                    expanded = false
+                    onSelect(id)
+                })
+            }
+        }
+    }
+}
+
+@Composable
+private fun StationCard(station: OspzStation) {
+    val format = remember {
+        NumberFormat.getNumberInstance(Locale.ITALY).apply {
+            minimumFractionDigits = 3
+            maximumFractionDigits = 3
+        }
+    }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(station.name?.takeIf { it.isNotBlank() } ?: station.brand?.takeIf { it.isNotBlank() }
+                ?: stringResource(R.string.station_fallback, station.id), style = MaterialTheme.typography.titleMedium)
+            station.address?.takeIf { it.isNotBlank() }?.let { Text(it) }
+            if (station.fuels.isEmpty()) Text(stringResource(R.string.price_missing))
+            for (fuel in station.fuels) {
+                val mode = when (fuel.isSelf) {
+                    true -> R.string.mode_self
+                    false -> R.string.mode_served
+                    null -> R.string.mode_unknown
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(stringResource(mode))
+                    Text(fuel.price?.let { stringResource(R.string.petrol_price, format.format(BigDecimal.valueOf(it.value, 3))) }
+                        ?: stringResource(R.string.price_missing), style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
+    }
+}
