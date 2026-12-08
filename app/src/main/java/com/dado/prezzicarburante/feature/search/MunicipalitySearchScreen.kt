@@ -20,6 +20,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzStation
+import com.dado.prezzicarburante.data.mimit.PriceInThousandths
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
@@ -32,6 +33,8 @@ internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
         focus.clearFocus()
         viewModel.search()
     }
+    val detail by viewModel.detail.collectAsState()
+    detail?.let { StationDetailDialog(it, viewModel::closeStation, viewModel::openStation) }
     val result = form.result
     LazyColumn(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding(),
@@ -83,7 +86,9 @@ internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
             is SearchResult.Ready -> if (result.stations.isEmpty()) {
                 item { StatusText(R.string.search_empty) }
             } else {
-                items(result.stations) { StationCard(it, form.fuel) }
+                items(result.stations) { station ->
+                    StationCard(station, form.fuel) { viewModel.openStation(station.id) }
+                }
             }
         }
     }
@@ -141,28 +146,38 @@ private fun RegionPicker(selected: Int?, onSelect: (Int) -> Unit) {
 }
 
 @Composable
-private fun StationCard(station: OspzStation, selectedFuel: SearchFuel) {
+internal fun priceText(price: PriceInThousandths?, unitFormat: Int): String {
+    if (price == null) return stringResource(R.string.price_missing)
     val format = remember {
         NumberFormat.getNumberInstance(Locale.ITALY).apply {
             minimumFractionDigits = 3
             maximumFractionDigits = 3
         }
     }
-    Card(modifier = Modifier.fillMaxWidth()) {
+    return stringResource(unitFormat, format.format(BigDecimal.valueOf(price.value, 3)))
+}
+
+internal fun modeLabel(isSelf: Boolean?): Int = when (isSelf) {
+    true -> R.string.mode_self
+    false -> R.string.mode_served
+    null -> R.string.mode_unknown
+}
+
+@Composable
+internal fun stationTitle(station: OspzStation): String =
+    station.name?.takeIf { it.isNotBlank() } ?: station.brand?.takeIf { it.isNotBlank() }
+    ?: stringResource(R.string.station_fallback, station.id)
+
+@Composable
+private fun StationCard(station: OspzStation, selectedFuel: SearchFuel, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(station.name?.takeIf { it.isNotBlank() } ?: station.brand?.takeIf { it.isNotBlank() }
-                ?: stringResource(R.string.station_fallback, station.id), style = MaterialTheme.typography.titleMedium)
+            Text(stationTitle(station), style = MaterialTheme.typography.titleMedium)
             station.address?.takeIf { it.isNotBlank() }?.let { Text(it) }
             for (fuel in station.fuels) {
-                val mode = when (fuel.isSelf) {
-                    true -> R.string.mode_self
-                    false -> R.string.mode_served
-                    null -> R.string.mode_unknown
-                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(mode))
-                    Text(fuel.price?.let { stringResource(selectedFuel.priceFormat, format.format(BigDecimal.valueOf(it.value, 3))) }
-                        ?: stringResource(R.string.price_missing), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(modeLabel(fuel.isSelf)))
+                    Text(priceText(fuel.price, selectedFuel.priceFormat), style = MaterialTheme.typography.titleMedium)
                 }
             }
         }

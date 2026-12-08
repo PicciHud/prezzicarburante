@@ -53,7 +53,15 @@ suspend fun main(args: Array<String>) {
     check(SearchFuel.Lpg.queryCode(ServiceMode.Served) == "4-0")
     check(SearchFuel.Methane.queryCode(ServiceMode.Both) == "3-x")
 
-    val detail = OspzJsonReader.readStation(stationBody)
+    val detailSource = OspzStationDetail { id ->
+        check(id == 15350L)
+        OspzHttpResponse(200, stationBody)
+    }
+    val detail = detailSource.load(15350L)
+    val wrongStation = OspzStationDetail { OspzHttpResponse(200, stationBody) }
+    check(runCatching { wrongStation.load(30892L) }.exceptionOrNull() is IllegalArgumentException)
+    val missingStation = OspzStationDetail { OspzHttpResponse(404, "") }
+    check(runCatching { missingStation.load(15350L) }.exceptionOrNull() is IOException)
     check(detail.id == 15350L && detail.location == null && detail.fuels.size == 4)
     val petrol = detail.fuels.single { it.name == "Benzina" && it.isSelf == false }
     check(petrol.price?.value == 1899L)

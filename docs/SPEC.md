@@ -49,6 +49,10 @@ Each item should display, whenever available: price (prominently), station name 
 
 Whenever a filter or sorting option changes, the List and Map must display the same results. This is already implied in the Map section, but making it explicit helps prevent implementations with separate states.
 
+### Station detail
+
+Tapping a result opens a scrollable dialog and requests the selected station by ID. The dialog lists every offer returned in the detail, including other fuels and service modes. It shows the source fuel label, service mode, price and the offer’s own `validityDate` as “In vigore dal” in Italian local time (`Europe/Rome`), to the minute. Missing prices and validity dates have separate unavailable labels. Fuels outside the verified unit mapping show the amount in euros. A failed request can be retried. Closing the dialog returns to the same search results and scroll position.
+
 ### Map
 
 - Price markers. Use the same search criteria, fuel type, radius, and filters as the List.

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dado.prezzicarburante.data.mimit.OspzMunicipalitySearch
 import com.dado.prezzicarburante.data.mimit.OspzStation
+import com.dado.prezzicarburante.data.mimit.OspzStationDetail
 import java.io.IOException
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
@@ -20,6 +21,12 @@ internal sealed interface SearchResult {
     data class Ready(val stations: List<OspzStation>) : SearchResult
     data object NetworkError : SearchResult
     data object InvalidResponse : SearchResult
+}
+
+internal sealed interface StationDetailState {
+    data object Loading : StationDetailState
+    data class Ready(val station: OspzStation) : StationDetailState
+    data class Failed(val stationId: Long, val networkError: Boolean) : StationDetailState
 }
 
 internal data class SearchForm(
@@ -39,6 +46,32 @@ internal class MunicipalitySearchViewModel : ViewModel() {
     private val form = MutableStateFlow(SearchForm())
     val state = form.asStateFlow()
     private var request: Job? = null
+
+    private val stationSource = OspzStationDetail()
+    private val detailState = MutableStateFlow<StationDetailState?>(null)
+    val detail = detailState.asStateFlow()
+    private var detailRequest: Job? = null
+
+    fun openStation(id: Long) {
+        detailRequest?.cancel()
+        detailState.value = StationDetailState.Loading
+        detailRequest = viewModelScope.launch {
+            detailState.value = try {
+                StationDetailState.Ready(withContext(Dispatchers.IO) { stationSource.load(id) })
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: IOException) {
+                StationDetailState.Failed(id, networkError = true)
+            } catch (_: Exception) {
+                StationDetailState.Failed(id, networkError = false)
+            }
+        }
+    }
+
+    fun closeStation() {
+        detailRequest?.cancel()
+        detailState.value = null
+    }
 
     fun changeRegion(id: Int) = edit(form.value.copy(regionId = id))
     fun changeProvince(value: String) = edit(form.value.copy(province = value.uppercase(Locale.ROOT)))
