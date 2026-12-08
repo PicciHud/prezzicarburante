@@ -80,6 +80,21 @@ The municipality form uses the 20 names and portal IDs from the [MIMIT region re
 
 Selecting or editing fields does not send a request.
 
+### Price dates shown by the portal
+
+On 8 December 2026, the portal's “in vigore dal” time for an individual price matched `fuels[].validityDate` to the displayed minute. To reproduce the comparison, use [Per impianto](https://carburanti.mise.gov.it/ospzSearch/nome), search by station name and open the result. Match each row to the station-detail JSON by station ID, fuel, service mode and price. The API timestamps below are UTC. The portal showed Italian local time (UTC+01:00 on these dates) without seconds.
+
+| Station | Fuel and mode | Price | Detail `insertDate` (UTC) | Detail `validityDate` (UTC) | Portal “in vigore dal” (local) |
+| --- | --- | --- | --- | --- | --- |
+| Muggiano Est, Milano (54710) | Benzina, self | 1.979 EUR/L | 2026-12-05 20:45:00 | 2026-12-05 20:44:59 | 05/12/2026 21:44 |
+| Muggiano Est, Milano (54710) | Benzina, attended | 2.269 EUR/L | 2026-12-05 20:45:00 | 2026-12-05 20:44:59 | 05/12/2026 21:44 |
+| Iper Station Arese (30892) | Benzina, self | 1.875 EUR/L | 2026-12-07 22:43:14 | 2026-12-07 22:43:14 | 07/12/2026 23:43 |
+| Iper Station Arese (30892) | Metano, self | 2.065 EUR/kg | 2026-12-07 06:58:36 | 2026-12-07 06:58:36 | 07/12/2026 07:58 |
+
+At Muggiano Est the two timestamps fell on opposite sides of a minute boundary. For both petrol offers the portal showed 21:44. Formatting the per-offer `insertDate` would give 21:45. The municipality response had a separate station-level `insertDate` of `2026-12-05T21:44:59+01:00`, consistent with the station heading “Ultima comunicazione rilevata” (21:44). [Portal detail](https://carburanti.mise.gov.it/ospzSearch/dettaglio/54710) · [API detail](https://carburanti.mise.gov.it/ospzApi/registry/servicearea/54710)
+
+At Iper Station Arese the station heading showed 23:43 while methane was in force from 07:58. The municipality response included a station-level `insertDate` of `2026-12-07T23:43:14+01:00` and supplied no dates on individual offers. A date shown for a specific price therefore needs the matching offer's validity timestamp. The precise event recorded by the per-offer `insertDate` remains undocumented. [Portal detail](https://carburanti.mise.gov.it/ospzSearch/dettaglio/30892) · [API detail](https://carburanti.mise.gov.it/ospzApi/registry/servicearea/30892)
+
 ## Data Source Isolation
 
 The municipality search sends the portal region ID, province, municipality, source fuel filter and price order to the HTTPS area endpoint through an injectable JSON POST transport. The offline check replays the observed Arese request and response. The request retains the observed portal order. Display sorting belongs to the List and Map. A failed HTTP status propagates as an error before JSON decoding. The Android manifest grants INTERNET and the network security configuration disables cleartext traffic app-wide. The default transport uses Ktor 3.6.2 with the Android engine (Apache-2.0) and platform TLS verification. It sends a JSON POST only to the verified area URL and disables redirects. Client-side limits are 10 seconds to connect, 15 seconds for socket inactivity, 30 seconds per request and 4 MiB per response. These limits apply locally. The service quota remains unknown. Only a successful JSON response is decoded. Municipality searches disclose the selected area to MIMIT.
@@ -88,7 +103,7 @@ The component communicating with MIMIT must sit behind a data source/repository 
 
 ## Data Model
 
-The initial Kotlin model for `ospzApi` keeps the source fuel ID and label, the optional service mode, and an exact integer amount in thousandths of a euro per source unit. It distinguishes missing prices from zero. The station-level `insertDate` returned by area searches and the per-fuel `insertDate` and `validityDate` in station details are separate fields. Their source names are retained until their semantics are confirmed. A station detail can lack coordinates. The model introduces no network access.
+The initial Kotlin model for `ospzApi` keeps the source fuel ID and label, the optional service mode, and an exact integer amount in thousandths of a euro per source unit. It distinguishes missing prices from zero. The station-level `insertDate` returned by area searches and the per-offer `insertDate` and `validityDate` in station details retain their source names and scopes. See [Price dates shown by the portal](#price-dates-shown-by-the-portal) for the observed display semantics. A station detail can lack coordinates. The model introduces no network access.
 
 - **Store prices as integers** (e.g. thousandths of a euro), not as `Double`. Verify the actual decimal precision used by the source.
 - Store the following separately whenever available: price reporting date/time, data acquisition date/time, and local last update date/time. If the source does not provide a value, do not replace it with a timestamp representing something else.
