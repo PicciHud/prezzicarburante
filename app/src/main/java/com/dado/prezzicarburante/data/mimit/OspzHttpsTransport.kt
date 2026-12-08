@@ -11,7 +11,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentLength
 import io.ktor.http.contentType
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import java.io.IOException
 import kotlinx.io.readByteArray
 
@@ -46,7 +46,7 @@ internal object OspzHttpsTransport : OspzTransport {
             if (length != null && length > MAX_RESPONSE_BYTES) {
                 throw IOException("Municipality response is too large")
             }
-            val bytes = response.bodyAsChannel().readRemaining(MAX_RESPONSE_BYTES + 1).readByteArray()
+            val bytes = response.bodyAsChannel().readBuffer(MAX_RESPONSE_BYTES + 1).readByteArray()
             if (bytes.size > MAX_RESPONSE_BYTES) throw IOException("Municipality response is too large")
             if (length != null && length != bytes.size.toLong()) {
                 throw IOException("Incomplete municipality response")
