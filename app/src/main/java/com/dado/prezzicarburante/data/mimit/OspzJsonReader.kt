@@ -21,21 +21,26 @@ internal object OspzJsonReader {
 
     private fun station(source: JsonObject): OspzStation {
         val id = source.id("id")
-        val position = source["location"]?.takeUnless { it is JsonNull }?.jsonObject
         return OspzStation(
             id = id,
             name = source.text("name"),
             address = source.text("address"),
             brand = source.text("brand"),
-            location = position?.let {
-                StationCoordinates(
-                    requireNotNull(it.number("lat")).toDouble(),
-                    requireNotNull(it.number("lng")).toDouble(),
-                )
-            },
+            location = (source["location"] as? JsonObject)?.coordinates(),
             insertDate = source.instant("insertDate"),
             fuels = source.array("fuels").map { fuel(it.jsonObject, id) },
         )
+    }
+
+    private fun JsonObject.coordinates(): StationCoordinates? {
+        return try {
+            val latitude = number("lat") ?: return null
+            val longitude = number("lng") ?: return null
+            StationCoordinates(latitude.toDouble(), longitude.toDouble())
+        } catch (_: IllegalArgumentException) {
+            // An unusable location does not invalidate the station's prices.
+            null
+        }
     }
 
     private fun fuel(source: JsonObject, stationId: Long): OspzFuelPrice {

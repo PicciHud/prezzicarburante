@@ -92,7 +92,7 @@ internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
                 item { StatusText(R.string.search_empty) }
             } else {
                 items(result.stations) { station ->
-                    StationCard(station, form.fuel) { viewModel.openStation(station.id) }
+                    StationCard(station, form.fuel) { viewModel.openStation(station) }
                 }
             }
         }

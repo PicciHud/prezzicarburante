@@ -35,5 +35,7 @@
     <string name="detail_valid_since">In vigore dal %1$s</string>
     <string name="detail_validity_missing">Data di validità non disponibile</string>
     <string name="detail_close">Chiudi</string>
+    <string name="detail_directions">Indicazioni</string>
+    <string name="detail_maps_unavailable">Nessuna app di mappe disponibile.</string>
     <string name="price_euros">%1$s €</string>
 </resources>

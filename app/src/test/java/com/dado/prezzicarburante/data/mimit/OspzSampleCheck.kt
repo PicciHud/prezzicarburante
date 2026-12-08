@@ -6,6 +6,8 @@ import java.io.File
 import java.io.IOException
 import java.time.Instant
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 
 // The live check is opt-in. The default check replays the two recorded responses.
 suspend fun main(args: Array<String>) {
@@ -63,6 +65,11 @@ suspend fun main(args: Array<String>) {
     val missingStation = OspzStationDetail { OspzHttpResponse(404, "") }
     check(runCatching { missingStation.load(15350L) }.exceptionOrNull() is IOException)
     check(detail.id == 15350L && detail.location == null && detail.fuels.size == 4)
+    val stationFields = Json.parseToJsonElement(stationBody).jsonObject
+    for (invalidLocation in listOf("""{"lat":91,"lng":9}""", """{"lat":45}""", """{"lat":45,"lng":"?"}""")) {
+        val sample = JsonObject(stationFields + ("location" to Json.parseToJsonElement(invalidLocation)))
+        check(OspzJsonReader.readStation(sample.toString()) == detail)
+    }
     val petrol = detail.fuels.single { it.name == "Benzina" && it.isSelf == false }
     check(petrol.price?.value == 1899L)
     check(petrol.insertDate == Instant.parse("2026-12-07T10:03:09Z"))

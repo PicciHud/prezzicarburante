@@ -26,7 +26,7 @@ internal sealed interface SearchResult {
 internal sealed interface StationDetailState {
     data object Loading : StationDetailState
     data class Ready(val station: OspzStation) : StationDetailState
-    data class Failed(val stationId: Long, val networkError: Boolean) : StationDetailState
+    data class Failed(val selection: OspzStation, val networkError: Boolean) : StationDetailState
 }
 
 internal data class SearchForm(
@@ -52,18 +52,19 @@ internal class MunicipalitySearchViewModel : ViewModel() {
     val detail = detailState.asStateFlow()
     private var detailRequest: Job? = null
 
-    fun openStation(id: Long) {
+    fun openStation(selection: OspzStation) {
         detailRequest?.cancel()
         detailState.value = StationDetailState.Loading
         detailRequest = viewModelScope.launch {
             detailState.value = try {
-                StationDetailState.Ready(withContext(Dispatchers.IO) { stationSource.load(id) })
+                val station = withContext(Dispatchers.IO) { stationSource.load(selection.id) }
+                StationDetailState.Ready(station.copy(location = station.location ?: selection.location))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: IOException) {
-                StationDetailState.Failed(id, networkError = true)
+                StationDetailState.Failed(selection, networkError = true)
             } catch (_: Exception) {
-                StationDetailState.Failed(id, networkError = false)
+                StationDetailState.Failed(selection, networkError = false)
             }
         }
     }
