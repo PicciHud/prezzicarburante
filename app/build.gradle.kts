@@ -31,8 +31,9 @@ dependencies {
     implementation(libs.compose.material3)
 }
 
-// The offline replay has its own entry point and is run by checkOspzSamples.
+// Kotlin module metadata and the standalone ospzApi checks are not unit tests.
 tasks.withType<Test>().configureEach {
+    include("**/*.class")
     exclude("**/OspzSampleCheckKt*.class")
 }
 
