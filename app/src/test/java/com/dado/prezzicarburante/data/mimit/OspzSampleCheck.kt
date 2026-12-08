@@ -47,7 +47,7 @@ suspend fun main(args: Array<String>) {
     check(selfOnly.flatMap { it.fuels }.all { it.fuelId == 1L && it.isSelf == true })
     check(servedOnly.flatMap { it.fuels }.all { it.fuelId == 1L && it.isSelf == false })
     check(both.sumOf { it.fuels.size } == 5)
-    check(SearchFuel.Methane.matchingStations(area, ServiceMode.Self).isEmpty())
+    check(SearchFuel.Methane.matchingStations(area, ServiceMode.Served).isEmpty())
     check(ServiceMode.Both.matches(null) && !ServiceMode.Self.matches(null) && !ServiceMode.Served.matches(null))
     check(SearchFuel.Diesel.queryCode(ServiceMode.Self) == "2-1")
     check(SearchFuel.Lpg.queryCode(ServiceMode.Served) == "4-0")
