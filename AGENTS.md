@@ -39,14 +39,14 @@ Keep builds reproducible from source and credentials out of the repo.
 | Room / SQLite | Structured data |
 | DataStore | Preferences |
 | Ktor + Kotlin Serialization | HTTP and JSON |
-| WorkManager | Scheduled data downloads (execution time is not guaranteed) |
+| WorkManager | Excluded from the first version |
 | MapLibre Native + OpenStreetMap | Map |
 
 Native Android app. No Flutter, React Native, or Rust without justification and approval. Use stable dependency versions, official Android APIs, and maintained libraries.
 
 Architecture: a single module, organized by feature. UI separated from business logic, data access through repositories, ViewModels for state management, Coroutines and Flow, centralized error handling. The package structure must be proposed before implementation. Separate modules only when technically justified.
 
-Open decisions requiring agreement before implementation: dependency injection (Hilt, Koin, or manual), navigation library, MapLibre integration (Compose wrapper or `AndroidView`), minSdk, applicationId, default language for UI strings.
+Open decisions requiring agreement before implementation: dependency injection (Hilt, Koin, or manual), navigation library, MapLibre integration (Compose wrapper or `AndroidView`), default language for UI strings.
 
 ## Privacy and Security
 

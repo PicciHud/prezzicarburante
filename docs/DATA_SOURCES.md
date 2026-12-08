@@ -57,7 +57,7 @@ Do not invent a geographical center. If the available data does not allow a refe
 - On first launch, retrieve data according to the verified strategy. Then use local data and check whether the source has newer data before replacing it.
 - **Safe replacement**: download data to a temporary area, validate it, and then replace the existing data within a transaction. Partial responses, errors, or timeouts must not delete or replace local data. Remove or deactivate stations only after a complete and verifiable update.
 - Retry with backoff, handling of rate limits and incomplete responses, duplicate or invalid data, compatible and incompatible schema changes (if the format is unexpected, retain previous data and notify the user).
-- WorkManager for daily downloads: it does not guarantee an exact execution time, so do not promise punctual updates. Manual refresh must always be available.
+- The first version excludes WorkManager. Manual refresh must always be available.
 
 ## Mapping
 
