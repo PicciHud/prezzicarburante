@@ -5,6 +5,10 @@ An open-source Android app to find and compare fuel prices across Italy, using p
 
 The initial screen displays the app name using the system light or dark theme.
 Build with JDK 17 and Android SDK Platform 37. The minimum device API is 35.
+Gradle selects a locally installed JDK 17 for its daemon. The installation must
+include `bin/javac`. On Linux, Gradle can discover JDKs installed under
+`~/.jdks/`. Set `ANDROID_HOME` to the Android SDK directory, or set `sdk.dir`
+to its absolute path in the untracked `local.properties` at the project root.
 
 The Gradle Wrapper pins the distribution and its SHA-256 checksum. The version
 catalog pins the Android Gradle plugin, Kotlin and the Compose compiler plugin.
