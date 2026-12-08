@@ -1,14 +1,28 @@
 package com.dado.prezzicarburante.data.mimit
 
 import java.io.File
+import java.io.IOException
 import java.time.Instant
+import kotlinx.serialization.json.Json
 
 // Offline replay of the two portal responses captured on 8 December 2026.
-fun main(args: Array<String>) {
+suspend fun main(args: Array<String>) {
     require(args.size == 2) { "Expected paths to the municipality and station samples" }
     val areaBody = File(args[0]).readText()
     val stationBody = File(args[1]).readText()
-    val area = OspzJsonReader.readArea(areaBody)
+    val expectedRequest = Json.parseToJsonElement(
+        """{"region":19,"province":"MI","town":"Arese","fuelType":"1-x","priceOrder":"desc"}""",
+    )
+    val search = OspzMunicipalitySearch { url, body ->
+        check(url == "https://carburanti.mise.gov.it/ospzApi/search/area")
+        check(Json.parseToJsonElement(body) == expectedRequest)
+        OspzHttpResponse(200, areaBody)
+    }
+    val area = search.search(19, "MI", "Arese", "1-x")
+    val unavailable = OspzMunicipalitySearch { _, _ -> OspzHttpResponse(503, areaBody) }
+    val failure = runCatching { unavailable.search(19, "MI", "Arese", "1-x") }.exceptionOrNull()
+    check(failure is IOException)
+
     check(area.map { it.id }.toSet() == setOf(37165L, 12065L, 30892L))
     check(area.size == 3 && area.sumOf { it.fuels.size } == 12)
     val arese = area.single { it.id == 37165L }

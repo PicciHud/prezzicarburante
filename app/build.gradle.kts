@@ -32,7 +32,7 @@ dependencies {
 
 // The offline replay has its own entry point and is run by checkOspzSamples.
 tasks.withType<Test>().configureEach {
-    exclude("**/OspzSampleCheckKt.class")
+    exclude("**/OspzSampleCheckKt*.class")
 }
 
 tasks.register<JavaExec>("checkOspzSamples") {

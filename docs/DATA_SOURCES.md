@@ -71,6 +71,8 @@ The [portal legal notice](https://carburanti.mise.gov.it/documenti/NoteLegali.pd
 
 ## Data Source Isolation
 
+The municipality search sends the portal region ID, province, municipality, source fuel filter and price order to the HTTPS area endpoint through an injectable JSON POST transport. The offline check replays the observed Arese request and response. The request retains the observed portal order. Display sorting belongs to the List and Map. A failed HTTP status propagates as an error before JSON decoding. The Android network transport is pending.
+
 The component communicating with MIMIT must sit behind a data source/repository interface, so the source can be replaced or supplemented without rewriting the application logic.
 
 ## Data Model
