@@ -1,0 +1,63 @@
+# Features and Interface
+
+Product specification. Development guidelines are defined in `AGENTS.md`, while data sources are documented in `DATA_SOURCES.md`.
+
+## Search
+
+- Current GPS location (only upon explicit user request) or city/town.
+- In the first version, no search by street address or postal code: this would require an external geocoding service (see `DATA_SOURCES.md`).
+- Selectable search radius: 5, 10, 15, 20, 50 km. Default: 10 km, configurable in Settings.
+
+## Fuel Types
+
+- Visible in the first version: Petrol, Diesel, LPG, CNG.
+- The data model must be able to represent additional fuel types without structural changes. Do not discard source information if retaining it is useful. Mapping the source's fuel names to the four categories is subject to user approval (`DATA_SOURCES.md`).
+- Selection through a compact dropdown menu, not a row of buttons.
+
+## Fueling Mode
+
+Compact Self-service / Full-service / Both filter. Available options depend on the data actually provided by the source.
+
+## Sorting
+
+Sort by ascending price or ascending distance. Sorting by price-to-distance ratio may be considered later, but only with prior approval.
+
+## Price Quality and Reliability
+
+Cases to handle: missing prices, non-numeric or out-of-range values, duplicates by station/fuel type/fueling mode, prices reported a long time ago, stations no longer present in subsequent datasets, and unspecified fueling modes.
+
+- Never invent prices, dates, or statuses. A missing field is not a price of zero.
+- Do not present invalid prices as reliable. Clearly distinguish outdated, missing, or unverifiable data.
+- Display the date and time when the price was reported, whenever provided by the source. Never display the download date instead.
+- Older prices must be less prominent than recent ones. Do not claim that a price is still being charged by the station: the source does not guarantee this.
+- The threshold for marking a price as "outdated" must only be defined after analysing the actual reporting frequency. Do not invent an official threshold.
+- Never describe prices as "real-time".
+
+## Interface
+
+- Material Design 3, solid colors and opaque surfaces, rounded corners, clear visual hierarchy, and a green-based palette (final colors to be refined). Light, dark, and automatic themes.
+- Avoid: "Liquid Glass" effects, excessive transparency and blur, iOS aesthetics, and too many buttons or filters.
+- Bottom navigation bar with three sections: List, Map, Settings. No Settings button in the top app bar.
+
+### List (Home Screen)
+
+Search bar for city/town, GPS button with radius selector alongside it, fuel dropdown, Self-service / Full-service filter, sorting options, and results list.
+
+Each item should display, whenever available: price (prominently), station name or brand, address, distance, and price reporting date and time.
+
+Whenever a filter or sorting option changes, the List and Map must display the same results. This is already implied in the Map section, but making it explicit helps prevent implementations with separate states.
+
+### Map
+
+- Price markers. Use the same search criteria, fuel type, radius, and filters as the List.
+- When a station is selected: highlight it and display an information card (price, name, address, date) with a "Directions" button. The button opens the default navigation app with the station's coordinates as the destination. No built-in navigation.
+- Clustering at low zoom levels or when markers overlap; individual markers at higher zoom levels. Choose the solution based on the capabilities of the selected MapLibre version. Do not add another library without first verifying that it is necessary.
+- Consistent selection between Map and List. Proper handling of zoom, visible area, and search results.
+
+### Settings
+
+Essential settings only: theme (automatic/light/dark), default radius, preferred fuel type, default Self-service / Full-service mode, data source information and attribution, license, and app version. No unnecessary settings.
+
+## UI Verification
+
+Test light and dark themes, portrait and landscape orientations, small screens, insets and edge-to-edge display, gesture navigation, keyboard handling, Back button behavior, preservation of list position and state, screen rotation, and denied location permission.

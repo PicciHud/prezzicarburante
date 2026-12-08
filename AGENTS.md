@@ -1,0 +1,117 @@
+# Prezzi Carburante — Agent Guidelines
+
+A free and open-source Android app (GPL-3.0-or-later) for browsing fuel prices in Italy and finding the cheapest fuel stations nearby or in a specific municipality. No ads, no accounts, no proprietary backend, no analytics. Data stays on the device whenever possible. The repository is public.
+
+Related documents (update them at the end of each task if they change):
+
+- [Features and Interface](docs/SPEC.md)
+- [Data Sources, Persistence, and Mapping](docs/DATA_SOURCES.md)
+
+## Working Guidelines
+
+- The user is the project owner. Explain every step in Italian, concisely and technically.
+- Code, comments, identifiers, commit messages, and repository documentation must be in English. UI strings must always be stored in Android resources, never hardcoded.
+- Analyse before making changes. Keep modifications small and focused. Do not perform unrequested refactoring.
+- Never invent endpoints, fields, dates, prices, or behaviours: inspect the code and the sources.
+- If a new decision or an unforeseen risk arises, stop and ask. A general request does not authorize additional operations.
+- Ask for confirmation before: starting an unauthorized phase, changing existing decisions, adding significant dependencies, modifying Android permissions or security configurations, touching signing configuration, accessing credentials, performing destructive operations, or publishing releases.
+- If technical checks (`docs/DATA_SOURCES.md`) produce results that conflict with existing decisions, stop and request approval before changing direction.
+- Always distinguish between what you have verified (code, build, automated tests) and what can only be verified by the user on a device. Never claim that a feature is complete if it has not been verified.
+- Work in small, independently testable steps. After each step report: files changed, verification result, next step. Wait for "avanti" before the next one.
+- If a material requirement is ambiguous, ask ONE focused question.
+- Do not run local builds or delete files yourself: give user the exact command and wait for the result. Distinguish device tests reported by user from checks you performed.
+- Ask for explicit confirmation before file deletions and destructive Git operations (hard reset, force push). Push only on explicit instruction. The scheduled sync workflow has its own scoped push.
+- Preserve unrelated work. No incidental refactors, dependency upgrades or package renames.
+Keep builds reproducible from source and credentials out of the repo.
+
+## Project Identity
+
+- Name: Prezzi Carburante. applicationId: `com.dado.prezzicarburante`. minSdk: `35`.
+- Versioning scheme: versionName `X.Y.Z`, tag `vX.Y.Z`, asset `PrezziCarburante-X.Y.Z.apk`, versionCode incrementally derived from the version (formula to be agreed upon). Do not change it after the first release: it is required by Obtainium and for app updates.
+
+## Technology Stack
+
+| Technology | Purpose |
+| --- | --- |
+| Kotlin | Primary language |
+| Jetpack Compose + Material 3 | User interface |
+| MVVM, StateFlow, UDF | Architecture |
+| Room / SQLite | Structured data |
+| DataStore | Preferences |
+| Ktor + Kotlin Serialization | HTTP and JSON |
+| WorkManager | Scheduled data downloads (execution time is not guaranteed) |
+| MapLibre Native + OpenStreetMap | Map |
+
+Native Android app. No Flutter, React Native, or Rust without justification and approval. Use stable dependency versions, official Android APIs, and maintained libraries.
+
+Architecture: a single module, organized by feature. UI separated from business logic, data access through repositories, ViewModels for state management, Coroutines and Flow, centralized error handling. The package structure must be proposed before implementation. Separate modules only when technically justified.
+
+Open decisions requiring agreement before implementation: dependency injection (Hilt, Koin, or manual), navigation library, MapLibre integration (Compose wrapper or `AndroidView`), minSdk, applicationId, default language for UI strings.
+
+## Privacy and Security
+
+- Collect only the data that is necessary. No accounts, telemetry, or analytics.
+- Location: use only `ACCESS_COARSE_LOCATION` (sufficient for search radii from 5 to 50 km). Request permission only when the user activates the "near me" search. Never access location in the background. If permission is denied, municipality search must continue to work normally.
+- GPS coordinates must never leave the device: radius filtering is performed locally. If a user-requested feature makes data transmission essential, limit it to the strictly necessary data, document it, and make it transparent.
+- Online maps reveal the displayed area to the provider, even without sending GPS coordinates. Document the provider and its privacy implications (`docs/DATA_SOURCES.md`). Never claim that no location information is communicated.
+- HTTPS only: configure `network_security_config` to disable cleartext traffic. Never disable TLS verification.
+- Validate all received data. Handle timeouts, malformed responses, and partial responses.
+- Never include tokens, passwords, or credentials in code, logs, or documentation.
+
+## License and Dependencies
+
+- All code and dependencies must be compatible with GPL-3.0-or-later. No proprietary components, Google Play Services, Firebase, tracking SDKs, or advertising SDKs.
+- Before adding a dependency, verify: is it really necessary? Is it maintained? What is its license? Are there known vulnerabilities? Document it and ask for approval. Prefer not to add dependencies.
+- Use Gradle dependency verification (`gradle/verification-metadata.xml`): dependencies represent the main software supply-chain risk.
+- Document dependencies and their licenses, as well as data attributions (IODL 2.0 for MIMIT, OpenStreetMap for mapping).
+
+## Git
+
+- `main` is the stable branch. Never work directly on `main`: start from an up-to-date `main` and create a dedicated branch (`feature/...`, `fix/...`, `refactor/...`).
+- Keep commits small and consistent. Use Conventional Commits in English. Commit and push to your branch only when authorized for that task.
+- Merging into `main` is the user's responsibility. Never force-push, rewrite `main` history, or delete branches without authorization.
+- Protect `main` and release tags using repository rules (pull request required, force pushes disabled). A rule documented here is not a technical safeguard by itself.
+
+## Build and Tests
+
+Commands (from the project root):
+
+```sh
+./gradlew assembleDebug
+./gradlew test
+./gradlew lint
+```
+
+Before reporting a task as complete: build the project, run tests and lint, check relevant warnings, and report any checks that were not performed. If the environment does not have the Android SDK, provide the command to the user and wait for the result.
+
+Tests to introduce progressively: unit tests, repository tests, MIMIT data parser tests (using real fixtures), update logic tests, and UI tests where appropriate. Device testing is performed by the user.
+
+## Signing and Releases
+
+The keystore is generated and stored exclusively by the user, with independent backups. The agent must never search for, read, copy, or modify it.
+
+- Never store it in the repository, Git, shared folders, build artifacts, or debug APKs. Passwords must never appear in code or logs.
+- The same key is required for every published version. Losing or replacing it prevents future updates.
+- Environment Secrets for the `release` environment: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Base64 is not encryption: confidentiality depends on Secrets and Environment protection rules. Do not modify the signing configuration without approval.
+
+Release workflow (`workflow_dispatch`, automated build and signing):
+
+1. **`build`**: no Secrets and no Environment. Runs tests and Gradle, produces the unsigned APK, and uploads it as an artifact.
+2. **`sign`** (`needs: build`, `release` Environment with maintainer approval): downloads only the artifact. **No checkout, no Gradle, no repository scripts.** Reconstructs the keystore in a temporary runner directory, signs with `apksigner`, verifies the signature, and checks that the certificate matches the expected one. Deletes the keystore even if an error occurs.
+3. **`publish`** (`needs: sign`, no signing Secrets, `contents: write`): creates the GitHub Release with the signed APK, only if all checks have passed.
+
+Requirements:
+
+- Only one approval point, on the `sign` job. If you are the sole maintainer, disable "Prevent self-review" in the Environment; otherwise, you will not be able to approve your own workflow runs.
+- Restrict the Git reference: configure the Environment to allow only deployment branches/tags, and add an explicit `github.ref` check in the workflow. `workflow_dispatch` alone does not provide protection.
+- Never expose Secrets to workflows triggered by pull requests or forks. Never use `pull_request_target` with untrusted code.
+- Apply minimum `permissions` at workflow and job level (`contents: read` by default).
+- Pin third-party Actions to a verified full SHA, with a comment indicating the version.
+- Never print credentials or keystore contents. Never upload the keystore as an artifact.
+- A workflow must run only once per version: no duplicate releases and no overwriting existing releases.
+
+The agent may implement and modify workflows, but must never access Secrets or initiate releases without authorization.
+
+## Priorities
+
+Speed is not the goal. The goal is a free, secure, reliable, and maintainable app. Every change must be understandable, verifiable, and reversible. The user retains control over the repository, keys, architectural decisions, and publication. When in doubt, stop and ask.
