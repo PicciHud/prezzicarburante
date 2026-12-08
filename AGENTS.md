@@ -20,7 +20,7 @@ Related documents (update them at the end of each task if they change):
 - Work in small, independently testable steps. After each step report: files changed, verification result, next step. Wait for "avanti" before the next one.
 - If a material requirement is ambiguous, ask ONE focused question.
 - Do not run local builds or delete files yourself: give user the exact command and wait for the result. Distinguish device tests reported by user from checks you performed.
-- Ask for explicit confirmation before file deletions and destructive Git operations (hard reset, force push). Push only on explicit instruction. The scheduled sync workflow has its own scoped push.
+- Ask for explicit confirmation before file deletions and destructive Git operations (hard reset, force push). The project owner handles branch pushes and merges. The scheduled sync workflow has its own scoped push.
 - Preserve unrelated work. No incidental refactors, dependency upgrades or package renames.
 Keep builds reproducible from source and credentials out of the repo.
 
@@ -68,7 +68,7 @@ Open decisions requiring agreement before implementation: dependency injection (
 ## Git
 
 - `main` is the stable branch. Never work directly on `main`: start from an up-to-date `main` and create a dedicated branch (`feature/...`, `fix/...`, `refactor/...`).
-- Keep commits small and consistent. Use Conventional Commits in English. Commit and push to your branch only when authorized for that task.
+- Keep commits small and consistent. Use Conventional Commits in English. Create a local commit on the dedicated branch for each focused change without asking for separate commit approval.
 - Merging into `main` is the user's responsibility. Never force-push, rewrite `main` history, or delete branches without authorization.
 - Protect `main` and release tags using repository rules (pull request required, force pushes disabled). A rule documented here is not a technical safeguard by itself.
 
