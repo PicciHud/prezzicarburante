@@ -4,24 +4,9 @@
 
 Italian Ministry of Enterprises and Made in Italy (Ministero delle Imprese e del Made in Italy), Fuel Price Observatory (Osservaprezzi carburanti).
 
-- Official dataset: https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti
-- Based on the status verified in December 2026: IODL 2.0 license, daily updates, dataset described as "experimental", and the field separator used in the Station Registry and Prices files ("alle 8") changed on February 10, 2026. Recheck this information before implementation.
+The project owner selected the [Osservaprezzi portal service](https://carburanti.mise.gov.it/ospzApi/registry/servicearea/15350) (`ospzApi`) as the primary source for the first version. The verified operations are municipality search and station detail by ID. Both work without sending device coordinates. Radius filtering remains local. How to obtain sufficient station coverage for nearby searches remains open.
 
-### Initial Assumption: Official CSV Files
-
-The official downloadable data channel is CSV. It is consistent with the project's principles: local radius filtering (coordinates never leave the device), offline usage, and no API request frequency limits. This is an assumption to be confirmed through the checks below, not a final decision.
-
-Design implications:
-
-- **Robust parser**: reads the header and does not assume a fixed separator (which has already changed once) or column order. Test against real data fixtures.
-- **"8 AM" data**: the files appear to represent a morning snapshot (to be confirmed through official metadata). Never present them as real-time data.
-- **File sizes**: verify current file sizes and their impact on network usage, memory, and battery before deciding on the synchronization strategy.
-
-### API (Team Digitale Schema)
-
-External reference, not a guarantee of support: https://github.com/teamdigitale/api-openapi-samples/blob/master/external-apis/carburanti.mise.gov.it-OssPrezziSearch.yaml.src
-
-Use the API only if all the checks below have positive results, especially regarding the legitimacy of use by third-party apps and search privacy. Do not use internal or undocumented APIs without approval.
+The verification below records the observed responses, privacy implications and outstanding questions about automated reuse, quotas and completeness. The historical Team Digitale schema describes an earlier service. The CSV findings are retained as a comparison with the published daily snapshot.
 
 ## Mandatory Checks Before Integration
 
@@ -35,11 +20,62 @@ Use the API only if all the checks below have positive results, especially regar
 
 Do not design the final synchronization strategy until these checks have been completed. Document the supporting evidence here.
 
+## Verification on 8 December 2026
+
+The [MIMIT dataset page](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) links the two current files under Download, separately from its historical archive. MIMIT describes a daily experimental publication reflecting information in force at 08:00 on the previous day. Both downloads identified 7 December 2026 on their first line. This check covers one publication. The two HTTP Last-Modified times on 8 December differed by six minutes.
+
+| Current file | Downloaded bytes | Logical data records | SHA-256 |
+| --- | ---: | ---: | --- |
+| [Station registry](https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv) | 3,582,433 | 23,972 | `17d4204644d2abdd389ad85ebe79ee8ce194dfa359cf53dda86cb4673cf7a3f8` |
+| [Prices](https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv) | 3,941,414 | 92,806 | `dd71856bac0ec48ac2130539ab36e1ac02708e20e287890a61872516b7958cc0` |
+
+Both bodies decoded strictly as UTF-8. Prices contained only ASCII bytes. Both responses used `text/csv` without a charset and provided an ETag and Last-Modified. The extraction date precedes the header. The separator is a vertical bar. The observed headers were:
+
+```text
+idImpianto|Gestore|Bandiera|Tipo Impianto|Nome Impianto|Indirizzo|Comune|Provincia|Latitudine|Longitudine
+idImpianto|descCarburante|prezzo|isSelf|dtComu
+```
+
+The [official field definitions](https://www.mimit.gov.it/images/stories/documenti/Metadati_prezzi_carburanti_20260128.pdf) identify `dtComu` as the operator's reporting time. Every value parsed as day/month/year and hours:minutes:seconds. Values spanned 23 May 2013 to 7 December 2026. A single day's snapshot cannot establish reporting frequency or a stale-price threshold. All prices used a decimal point and three fractional digits. Standard petrol, diesel and LPG are priced in EUR/litre, methane in EUR/kg. The file contained 51,205 self-service records (1) and 41,601 attended records (0). Coordinates are voluntary and may be unverified.
+
+**Integrity findings.** With quote-aware, pipe-delimited CSV reading, 23,856 registry records had the expected ten fields, 112 had eleven and four had twelve. Some names contained unescaped pipes. The first field gave 23,972 distinct station IDs across all records, including malformed ones. Even using all those IDs, 144 prices referred to 32 absent stations, and 2,380 registry IDs had no price. Four correctly shaped records lacked a coordinate. All price records had five fields and distinct station/fuel-label/service-mode keys. These findings require an explicit acceptance policy before import. Dropping malformed rows silently or guessing column boundaries could misidentify stations.
+
+**Candidate mapping from the CSV sample, pending verification against API responses and owner approval.** Preserve the original label on every record. The four exact matches below avoid silently combining standard products with premium, alternative or differently priced fuels.
+
+| Observed label | Proposed visible category | Unit |
+| --- | --- | --- |
+| Benzina | Petrol | EUR/litre |
+| Gasolio | Diesel | EUR/litre |
+| GPL | LPG | EUR/litre |
+| Metano | CNG | EUR/kg |
+
+The remaining 55 distinct labels in this extraction would be retained outside those four comparisons pending review:
+
+`BCHVO`, `Benzina 100 ottani`, `Benzina 102 Ottani`, `Benzina Energy 98 ottani`, `Benzina Plus 98`, `Benzina Shell V Power`, `Benzina speciale`, `Benzina Speciale 98 Ottani`, `Benzina WR 100`, `Blu Diesel Alpino`, `Blue Diesel`, `Blue Super`, `Diesel HVO`, `Diesel HVO Energy`, `Diesel Shell V Power`, `DieselMax`, `E-DIESEL`, `Excellium Diesel`, `Excellium diesel`, `F-101`, `F101`, `Gasolio Alpino`, `Gasolio Artico`, `Gasolio artico`, `Gasolio Artico Igloo`, `Gasolio Bio HVO`, `Gasolio Ecoplus`, `Gasolio Energy D`, `Gasolio Gelo`, `GASOLIO HVO`, `Gasolio HVO`, `Gasolio Oro Diesel`, `Gasolio Plus`, `Gasolio Premium`, `Gasolio Prestazionale`, `Gasolio speciale`, `GNL`, `GP DIESEL`, `Hi-Q Diesel`, `HiQ Perform B100 Ottani`, `HiQ Perform+`, `HVO`, `HVO eco diesel`, `HVO Energy Diesel`, `HVO Future`, `HVO100`, `HVOlution`, `HVOvolution`, `L-GNC`, `REHVO`, `S-Diesel`, `Supreme Diesel`, `V-Power`, `V-Power Diesel`, `Verde speciale`.
+
+**Reuse.** MIMIT identifies the dataset as IODL 2.0. Credit the dataset and the Ministry by name and include a licence link where possible. Suggested attribution: “Fonte: Ministero delle Imprese e del Made in Italy, Osservaprezzi carburanti — IODL 2.0.” [Licence text (ISPRA copy)](https://www.isprambiente.gov.it/++plone++ispra.gara/iodl2.pdf).
+
+### Published API examples and current portal service
+
+On 8 December 2026, manual HTTPS requests from outside the app used public examples, without credentials, cookies or device coordinates.
+
+| Service and request | Observation |
+| --- | --- |
+| [Team Digitale sample](https://github.com/teamdigitale/api-openapi-samples/blob/master/external-apis/carburanti.mise.gov.it-OssPrezziSearch.yaml.src), form POST to `/OssPrezziSearch/ricerca/localita` for Latina | HTTP 302 to the portal instead of the specified JSON. The previously checked province lookup also redirected, ending in HTML. The historical schema supports locality in principle, but neither tested route delivered its documented response. |
+| Current host, JSON POST to `/ospzApi/search/area` for Arese (MI) | HTTP 200 JSON with three station results, fuel prices and service modes. One result had a station-level `insertDate` of 8 December 2026 at 12:11:55 +01:00, later than the CSV snapshot. Coordinates in the response described the area and stations. |
+| [Station lookup by public ID](https://carburanti.mise.gov.it/ospzApi/registry/servicearea/15350) | HTTP 200 JSON with per-fuel prices, service modes, `insertDate` and `validityDate`. For self-service petrol the price was EUR 1.899/litre, with `insertDate` 7 December at 10:03:09 UTC. The CSV had the same price and a reporting time of 4 December at 08:51:17. Timestamp field semantics and maximum publication delay lack a verified API contract. |
+
+The current request formats were located in [third-party examples](https://gist.github.com/ffermi/cb6bfb01656c9d45c4eb54768b5d2699) and checked on the ministry host. A municipality search discloses the selected municipality, and a station lookup discloses its ID. Neither request requires the phone's GPS position. A local list of nearby IDs sent together or in succession could still reveal the area of interest.
+
+The [portal legal notice](https://carburanti.mise.gov.it/documenti/NoteLegali.pdf) describes reuse of site texts under CC BY 3.0 by default. The [open-data publication](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) identifies IODL 2.0 for its datasets. The public materials reviewed did not establish terms for automated third-party use of the current service, a supported OpenAPI specification, request quotas, page sizes, pagination guarantees or a service-level commitment. Neither successful response carried a rate-limit or Retry-After header. Two anonymous requests cannot establish unlimited access or complete coverage. The [ministry contact](https://carburanti.mise.gov.it/ospzSearch/contatti) is the appropriate channel for confirmation before integration.
+
 ## Data Source Isolation
 
 The component communicating with MIMIT must sit behind a data source/repository interface, so the source can be replaced or supplemented without rewriting the application logic.
 
 ## Data Model
+
+The initial Kotlin model for `ospzApi` keeps the source fuel ID and label, the optional service mode, and an exact integer amount in thousandths of a euro per source unit. It distinguishes missing prices from zero. The station-level `insertDate` returned by area searches and the per-fuel `insertDate` and `validityDate` in station details are separate fields. Their source names are retained until their semantics are confirmed. A station detail can lack coordinates. The model introduces no network access.
 
 - **Store prices as integers** (e.g. thousandths of a euro), not as `Double`. Verify the actual decimal precision used by the source.
 - Store the following separately whenever available: price reporting date/time, data acquisition date/time, and local last update date/time. If the source does not provide a value, do not replace it with a timestamp representing something else.

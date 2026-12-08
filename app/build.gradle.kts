@@ -26,5 +26,24 @@ android {
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.activity.compose)
+    implementation(libs.serialization.json)
     implementation(libs.compose.material3)
+}
+
+// The offline replay has its own entry point and is run by checkOspzSamples.
+tasks.withType<Test>().configureEach {
+    exclude("**/OspzSampleCheckKt.class")
+}
+
+tasks.register<JavaExec>("checkOspzSamples") {
+    group = "verification"
+    description = "Replay the captured municipality and station responses from local files."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.data.mimit.OspzSampleCheckKt")
+    val area = providers.gradleProperty("ospzAreaSample")
+    val station = providers.gradleProperty("ospzStationSample")
+    if (area.isPresent && station.isPresent) {
+        args(rootProject.file(area.get()), rootProject.file(station.get()))
+    }
 }

@@ -1,0 +1,37 @@
+package com.dado.prezzicarburante.data.mimit
+
+import java.io.File
+import java.time.Instant
+
+// Offline replay of the two portal responses captured on 8 December 2026.
+fun main(args: Array<String>) {
+    require(args.size == 2) { "Expected paths to the municipality and station samples" }
+    val areaBody = File(args[0]).readText()
+    val stationBody = File(args[1]).readText()
+    val area = OspzJsonReader.readArea(areaBody)
+    check(area.map { it.id }.toSet() == setOf(37165L, 12065L, 30892L))
+    check(area.size == 3 && area.sumOf { it.fuels.size } == 12)
+    val arese = area.single { it.id == 37165L }
+    check(arese.location != null)
+    check(arese.insertDate == Instant.parse("2026-12-08T11:11:55Z"))
+    val self = arese.fuels.single { it.name == "Benzina" && it.isSelf == true }
+    check(self.price?.value == 1895L && self.insertDate == null && self.validityDate == null)
+    check(area.flatMap { it.fuels }.any { it.name == "HVO Future" })
+
+    val detail = OspzJsonReader.readStation(stationBody)
+    check(detail.id == 15350L && detail.location == null && detail.fuels.size == 4)
+    val petrol = detail.fuels.single { it.name == "Benzina" && it.isSelf == false }
+    check(petrol.price?.value == 1899L)
+    check(petrol.insertDate == Instant.parse("2026-12-07T10:03:09Z"))
+    check(petrol.validityDate == Instant.parse("2026-12-07T10:03:00Z"))
+
+    check(OspzJsonReader.readArea("""{"success":true,"results":[]}""").isEmpty())
+    check(runCatching { OspzJsonReader.readArea("""{"success":false,"results":[]}""") }.isFailure)
+    val truncated = stationBody.trimEnd().dropLast(1)
+    check(runCatching { OspzJsonReader.readStation(truncated) }.isFailure)
+    val missingPrice = stationBody.replaceFirst("\"price\":1.899", "\"price\":null")
+    check(OspzJsonReader.readStation(missingPrice).fuels.first().price == null)
+    val excessPrecision = stationBody.replaceFirst("\"price\":1.899", "\"price\":1.8999")
+    check(runCatching { OspzJsonReader.readStation(excessPrecision) }.isFailure)
+    println("Verified municipality search (3 stations, 12 prices) and station detail (4 prices).")
+}

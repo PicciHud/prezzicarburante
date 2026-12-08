@@ -18,3 +18,16 @@ Run the following checks from the repository root:
 ./gradlew --version
 ./gradlew assembleDebug test lint
 ```
+
+## Offline ospzApi reader check
+
+The reader uses JetBrains' kotlinx-serialization-json 1.13.0 (Apache-2.0) to
+decode municipality searches and station details. To replay the two local
+responses captured on 8 December 2026, pass their paths to the verification task:
+
+```sh
+./gradlew :app:checkOspzSamples -PospzAreaSample=/path/to/area -PospzStationSample=/path/to/station
+```
+
+The check uses the Arese search and station 15350 responses. The raw captures
+are kept outside the public repository. This task reads local files only.
