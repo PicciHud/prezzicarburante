@@ -1,17 +1,23 @@
 <resources>
     <string name="app_name">Prezzi Carburante</string>
-    <string name="search_heading">Prezzi della benzina</string>
+    <string name="search_heading">Ricerca per comune</string>
     <string name="search_region">Seleziona regione</string>
     <string name="search_province">Provincia (sigla)</string>
     <string name="search_town">Comune</string>
     <string name="search_submit">Cerca</string>
     <string name="search_retry">Riprova</string>
     <string name="search_loading">Ricerca in corso…</string>
-    <string name="search_empty">Nessun impianto trovato per questo comune. Controlla comune e provincia.</string>
+    <string name="search_empty">Nessun impianto trovato per il carburante e il comune selezionati.</string>
     <string name="search_network_error">Impossibile completare la ricerca. Controlla la connessione e riprova.</string>
     <string name="search_data_error">Risposta del servizio non valida. Riprova più tardi.</string>
     <string name="station_fallback">Impianto %1$d</string>
-    <string name="petrol_price">%1$s €/l</string>
+    <string name="search_fuel">Carburante: %1$s</string>
+    <string name="fuel_petrol">Benzina</string>
+    <string name="fuel_diesel">Gasolio</string>
+    <string name="fuel_lpg">GPL</string>
+    <string name="fuel_methane">Metano</string>
+    <string name="price_per_kg">%1$s €/kg</string>
+    <string name="price_per_litre">%1$s €/l</string>
     <string name="price_missing">Prezzo non disponibile</string>
     <string name="mode_self">Self-service</string>
     <string name="mode_served">Servito</string>

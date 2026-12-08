@@ -69,7 +69,16 @@ The current request formats were located in [third-party examples](https://gist.
 
 The [portal legal notice](https://carburanti.mise.gov.it/documenti/NoteLegali.pdf) describes reuse of site texts under CC BY 3.0 by default. The [open-data publication](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) identifies IODL 2.0 for its datasets. The public materials reviewed did not establish terms for automated third-party use of the current service, a supported OpenAPI specification, request quotas, page sizes, pagination guarantees or a service-level commitment. Neither successful response carried a rate-limit or Retry-After header. Two anonymous requests cannot establish unlimited access or complete coverage. The [ministry contact](https://carburanti.mise.gov.it/ospzSearch/contatti) is the appropriate channel for confirmation before integration.
 
-The municipality form uses the 20 names and portal IDs from the [MIMIT region registry](https://carburanti.mise.gov.it/ospzApi/registry/region), checked on 8 December 2026. Arese queries without a region returned an empty list in this check. The form supplies the selected region, entered province and town. The first screen uses the verified `1-x` petrol query and displays offers with `fuelId` 1. Selecting or editing fields does not send a request.
+The municipality form uses the 20 names and portal IDs from the [MIMIT region registry](https://carburanti.mise.gov.it/ospzApi/registry/region), checked on 8 December 2026. Arese queries without a region returned an empty list in this check. The form supplies the selected region, entered province and town. The search screen uses four standard entries verified against the [portal fuel registry](https://carburanti.mise.gov.it/ospzApi/registry/fuels) and successful municipality queries for Milano on 8 December 2026. Each request includes both service modes. Only matching offers are displayed and used for sorting.
+
+| Fuel | Request filter | Response fuelId | Display unit |
+| --- | --- | ---: | --- |
+| Benzina | `1-x` | 1 | EUR/litre |
+| Gasolio | `2-x` | 2 | EUR/litre |
+| GPL | `4-x` | 4 | EUR/litre |
+| Metano | `3-x` | 3 | EUR/kg |
+
+Selecting or editing fields does not send a request.
 
 ## Data Source Isolation
 

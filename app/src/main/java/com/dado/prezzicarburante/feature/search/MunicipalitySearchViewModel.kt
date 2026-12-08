@@ -26,6 +26,7 @@ internal data class SearchForm(
     val regionId: Int? = null,
     val province: String = "",
     val town: String = "",
+    val fuel: SearchFuel = SearchFuel.Petrol,
     val result: SearchResult = SearchResult.Idle,
 ) {
     val canSearch: Boolean
@@ -42,6 +43,10 @@ internal class MunicipalitySearchViewModel : ViewModel() {
     fun changeProvince(value: String) = edit(form.value.copy(province = value.uppercase(Locale.ROOT)))
     fun changeTown(value: String) = edit(form.value.copy(town = value))
 
+    fun changeFuel(value: SearchFuel) {
+        if (value != form.value.fuel) edit(form.value.copy(fuel = value))
+    }
+
     private fun edit(next: SearchForm) {
         request?.cancel()
         form.value = next.copy(result = SearchResult.Idle)
@@ -55,8 +60,11 @@ internal class MunicipalitySearchViewModel : ViewModel() {
         request = viewModelScope.launch {
             val result = try {
                 withContext(Dispatchers.IO) {
-                    val stations = source.search(region, query.province, query.town.trim(), "1-x")
-                        .map { station -> station.copy(fuels = station.fuels.filter { it.fuelId == 1L }) }
+                    val stations = source.search(region, query.province, query.town.trim(), query.fuel.queryCode)
+                        .mapNotNull { station ->
+                            val offers = station.fuels.filter { it.fuelId == query.fuel.portalId }
+                            if (offers.isEmpty()) null else station.copy(fuels = offers)
+                        }
                         .sortedWith(compareBy(nullsLast()) { station: OspzStation ->
                             station.fuels.mapNotNull { it.price?.value }.minOrNull()
                         })

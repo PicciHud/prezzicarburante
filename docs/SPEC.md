@@ -41,7 +41,7 @@ Cases to handle: missing prices, non-numeric or out-of-range values, duplicates 
 
 ### List (Home Screen)
 
-The current Italian-language screen searches for petrol by region, province abbreviation and municipality. An explicit button or keyboard search action submits the form. It shows progress, an empty result, retryable errors or stations sorted by their lowest available petrol price, with service modes and EUR/litre prices. Editing a field clears the previous result. Rotation retains the form and search state.
+The current Italian-language screen searches for the selected fuel (petrol by default) by region, province abbreviation and municipality. An explicit button or keyboard search action submits the form. It shows progress, an empty result, retryable errors or stations sorted by their lowest available price for the selected fuel, with service modes and prices in EUR/litre or EUR/kg for CNG. Editing a field clears the previous result. Rotation retains the form and search state.
 
 Search bar for city/town, GPS button with radius selector alongside it, fuel dropdown, Self-service / Full-service filter, sorting options, and results list.
 

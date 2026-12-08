@@ -39,6 +39,7 @@ internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { Text(stringResource(R.string.search_heading), style = MaterialTheme.typography.headlineMedium) }
+        item { FuelPicker(form.fuel, viewModel::changeFuel) }
         item { RegionPicker(form.regionId, viewModel::changeRegion) }
         item {
             OutlinedTextField(
@@ -77,7 +78,7 @@ internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
             is SearchResult.Ready -> if (result.stations.isEmpty()) {
                 item { StatusText(R.string.search_empty) }
             } else {
-                items(result.stations) { StationCard(it) }
+                items(result.stations) { StationCard(it, form.fuel) }
             }
         }
     }
@@ -86,6 +87,24 @@ internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
 @Composable
 private fun StatusText(message: Int) {
     Text(stringResource(message), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+}
+
+@Composable
+private fun FuelPicker(selected: SearchFuel, onSelect: (SearchFuel) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { expanded = true }) {
+            Text(stringResource(R.string.search_fuel, stringResource(selected.label)))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            SearchFuel.entries.forEach { fuel ->
+                DropdownMenuItem(text = { Text(stringResource(fuel.label)) }, onClick = {
+                    expanded = false
+                    onSelect(fuel)
+                })
+            }
+        }
+    }
 }
 
 @Composable
@@ -111,7 +130,7 @@ private fun RegionPicker(selected: Int?, onSelect: (Int) -> Unit) {
 }
 
 @Composable
-private fun StationCard(station: OspzStation) {
+private fun StationCard(station: OspzStation, selectedFuel: SearchFuel) {
     val format = remember {
         NumberFormat.getNumberInstance(Locale.ITALY).apply {
             minimumFractionDigits = 3
@@ -123,7 +142,6 @@ private fun StationCard(station: OspzStation) {
             Text(station.name?.takeIf { it.isNotBlank() } ?: station.brand?.takeIf { it.isNotBlank() }
                 ?: stringResource(R.string.station_fallback, station.id), style = MaterialTheme.typography.titleMedium)
             station.address?.takeIf { it.isNotBlank() }?.let { Text(it) }
-            if (station.fuels.isEmpty()) Text(stringResource(R.string.price_missing))
             for (fuel in station.fuels) {
                 val mode = when (fuel.isSelf) {
                     true -> R.string.mode_self
@@ -132,7 +150,7 @@ private fun StationCard(station: OspzStation) {
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(mode))
-                    Text(fuel.price?.let { stringResource(R.string.petrol_price, format.format(BigDecimal.valueOf(it.value, 3))) }
+                    Text(fuel.price?.let { stringResource(selectedFuel.priceFormat, format.format(BigDecimal.valueOf(it.value, 3))) }
                         ?: stringResource(R.string.price_missing), style = MaterialTheme.typography.titleMedium)
                 }
             }
