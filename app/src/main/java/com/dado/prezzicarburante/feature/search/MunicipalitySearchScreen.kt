@@ -23,7 +23,12 @@ import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.PriceInThousandths
 import java.math.BigDecimal
 import java.text.NumberFormat
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+internal val italianDateTimeFormat: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.ITALY).withZone(ZoneId.of("Europe/Rome"))
 
 @Composable
 internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
@@ -174,6 +179,10 @@ private fun StationCard(station: OspzStation, selectedFuel: SearchFuel, onClick:
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stationTitle(station), style = MaterialTheme.typography.titleMedium)
             station.address?.takeIf { it.isNotBlank() }?.let { Text(it) }
+            val communication = station.insertDate?.let { date ->
+                stringResource(R.string.station_last_communication, italianDateTimeFormat.format(date))
+            } ?: stringResource(R.string.station_communication_missing)
+            Text(communication, style = MaterialTheme.typography.bodySmall)
             for (fuel in station.fuels) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(modeLabel(fuel.isSelf)))

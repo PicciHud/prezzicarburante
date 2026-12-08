@@ -13,12 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.dado.prezzicarburante.R
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-
-private val validityFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.ITALY)
-    .withZone(ZoneId.of("Europe/Rome"))
 
 @Composable
 internal fun StationDetailDialog(state: StationDetailState, onClose: () -> Unit, onRetry: (Long) -> Unit) {
@@ -52,7 +46,7 @@ internal fun StationDetailDialog(state: StationDetailState, onClose: () -> Unit,
                             val validity = if (date == null) {
                                 stringResource(R.string.detail_validity_missing)
                             } else {
-                                stringResource(R.string.detail_valid_since, validityFormat.format(date))
+                                stringResource(R.string.detail_valid_since, italianDateTimeFormat.format(date))
                             }
                             Text(validity, style = MaterialTheme.typography.bodySmall)
                         }

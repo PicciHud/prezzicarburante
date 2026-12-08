@@ -47,6 +47,8 @@ Search bar for city/town, GPS button with radius selector alongside it, fuel dro
 
 Each item should display, whenever available: price (prominently), station name or brand, address, distance, and price reporting date and time.
 
+Each municipality result shows “Ultima comunicazione dell’impianto” once below the address, using the station-level `insertDate` in `Europe/Rome` time to the minute. If the timestamp is absent, the card shows “Data comunicazione non disponibile”.
+
 Whenever a filter or sorting option changes, the List and Map must display the same results. This is already implied in the Map section, but making it explicit helps prevent implementations with separate states.
 
 ### Station detail

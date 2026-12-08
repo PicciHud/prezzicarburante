@@ -11,6 +11,8 @@
     <string name="search_network_error">Impossibile completare la ricerca. Controlla la connessione e riprova.</string>
     <string name="search_data_error">Risposta del servizio non valida. Riprova più tardi.</string>
     <string name="station_fallback">Impianto %1$d</string>
+    <string name="station_last_communication">Ultima comunicazione dell’impianto: %1$s</string>
+    <string name="station_communication_missing">Data comunicazione non disponibile</string>
     <string name="search_fuel">Carburante: %1$s</string>
     <string name="fuel_petrol">Benzina</string>
     <string name="fuel_diesel">Gasolio</string>
