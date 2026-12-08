@@ -16,7 +16,7 @@ Product specification. Development guidelines are defined in `AGENTS.md`, while 
 
 ## Fueling Mode
 
-Compact Self-service / Full-service / Both filter. Available options depend on the data actually provided by the source.
+A compact dropdown offers Both (default), Self-service and Full-service for the selected fuel. Changing the mode clears previous results and preserves the municipality and fuel. Submitting the search lists stations with matching offers and orders them by the lowest matching price.
 
 ## Sorting
 

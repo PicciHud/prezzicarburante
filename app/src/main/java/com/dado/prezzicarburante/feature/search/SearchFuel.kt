@@ -1,6 +1,7 @@
 package com.dado.prezzicarburante.feature.search
 
 import com.dado.prezzicarburante.R
+import com.dado.prezzicarburante.data.mimit.OspzStation
 
 internal enum class SearchFuel(val portalId: Long, val label: Int, val priceFormat: Int) {
     Petrol(1, R.string.fuel_petrol, R.string.price_per_litre),
@@ -8,5 +9,25 @@ internal enum class SearchFuel(val portalId: Long, val label: Int, val priceForm
     Lpg(4, R.string.fuel_lpg, R.string.price_per_litre),
     Methane(3, R.string.fuel_methane, R.string.price_per_kg);
 
-    val queryCode: String = "${portalId}-x"
+    fun queryCode(mode: ServiceMode): String = "${portalId}-${mode.code}"
+
+    fun matchingStations(stations: List<OspzStation>, mode: ServiceMode): List<OspzStation> =
+        stations.mapNotNull { station ->
+            val offers = station.fuels.filter { it.fuelId == portalId && mode.matches(it.isSelf) }
+            if (offers.isEmpty()) null else station.copy(fuels = offers)
+        }.sortedWith(compareBy(nullsLast()) { station: OspzStation ->
+            station.fuels.mapNotNull { it.price?.value }.minOrNull()
+        })
+}
+
+internal enum class ServiceMode(val code: String, val label: Int) {
+    Both("x", R.string.mode_both),
+    Self("1", R.string.mode_self),
+    Served("0", R.string.mode_served);
+
+    fun matches(isSelf: Boolean?): Boolean = when (this) {
+        Both -> true
+        Self -> isSelf == true
+        Served -> isSelf == false
+    }
 }

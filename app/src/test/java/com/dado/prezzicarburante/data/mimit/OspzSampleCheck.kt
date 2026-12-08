@@ -1,5 +1,7 @@
 package com.dado.prezzicarburante.data.mimit
 
+import com.dado.prezzicarburante.feature.search.SearchFuel
+import com.dado.prezzicarburante.feature.search.ServiceMode
 import java.io.File
 import java.io.IOException
 import java.time.Instant
@@ -36,6 +38,20 @@ suspend fun main(args: Array<String>) {
     val self = arese.fuels.single { it.name == "Benzina" && it.isSelf == true }
     check(self.price?.value == 1895L && self.insertDate == null && self.validityDate == null)
     check(area.flatMap { it.fuels }.any { it.name == "HVO Future" })
+
+    val selfOnly = SearchFuel.Petrol.matchingStations(area, ServiceMode.Self)
+    val servedOnly = SearchFuel.Petrol.matchingStations(area, ServiceMode.Served)
+    val both = SearchFuel.Petrol.matchingStations(area, ServiceMode.Both)
+    check(selfOnly.map { it.id } == listOf(30892L, 12065L, 37165L))
+    check(servedOnly.map { it.id } == listOf(12065L, 37165L))
+    check(selfOnly.flatMap { it.fuels }.all { it.fuelId == 1L && it.isSelf == true })
+    check(servedOnly.flatMap { it.fuels }.all { it.fuelId == 1L && it.isSelf == false })
+    check(both.sumOf { it.fuels.size } == 5)
+    check(SearchFuel.Methane.matchingStations(area, ServiceMode.Self).isEmpty())
+    check(ServiceMode.Both.matches(null) && !ServiceMode.Self.matches(null) && !ServiceMode.Served.matches(null))
+    check(SearchFuel.Diesel.queryCode(ServiceMode.Self) == "2-1")
+    check(SearchFuel.Lpg.queryCode(ServiceMode.Served) == "4-0")
+    check(SearchFuel.Methane.queryCode(ServiceMode.Both) == "3-x")
 
     val detail = OspzJsonReader.readStation(stationBody)
     check(detail.id == 15350L && detail.location == null && detail.fuels.size == 4)

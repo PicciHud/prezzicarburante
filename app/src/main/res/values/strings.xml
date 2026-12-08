@@ -7,7 +7,7 @@
     <string name="search_submit">Cerca</string>
     <string name="search_retry">Riprova</string>
     <string name="search_loading">Ricerca in corso…</string>
-    <string name="search_empty">Nessun impianto trovato per il carburante e il comune selezionati.</string>
+    <string name="search_empty">Nessun impianto trovato in questo comune con i filtri selezionati.</string>
     <string name="search_network_error">Impossibile completare la ricerca. Controlla la connessione e riprova.</string>
     <string name="search_data_error">Risposta del servizio non valida. Riprova più tardi.</string>
     <string name="station_fallback">Impianto %1$d</string>
@@ -19,6 +19,8 @@
     <string name="price_per_kg">%1$s €/kg</string>
     <string name="price_per_litre">%1$s €/l</string>
     <string name="price_missing">Prezzo non disponibile</string>
+    <string name="search_mode">Modalità: %1$s</string>
+    <string name="mode_both">Entrambi</string>
     <string name="mode_self">Self-service</string>
     <string name="mode_served">Servito</string>
     <string name="mode_unknown">Modalità non indicata</string>

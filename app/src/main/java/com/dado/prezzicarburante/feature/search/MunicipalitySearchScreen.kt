@@ -39,7 +39,12 @@ internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { Text(stringResource(R.string.search_heading), style = MaterialTheme.typography.headlineMedium) }
-        item { FuelPicker(form.fuel, viewModel::changeFuel) }
+        item {
+            FilterPicker(R.string.search_fuel, form.fuel, SearchFuel.entries, { it.label }, viewModel::changeFuel)
+        }
+        item {
+            FilterPicker(R.string.search_mode, form.mode, ServiceMode.entries, { it.label }, viewModel::changeMode)
+        }
         item { RegionPicker(form.regionId, viewModel::changeRegion) }
         item {
             OutlinedTextField(
@@ -90,17 +95,23 @@ private fun StatusText(message: Int) {
 }
 
 @Composable
-private fun FuelPicker(selected: SearchFuel, onSelect: (SearchFuel) -> Unit) {
+private fun <T> FilterPicker(
+    title: Int,
+    selected: T,
+    options: List<T>,
+    label: (T) -> Int,
+    onSelect: (T) -> Unit,
+) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(onClick = { expanded = true }) {
-            Text(stringResource(R.string.search_fuel, stringResource(selected.label)))
+            Text(stringResource(title, stringResource(label(selected))))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            SearchFuel.entries.forEach { fuel ->
-                DropdownMenuItem(text = { Text(stringResource(fuel.label)) }, onClick = {
+            options.forEach { option ->
+                DropdownMenuItem(text = { Text(stringResource(label(option))) }, onClick = {
                     expanded = false
-                    onSelect(fuel)
+                    onSelect(option)
                 })
             }
         }
