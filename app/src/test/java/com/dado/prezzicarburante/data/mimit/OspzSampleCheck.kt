@@ -5,8 +5,13 @@ import java.io.IOException
 import java.time.Instant
 import kotlinx.serialization.json.Json
 
-// Offline replay of the two portal responses captured on 8 December 2026.
+// The live check is opt-in. The default check replays the two recorded responses.
 suspend fun main(args: Array<String>) {
+    if (args.contentEquals(arrayOf("--live"))) {
+        val stations = OspzMunicipalitySearch().search(19, "MI", "Arese", "1-x")
+        println("Decoded HTTPS response for Arese: ${stations.size} stations.")
+        return
+    }
     require(args.size == 2) { "Expected paths to the municipality and station samples" }
     val areaBody = File(args[0]).readText()
     val stationBody = File(args[1]).readText()

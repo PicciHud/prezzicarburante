@@ -10,7 +10,7 @@ internal fun interface OspzTransport {
     suspend fun postJson(url: String, body: String): OspzHttpResponse
 }
 
-internal class OspzMunicipalitySearch(private val transport: OspzTransport) {
+internal class OspzMunicipalitySearch(private val transport: OspzTransport = OspzHttpsTransport) {
     suspend fun search(
         regionId: Int,
         province: String,
@@ -29,7 +29,7 @@ internal class OspzMunicipalitySearch(private val transport: OspzTransport) {
             put("priceOrder", "desc")
         }
         val response = transport.postJson(
-            "https://carburanti.mise.gov.it/ospzApi/search/area",
+            OspzHttpsTransport.AREA_URL,
             request.toString(),
         )
         if (response.status != 200) {

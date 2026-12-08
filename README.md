@@ -31,3 +31,11 @@ responses captured on 8 December 2026, pass their paths to the verification task
 
 The check uses the Arese search and station 15350 responses. The raw captures
 are kept outside the public repository. This task reads local files only.
+
+## Live municipality search check
+
+Run `./gradlew :app:checkOspzHttps` to send one HTTPS search for Arese (MI)
+from the development machine with the production Ktor Android transport and JSON
+reader. The task prints the number of decoded stations. Results depend on the
+current portal response. Regular builds and the offline sample check do not
+perform this search.

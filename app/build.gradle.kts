@@ -27,6 +27,7 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.activity.compose)
     implementation(libs.serialization.json)
+    implementation(libs.ktor.client.android)
     implementation(libs.compose.material3)
 }
 
@@ -46,4 +47,13 @@ tasks.register<JavaExec>("checkOspzSamples") {
     if (area.isPresent && station.isPresent) {
         args(rootProject.file(area.get()), rootProject.file(station.get()))
     }
+}
+
+tasks.register<JavaExec>("checkOspzHttps") {
+    group = "verification"
+    description = "Send one live municipality search for Arese to the MIMIT portal."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.data.mimit.OspzSampleCheckKt")
+    args("--live")
 }
