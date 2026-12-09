@@ -123,6 +123,7 @@ The Room processor requests Guava 33.2.1-jre. A KSP-only dependency constraint s
 
 - `last_search` stores one set of submitted criteria and the acquisition timestamp in UTC epoch milliseconds. A missing row means there is no saved search. A row with no stations represents a successful empty search.
 - `last_search_station` stores the MIMIT station ID, display order, optional station coordinates and optional communication timestamp in epoch milliseconds. `last_search_offer` stores each matching offer in display order, including nullable service mode and price in integer thousandths of a euro.
+- The station dialog uses the selected municipality result for its offline offers and coordinates. Per-offer validity dates come from the full station response. That response is displayed for the open dialog only.
 - The DAO reads and replaces a complete snapshot in a transaction. Foreign keys cascade from search to stations and offers. A failed replacement rolls back all three tables. Only validated responses from the active request are eligible for saving. A network error or invalid response must preserve the previous acquisition time and results.
 
 - Each device operates independently. Room stores data for offline browsing. Preferences are stored in DataStore.

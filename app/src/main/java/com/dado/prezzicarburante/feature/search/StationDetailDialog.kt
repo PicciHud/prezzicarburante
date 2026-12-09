@@ -18,58 +18,63 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.dado.prezzicarburante.R
+import com.dado.prezzicarburante.data.mimit.OspzFuelPrice
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 
 @Composable
 internal fun StationDetailDialog(state: StationDetailState, onClose: () -> Unit, onRetry: (OspzStation) -> Unit) {
+    val station = state.station
     AlertDialog(
         onDismissRequest = onClose,
-        title = {
-            Text(if (state is StationDetailState.Ready) stationTitle(state.station) else stringResource(R.string.detail_title))
-        },
+        title = { Text(stationTitle(station)) },
         text = {
-            when (state) {
-                StationDetailState.Loading -> Text(stringResource(R.string.detail_loading))
-                is StationDetailState.Failed -> Text(stringResource(
-                    if (state.networkError) R.string.detail_network_error else R.string.search_data_error,
-                ))
-                is StationDetailState.Ready -> Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    state.station.address?.takeIf { it.isNotBlank() }?.let { Text(it) }
-                    if (state.station.fuels.isEmpty()) Text(stringResource(R.string.detail_empty))
-                    for (offer in state.station.fuels) {
-                        val priceFormat = SearchFuel.entries.find { it.portalId == offer.fuelId }?.priceFormat
-                            ?: R.string.price_euros
-                        Column {
-                            Text(
-                                stringResource(R.string.detail_offer, offer.name, stringResource(modeLabel(offer.isSelf))),
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                            Text(priceText(offer.price, priceFormat))
-                            val date = offer.validityDate
-                            val validity = if (date == null) {
-                                stringResource(R.string.detail_validity_missing)
-                            } else {
-                                stringResource(R.string.detail_valid_since, italianDateTimeFormat.format(date))
-                            }
-                            Text(validity, style = MaterialTheme.typography.bodySmall)
-                        }
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                station.address?.takeIf { it.isNotBlank() }?.let { Text(it) }
+                if (state !is StationDetailState.Ready) {
+                    Text(stringResource(R.string.detail_search_offers), style = MaterialTheme.typography.titleSmall)
+                }
+                if (station.fuels.isEmpty()) Text(stringResource(R.string.detail_empty))
+                for (offer in station.fuels) {
+                    StationOffer(offer, showValidity = state is StationDetailState.Ready)
+                }
+                when (state) {
+                    is StationDetailState.Loading -> Text(stringResource(R.string.detail_loading))
+                    is StationDetailState.Failed -> {
+                        val error = if (state.networkError) R.string.detail_network_error else R.string.search_data_error
+                        Text(stringResource(error))
+                        TextButton(onClick = { onRetry(station) }) { Text(stringResource(R.string.search_retry)) }
                     }
+                    is StationDetailState.Ready -> Unit
                 }
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.detail_close)) } },
         dismissButton = {
-            if (state is StationDetailState.Failed) {
-                TextButton(onClick = { onRetry(state.selection) }) { Text(stringResource(R.string.search_retry)) }
-            } else if (state is StationDetailState.Ready) {
-                state.station.location?.let { DirectionsButton(it) }
-            }
+            station.location?.let { DirectionsButton(it) }
         },
     )
+}
+
+@Composable
+private fun StationOffer(offer: OspzFuelPrice, showValidity: Boolean) {
+    val priceFormat = SearchFuel.entries.find { it.portalId == offer.fuelId }?.priceFormat ?: R.string.price_euros
+    Column {
+        Text(
+            stringResource(R.string.detail_offer, offer.name, stringResource(modeLabel(offer.isSelf))),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        Text(priceText(offer.price, priceFormat))
+        if (showValidity) {
+            val validity = offer.validityDate?.let { date ->
+                stringResource(R.string.detail_valid_since, italianDateTimeFormat.format(date))
+            } ?: stringResource(R.string.detail_validity_missing)
+            Text(validity, style = MaterialTheme.typography.bodySmall)
+        }
+    }
 }
 
 @Composable

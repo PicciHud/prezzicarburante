@@ -55,7 +55,9 @@ On launch the list reads Room and restores the filters and results of the last s
 
 ### Station detail
 
-Tapping a result opens a scrollable dialog and requests the selected station by ID. The dialog lists every offer returned in the detail, including other fuels and service modes. It shows the source fuel label, service mode, price and the offer’s own `validityDate` as “In vigore dal” in Italian local time (`Europe/Rome`), to the minute. Missing prices and validity dates have separate unavailable labels. Fuels outside the verified unit mapping show the amount in euros. A failed request can be retried. Closing the dialog returns to the same search results and scroll position.
+Tapping a result immediately displays its filtered offers under “Dati dell’ultima ricerca”, including when the list was restored offline. While the dialog is open, the app requests the full detail by station ID. If the request fails, the search offers and available directions remain visible and “Riprova” retries the detail request.
+
+A successful response replaces the search offers with every offer returned for the station, including other fuels and service modes. The dialog shows the source fuel label, service mode, price and the offer’s own `validityDate` as “In vigore dal” in Italian local time (`Europe/Rome`), to the minute. Missing prices and validity dates in the full detail have separate unavailable labels. Fuels outside the verified unit mapping show the amount in euros. Closing the dialog returns to the same search results and scroll position.
 
 “Indicazioni” appears when the station has valid coordinates. Tapping it opens the station in the user's maps app. If Android cannot find a compatible app, the dialog stays open and displays a message.
 

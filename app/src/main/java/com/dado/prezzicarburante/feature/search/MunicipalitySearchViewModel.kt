@@ -24,9 +24,10 @@ internal enum class SearchStatus {
 }
 
 internal sealed interface StationDetailState {
-    data object Loading : StationDetailState
-    data class Ready(val station: OspzStation) : StationDetailState
-    data class Failed(val selection: OspzStation, val networkError: Boolean) : StationDetailState
+    val station: OspzStation
+    data class Loading(override val station: OspzStation) : StationDetailState
+    data class Ready(override val station: OspzStation) : StationDetailState
+    data class Failed(override val station: OspzStation, val networkError: Boolean) : StationDetailState
 }
 
 internal data class SearchForm(
@@ -46,12 +47,12 @@ internal data class SearchForm(
 internal class MunicipalitySearchViewModel(
     private val cache: LastSearchRepository,
     private val source: OspzMunicipalitySearch = OspzMunicipalitySearch(),
+    private val stationSource: OspzStationDetail = OspzStationDetail(),
 ) : ViewModel() {
     private val form = MutableStateFlow(SearchForm(status = SearchStatus.Restoring))
     val state = form.asStateFlow()
     private var request: Job? = null
 
-    private val stationSource = OspzStationDetail()
     private val detailState = MutableStateFlow<StationDetailState?>(null)
     val detail = detailState.asStateFlow()
     private var detailRequest: Job? = null
@@ -77,7 +78,7 @@ internal class MunicipalitySearchViewModel(
 
     fun openStation(selection: OspzStation) {
         detailRequest?.cancel()
-        detailState.value = StationDetailState.Loading
+        detailState.value = StationDetailState.Loading(selection)
         detailRequest = viewModelScope.launch {
             detailState.value = try {
                 val station = withContext(Dispatchers.IO) { stationSource.load(selection.id) }

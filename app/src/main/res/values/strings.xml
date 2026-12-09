@@ -30,8 +30,8 @@
     <string name="mode_served">Servito</string>
     <string name="mode_unknown">Modalità non indicata</string>
     <string name="search_privacy">La ricerca invia al MIMIT la località selezionata. Aprendo un impianto invii il suo identificativo.</string>
-    <string name="detail_title">Dettaglio impianto</string>
-    <string name="detail_loading">Caricamento dei prezzi…</string>
+    <string name="detail_search_offers">Dati dell’ultima ricerca</string>
+    <string name="detail_loading">Caricamento del dettaglio completo…</string>
     <string name="detail_network_error">Impossibile caricare il dettaglio. Controlla la connessione e riprova.</string>
     <string name="detail_empty">Nessuna offerta disponibile per questo impianto.</string>
     <string name="detail_offer">%1$s · %2$s</string>
