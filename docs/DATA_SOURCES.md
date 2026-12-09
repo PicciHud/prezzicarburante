@@ -117,7 +117,7 @@ Do not invent a geographical center. If the available data does not allow a refe
 
 ## Persistence and Updates
 
-The last municipality search cache uses Room 2.8.5 (runtime and build-time compiler) and KSP 2.3.15 (build plugin), both Apache-2.0. Schema v1 is exported to `app/schemas/`. The persistence code is independent of the search screen.
+The last municipality search cache uses Room 2.8.5 (runtime and build-time compiler) and KSP 2.3.15 (build plugin), both Apache-2.0. Schema v1 is exported to `app/schemas/`. The search screen reads the last saved snapshot through a repository at startup, including when offline. The database is stored in the application’s private no-backup directory.
 
 The Room processor requests Guava 33.2.1-jre. A KSP-only dependency constraint selects 33.7.2-jre for CVE-2026-102554. The debug and release runtime dependency trees matched before and after the constraint. [OSV advisory](https://osv.dev/vulnerability/GHSA-xxph-c9ww-hj94) · [Guava release notes](https://github.com/google/guava/releases/tag/v33.7.2)
 
@@ -126,7 +126,7 @@ The Room processor requests Guava 33.2.1-jre. A KSP-only dependency constraint s
 - The DAO reads and replaces a complete snapshot in a transaction. Foreign keys cascade from search to stations and offers. A failed replacement rolls back all three tables. Only validated responses from the active request are eligible for saving. A network error or invalid response must preserve the previous acquisition time and results.
 
 - Each device operates independently. Room stores data for offline browsing. Preferences are stored in DataStore.
-- On first launch, retrieve data according to the verified strategy. Then use local data and check whether the source has newer data before replacing it.
+- On first launch with no saved search, show the blank form. On subsequent launches restore the saved criteria and list. Only an explicit submission refreshes the municipality results.
 - **Safe replacement**: download data to a temporary area, validate it, and then replace the existing data within a transaction. Partial responses, errors, or timeouts must not delete or replace local data. Remove or deactivate stations only after a complete and verifiable update.
 - Retry with backoff, handling of rate limits and incomplete responses, duplicate or invalid data, compatible and incompatible schema changes (if the format is unexpected, retain previous data and notify the user).
 - The first version excludes WorkManager. Manual refresh must always be available.

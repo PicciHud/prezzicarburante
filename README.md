@@ -48,7 +48,7 @@ perform this search.
 
 The Android instrumentation check exercises the generated DAO against a disposable SQLite
 database. It verifies replacement, a duplicate offer that rolls back the entire write,
-reopening the database, and replacing results with an empty search. With a single
+reopening the database, and replacing results with an empty search. It also exercises the search ViewModel with a local test transport to check offline restoration, empty results and failed refreshes under matching and different filters. With a single
 emulator connected, run:
 
 ```sh

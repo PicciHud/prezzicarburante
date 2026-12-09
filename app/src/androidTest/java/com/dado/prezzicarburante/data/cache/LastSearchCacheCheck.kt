@@ -61,6 +61,7 @@ class LastSearchCacheCheck : Instrumentation() {
             val empty = first.copy(stations = emptyList(), offers = emptyList())
             dao.replace(empty)
             check(dao.read() == empty)
+            verifySearchCache(dao)
         } finally {
             reopened.close()
         }

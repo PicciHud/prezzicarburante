@@ -40,7 +40,12 @@ internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
     }
     val detail by viewModel.detail.collectAsState()
     detail?.let { StationDetailDialog(it, viewModel::closeStation, viewModel::openStation) }
-    val result = form.result
+    if (form.status == SearchStatus.Restoring) {
+        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding(),
         contentPadding = PaddingValues(16.dp),
@@ -73,25 +78,32 @@ internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
         }
         item {
             Text(stringResource(R.string.search_privacy), style = MaterialTheme.typography.bodySmall)
-            Button(onClick = submit, enabled = form.canSearch && result != SearchResult.Loading) {
-                val retry = result == SearchResult.NetworkError || result == SearchResult.InvalidResponse
+            Button(onClick = submit, enabled = form.canSearch && form.status != SearchStatus.Loading) {
+                val retry = form.status == SearchStatus.NetworkError || form.status == SearchStatus.InvalidResponse
                 Text(stringResource(if (retry) R.string.search_retry else R.string.search_submit))
             }
         }
-        when (result) {
-            SearchResult.Idle -> Unit
-            SearchResult.Loading -> item {
+        when (form.status) {
+            SearchStatus.Idle, SearchStatus.Restoring -> Unit
+            SearchStatus.Loading -> item {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     CircularProgressIndicator(modifier = Modifier.size(24.dp))
                     StatusText(R.string.search_loading)
                 }
             }
-            SearchResult.NetworkError -> item { StatusText(R.string.search_network_error) }
-            SearchResult.InvalidResponse -> item { StatusText(R.string.search_data_error) }
-            is SearchResult.Ready -> if (result.stations.isEmpty()) {
+            SearchStatus.NetworkError -> item { StatusText(R.string.search_network_error) }
+            SearchStatus.InvalidResponse -> item { StatusText(R.string.search_data_error) }
+            SearchStatus.CacheReadError -> item { StatusText(R.string.search_cache_read_error) }
+            SearchStatus.CacheWriteError -> item { StatusText(R.string.search_cache_write_error) }
+        }
+        form.savedAt?.let { time ->
+            item { Text(stringResource(R.string.search_saved_at, italianDateTimeFormat.format(time))) }
+        }
+        form.stations?.let { stations ->
+            if (stations.isEmpty()) {
                 item { StatusText(R.string.search_empty) }
             } else {
-                items(result.stations) { station ->
+                items(stations) { station ->
                     StationCard(station, form.fuel) { viewModel.openStation(station) }
                 }
             }
