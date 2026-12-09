@@ -4,7 +4,7 @@
 
 Italian Ministry of Enterprises and Made in Italy (Ministero delle Imprese e del Made in Italy), Fuel Price Observatory (Osservaprezzi carburanti).
 
-The project owner selected the [Osservaprezzi portal service](https://carburanti.mise.gov.it/ospzApi/registry/servicearea/15350) (`ospzApi`) as the primary source for the first version. The verified operations are municipality search and station detail by ID. Both work without sending device coordinates. Radius filtering remains local. How to obtain sufficient station coverage for nearby searches remains open.
+The project owner selected the [Osservaprezzi portal service](https://carburanti.mise.gov.it/ospzApi/registry/servicearea/15350) (`ospzApi`) as the primary source for the first version. The app uses municipality search and station detail by ID. Both work without sending device coordinates. Province and region searches also returned stations across municipal boundaries in the [nearby search check](#nearby-search-check-on-9-december-2026). Radius filtering remains local. A coverage strategy for the app is still open.
 
 The verification below records the observed responses, privacy implications and outstanding questions about automated reuse, quotas and completeness. The historical Team Digitale schema describes an earlier service. The CSV findings are retained as a comparison with the published daily snapshot.
 
@@ -94,6 +94,26 @@ On 8 December 2026, the portal's “in vigore dal” time for an individual pric
 At Muggiano Est the two timestamps fell on opposite sides of a minute boundary. For both petrol offers the portal showed 21:44. Formatting the per-offer `insertDate` would give 21:45. The municipality response had a separate station-level `insertDate` of `2026-12-05T21:44:59+01:00`, consistent with the station heading “Ultima comunicazione rilevata” (21:44). [Portal detail](https://carburanti.mise.gov.it/ospzSearch/dettaglio/54710) · [API detail](https://carburanti.mise.gov.it/ospzApi/registry/servicearea/54710)
 
 At Iper Station Arese the station heading showed 23:43 while methane was in force from 07:58. The municipality response included a station-level `insertDate` of `2026-12-07T23:43:14+01:00` and supplied no dates on individual offers. A date shown for a specific price therefore needs the matching offer's validity timestamp. The precise event recorded by the per-offer `insertDate` remains undocumented. [Portal detail](https://carburanti.mise.gov.it/ospzSearch/dettaglio/30892) · [API detail](https://carburanti.mise.gov.it/ospzApi/registry/servicearea/30892)
+
+## Nearby search check on 9 December 2026
+
+The administrative area search can return stations in neighbouring municipalities without receiving a device position. To check this across a boundary, we used Iper Station Arese (ID `30892`) as a public reference point. Its municipality result supplied latitude `45.56176087890731` and longitude `9.053292274475098`. All requests were manual HTTPS requests from outside the app. No phone location was used. [MIMIT station record](https://carburanti.mise.gov.it/ospzApi/registry/servicearea/30892)
+
+**Administrative area.** We sent JSON to `POST /ospzApi/search/area` with `{"region":19,"fuelType":"1-x","priceOrder":"desc"}` (Lombardia, petrol, both service modes). The first four rows below add the indicated province and, where specified, town. Omitted fields were absent from the request. Each response returned HTTP 200, `success: true`, station IDs, petrol prices and station coordinates. We counted distinct IDs and calculated straight-line distances locally from `location.lat` and `location.lng` using the haversine formula with Earth radius 6,371 km. [MIMIT area search](https://carburanti.mise.gov.it/ospzSearch/area)
+
+| Area fields | Station IDs returned | IDs within 5 km of station 30892 |
+| --- | ---: | ---: |
+| `province=MI`, `town=Arese` | 3 | 3 |
+| `province=MI`, `town=Rho` | 15 | 12 |
+| `province=VA`, `town=Caronno Pertusella` | 4 | 4 |
+| `province=MI`, town omitted | 668 | 34 |
+| Province and town omitted (whole region) | 2,759 | 39 |
+
+**Radius control.** The portal client uses `POST /ospzApi/search/zone` for a circle. We repeated the check using only the public station coordinates above in `points: [{lat, lng}]`, with `radius: 5`, `fuelType: "1-x"` and `priceOrder: "desc"`. The 39 distinct IDs returned matched the locally filtered region result exactly. The Arese and Rho queries had disjoint IDs, yet Rho station `27031` was only 2.34 km from the reference point. The Milan province query missed five of the 39, including all four Caronno Pertusella stations in Varese province. Using the phone as the centre of this zone request would disclose its coordinates to MIMIT. [MIMIT zone search](https://carburanti.mise.gov.it/ospzSearch/zona) · [Portal client inspected](https://carburanti.mise.gov.it/ospzSearch/main.ee9a1e3529ef567bca33.js)
+
+**Coverage and privacy limits.** This comparison covers one point, one 5 km circle and one fuel filter. Agreement between two operations of the same service does not establish registry completeness. A 5–50 km circle can cross provincial and regional borders and extend beyond immediately adjacent municipalities. Local filtering needs candidates from every intersecting area, with usable station coordinates and deduplication by station ID. Missing or inaccurate coordinates limit the distance calculation. Selecting areas from the phone position would require an on-device way to identify those areas. Even a request containing only their names or IDs discloses an area of interest.
+
+The single Lombardia response body was 1,561,679 bytes. It contained no total-count or pagination metadata. This sample establishes neither a server-side result limit nor a guarantee that larger searches fit the app's 4 MiB response limit. Quotas, permitted automated reuse and completeness across filters and areas remain unconfirmed. The evidence supports testing local filtering of administrative results. Selection of areas and handling of incomplete coverage remain open before implementing “Near me”.
 
 ## Data Source Isolation
 
