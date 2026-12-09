@@ -43,3 +43,17 @@ from the development machine with the production Ktor Android transport and JSON
 reader. The task prints the number of decoded stations. Results depend on the
 current portal response. Regular builds and the offline sample check do not
 perform this search.
+
+## Room cache transaction check
+
+The Android instrumentation check exercises the generated DAO against a disposable SQLite
+database. It verifies replacement, a duplicate offer that rolls back the entire write,
+reopening the database, and replacing results with an empty search. With a single
+emulator connected, run:
+
+```sh
+./gradlew :app:installDebug :app:installDebugAndroidTest
+adb shell am instrument -w -r com.dado.prezzicarburante.test/com.dado.prezzicarburante.data.cache.LastSearchCacheCheck
+```
+
+Look for `Last search cache check passed.` and result code `-1`.
