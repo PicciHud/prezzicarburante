@@ -119,6 +119,8 @@ Do not invent a geographical center. If the available data does not allow a refe
 
 The last municipality search cache uses Room 2.8.5 (runtime and build-time compiler) and KSP 2.3.15 (build plugin), both Apache-2.0. Schema v1 is exported to `app/schemas/`. The persistence code is independent of the search screen.
 
+The Room processor requests Guava 33.2.1-jre. A KSP-only dependency constraint selects 33.7.2-jre for CVE-2026-102554. The debug and release runtime dependency trees matched before and after the constraint. [OSV advisory](https://osv.dev/vulnerability/GHSA-xxph-c9ww-hj94) · [Guava release notes](https://github.com/google/guava/releases/tag/v33.7.2)
+
 - `last_search` stores one set of submitted criteria and the acquisition timestamp in UTC epoch milliseconds. A missing row means there is no saved search. A row with no stations represents a successful empty search.
 - `last_search_station` stores the MIMIT station ID, display order, optional station coordinates and optional communication timestamp in epoch milliseconds. `last_search_offer` stores each matching offer in display order, including nullable service mode and price in integer thousandths of a euro.
 - The DAO reads and replaces a complete snapshot in a transaction. Foreign keys cascade from search to stations and offers. A failed replacement rolls back all three tables. Only validated responses from the active request are eligible for saving. A network error or invalid response must preserve the previous acquisition time and results.

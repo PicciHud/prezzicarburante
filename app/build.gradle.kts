@@ -29,6 +29,11 @@ android {
 }
 
 dependencies {
+    constraints {
+        // CVE-2026-102554: Room's processor requests an affected Guava. Use the fixed JRE build on KSP only.
+        // TODO: Remove this constraint when Room requests Guava 33.7.2-jre or later.
+        add("ksp", "com.google.guava:guava:33.7.2-jre")
+    }
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     implementation(platform(libs.compose.bom))
