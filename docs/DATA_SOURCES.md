@@ -142,6 +142,30 @@ The province and parent-region sets agreed for all five supported radii at each 
 
 **APK size estimate.** The trial preserved all 1,354,858 provincial vertices, polygon parts and holes. It converted coordinates to integer microdegrees, delta-encoded each ring with signed ZigZag varints, and stored bounding boxes, ISTAT unit IDs, province abbreviations and MIMIT parent region IDs. All 110 features were decoded and checked against the rounded coordinates before the lookup. The payload measured **4,511,827 bytes (4.30 MiB)**. A single-entry ZIP using DEFLATE level 6 measured **3,917,895 bytes (3.74 MiB)**. These figures bound the two measured packaging choices, compressed or stored, before APK-specific overhead. The trial contains geometry for all of Italy, including Sardinia. On the development machine the median of three in-memory lookups per case ranged from 9 to 125 ms, excluding decoding and projection setup. The trial used temporary desktop tools (PyShp, pyproj and Shapely). Actual APK growth, device timings and the production asset format remain to be verified.
 
+### Sardinia regional check on 10 December 2026
+
+Between 19:41:25 and 19:41:28 Italian time, we sent four HTTPS requests from the development machine to `POST /ospzApi/search/area`. Each used `{"region":10,"fuelType":"1-x","priceOrder":"desc"}` with the fuel code in the table substituted for `1-x`. The requests included both service modes and omitted province, town and coordinates. Each returned HTTP 200, UTF-8 JSON and `success: true`. With `Accept-Encoding: identity`, the responses had neither a content encoding nor a declared content length. We counted the actual body bytes with a read bound of 4,194,305 bytes. The app's limit is 4,194,304 bytes per response. [MIMIT area search](https://carburanti.mise.gov.it/ospzSearch/area)
+
+| Fuel filter | Response bytes | Distinct API stations with the selected fuel priced | Daily reference IDs found / eligible |
+| --- | ---: | ---: | ---: |
+| Benzina `1-x` | 333,658 | 606 | 604 / 604 |
+| Gasolio `2-x` | 333,131 | 605 | 603 / 603 |
+| GPL `4-x` | 53,371 | 86 | 86 / 86 |
+| Metano `3-x` | 71 | 0 | 0 eligible |
+
+**Reference selection.** We joined the MIMIT station and price files labelled 9 December by station ID. We used correctly shaped records in Sardinia's province codes and required a positive price for the exact fuel label in either service mode. All 670 selected registry rows mapped by municipality name to an ISTAT 2026 Sardinian unit. This let us locate the references in the new provinces without relying on MIMIT's older province assignments. We compared distinct IDs and checked for a positive offer with the matching API fuel ID. All returned rows also had numeric coordinates within latitude/longitude range. The daily files and the live portal are separate publications of MIMIT data at different times. [MIMIT daily files and publication schedule](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) · [ISTAT 2026 boundaries and municipality attributes](https://www.istat.it/storage/cartografia/confini_amministrativi/non_generalizzati/2026/Limiti01012026.zip)
+
+| ISTAT unit absent from MIMIT's province list | Petrol IDs found / eligible | Diesel | LPG | Public reference IDs (petrol and diesel / LPG) |
+| --- | ---: | ---: | ---: | --- |
+| CI · Sulcis Iglesiente | 47 / 47 | 47 / 47 | 6 / 6 | Carbonia 6690 / Musei 37141 |
+| OG · Ogliastra | 26 / 26 | 26 / 26 | 2 / 2 | Girasole 4131 for all three |
+| OT · Gallura Nord-Est Sardegna | 76 / 76 | 76 / 76 | 14 / 14 | Arzachena 6684 / Olbia 9182 |
+| VS · Medio Campidano | 39 / 39 | 39 / 39 | 6 / 6 | Gonnosfanadiga 5766 / Guspini 22856 |
+
+**Methane.** The daily files contained no eligible Sardinian ID for the exact label `Metano` in any of the eight ISTAT units. Elmas station 51354 listed `L-GNC` and `GNL`, which are distinct source products. The empty `3-x` response is consistent with the daily sample. Positive coverage for standard methane remains untested. [Elmas station detail](https://carburanti.mise.gov.it/ospzApi/registry/servicearea/51354)
+
+**Decision supported by the sample.** Regional retrieval avoided the provincial code mismatch for all eligible controls. The largest response used 7.96% of the limit, leaving 3,860,646 bytes. Two additional IDs (64173 and 64206) appeared in both the petrol and diesel results. A single comparison cannot establish future response sizes, completeness or permission for automated reuse. The proposed policy is one regional request for the selected fuel when the disk intersects Sardinia, followed by local distance filtering. A failed, invalid or oversized regional response would leave Sardinian coverage unavailable. Adoption is pending owner approval.
+
 ## Data Source Isolation
 
 The municipality search sends the portal region ID, province, municipality, source fuel filter and price order to the HTTPS area endpoint through an injectable JSON POST transport. The offline check replays the observed Arese request and response. The request retains the observed portal order. Display sorting belongs to the List and Map. A failed HTTP status propagates as an error before JSON decoding. The Android manifest grants INTERNET and the network security configuration disables cleartext traffic app-wide. The default transport uses Ktor 3.6.2 with the Android engine (Apache-2.0) and platform TLS verification. It posts JSON to the verified area URL. Opening a result sends an HTTPS GET with the selected station ID to `/ospzApi/registry/servicearea/{id}`. The detail reader checks that the returned ID matches the request. Both operations disable redirects. Client-side limits are 10 seconds to connect, 15 seconds for socket inactivity, 30 seconds per request and 4 MiB per response. These limits apply locally. The service quota remains unknown. Only a successful JSON response is decoded. Municipality searches disclose the selected area to MIMIT.
