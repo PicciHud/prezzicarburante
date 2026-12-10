@@ -8,9 +8,11 @@ Product specification. Development guidelines are defined in `AGENTS.md`, while 
 - In the first version, no search by street address or postal code: this would require an external geocoding service (see `DATA_SOURCES.md`).
 - Selectable search radius: 5, 10, 15, 20, 50 km. Default: 10 km, configurable in Settings.
 
-### Nearby search (proposed)
+The owner wants a simpler manual municipality search with fewer fields to enter. The interaction and data source remain to be agreed. Municipality search must continue to work when location is unavailable or permission is denied.
 
-On explicit activation, use the approximate foreground location as the centre of the selected radius. Show straight-line distances from that estimated position. Municipality search remains available if permission is denied. A short disclosure should explain that MIMIT receives the selected administrative areas and fuel filter. The proposed search selects provinces and filters stations on the device. If a required area fails, label the results as partial, including when there are zero matches in the areas that responded. [Coverage design and validation plan](DATA_SOURCES.md#proposed-on-device-province-selection)
+### Nearby search (planned interface)
+
+On explicit activation, use the approximate foreground location as the centre of the selected radius. Show straight-line distances from that estimated position. Municipality search remains available if permission is denied. A short disclosure should explain that MIMIT receives the selected administrative areas and fuel filter. The offline area selector identifies which territories intersect the disk. Connecting the selector to the search interface and filtering individual stations on the device are pending. If a required area fails, label the results as partial, including when there are zero matches in the areas that responded. [Coverage design and validation plan](DATA_SOURCES.md#proposed-on-device-province-selection)
 
 For Sardinia, the approved behaviour is one regional request for the selected fuel whenever the search disk touches the island’s administrative region. If the request fails or the response exceeds 4 MiB, show “Copertura della Sardegna non disponibile”, including when other areas return zero matches. [Sardinia coverage policy](DATA_SOURCES.md#approved-sardinia-coverage-policy)
 

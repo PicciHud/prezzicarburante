@@ -43,10 +43,22 @@ dependencies {
     implementation(libs.compose.material3)
 }
 
-// Kotlin module metadata and the standalone ospzApi checks are not unit tests.
+// The standalone checks have their own JavaExec entry points.
 tasks.withType<Test>().configureEach {
     include("**/*.class")
     exclude("**/OspzSampleCheckKt*.class")
+    exclude("**/NearbyAreaCheckKt*.class")
+}
+
+tasks.register<JavaExec>("checkNearbyAreas") {
+    group = "verification"
+    description = "Verify offline selection using the packaged Italian province boundaries."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.data.nearby.NearbyAreaCheckKt")
+    val boundaries = layout.projectDirectory.file("src/main/assets/nearby/provinces.bin")
+    inputs.file(boundaries)
+    args(boundaries.asFile.absolutePath)
 }
 
 tasks.register<JavaExec>("checkOspzSamples") {

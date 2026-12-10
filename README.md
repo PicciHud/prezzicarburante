@@ -23,6 +23,10 @@ Run the following checks from the repository root:
 ./gradlew assembleDebug test lint
 ```
 
+## Offline area selection check
+
+Run `./gradlew :app:checkNearbyAreas` to check the packaged ISTAT boundaries using public reference points, including Arese and a disk crossing several Sardinian provinces. The check runs on the JVM and requires no location or device connection.
+
 ## Offline ospzApi reader check
 
 The reader uses JetBrains' kotlinx-serialization-json 1.13.0 (Apache-2.0) to
