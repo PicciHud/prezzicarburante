@@ -8,7 +8,13 @@ Product specification. Development guidelines are defined in `AGENTS.md`, while 
 - In the first version, no search by street address or postal code: this would require an external geocoding service (see `DATA_SOURCES.md`).
 - Selectable search radius: 5, 10, 15, 20, 50 km. Default: 10 km, configurable in Settings.
 
-The owner wants a simpler manual municipality search with fewer fields to enter. The interaction and data source remain to be agreed. Municipality search must continue to work when location is unavailable or permission is denied.
+### Single municipality field (proposal)
+
+Replace the region, province and municipality inputs with “Cerca comune”. Bundle a versioned offline catalogue derived from ISTAT municipality records. Each entry would carry its ISTAT code, official name, display province and region, and a separately verified MIMIT region, province and town for submission. The first proposed check is the mapping to MIMIT, including Sardinia's different provincial assignments and bilingual names.
+
+Typing would filter locally, including on first launch without connectivity. Match names without requiring exact case, accents or apostrophe style. Show the official spelling and province/region for each suggestion, such as “Castro (BG) · Lombardia” and “Castro (LE) · Puglia”. Selecting an entry fills all three request fields together. Editing the text clears the selection. Only an explicit search on a selected entry submits the existing fuel and service-mode filters. Retain the hint about using the parent municipality for a hamlet.
+
+Restore the existing last saved search on launch. Offline, matching municipality and filters can display that snapshot and its acquisition time, including a saved empty result. For any other combination, explain that prices are unavailable offline and preserve the previous snapshot. A catalogue suggestion indicates a municipality can be found locally, independently of local price availability.
 
 ### Nearby search (planned interface)
 
