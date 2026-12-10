@@ -7,6 +7,13 @@ Related documents (update them at the end of each task if they change):
 - [Features and Interface](docs/SPEC.md)
 - [Data Sources, Persistence, and Mapping](docs/DATA_SOURCES.md)
 
+## Project status and handoff
+
+- Implemented and checked on the owner's phone: municipality search with four fuels and three service-mode filters, price list and station timestamps, station detail with per-offer validity, and directions. Room restores the last municipality search. Its offers remain visible offline in station detail and the owner confirmed that retry loads the full detail after reconnection. The owner reported successful build, tests and lint for this version.
+- Designed, awaiting validation: [on-device selection of provinces for nearby search](docs/DATA_SOURCES.md#proposed-on-device-province-selection). The next proposed step is an offline geometry and MIMIT identifier check using public reference points. Location access and nearby search are pending implementation.
+- Still planned: distance sorting, the in-app map, settings and visual refinement. See the [product specification](docs/SPEC.md) for their scope.
+- At each handoff, update this summary when implementation status, verification or the next agreed step changes. Keep detailed source checks in `docs/DATA_SOURCES.md` and user-facing behaviour in `docs/SPEC.md`.
+
 ## Working Guidelines
 
 - The user is the project owner. Explain every step in Italian, concisely and technically.

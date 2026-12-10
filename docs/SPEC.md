@@ -8,6 +8,10 @@ Product specification. Development guidelines are defined in `AGENTS.md`, while 
 - In the first version, no search by street address or postal code: this would require an external geocoding service (see `DATA_SOURCES.md`).
 - Selectable search radius: 5, 10, 15, 20, 50 km. Default: 10 km, configurable in Settings.
 
+### Nearby search (proposed)
+
+On explicit activation, use the approximate foreground location as the centre of the selected radius. Show straight-line distances from that estimated position. Municipality search remains available if permission is denied. A short disclosure should explain that MIMIT receives the selected administrative areas and fuel filter. The proposed search selects provinces and filters stations on the device. If a required area fails, label the results as partial, including when there are zero matches in the areas that responded. [Coverage design and validation plan](DATA_SOURCES.md#proposed-on-device-province-selection)
+
 ## Fuel Types
 
 - Visible in the first version: Petrol, Diesel, LPG, CNG.
