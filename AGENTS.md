@@ -10,7 +10,7 @@ Related documents (update them at the end of each task if they change):
 ## Project status and handoff
 
 - Implemented and checked on the owner's phone: municipality search with four fuels and three service-mode filters, price list and station timestamps, station detail with per-offer validity, and directions. Room restores the last municipality search. Its offers remain visible offline in station detail and the owner confirmed that retry loads the full detail after reconnection. The owner reported successful build, tests and lint for this version.
-- Designed, awaiting validation: [on-device selection of provinces for nearby search](docs/DATA_SOURCES.md#proposed-on-device-province-selection). The next proposed step is an offline geometry and MIMIT identifier check using public reference points. Location access and nearby search are pending implementation.
+- Nearby search is at the design stage. The [offline boundary check](docs/DATA_SOURCES.md#offline-boundary-check-on-10-december-2026) matched the detailed ISTAT layers in 18 cases. The trial asset measured 3.74 MiB compressed. Of 110 ISTAT province/region pairs, 106 appeared in MIMIT's registry. Sardinia uses a different subdivision. The next proposed check is whether a region-wide Sardinia response covers the affected areas within the existing response-size limit. The coverage policy needs owner approval before Android integration.
 - Still planned: distance sorting, the in-app map, settings and visual refinement. See the [product specification](docs/SPEC.md) for their scope.
 - At each handoff, update this summary when implementation status, verification or the next agreed step changes. Keep detailed source checks in `docs/DATA_SOURCES.md` and user-facing behaviour in `docs/SPEC.md`.
 
