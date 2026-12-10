@@ -71,6 +71,7 @@ internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
             OutlinedTextField(
                 value = form.town, onValueChange = viewModel::changeTown,
                 label = { Text(stringResource(R.string.search_town)) },
+                supportingText = { Text(stringResource(R.string.search_town_hint)) },
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { if (form.canSearch) submit() }),
@@ -181,9 +182,14 @@ internal fun modeLabel(isSelf: Boolean?): Int = when (isSelf) {
 }
 
 @Composable
-internal fun stationTitle(station: OspzStation): String =
-    station.name?.takeIf { it.isNotBlank() } ?: station.brand?.takeIf { it.isNotBlank() }
-    ?: stringResource(R.string.station_fallback, station.id)
+internal fun stationTitle(station: OspzStation): String {
+    val brand = station.brand.orEmpty().trim()
+    return when (brand.filterNot(Char::isWhitespace).lowercase(Locale.ROOT)) {
+        "", "pompebianche", "bandieranonselezionata" ->
+            station.name?.trim()?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.station_fallback, station.id)
+        else -> brand
+    }
+}
 
 @Composable
 private fun StationCard(station: OspzStation, selectedFuel: SearchFuel, onClick: () -> Unit) {

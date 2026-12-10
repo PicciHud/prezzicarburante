@@ -4,6 +4,7 @@
     <string name="search_region">Seleziona regione</string>
     <string name="search_province">Provincia (sigla)</string>
     <string name="search_town">Comune</string>
+    <string name="search_town_hint">Per una frazione, inserisci il comune di appartenenza.</string>
     <string name="search_submit">Cerca</string>
     <string name="search_retry">Riprova</string>
     <string name="search_loading">Ricerca in corso…</string>

@@ -51,7 +51,9 @@ The current Italian-language screen searches for the selected fuel (petrol by de
 
 Search bar for city/town, GPS button with radius selector alongside it, fuel dropdown, Self-service / Full-service filter, sorting options, and results list.
 
-Each item should display, whenever available: price (prominently), station name or brand, address, distance, and price reporting date and time.
+The municipality field includes the hint “Per una frazione, inserisci il comune di appartenenza.”
+
+Both list cards and station details show the brand as the title and the address on a separate line. A blank brand or a generic MIMIT label (“Pompe Bianche” or “Bandiera non selezionata”, including unspaced variants) falls back to the station name. If that name is also missing, the title uses the station ID. Each list item should also show the price prominently and include distance and price reporting time when available.
 
 Each municipality result shows “Ultima comunicazione dell’impianto” once below the address, using the station-level `insertDate` in `Europe/Rome` time to the minute. If the timestamp is absent, the card shows “Data comunicazione non disponibile”.
 
