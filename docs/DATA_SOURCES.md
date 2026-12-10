@@ -120,7 +120,7 @@ The single Lombardia response body was 1,561,679 bytes. It contained no total-co
 1. **Prepare the boundary data.** Use the detailed ISTAT provincial-level polygons, including metropolitan cities and equivalent units. Generate a versioned offline asset with each unit’s bounding box, polygon parts, holes and parent region. Read the supplied projection metadata before transforming to geographic coordinates. Check each region/province pair against the MIMIT registries, including areas affected by administrative changes. Before packaging, record the source edition, checksum, licence, attribution, generated size and update procedure. [ISTAT administrative boundaries](https://www.istat.it/notizia/confini-delle-unita-amministrative-a-fini-statistici-al-1-gennaio-2018-2/) · [ISTAT territorial codes](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/)
 2. **Intersect locally.** Centre a closed disk on the approximate location supplied by Android. Use a conservative bounding box around the disk to shortlist provinces. Include a province if the centre is in its territory or the minimum surface distance from the centre to any of its boundary segments is at most the radius. Check every polygon part and interior ring. This includes islands, enclaves, a province wholly inside the disk and tangencies shared by two areas. The selected provinces identify all parent regions. Validate numerical tolerance and any geometry compression against the detailed source so rounding near the boundary can only add candidates. Distances describe the reported approximate position.
 3. **Request and filter.** Apply the [approved regional policy for Sardinia](#approved-sardinia-coverage-policy). Elsewhere, the proposal is one area search per selected province using its verified MIMIT region ID, province code and existing fuel, mode and sort fields. Coordinates and radius stay on the device. MIMIT can infer an area of interest from the requested provinces. Merge by MIMIT station ID, validate coordinates, apply fuel and service-mode filters, then include stations at straight-line distance less than or equal to the selected radius. Track missing area mappings, failed or oversized responses, and unusable station locations. Show incomplete coverage when a required area is unavailable. Even when all requests succeed, the service provides no verified completeness guarantee.
-4. **Validate before Android integration.** First compare selected province sets for public reference points against the full ISTAT geometry, including a provincial border, a regional border, a tangent circle, an island or enclave and the 50 km radius. Check identifier coverage and measure asset size and lookup cost. Use the Arese case above to compare merged station IDs with the regional control. Boundary data and runtime dependency choices are pending this check and owner approval.
+4. **Validate before Android integration.** The [offline boundary check](#offline-boundary-check-on-10-december-2026) covers the test points, identifier mapping, asset size and desktop lookup cost. The [Arese comparison](#arese-province-union-on-10-december-2026) checks merged station IDs against a regional control. Production boundary data and runtime dependency choices still require owner approval.
 
 **Five-kilometre comparison.** A second centre supplied by the owner was 8.20 km from the Arese reference station. Applying a 5 km circle and a self-service petrol price filter locally to the saved 9 December Lombardia response yielded 24 distinct station IDs at the second centre and 38 at Arese. Both service modes at Arese gave the previously reported 39. These are counts from the MIMIT sample. The comparison site's homepage returned HTTP 403 to the verification client. Its station list and acquisition time could not be independently checked. No coordinates from the owner's link were sent to either service.
 
@@ -169,6 +169,26 @@ Between 19:41:25 and 19:41:28 Italian time, we sent four HTTPS requests from the
 ### Approved Sardinia coverage policy
 
 For each nearby search whose disk touches Sardinia, send exactly one area request for Sardinia, even if several Sardinian provinces intersect the disk. Use MIMIT region ID 10 and the selected fuel, omit province and town, and filter by distance on the device. If the regional request fails, returns an invalid response or exceeds 4 MiB (4,194,304 bytes), display “Copertura della Sardegna non disponibile”. Keep any results from other responding areas visible. A valid empty regional response counts as a successful search with zero matches.
+
+### Arese province union on 10 December 2026
+
+Between 19:53:22 and 19:53:27 Italian time, four successive HTTPS requests to `POST /ospzApi/search/area` returned HTTP 200 and `success: true`. All used `{"region":19,"fuelType":"1-x","priceOrder":"desc"}` (petrol, both service modes). For the three provincial requests we added `province` with MI, MB or VA. The Lombardia control omitted this field. The MI and Lombardia responses placed Iper Station Arese (ID 30892) at the same coordinates, 45.56176087890731 N, 9.053292274475098 E. No request included the centre, radius or town. [MIMIT area search](https://carburanti.mise.gov.it/ospzSearch/area)
+
+All rows had valid coordinate ranges and an offer with `fuelId=1`. For each response we collected distinct station IDs at an unrounded haversine distance of at most 5 km from station 30892 (Earth radius 6,371 km). We compared the union of the three provincial sets with the regional set in both directions.
+
+| Scope | Distinct IDs before distance filtering | Distinct IDs within 5 km |
+| --- | ---: | ---: |
+| MI | 668 | 34 |
+| MB | 203 | 0 |
+| VA | 235 | 5 |
+| Lombardia control | 2,759 | 39 |
+
+Both sets contained exactly the same 39 IDs. The provincial sets had no overlapping IDs within the radius. MB intersected the disk and returned 203 stations in the province, all outside the disk for this filter. The matching IDs are recorded below so the comparison can be audited even if prices or stations change.
+
+- MI: `3555, 6831, 8741, 11685, 11686, 11689, 11699, 11703, 11712, 11975, 12063, 12065, 17687, 23101, 24279, 27031, 27947, 28454, 30892, 35445, 35748, 36375, 36451, 37165, 42136, 49834, 50557, 51333, 53471, 57362, 62694, 63157, 63490, 63980`
+- VA: `30797, 39660, 44094, 47237, 60037`
+
+This confirms agreement with the regional control for this centre, radius, fuel filter and acquisition window. Coverage elsewhere and completeness of the underlying service remain unverified.
 
 ## Data Source Isolation
 
