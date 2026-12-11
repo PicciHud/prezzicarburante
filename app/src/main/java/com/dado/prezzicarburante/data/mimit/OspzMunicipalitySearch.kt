@@ -1,6 +1,10 @@
 package com.dado.prezzicarburante.data.mimit
 
+import com.dado.prezzicarburante.data.municipality.Municipality
 import java.io.IOException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -11,6 +15,27 @@ internal fun interface OspzTransport {
 }
 
 internal class OspzMunicipalitySearch(private val transport: OspzTransport = OspzHttpsTransport) {
+    suspend fun search(municipality: Municipality, fuelType: String): List<OspzStation> {
+        val keys = municipality.requestTowns
+        if (keys.size == 1) {
+            val key = keys.single()
+            return search(key.regionId, key.province, key.town, fuelType)
+        }
+        require(keys.size == 2)
+        val responses = coroutineScope {
+            keys.map { key -> async { search(key.regionId, key.province, key.town, fuelType) } }.awaitAll()
+        }
+        val stations = linkedMapOf<Long, OspzStation>()
+        for (station in responses.flatten()) {
+            val existing = stations[station.id]
+            stations[station.id] = if (existing == null) station else {
+                val offers = (existing.fuels + station.fuels).distinctBy { it.fuelId to it.isSelf }
+                existing.copy(fuels = offers)
+            }
+        }
+        return stations.values.toList()
+    }
+
     suspend fun search(
         regionId: Int,
         province: String,

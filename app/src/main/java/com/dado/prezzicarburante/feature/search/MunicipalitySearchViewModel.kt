@@ -45,7 +45,7 @@ internal data class SearchForm(
     val savedAt: Instant? = null,
 ) {
     val canSearch: Boolean
-        get() = selected?.requestTowns?.size == 1
+        get() = selected != null
 }
 
 internal class MunicipalitySearchViewModel(
@@ -86,7 +86,11 @@ internal class MunicipalitySearchViewModel(
     }
 
     private fun SavedMunicipalitySearch.toForm(): SearchForm {
-        val selected = catalogue?.singleTownForSnapshot(criteria.regionId, criteria.province, criteria.town)
+        val selected = if (criteria.istatCode != null) {
+            catalogue?.findByIstatCode(criteria.istatCode)
+        } else {
+            catalogue?.singleTownForSnapshot(criteria.regionId, criteria.province, criteria.town)
+        }
         return SearchForm(
             town = selected?.officialName ?: criteria.town,
             selected = selected,
@@ -148,13 +152,13 @@ internal class MunicipalitySearchViewModel(
     fun search() {
         val query = form.value
         val code = query.selected?.istatCode ?: return
-        val key = catalogue?.findByIstatCode(code)?.requestTowns?.singleOrNull() ?: return
+        val municipality = catalogue?.findByIstatCode(code) ?: return
         if (query.status == SearchStatus.Loading) return
         form.value = query.copy(status = SearchStatus.Loading)
         request = viewModelScope.launch {
             val stations = try {
                 withContext(Dispatchers.IO) {
-                    val response = source.search(key.regionId, key.province, key.town, query.fuel.queryCode(query.mode))
+                    val response = source.search(municipality, query.fuel.queryCode(query.mode))
                     query.fuel.matchingStations(response, query.mode)
                 }
             } catch (cancelled: CancellationException) {
@@ -168,7 +172,10 @@ internal class MunicipalitySearchViewModel(
             }
 
             val criteria = LastSearch(
-                key.regionId, key.province, key.town, query.fuel.portalId, query.mode.code, System.currentTimeMillis(),
+                regionId = municipality.requestTowns.first().regionId,
+                province = municipality.displayProvince, town = municipality.officialName,
+                fuelId = query.fuel.portalId, modeCode = query.mode.code,
+                fetchedAt = System.currentTimeMillis(), istatCode = code,
             )
             form.value = try {
                 withContext(Dispatchers.IO) { cache.save(criteria, stations) }

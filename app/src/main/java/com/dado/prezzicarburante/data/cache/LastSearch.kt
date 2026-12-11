@@ -14,6 +14,7 @@ internal data class LastSearch(
     val modeCode: String,
     val fetchedAt: Long,
     @PrimaryKey val id: Int = 1,
+    val istatCode: String? = null,
 ) {
     init {
         require(id == 1) { "Only one municipality search can be cached" }

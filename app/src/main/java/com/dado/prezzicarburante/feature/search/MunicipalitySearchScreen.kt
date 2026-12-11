@@ -93,7 +93,6 @@ internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
             }
         }
         if (form.catalogueUnavailable) item { StatusText(R.string.search_catalogue_unavailable) }
-        if (form.selected?.requestTowns?.size == 2) item { StatusText(R.string.search_paired_pending) }
         item {
             FilterPicker(R.string.search_fuel, form.fuel, SearchFuel.entries, { it.label }, viewModel::changeFuel)
         }
@@ -115,8 +114,13 @@ internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
                     StatusText(R.string.search_loading)
                 }
             }
-            SearchStatus.NetworkError -> item { StatusText(R.string.search_network_error) }
-            SearchStatus.InvalidResponse -> item { StatusText(R.string.search_data_error) }
+            SearchStatus.NetworkError, SearchStatus.InvalidResponse -> item {
+                StatusText(when {
+                    form.selected?.requestTowns?.size == 2 -> R.string.search_paired_incomplete
+                    form.status == SearchStatus.NetworkError -> R.string.search_network_error
+                    else -> R.string.search_data_error
+                })
+            }
             SearchStatus.CacheReadError -> item { StatusText(R.string.search_cache_read_error) }
             SearchStatus.CacheWriteError -> item { StatusText(R.string.search_cache_write_error) }
         }

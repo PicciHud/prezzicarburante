@@ -18,6 +18,8 @@ android {
         targetSdk = 37
     }
 
+    sourceSets.getByName("androidTest").assets.srcDir("schemas")
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
