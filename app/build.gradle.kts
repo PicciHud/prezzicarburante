@@ -48,6 +48,18 @@ tasks.withType<Test>().configureEach {
     include("**/*.class")
     exclude("**/OspzSampleCheckKt*.class")
     exclude("**/NearbyAreaCheckKt*.class")
+    exclude("**/MunicipalityCatalogueCheckKt*.class")
+}
+
+tasks.register<JavaExec>("checkMunicipalityCatalogue") {
+    group = "verification"
+    description = "Verify the bundled offline ISTAT to MIMIT municipality catalogue."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.data.municipality.MunicipalityCatalogueCheckKt")
+    val catalogue = layout.projectDirectory.file("src/main/assets/municipalities/catalogue.json")
+    inputs.file(catalogue)
+    args(catalogue.asFile.absolutePath)
 }
 
 tasks.register<JavaExec>("checkNearbyAreas") {

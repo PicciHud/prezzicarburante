@@ -10,7 +10,7 @@ Product specification. Development guidelines are defined in `AGENTS.md`, while 
 
 ### Single municipality field (proposal)
 
-Replace the region, province and municipality inputs with “Cerca comune”. Bundle a versioned offline catalogue derived from ISTAT municipality records. Each entry would carry its ISTAT code, official name, display province and region, and one or two verified MIMIT region, province and town combinations for submission.
+Replace the region, province and municipality inputs with “Cerca comune”. The app bundles a versioned offline catalogue derived from ISTAT municipality records. Each entry carries its ISTAT code, official name, display province and region, and one or two verified MIMIT region, province and town combinations for submission.
 
 Typing would filter locally, including on first launch without connectivity. Match names without requiring exact case, accents or apostrophe style. Show the official spelling and province/region for each suggestion, such as “Castro (BG) · Lombardia” and “Castro (LE) · Puglia”. Selecting an entry identifies the current municipality by its ISTAT code. Editing the text clears the selection. Only an explicit search on a selected entry submits the existing fuel and service-mode filters. Retain the hint about using the parent municipality for a hamlet.
 

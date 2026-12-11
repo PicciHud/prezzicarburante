@@ -220,7 +220,7 @@ Using the decoded asset, a desktop PROJ/GEOS check compared tangent-plane select
 - **Bilingual entries.** Of 124 ISTAT entries with an explicit other-language name, 122 matched an exact spelling, one matched after normalization and one remained unresolved. Both Bolzano and Bozen should find code 021008 and submit (5, BZ, Bolzano). Bressanone/Brixen and San Dorligo della Valle-Dolina can similarly retain their official aliases while submitting the registered Italian name.
 - **Live spot checks.** Six municipality requests with standard petrol and both modes returned HTTP 200 and success. Castro BG returned 0 stations and Castro LE returned 2. Carbonia SU returned 9, Olbia SS 24, Bolzano BZ 21 and Aosta AO 18. These counts describe the sample. Registry membership alone does not establish station coverage.
 
-**Estimated APK contribution.** A temporary compact UTF-8 JSON catalogue included a version, 20 region labels/IDs and all 7,894 rows sorted by ISTAT code. Each row held the code, combined and Italian names, optional other-language name, display province, region ID and the request province/town pair (null for unresolved entries). We decoded the compressed catalogue and compared all rows with the input. The payload measured 577,199 bytes stored and 118,008 bytes (115.2 KiB) in a single-entry ZIP using DEFLATE level 6. This excludes a precomputed search index, UI code and APK-specific overhead. No catalogue has been packaged in the app.
+**Estimated APK contribution.** A temporary compact UTF-8 JSON catalogue included a version, 20 region labels/IDs and all 7,894 rows sorted by ISTAT code. Each row held the code, combined and Italian names, optional other-language name, display province, region ID and the request province/town pair (null for unresolved entries). We decoded the compressed catalogue and compared all rows with the input. The payload measured 577,199 bytes stored and 118,008 bytes (115.2 KiB) in a single-entry ZIP using DEFLATE level 6. This excludes a precomputed search index, UI code and APK-specific overhead. The packaged edition is documented below.
 
 **Input handling for a future implementation.** Typed text is a local, literal suggestion filter. Render names as plain text. After an explicit selection, retain the ISTAT code; editing the field clears it. On submission resolve that code again against the validated, bundled catalogue. Only its registered region, province and town and the enumerated fuel/mode may enter the structured JSON body at the fixed MIMIT HTTPS endpoint. An unknown code or unresolved mapping must prevent a request. Keep input and upstream labels out of prompts, executable expressions, URL construction and SQL concatenation. Preserve legitimate apostrophes, accents and bilingual spellings. The existing transport uses a fixed endpoint and a JSON builder, but the current three-field form still supplies entered text. These catalogue controls are design requirements pending implementation and tests. The offline trial checked code uniqueness, exact registry membership of every mapped town and rejection by exact key lookup of free text and unknown codes.
 
@@ -280,7 +280,21 @@ For Uggiate con Ronago, Campospinoso Albaredo, Castegnero Nanto, Setteville and 
 | Both responses succeed and validate | Combine the stations by MIMIT station ID, so each appears once. Replace the last-search snapshot in one Room transaction under the selected current municipality and filters. An empty response contributes zero stations. Two empty responses save a successful empty search. |
 | Either request fails or either response is invalid | Mark the search incomplete and offer “Riprova”. Preserve the previous snapshot, including its criteria, results and acquisition time. |
 
-This policy is approved for the planned municipality picker. Implementation and verification are pending.
+The packaged catalogue contains the five pairs. Executing these paired requests and testing their cache behaviour are pending.
+
+### Packaged offline municipality catalogue
+
+The v1 UTF-8 asset `municipalities/catalogue.json` contains 7,894 rows ordered by six-digit ISTAT code. Each row stores the code, official name, Italian name, optional other-language name, display province, numeric MIMIT region ID and a list of request province/town pairs. The region table maps that ID to the ISTAT display label. For example, Carbonia displays CI and uses (10, SU, Carbonia). The Kotlin reader `MunicipalityCatalogue.load(assets)` exposes the entries and resolves a selection by exact ISTAT code. Unknown codes return null. All reads are local. Load once off the UI thread when connecting the picker.
+
+**Sources and reproduction.** Use the [ISTAT workbook](https://www.istat.it/storage/codici-unita-amministrative/Elenco-comuni-italiani.xlsx) from 21 February 2026 and the public MIMIT registries acquired on 11 December 2026. In one source directory save the workbook as `istat.xlsx`, the [region registry](https://carburanti.mise.gov.it/ospzApi/registry/region) as `region.json`, each `registry/province?regionId={id}` response as `region-{id}.json` and each `registry/town?province={code}` response as `{code}.json`. The offline generator checks the workbook checksum and a checksum of the region mapping and all 7,944 registered tuples. A new source edition requires reviewing the associations before updating these checksums.
+
+```sh
+python3 tools/generate_municipalities.py /path/to/source-directory /tmp/municipalities.json
+cmp /tmp/municipalities.json app/src/main/assets/municipalities/catalogue.json
+./gradlew :app:checkMunicipalityCatalogue
+```
+
+The packaged asset is 601,256 bytes with SHA-256 `57cae9c036101bbd2febf9f2f649c51603237919ec4b94189cb25b9c378e1936`. A single-entry ZIP with DEFLATE level 6 measured 119,250 bytes. Source comparison verified every ISTAT display field, all 7,899 assigned MIMIT tuples and the exact keys for the 21 individually reviewed cases. The Gradle check reads the packaged source asset through the Kotlin reader and exercises code lookup, all five pairs, homonyms, spelling differences, bilingual names and Sardinian province differences. Attribution ships in `municipalities/NOTICE.txt`.
 
 ## Data Source Isolation
 
