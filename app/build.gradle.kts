@@ -51,6 +51,7 @@ tasks.withType<Test>().configureEach {
     exclude("**/OspzSampleCheckKt*.class")
     exclude("**/NearbyAreaCheckKt*.class")
     exclude("**/NearbyStationFilterCheckKt*.class")
+    exclude("**/NearbySearchCheck*.class")
     exclude("**/MunicipalityCatalogueCheckKt*.class")
 }
 
@@ -85,6 +86,19 @@ tasks.register<JavaExec>("checkNearbyStations") {
     val samples = layout.projectDirectory.dir("src/test/fixtures/nearby/arese")
     inputs.dir(samples)
     args(samples.asFile.absolutePath)
+}
+
+tasks.register<JavaExec>("checkNearbySearch") {
+    group = "verification"
+    description = "Replay province and Sardinia requests through the nearby search using an offline transport."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.feature.search.NearbySearchCheck")
+    val boundaries = layout.projectDirectory.file("src/main/assets/nearby/provinces.bin")
+    val samples = layout.projectDirectory.dir("src/test/fixtures/nearby/arese")
+    inputs.file(boundaries)
+    inputs.dir(samples)
+    args(boundaries.asFile.absolutePath, samples.asFile.absolutePath)
 }
 
 tasks.register<JavaExec>("checkOspzSamples") {

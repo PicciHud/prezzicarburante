@@ -8,6 +8,8 @@
     <string name="search_town_no_match">Nessun comune corrispondente.</string>
     <string name="search_catalogue_unavailable">Impossibile leggere il catalogo dei comuni.</string>
     <string name="search_paired_incomplete">Ricerca incompleta: impossibile ottenere i dati di entrambi i comuni di origine.</string>
+    <string name="nearby_partial_coverage">Copertura parziale: alcuni dati provinciali non sono disponibili.</string>
+    <string name="nearby_sardinia_unavailable">Copertura della Sardegna non disponibile</string>
     <string name="search_submit">Cerca</string>
     <string name="search_retry">Riprova</string>
     <string name="search_loading">Ricerca in corso…</string>

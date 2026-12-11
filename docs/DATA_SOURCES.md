@@ -192,7 +192,7 @@ This confirms agreement with the regional control for this centre, radius, fuel 
 
 ### Packaged offline selector
 
-The Kotlin component in `data.nearby` loads the bundled province index through `NearbyAreaSelector.load(assets)`. Its `select(latitude, longitude, radiusKm)` entry point accepts 5, 10, 15, 20 or 50 km and returns distinct MIMIT scopes. A province scope carries a region ID and province abbreviation. An intersection with any Sardinian unit yields the single scope (10, null). A disk outside Italian territory returns an empty set. These scopes are inputs for a future fuel search. The selector performs no I/O beyond reading the bundled asset.
+The Kotlin component in `data.nearby` loads the bundled province index through `NearbyAreaSelector.load(assets)`. Its `select(latitude, longitude, radiusKm)` entry point accepts 5, 10, 15, 20 or 50 km and returns distinct MIMIT scopes. A province scope carries a region ID and province abbreviation. An intersection with any Sardinian unit yields the single scope (10, null). A disk outside Italian territory returns an empty set. These scopes are inputs to the nearby area search. The selector performs no I/O beyond reading the bundled asset.
 
 The index retains all polygon parts and holes. The selector discards distant bounding boxes, projects the remaining vertices onto the local east/north tangent plane of the WGS84 ellipsoid and checks whether any segment reaches the disk or the centre is inside the territory (even/odd ring crossings). The candidate radius includes a one-metre margin for rounding. This projection can slightly overselect near a tangent. The station filter below applies the selected radius to individual station coordinates.
 
@@ -213,6 +213,14 @@ Using the decoded asset, a desktop PROJ/GEOS check compared tangent-plane select
 | VA | 235 | 5 | `a24a4e77e46b62f9721834e05929f3319875f16f87bba20802da33a8dd98566d` |
 
 The test fixtures in `app/src/test/fixtures/nearby/arese/` retain all 1,106 candidate rows sorted by ID, including those outside the disk. Each row keeps the public station ID, coordinates and standard petrol offers (fuel ID, name, price and service mode). A desktop calculation reproduced the earlier provincial sets and their 39-ID union. Run `./gradlew --offline :app:checkNearbyStations` to replay the fixtures with the production Kotlin parser and filter. The check compares IDs in both directions and checks the centre distance. Separate constructed cases exercise boundary inclusion, rounding, fuel and mode exclusion, missing coordinates and overlapping station IDs. No fixtures ship with the application. Source: Ministero delle Imprese e del Made in Italy, Osservaprezzi carburanti. [MIMIT portal and reuse information](#published-api-examples-and-current-portal-service)
+
+### Nearby area requests
+
+`NearbySearch.search` takes the centre, radius, fuel and service mode. It calls the packaged selector and sends one HTTPS area POST per distinct scope, sequentially. Region, optional province, fuel/mode code and price order are the only request fields. Centre and radius stay on the device. Both nearby and municipality searches use the same area encoder, response parser, timeouts and 4 MiB limit.
+
+The nearby result contains the locally filtered stations and the set of unavailable areas. A valid empty response counts as successful. An HTTP, transport or decoding error marks only that area unavailable, and the remaining areas are still queried. A cancelled search propagates cancellation. Any failed area produces a partial-coverage warning even if there are zero matching stations. A failed Sardinia scope selects “Copertura della Sardegna non disponibile”. The search returns these values to its caller. The screen and location acquisition are pending.
+
+`./gradlew --offline --console=plain :app:checkNearbySearch` uses the real selector, request encoder, parser and station filter with an in-memory transport. It compares all three Arese request bodies and the exact 39 reference IDs. It then changes only the VA response to HTTP 503 and expects the 34 MI IDs and VA as the sole unavailable area. At Elmas, a 50 km disk intersects five Sardinian units. Each test search must send exactly one region-10 request for the selected fuel and mode. The check covers an empty successful regional response, an invalid response and a simulated transport rejection using the production size limit.
 
 ### Offline municipality catalogue check on 10 December 2026
 

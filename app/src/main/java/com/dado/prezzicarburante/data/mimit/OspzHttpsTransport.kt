@@ -17,10 +17,15 @@ import io.ktor.utils.io.readBuffer
 import java.io.IOException
 import kotlinx.io.readByteArray
 
+private const val MAX_RESPONSE_BYTES = 4L * 1024 * 1024
+
+internal fun checkOspzBodySize(byteCount: Long) {
+    if (byteCount > MAX_RESPONSE_BYTES) throw IOException("Response is too large")
+}
+
 internal object OspzHttpsTransport : OspzTransport {
     const val AREA_URL = "https://carburanti.mise.gov.it/ospzApi/search/area"
     private const val STATION_URL = "https://carburanti.mise.gov.it/ospzApi/registry/servicearea"
-    private const val MAX_RESPONSE_BYTES = 4L * 1024 * 1024
 
     private val client = HttpClient(Android) {
         followRedirects = false
@@ -32,7 +37,7 @@ internal object OspzHttpsTransport : OspzTransport {
     }
 
     override suspend fun postJson(url: String, body: String): OspzHttpResponse {
-        require(url == AREA_URL) { "Unexpected municipality search endpoint" }
+        require(url == AREA_URL) { "Unexpected area search endpoint" }
         return client.preparePost(url) {
             contentType(ContentType.Application.Json)
             accept(ContentType.Application.Json)
@@ -57,11 +62,9 @@ internal object OspzHttpsTransport : OspzTransport {
                 throw IOException("Expected a JSON response")
             }
             val length = response.contentLength()
-            if (length != null && length > MAX_RESPONSE_BYTES) {
-                throw IOException("Response is too large")
-            }
+            length?.let(::checkOspzBodySize)
             val bytes = response.bodyAsChannel().readBuffer(MAX_RESPONSE_BYTES + 1).readByteArray()
-            if (bytes.size > MAX_RESPONSE_BYTES) throw IOException("Response is too large")
+            checkOspzBodySize(bytes.size.toLong())
             if (length != null && length != bytes.size.toLong()) {
                 throw IOException("Incomplete response")
             }

@@ -7,16 +7,16 @@ import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import java.io.File
 
 // Independent expected IDs from the 10 December province/region comparison in DATA_SOURCES.md.
-private val milanIds = setOf<Long>(
+internal val areseMilanIds = setOf<Long>(
     3555, 6831, 8741, 11685, 11686, 11689, 11699, 11703, 11712, 11975, 12063, 12065, 17687, 23101,
     24279, 27031, 27947, 28454, 30892, 35445, 35748, 36375, 36451, 37165, 42136, 49834, 50557,
     51333, 53471, 57362, 62694, 63157, 63490, 63980,
 )
-private val vareseIds = setOf<Long>(30797, 39660, 44094, 47237, 60037)
+internal val areseVareseIds = setOf<Long>(30797, 39660, 44094, 47237, 60037)
 
 fun main(args: Array<String>) {
     val directory = File(args.single())
-    val expectedByProvince = mapOf("MI" to milanIds, "MB" to emptySet<Long>(), "VA" to vareseIds)
+    val expectedByProvince = mapOf("MI" to areseMilanIds, "MB" to emptySet<Long>(), "VA" to areseVareseIds)
     val provinces = expectedByProvince.keys.associateWith { province ->
         OspzJsonReader.readArea(directory.resolve("$province.json").readText())
     }
@@ -35,7 +35,7 @@ fun main(args: Array<String>) {
         if (30892L in expected) check(result.single { it.station.id == 30892L }.distanceKm == 0.0)
     }
     for ((province, expected) in expectedByProvince) verify(province, provinces.getValue(province), expected)
-    verify("Province union", provinces.values.flatten(), milanIds + vareseIds)
+    verify("Province union", provinces.values.flatten(), areseMilanIds + areseVareseIds)
     verifyEdgeCases()
     println("Arese 30892, petrol, both modes: exactly 39 IDs within 5 km (MI 34, MB 0, VA 5).")
 }

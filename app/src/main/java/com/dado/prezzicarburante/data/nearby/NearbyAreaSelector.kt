@@ -13,6 +13,8 @@ internal val nearbyRadiiKm = setOf(5, 10, 15, 20, 50)
 /** Administrative scope of a fuel search. A null province selects the whole region. */
 internal data class SearchArea(val regionId: Int, val province: String?)
 
+internal val sardiniaArea = SearchArea(10, null)
+
 /** Immutable index; load once off the UI thread, then reuse it for different centres and fuels. */
 internal class NearbyAreaSelector private constructor(private val provinces: List<Province>) {
     fun select(latitude: Double, longitude: Double, radiusKm: Int): Set<SearchArea> {
@@ -27,8 +29,6 @@ internal class NearbyAreaSelector private constructor(private val provinces: Lis
     }
 
     companion object {
-        private const val SARDINIA = 10
-
         fun load(assets: AssetManager): NearbyAreaSelector =
             assets.open("nearby/provinces.bin").use { read(it) }
 
@@ -42,7 +42,7 @@ internal class NearbyAreaSelector private constructor(private val provinces: Lis
                 data.get(code)
                 val region = data.get().toInt() and 0xff
                 data.short // ISTAT territorial unit ID
-                val area = SearchArea(region, if (region == SARDINIA) null else code.decodeToString())
+                val area = if (region == sardiniaArea.regionId) sardiniaArea else SearchArea(region, code.decodeToString())
                 val west = data.int / 1e6
                 val south = data.int / 1e6
                 val east = data.int / 1e6
