@@ -1,10 +1,13 @@
 <resources>
     <string name="app_name">Prezzi Carburante</string>
     <string name="search_heading">Ricerca per comune</string>
-    <string name="search_region">Seleziona regione</string>
-    <string name="search_province">Provincia (sigla)</string>
-    <string name="search_town">Comune</string>
+    <string name="search_town">Cerca comune</string>
     <string name="search_town_hint">Per una frazione, inserisci il comune di appartenenza.</string>
+    <string name="search_area">%1$s · %2$s</string>
+    <string name="search_saved_area">Ricerca salvata per %1$s. Seleziona un comune per cercare di nuovo.</string>
+    <string name="search_town_no_match">Nessun comune corrispondente.</string>
+    <string name="search_catalogue_unavailable">Impossibile leggere il catalogo dei comuni.</string>
+    <string name="search_paired_pending">La ricerca prezzi per questo comune accorpato non è ancora disponibile.</string>
     <string name="search_submit">Cerca</string>
     <string name="search_retry">Riprova</string>
     <string name="search_loading">Ricerca in corso…</string>

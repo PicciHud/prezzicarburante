@@ -1,5 +1,6 @@
 package com.dado.prezzicarburante.feature.search
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -53,29 +54,51 @@ internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
     ) {
         item { Text(stringResource(R.string.search_heading), style = MaterialTheme.typography.headlineMedium) }
         item {
+            OutlinedTextField(
+                value = form.town, onValueChange = viewModel::changeTown,
+                label = { Text(stringResource(R.string.search_town)) },
+                supportingText = {
+                    val selected = form.selected
+                    val legacyTown = form.legacyTown
+                    Text(when {
+                        selected != null -> stringResource(R.string.search_area, selected.displayProvince, selected.displayRegion)
+                        legacyTown != null -> {
+                            val region = stringArrayResource(R.array.ospz_regions)
+                                .firstOrNull { it.substringBefore('|').toIntOrNull() == legacyTown.regionId }
+                                ?.substringAfter('|')
+                            val area = if (region == null) legacyTown.province
+                                else stringResource(R.string.search_area, legacyTown.province, region)
+                            stringResource(R.string.search_saved_area, area)
+                        }
+                        else -> stringResource(R.string.search_town_hint)
+                    })
+                },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                enabled = !form.catalogueUnavailable,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+            )
+        }
+        form.suggestions?.let { matches ->
+            if (matches.isEmpty()) item { StatusText(R.string.search_town_no_match) }
+            items(matches, key = { it.istatCode }) { place ->
+                ListItem(
+                    headlineContent = { Text(place.officialName) },
+                    supportingContent = { Text(stringResource(R.string.search_area, place.displayProvince, place.displayRegion)) },
+                    modifier = Modifier.clickable {
+                        viewModel.selectMunicipality(place.istatCode)
+                        focus.clearFocus()
+                    },
+                )
+            }
+        }
+        if (form.catalogueUnavailable) item { StatusText(R.string.search_catalogue_unavailable) }
+        if (form.selected?.requestTowns?.size == 2) item { StatusText(R.string.search_paired_pending) }
+        item {
             FilterPicker(R.string.search_fuel, form.fuel, SearchFuel.entries, { it.label }, viewModel::changeFuel)
         }
         item {
             FilterPicker(R.string.search_mode, form.mode, ServiceMode.entries, { it.label }, viewModel::changeMode)
-        }
-        item { RegionPicker(form.regionId, viewModel::changeRegion) }
-        item {
-            OutlinedTextField(
-                value = form.province, onValueChange = viewModel::changeProvince,
-                label = { Text(stringResource(R.string.search_province)) },
-                modifier = Modifier.fillMaxWidth(), singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Next),
-            )
-        }
-        item {
-            OutlinedTextField(
-                value = form.town, onValueChange = viewModel::changeTown,
-                label = { Text(stringResource(R.string.search_town)) },
-                supportingText = { Text(stringResource(R.string.search_town_hint)) },
-                modifier = Modifier.fillMaxWidth(), singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { if (form.canSearch) submit() }),
-            )
         }
         item {
             Text(stringResource(R.string.search_privacy), style = MaterialTheme.typography.bodySmall)
@@ -135,28 +158,6 @@ private fun <T> FilterPicker(
                 DropdownMenuItem(text = { Text(stringResource(label(option))) }, onClick = {
                     expanded = false
                     onSelect(option)
-                })
-            }
-        }
-    }
-}
-
-@Composable
-private fun RegionPicker(selected: Int?, onSelect: (Int) -> Unit) {
-    val entries = stringArrayResource(R.array.ospz_regions)
-    val regions = remember(entries) {
-        entries.associate { it.substringBefore('|').toInt() to it.substringAfter('|') }
-    }
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { expanded = true }) {
-            Text(regions[selected] ?: stringResource(R.string.search_region))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            regions.forEach { (id, name) ->
-                DropdownMenuItem(text = { Text(name) }, onClick = {
-                    expanded = false
-                    onSelect(id)
                 })
             }
         }

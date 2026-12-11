@@ -5,6 +5,7 @@ import android.app.Instrumentation
 import android.database.sqlite.SQLiteConstraintException
 import android.os.Bundle
 import androidx.room.Room
+import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import java.io.File
 import kotlinx.coroutines.runBlocking
 
@@ -61,7 +62,7 @@ class LastSearchCacheCheck : Instrumentation() {
             val empty = first.copy(stations = emptyList(), offers = emptyList())
             dao.replace(empty)
             check(dao.read() == empty)
-            verifySearchCache(dao)
+            verifySearchCache(dao, MunicipalityCatalogue.load(targetContext.assets))
         } finally {
             reopened.close()
         }

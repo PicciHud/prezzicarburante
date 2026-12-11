@@ -3,6 +3,7 @@ package com.dado.prezzicarburante.data.cache
 import com.dado.prezzicarburante.data.mimit.OspzHttpResponse
 import com.dado.prezzicarburante.data.mimit.OspzMunicipalitySearch
 import com.dado.prezzicarburante.data.mimit.OspzStationDetail
+import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.SearchStatus
@@ -14,8 +15,11 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
-internal suspend fun verifySearchCache(dao: LastSearchDao) = withContext(Dispatchers.Main) {
+internal suspend fun verifySearchCache(dao: LastSearchDao, catalogue: MunicipalityCatalogue) = withContext(Dispatchers.Main) {
     withTimeout(15_000) {
         val repository = LastSearchRepository(dao)
         var response = OspzHttpResponse(200, """
@@ -24,7 +28,11 @@ internal suspend fun verifySearchCache(dao: LastSearchDao) = withContext(Dispatc
               "fuels":[{"fuelId":3,"name":"Metano","isSelf":true,"price":2.065}]}]}
         """.trimIndent())
         var requests = 0
-        val source = OspzMunicipalitySearch { _, _ ->
+        val source = OspzMunicipalitySearch { _, body ->
+            val query = Json.parseToJsonElement(body).jsonObject
+            check(query.getValue("region").jsonPrimitive.content == "19")
+            check(query.getValue("province").jsonPrimitive.content == "MI")
+            check(query.getValue("town").jsonPrimitive.content == "Arese")
             requests++
             response
         }
@@ -34,15 +42,25 @@ internal suspend fun verifySearchCache(dao: LastSearchDao) = withContext(Dispatc
             detailResponse
         }
         suspend fun reopen(): MunicipalitySearchViewModel {
-            val vm = MunicipalitySearchViewModel(repository, source, stationSource)
+            val vm = MunicipalitySearchViewModel(repository, { catalogue }, source, stationSource)
             vm.state.first { it.status != SearchStatus.Restoring }
             return vm
         }
 
         val search = reopen()
-        search.changeRegion(19)
-        search.changeProvince("MI")
-        search.changeTown("Arese")
+        search.changeTown("castro")
+        check(search.state.value.suggestions.orEmpty().take(2).map { it.displayProvince } == listOf("BG", "LE"))
+        search.selectMunicipality("075096")
+        check(search.state.value.selected?.displayRegion == "Puglia")
+        search.changeTown("Setteville")
+        search.selectMunicipality("025075")
+        search.search()
+        check(!search.state.value.canSearch && requests == 0)
+        search.changeTown("ARESE")
+        search.search()
+        check(search.state.value.selected == null && !search.state.value.canSearch && requests == 0)
+        search.selectMunicipality("015009")
+        check(search.state.value.canSearch && search.state.value.suggestions == null && requests == 0)
         search.changeFuel(SearchFuel.Methane)
         search.changeMode(ServiceMode.Self)
         search.search()

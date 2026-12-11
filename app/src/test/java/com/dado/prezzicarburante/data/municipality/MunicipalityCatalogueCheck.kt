@@ -31,5 +31,15 @@ fun main(args: Array<String>) {
     check(catalogue.findByIstatCode("119003")?.displayProvince == "CI")
     val sardinia = municipalities.filter { it.displayRegion == "Sardegna" }
     check(sardinia.size == 377 && sardinia.count { it.requestTowns.single().province != it.displayProvince } == 155)
+    fun firstCode(query: String) = catalogue.suggestions(query).firstOrNull()?.istatCode
+    check(firstCode("  CHATILLON ") == "007020")
+    check(firstCode("Bozen") == "021008")
+    check(firstCode("Santa Caterina d’Este") == "028108")
+    check(catalogue.suggestions("castro").take(2).map { it.istatCode } == listOf("016065", "075096"))
+    check(catalogue.suggestions("san").size == 10)
+    for (text in listOf("", "   ", "%", ".*", "not a municipality")) check(catalogue.suggestions(text).isEmpty())
+    check(catalogue.singleTownForSnapshot(10, "SU", " carbonia ")?.displayProvince == "CI")
+    check(catalogue.singleTownForSnapshot(17, "VI", "Nanto") == null)
+    println("Verified offline municipality suggestions, display provinces and snapshot lookup.")
     println("Verified 7,894 municipality codes and 7,899 MIMIT town keys, including all five predecessor pairs.")
 }

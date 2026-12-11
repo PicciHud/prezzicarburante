@@ -8,9 +8,11 @@ import com.dado.prezzicarburante.data.cache.SavedMunicipalitySearch
 import com.dado.prezzicarburante.data.mimit.OspzMunicipalitySearch
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.OspzStationDetail
+import com.dado.prezzicarburante.data.municipality.MimitTown
+import com.dado.prezzicarburante.data.municipality.Municipality
+import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import java.io.IOException
 import java.time.Instant
-import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,9 +33,11 @@ internal sealed interface StationDetailState {
 }
 
 internal data class SearchForm(
-    val regionId: Int? = null,
-    val province: String = "",
     val town: String = "",
+    val selected: Municipality? = null,
+    val suggestions: List<Municipality>? = null,
+    val catalogueUnavailable: Boolean = false,
+    val legacyTown: MimitTown? = null,
     val fuel: SearchFuel = SearchFuel.Petrol,
     val mode: ServiceMode = ServiceMode.Both,
     val status: SearchStatus = SearchStatus.Idle,
@@ -41,11 +45,12 @@ internal data class SearchForm(
     val savedAt: Instant? = null,
 ) {
     val canSearch: Boolean
-        get() = regionId != null && province.matches(Regex("[A-Z]{2}")) && town.isNotBlank()
+        get() = selected?.requestTowns?.size == 1
 }
 
 internal class MunicipalitySearchViewModel(
     private val cache: LastSearchRepository,
+    loadCatalogue: () -> MunicipalityCatalogue,
     private val source: OspzMunicipalitySearch = OspzMunicipalitySearch(),
     private val stationSource: OspzStationDetail = OspzStationDetail(),
 ) : ViewModel() {
@@ -53,28 +58,44 @@ internal class MunicipalitySearchViewModel(
     val state = form.asStateFlow()
     private var request: Job? = null
 
+    private var catalogue: MunicipalityCatalogue? = null
+    private var lastSaved: SearchForm? = null
+
     private val detailState = MutableStateFlow<StationDetailState?>(null)
     val detail = detailState.asStateFlow()
     private var detailRequest: Job? = null
 
     init {
         viewModelScope.launch {
-            form.value = try {
-                withContext(Dispatchers.IO) { cache.read()?.toForm() } ?: SearchForm()
+            catalogue = try {
+                withContext(Dispatchers.IO) { loadCatalogue() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            val restored = try {
+                withContext(Dispatchers.IO) { cache.read()?.toForm() }.also { lastSaved = it } ?: SearchForm()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 SearchForm(status = SearchStatus.CacheReadError)
             }
+            form.value = restored.copy(catalogueUnavailable = catalogue == null)
         }
     }
 
-    private fun SavedMunicipalitySearch.toForm() = SearchForm(
-        regionId = criteria.regionId, province = criteria.province, town = criteria.town,
-        fuel = SearchFuel.entries.single { it.portalId == criteria.fuelId },
-        mode = ServiceMode.entries.single { it.code == criteria.modeCode },
-        stations = stations, savedAt = Instant.ofEpochMilli(criteria.fetchedAt),
-    )
+    private fun SavedMunicipalitySearch.toForm(): SearchForm {
+        val selected = catalogue?.singleTownForSnapshot(criteria.regionId, criteria.province, criteria.town)
+        return SearchForm(
+            town = selected?.officialName ?: criteria.town,
+            selected = selected,
+            legacyTown = if (selected == null) MimitTown(criteria.regionId, criteria.province, criteria.town) else null,
+            fuel = SearchFuel.entries.single { it.portalId == criteria.fuelId },
+            mode = ServiceMode.entries.single { it.code == criteria.modeCode },
+            stations = stations, savedAt = Instant.ofEpochMilli(criteria.fetchedAt),
+        )
+    }
 
     fun openStation(selection: OspzStation) {
         detailRequest?.cancel()
@@ -98,9 +119,17 @@ internal class MunicipalitySearchViewModel(
         detailState.value = null
     }
 
-    fun changeRegion(id: Int) = edit(form.value.copy(regionId = id))
-    fun changeProvince(value: String) = edit(form.value.copy(province = value.uppercase(Locale.ROOT)))
-    fun changeTown(value: String) = edit(form.value.copy(town = value))
+    fun changeTown(value: String) {
+        if (value == form.value.town) return
+        val matches = if (value.isBlank()) null else catalogue?.suggestions(value)
+        edit(form.value.copy(town = value, selected = null, suggestions = matches, legacyTown = null))
+    }
+
+    fun selectMunicipality(code: String) {
+        val selected = catalogue?.findByIstatCode(code) ?: return
+        if (form.value.suggestions?.any { it.istatCode == code } != true) return
+        edit(form.value.copy(town = selected.officialName, selected = selected, suggestions = null, legacyTown = null))
+    }
 
     fun changeFuel(value: SearchFuel) {
         if (value != form.value.fuel) edit(form.value.copy(fuel = value))
@@ -112,18 +141,20 @@ internal class MunicipalitySearchViewModel(
 
     private fun edit(next: SearchForm) {
         request?.cancel()
-        form.value = next.copy(status = SearchStatus.Idle, stations = null, savedAt = null)
+        val saved = lastSaved?.takeIf { it.matchesSelection(next) }
+        form.value = next.copy(status = SearchStatus.Idle, stations = saved?.stations, savedAt = saved?.savedAt)
     }
 
     fun search() {
         val query = form.value
-        val region = query.regionId ?: return
-        if (!query.canSearch || query.status == SearchStatus.Loading) return
+        val code = query.selected?.istatCode ?: return
+        val key = catalogue?.findByIstatCode(code)?.requestTowns?.singleOrNull() ?: return
+        if (query.status == SearchStatus.Loading) return
         form.value = query.copy(status = SearchStatus.Loading)
         request = viewModelScope.launch {
             val stations = try {
                 withContext(Dispatchers.IO) {
-                    val response = source.search(region, query.province, query.town.trim(), query.fuel.queryCode(query.mode))
+                    val response = source.search(key.regionId, key.province, key.town, query.fuel.queryCode(query.mode))
                     query.fuel.matchingStations(response, query.mode)
                 }
             } catch (cancelled: CancellationException) {
@@ -137,11 +168,12 @@ internal class MunicipalitySearchViewModel(
             }
 
             val criteria = LastSearch(
-                region, query.province, query.town.trim(), query.fuel.portalId, query.mode.code, System.currentTimeMillis(),
+                key.regionId, key.province, key.town, query.fuel.portalId, query.mode.code, System.currentTimeMillis(),
             )
             form.value = try {
                 withContext(Dispatchers.IO) { cache.save(criteria, stations) }
                 query.copy(status = SearchStatus.Idle, stations = stations, savedAt = Instant.ofEpochMilli(criteria.fetchedAt))
+                    .also { lastSaved = it }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -158,12 +190,13 @@ internal class MunicipalitySearchViewModel(
         } catch (_: Exception) {
             null
         }
-        form.value = if (saved != null && saved.regionId == query.regionId && saved.province == query.province &&
-            saved.town.equals(query.town.trim(), ignoreCase = true) && saved.fuel == query.fuel && saved.mode == query.mode
-        ) {
+        form.value = if (saved != null && saved.matchesSelection(query)) {
             query.copy(status = status, stations = saved.stations, savedAt = saved.savedAt)
         } else {
             query.copy(status = status)
         }
     }
 }
+
+private fun SearchForm.matchesSelection(other: SearchForm): Boolean =
+    selected != null && selected.istatCode == other.selected?.istatCode && fuel == other.fuel && mode == other.mode

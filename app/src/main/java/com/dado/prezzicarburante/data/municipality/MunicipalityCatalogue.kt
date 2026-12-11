@@ -2,6 +2,8 @@ package com.dado.prezzicarburante.data.municipality
 
 import android.content.res.AssetManager
 import java.io.InputStream
+import java.text.Normalizer
+import java.util.Locale
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -26,6 +28,33 @@ internal class MunicipalityCatalogue private constructor(private val byCode: Map
     val municipalities: Collection<Municipality> get() = byCode.values
 
     fun findByIstatCode(code: String): Municipality? = byCode[code]
+
+    private data class IndexedName(val municipality: Municipality, val names: List<String>)
+
+    private val index = municipalities.map { municipality ->
+        val names = listOfNotNull(municipality.italianName, municipality.otherLanguageName, municipality.officialName)
+        IndexedName(municipality, names.distinct().map(::searchKey).distinct())
+    }.sortedWith(compareBy({ it.names.first() }, { it.municipality.displayProvince }))
+
+    fun suggestions(text: String): List<Municipality> {
+        val key = searchKey(text)
+        if (key.isEmpty()) return emptyList()
+        val exact = mutableListOf<Municipality>()
+        val prefixes = mutableListOf<Municipality>()
+        for ((municipality, names) in index) {
+            if (key in names) exact.add(municipality)
+            else if (prefixes.size < 10 && names.any { it.startsWith(key) }) prefixes.add(municipality)
+        }
+        return (exact + prefixes).take(10)
+    }
+
+    /** Old snapshots contain the submitted town, sometimes entered in lower case. */
+    fun singleTownForSnapshot(region: Int, province: String, town: String): Municipality? =
+        municipalities.singleOrNull { municipality ->
+            municipality.requestTowns.singleOrNull()?.let { key ->
+                key.regionId == region && key.province == province && key.town.equals(town.trim(), ignoreCase = true)
+            } == true
+        }
 
     companion object {
         private val istatCode = Regex("[0-9]{6}")
@@ -80,3 +109,12 @@ private fun JsonElement.integer(): Int = jsonPrimitive.run {
     require(!isString)
     int
 }
+
+private val combiningMarks = Regex("\\p{M}+")
+
+private fun searchKey(name: String): String =
+    Normalizer.normalize(name.trim().lowercase(Locale.ROOT), Normalizer.Form.NFD)
+        .replace(combiningMarks, "")
+        .replace('’', '\'')
+        .replace('‘', '\'')
+        .replace('ʼ', '\'')
