@@ -25,15 +25,7 @@ internal class OspzMunicipalitySearch(private val transport: OspzTransport = Osp
         val responses = coroutineScope {
             keys.map { key -> async { search(key.regionId, key.province, key.town, fuelType) } }.awaitAll()
         }
-        val stations = linkedMapOf<Long, OspzStation>()
-        for (station in responses.flatten()) {
-            val existing = stations[station.id]
-            stations[station.id] = if (existing == null) station else {
-                val offers = (existing.fuels + station.fuels).distinctBy { it.fuelId to it.isSelf }
-                existing.copy(fuels = offers)
-            }
-        }
-        return stations.values.toList()
+        return mergeStationsById(responses.flatten())
     }
 
     suspend fun search(

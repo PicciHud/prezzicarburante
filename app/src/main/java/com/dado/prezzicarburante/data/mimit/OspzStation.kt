@@ -13,6 +13,19 @@ internal data class OspzStation(
     val fuels: List<OspzFuelPrice>,
 )
 
+/** Preserve the first station record and add complementary fuel/service offers from repeated IDs. */
+internal fun mergeStationsById(rows: Iterable<OspzStation>): List<OspzStation> {
+    val stations = linkedMapOf<Long, OspzStation>()
+    for (station in rows) {
+        val existing = stations[station.id]
+        stations[station.id] = if (existing == null) station else {
+            val offers = (existing.fuels + station.fuels).distinctBy { it.fuelId to it.isSelf }
+            existing.copy(fuels = offers)
+        }
+    }
+    return stations.values.toList()
+}
+
 internal data class StationCoordinates(val latitude: Double, val longitude: Double) {
     init {
         require(latitude in -90.0..90.0 && longitude in -180.0..180.0) {

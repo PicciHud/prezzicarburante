@@ -1,0 +1,68 @@
+package com.dado.prezzicarburante.feature.search
+
+import com.dado.prezzicarburante.data.mimit.OspzFuelPrice
+import com.dado.prezzicarburante.data.mimit.OspzJsonReader
+import com.dado.prezzicarburante.data.mimit.OspzStation
+import com.dado.prezzicarburante.data.mimit.StationCoordinates
+import java.io.File
+
+// Independent expected IDs from the 10 December province/region comparison in DATA_SOURCES.md.
+private val milanIds = setOf<Long>(
+    3555, 6831, 8741, 11685, 11686, 11689, 11699, 11703, 11712, 11975, 12063, 12065, 17687, 23101,
+    24279, 27031, 27947, 28454, 30892, 35445, 35748, 36375, 36451, 37165, 42136, 49834, 50557,
+    51333, 53471, 57362, 62694, 63157, 63490, 63980,
+)
+private val vareseIds = setOf<Long>(30797, 39660, 44094, 47237, 60037)
+
+fun main(args: Array<String>) {
+    val directory = File(args.single())
+    val expectedByProvince = mapOf("MI" to milanIds, "MB" to emptySet<Long>(), "VA" to vareseIds)
+    val provinces = expectedByProvince.keys.associateWith { province ->
+        OspzJsonReader.readArea(directory.resolve("$province.json").readText())
+    }
+    check(provinces.mapValues { it.value.size } == mapOf("MI" to 668, "MB" to 203, "VA" to 235))
+    val origin = provinces.getValue("MI").single { it.id == 30892L }
+    val centre = checkNotNull(origin.location)
+    check(centre == StationCoordinates(45.56176087890731, 9.053292274475098))
+
+    fun verify(label: String, candidates: List<OspzStation>, expected: Set<Long>) {
+        val result = filterNearbyStations(candidates, centre, 5, SearchFuel.Petrol, ServiceMode.Both)
+        val actual = result.map { it.station.id }.toSet()
+        check(result.size == actual.size && actual == expected) {
+            "$label: ${result.size} rows, missing ${expected - actual}, unexpected ${actual - expected}"
+        }
+        check(result.all { it.distanceKm in 0.0..5.0 })
+        if (30892L in expected) check(result.single { it.station.id == 30892L }.distanceKm == 0.0)
+    }
+    for ((province, expected) in expectedByProvince) verify(province, provinces.getValue(province), expected)
+    verify("Province union", provinces.values.flatten(), milanIds + vareseIds)
+    verifyEdgeCases()
+    println("Arese 30892, petrol, both modes: exactly 39 IDs within 5 km (MI 34, MB 0, VA 5).")
+}
+
+private fun verifyEdgeCases() {
+    val centre = StationCoordinates(0.0, 0.0)
+    val petrol = OspzFuelPrice(1, "Benzina", true, null, null, null)
+    val served = petrol.copy(isSelf = false)
+    val diesel = petrol.copy(fuelId = 2, name = "Gasolio")
+    val first = OspzStation(1, null, null, null, centre, null, listOf(petrol))
+    fun atKm(km: Double) = StationCoordinates(0.0, Math.toDegrees(km / 6371.0))
+    val candidates = listOf(
+        first.copy(location = null),
+        first,
+        first.copy(fuels = listOf(petrol, served)),
+        first.copy(id = 2, location = atKm(5.0)),
+        first.copy(id = 3, location = atKm(5.00001)),
+        first.copy(id = 4, fuels = listOf(diesel)),
+        first.copy(id = 5, location = null),
+    )
+    val both = filterNearbyStations(candidates, centre, 5, SearchFuel.Petrol, ServiceMode.Both)
+    check(both.map { it.station.id } == listOf(1L, 2L))
+    check(both.first().station.fuels == listOf(petrol, served))
+    val servedOnly = filterNearbyStations(candidates, centre, 5, SearchFuel.Petrol, ServiceMode.Served)
+    check(servedOnly.single().station.fuels == listOf(served))
+    check(filterNearbyStations(candidates, centre, 5, SearchFuel.Diesel, ServiceMode.Self).single().station.id == 4L)
+    check(filterNearbyStations(candidates, centre, 10, SearchFuel.Lpg, ServiceMode.Both).isEmpty())
+    check(runCatching { filterNearbyStations(candidates, centre, 0, SearchFuel.Petrol, ServiceMode.Both) }
+        .exceptionOrNull() is IllegalArgumentException)
+}

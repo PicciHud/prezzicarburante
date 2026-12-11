@@ -8,6 +8,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+internal val nearbyRadiiKm = setOf(5, 10, 15, 20, 50)
+
 /** Administrative scope of a fuel search. A null province selects the whole region. */
 internal data class SearchArea(val regionId: Int, val province: String?)
 
@@ -15,7 +17,7 @@ internal data class SearchArea(val regionId: Int, val province: String?)
 internal class NearbyAreaSelector private constructor(private val provinces: List<Province>) {
     fun select(latitude: Double, longitude: Double, radiusKm: Int): Set<SearchArea> {
         require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
-        require(radiusKm in supportedRadii)
+        require(radiusKm in nearbyRadiiKm)
         val disk = SearchDisk(latitude, longitude, radiusKm * 1000.0)
         return buildSet {
             for (province in provinces) {
@@ -25,7 +27,6 @@ internal class NearbyAreaSelector private constructor(private val provinces: Lis
     }
 
     companion object {
-        private val supportedRadii = setOf(5, 10, 15, 20, 50)
         private const val SARDINIA = 10
 
         fun load(assets: AssetManager): NearbyAreaSelector =

@@ -50,6 +50,7 @@ tasks.withType<Test>().configureEach {
     include("**/*.class")
     exclude("**/OspzSampleCheckKt*.class")
     exclude("**/NearbyAreaCheckKt*.class")
+    exclude("**/NearbyStationFilterCheckKt*.class")
     exclude("**/MunicipalityCatalogueCheckKt*.class")
 }
 
@@ -73,6 +74,17 @@ tasks.register<JavaExec>("checkNearbyAreas") {
     val boundaries = layout.projectDirectory.file("src/main/assets/nearby/provinces.bin")
     inputs.file(boundaries)
     args(boundaries.asFile.absolutePath)
+}
+
+tasks.register<JavaExec>("checkNearbyStations") {
+    group = "verification"
+    description = "Check nearby station filtering against the recorded Arese petrol ID sets."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.feature.search.NearbyStationFilterCheckKt")
+    val samples = layout.projectDirectory.dir("src/test/fixtures/nearby/arese")
+    inputs.dir(samples)
+    args(samples.asFile.absolutePath)
 }
 
 tasks.register<JavaExec>("checkOspzSamples") {
