@@ -213,7 +213,7 @@ Using the decoded asset, a desktop PROJ/GEOS check compared tangent-plane select
 | Multiple candidates within the search scope | 0 |
 | No candidate under these rules | 13 |
 
-63 MIMIT tuples were unused. The 13 unresolved ISTAT entries are Montemagno Monferrato (AT), Murisengo Monferrato (AL), Uggiate con Ronago (CO), Puegnago del Garda (BS), Campospinoso Albaredo (PV), Montagna sulla strada del vino/Montan an der Weinstraße (BZ), Castegnero Nanto (VI), Setteville (BL), Santa Caterina d'Este (PD), Popoli Terme (PE), Montebello Jonico (RC), Tripi - Abakainon (ME) and Jonadi (VV). These need individual review before enabling submission. A missing mapping is distinct from a successful search with zero stations.
+63 MIMIT tuples were unused. The 13 unresolved ISTAT entries are Montemagno Monferrato (AT), Murisengo Monferrato (AL), Uggiate con Ronago (CO), Puegnago del Garda (BS), Campospinoso Albaredo (PV), Montagna sulla strada del vino/Montan an der Weinstraße (BZ), Castegnero Nanto (VI), Setteville (BL), Santa Caterina d'Este (PD), Popoli Terme (PE), Montebello Jonico (RC), Tripi - Abakainon (ME) and Jonadi (VV). The [individual review](#municipality-catalogue-exceptions-on-10-december-2026) below records their identities and the remaining coverage questions. A missing mapping is distinct from a successful search with zero stations.
 
 - **Sardinia.** All 377 municipalities matched exactly by name in the region. For 222 the province code also matched and for 155 it differed. Examples of display and request codes are Carbonia CI → SU, Guspini VS → SU, Tortolì OG → NU and Olbia OT → SS. Municipality searches use the selected town tuple. The Sardinia-wide policy applies to nearby search.
 - **Homonyms.** Five pairs share an identical Italian name: Castro (BG/LE), Livo (CO/TN), Peglio (CO/PU), Samone (TO/TN) and San Teodoro (ME/OT). For example, Castro 016065 selects (19, BG, Castro) and Castro 075096 selects (6, LE, Castro). Show the display province and region even where the API uses a different province.
@@ -223,6 +223,53 @@ Using the decoded asset, a desktop PROJ/GEOS check compared tangent-plane select
 **Estimated APK contribution.** A temporary compact UTF-8 JSON catalogue included a version, 20 region labels/IDs and all 7,894 rows sorted by ISTAT code. Each row held the code, combined and Italian names, optional other-language name, display province, region ID and the request province/town pair (null for unresolved entries). We decoded the compressed catalogue and compared all rows with the input. The payload measured 577,199 bytes stored and 118,008 bytes (115.2 KiB) in a single-entry ZIP using DEFLATE level 6. This excludes a precomputed search index, UI code and APK-specific overhead. No catalogue has been packaged in the app.
 
 **Input handling for a future implementation.** Typed text is a local, literal suggestion filter. Render names as plain text. After an explicit selection, retain the ISTAT code; editing the field clears it. On submission resolve that code again against the validated, bundled catalogue. Only its registered region, province and town and the enumerated fuel/mode may enter the structured JSON body at the fixed MIMIT HTTPS endpoint. An unknown code or unresolved mapping must prevent a request. Keep input and upstream labels out of prompts, executable expressions, URL construction and SQL concatenation. Preserve legitimate apostrophes, accents and bilingual spellings. The existing transport uses a fixed endpoint and a JSON builder, but the current three-field form still supplies entered text. These catalogue controls are design requirements pending implementation and tests. The offline trial checked code uniqueness, exact registry membership of every mapped town and rejection by exact key lookup of free text and unknown codes.
+
+### Municipality catalogue exceptions on 10 December 2026
+
+**Outcome.** All eight spelling differences identify a single municipality. Of the 13 entries missed by normalization, eight identify one registered MIMIT town and five identify two former municipalities. Across the February ISTAT workbook this gives 7,889 single registered keys (7,873 exact + 8 normalized + 8 individually identified) and five predecessor pairs. These counts describe name mappings. Station coverage was tested only for the 21 entries below.
+
+**Method.** For each ISTAT code, we checked the exact town ID in its MIMIT region and province and checked that no other catalogue entry claimed that tuple. We sent 26 town requests and 17 province controls to the area endpoint, all for standard petrol and both service modes. Each returned HTTP 200 and `success: true`. To repeat a town check, POST JSON with the table’s numeric `region`, string `province`, verbatim `town`, `fuelType` set to `1-x` and `priceOrder` set to `desc`. Omit only `town` for the province control. Locally compare distinct station IDs against provincial results whose public coordinates fall inside or on the ISTAT municipality boundary. Use the January 2026 detailed polygons keyed by `PRO_COM_T`, project station longitude/latitude from WGS84 to the layer CRS, and for Castegnero Nanto use the union of January codes 024027 and 024071. Every provincial result had coordinates. All 31 distinct IDs returned by the town queries fell within the respective boundaries. A zero in the tables is a successful empty response for this fuel and acquisition. [MIMIT area endpoint](https://carburanti.mise.gov.it/ospzApi/search/area) · [ISTAT workbook and classification](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/) · [Boundary edition and source](#offline-boundary-check-on-10-december-2026)
+
+#### Eight spelling differences
+
+Each MIMIT key is unique within its province after comparing the official, Italian and other-language fields. Five keys omit a diacritic and three substitute a hyphen for a space. For Duino Aurisina the comparison uses the Italian field. Keep the official bilingual label and the Slovenian alias for display and local lookup. The town and polygon-filtered province ID sets agreed for every row.
+
+| ISTAT code | ISTAT name | MIMIT region / province | Exact MIMIT town ID | Petrol stations |
+| --- | --- | --- | --- | ---: |
+| 001199 | Pont Canavese | 13 / TO | Pont-Canavese | 1 |
+| 007020 | Châtillon | 16 / AO | Chatillon | 4 |
+| 007034 | Hône | 16 / AO | Hone | 1 |
+| 007038 | Jovençan | 16 / AO | Jovencan | 0 |
+| 007055 | Rhêmes-Notre-Dame | 16 / AO | Rhemes-Notre-Dame | 0 |
+| 007056 | Rhêmes-Saint-Georges | 16 / AO | Rhemes-Saint-Georges | 0 |
+| 032001 | Duino Aurisina-Devin Nabrežina | 15 / TS | Duino-Aurisina | 5 |
+| 061094 | Trentola Ducenta | 8 / CE | Trentola-Ducenta | 6 |
+
+#### Thirteen entries missed by normalization
+
+The first eight rows below each have one identified key. ISTAT documents the five renamings and the five mergers or incorporations in its historical summary. For the other three single-key entries, the 1971 decree expressly connects both Puegnago names, the regional school register uses both spellings of Montebello, and the municipality of Jonadi confirms the administrative spelling with J and explains the recurring I variant. These independent sources also identify the municipality when the petrol query is empty. [ISTAT administrative changes, 2017–2026](https://www.istat.it/wp-content/uploads/2026/02/Novita-2026-2017-26febbraio2026.pdf) · [Puegnago decree](https://www.gazzettaufficiale.it/atto/vediMenuHTML?atto.codiceRedazionale=071U0455&atto.dataPubblicazioneGazzetta=1971-07-22&tipoSerie=serie_generale&tipoVigenza=originario) · [Regione Calabria school register](https://www.regione.calabria.it/website/organizzazione/dipartimento6/subsite/edilizia/scuole/anagrafeediliziascolastica/rc/) · [Jonadi municipal clarification](https://www.comune.jonadi.vv.it/novita/comunicati_stampa/novita_31.html)
+
+Counts in the town column follow the order of the exact keys. The final column counts distinct provincial IDs inside the present municipality.
+
+| ISTAT code | Current ISTAT name | MIMIT region / province | Exact MIMIT town ID(s) | Identity evidence | Town IDs returned (count) | Provincial IDs inside (count) |
+| --- | --- | --- | --- | --- | ---: | ---: |
+| 005077 | Montemagno Monferrato | 13 / AT | Montemagno | Renamed in 2023 | 0 | 0 |
+| 006113 | Murisengo Monferrato | 13 / AL | Murisengo | Renamed in 2025 | 1 | 1 |
+| 017158 | Puegnago del Garda | 19 / BS | Puegnago sul Garda | Name corrected by decree | 0 | 0 |
+| 021053 | Montagna sulla strada del vino/Montan an der Weinstraße | 5 / BZ | Montagna | Former Italian name, renamed in 2023 | 0 | 1 |
+| 068033 | Popoli Terme | 2 / PE | Popoli | Renamed in 2023 | 3 | 4 |
+| 080053 | Montebello Jonico | 7 / RC | Montebello Ionico | I/J variant | 2 | 2 |
+| 083100 | Tripi - Abakainon | 11 / ME | Tripi | Renamed in 2025 | 1 | 1 |
+| 102017 | Jonadi | 7 / VV | Ionadi | I/J variant | 0 | 0 |
+| 013256 | Uggiate con Ronago | 19 / CO | Ronago + Uggiate-Trevano | Merger, 2024 | 0 + 0 | 0 |
+| 018026 | Campospinoso Albaredo | 19 / PV | Albaredo Arnaboldi + Campospinoso | Incorporation and renaming, 2023 | 1 + 0 | 1 |
+| 024129 | Castegnero Nanto | 17 / VI | Castegnero + Nanto | Merger, 2026 | 1 + 1 | 2 |
+| 025075 | Setteville | 17 / BL | Alano di Piave + Quero Vas | Merger, 2024 | 1 + 3 | 4 |
+| 028108 | Santa Caterina d'Este | 17 / PD | Carceri + Vighizzolo d'Este | Merger, 2024 | 0 + 0 | 0 |
+
+**Open coverage questions.** The provincial control found two additional IDs. Station `26478` plots inside Montagna but both its API address and the 9 December daily station register name Trodena nel parco naturale. Station `51768` plots inside Popoli Terme but both sources name Scafa. The data do not establish which field reflects the physical site. The mapping for each town name is certain, while exhaustive geographic coverage for these two municipalities remains unverified. [MIMIT daily station register](https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv)
+
+**Open submission policy.** None of the five combined municipalities had a single registered key for its current name. For each, the union of the two predecessor ID sets matched the provincial control in this sample. In Castegnero Nanto the two keys contributed different IDs (56853 and 24493). In Setteville, Alano di Piave contributed 27721 and Quero Vas contributed 23193, 32220 and 32315. In Campospinoso Albaredo only Albaredo Arnaboldi returned station 46032. The two empty unions have no positive petrol example. Choosing one predecessor could silently discard results. Whether to submit both verified keys, deduplicate by station ID and handle a partial failure is an owner decision. Keep these five unavailable for single-key submission. Other fuels, future register changes and coverage outside the sample require separate checks.
 
 ## Data Source Isolation
 
