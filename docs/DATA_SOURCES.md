@@ -269,7 +269,18 @@ Counts in the town column follow the order of the exact keys. The final column c
 
 **Open coverage questions.** The provincial control found two additional IDs. Station `26478` plots inside Montagna but both its API address and the 9 December daily station register name Trodena nel parco naturale. Station `51768` plots inside Popoli Terme but both sources name Scafa. The data do not establish which field reflects the physical site. The mapping for each town name is certain, while exhaustive geographic coverage for these two municipalities remains unverified. [MIMIT daily station register](https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv)
 
-**Open submission policy.** None of the five combined municipalities had a single registered key for its current name. For each, the union of the two predecessor ID sets matched the provincial control in this sample. In Castegnero Nanto the two keys contributed different IDs (56853 and 24493). In Setteville, Alano di Piave contributed 27721 and Quero Vas contributed 23193, 32220 and 32315. In Campospinoso Albaredo only Albaredo Arnaboldi returned station 46032. The two empty unions have no positive petrol example. Choosing one predecessor could silently discard results. Whether to submit both verified keys, deduplicate by station ID and handle a partial failure is an owner decision. Keep these five unavailable for single-key submission. Other fuels, future register changes and coverage outside the sample require separate checks.
+**Predecessor coverage.** None of the five combined municipalities had a single registered key for its current name. For each, the union of the two predecessor ID sets matched the provincial control in this sample. In Castegnero Nanto the two keys contributed different IDs (56853 and 24493). In Setteville, Alano di Piave contributed 27721 and Quero Vas contributed 23193, 32220 and 32315. In Campospinoso Albaredo only Albaredo Arnaboldi returned station 46032. The two empty unions have no positive petrol example. Other fuels, future register changes and coverage outside the sample require separate checks.
+
+#### Approved search policy for the five predecessor pairs
+
+For Uggiate con Ronago, Campospinoso Albaredo, Castegnero Nanto, Setteville and Santa Caterina d’Este, one explicit search of the selected current municipality sends two area requests, one for each verified predecessor key in the table above. Both use the same selected filters.
+
+| Outcome | Search result and cache |
+| --- | --- |
+| Both responses succeed and validate | Combine the stations by MIMIT station ID, so each appears once. Replace the last-search snapshot in one Room transaction under the selected current municipality and filters. An empty response contributes zero stations. Two empty responses save a successful empty search. |
+| Either request fails or either response is invalid | Mark the search incomplete and offer “Riprova”. Preserve the previous snapshot, including its criteria, results and acquisition time. |
+
+This policy is approved for the planned municipality picker. Implementation and verification are pending.
 
 ## Data Source Isolation
 
