@@ -1,0 +1,108 @@
+package com.dado.prezzicarburante.feature.search
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.dado.prezzicarburante.data.mimit.StationCoordinates
+import com.dado.prezzicarburante.data.nearby.nearbyRadiiKm
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+internal enum class NearbyStatus {
+    Hidden, Idle, AwaitingPermission, Denied, Locating, Interrupted, Unavailable, Searching, Failed, Results,
+}
+
+internal data class NearbyForm(
+    val radiusKm: Int = 10,
+    val fuel: SearchFuel = SearchFuel.Petrol,
+    val mode: ServiceMode = ServiceMode.Both,
+    val status: NearbyStatus = NearbyStatus.Hidden,
+    val result: NearbySearchResult? = null,
+) {
+    val busy: Boolean get() = status == NearbyStatus.AwaitingPermission ||
+        status == NearbyStatus.Locating || status == NearbyStatus.Searching
+}
+
+internal class NearbySearchViewModel(
+    private val locate: suspend () -> StationCoordinates?,
+    loadSearch: () -> NearbySearch,
+) : ViewModel() {
+    private val search by lazy(loadSearch)
+    private val form = MutableStateFlow(NearbyForm())
+    val state = form.asStateFlow()
+    private var request: Job? = null
+
+    fun prepare(fuel: SearchFuel, mode: ServiceMode) {
+        val current = form.value
+        form.value = current.copy(fuel = fuel, mode = mode, status = NearbyStatus.AwaitingPermission, result = null)
+    }
+
+    fun permissionResult(granted: Boolean) {
+        val query = form.value
+        if (query.status != NearbyStatus.AwaitingPermission) return
+        if (!granted) {
+            form.value = query.copy(status = NearbyStatus.Denied)
+            return
+        }
+        form.value = query.copy(status = NearbyStatus.Locating)
+        request = viewModelScope.launch {
+            val centre = try {
+                locate()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: SecurityException) {
+                form.value = query.copy(status = NearbyStatus.Denied)
+                return@launch
+            } catch (_: IllegalArgumentException) {
+                null // The selected provider may have disappeared.
+            }
+            if (centre == null) {
+                form.value = query.copy(status = NearbyStatus.Unavailable)
+                return@launch
+            }
+            form.value = query.copy(status = NearbyStatus.Searching)
+            form.value = try {
+                val result = withContext(Dispatchers.IO) { search.search(centre, query.radiusKm, query.fuel, query.mode) }
+                query.copy(status = NearbyStatus.Results, result = result)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                query.copy(status = NearbyStatus.Failed)
+            }
+        }
+    }
+
+    fun changeRadius(value: Int) {
+        if (value in nearbyRadiiKm && value != form.value.radiusKm) edit(form.value.copy(radiusKm = value))
+    }
+
+    fun changeFuel(value: SearchFuel) {
+        if (value != form.value.fuel) edit(form.value.copy(fuel = value))
+    }
+
+    fun changeMode(value: ServiceMode) {
+        if (value != form.value.mode) edit(form.value.copy(mode = value))
+    }
+
+    private fun edit(next: NearbyForm) {
+        request?.cancel()
+        val status = if (next.status == NearbyStatus.Hidden) NearbyStatus.Hidden else NearbyStatus.Idle
+        form.value = next.copy(status = status, result = null)
+    }
+
+    fun leave() {
+        request?.cancel()
+        form.value = form.value.copy(status = NearbyStatus.Hidden, result = null)
+    }
+
+    fun stopLocating() {
+        if (form.value.status == NearbyStatus.Locating) {
+            request?.cancel()
+            form.value = form.value.copy(status = NearbyStatus.Interrupted)
+        }
+    }
+}

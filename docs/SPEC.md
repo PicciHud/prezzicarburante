@@ -4,7 +4,7 @@ Product specification. Development guidelines are defined in `AGENTS.md`, while 
 
 ## Search
 
-- Current GPS location (only upon explicit user request) or city/town.
+- Approximate device location (only upon explicit user request) or city/town.
 - In the first version, no search by street address or postal code: this would require an external geocoding service (see `DATA_SOURCES.md`).
 - Selectable search radius: 5, 10, 15, 20, 50 km. Default: 10 km, configurable in Settings.
 
@@ -18,9 +18,11 @@ For the five municipalities represented by two former municipalities in MIMIT, s
 
 Restore the existing last saved search on launch. Offline, matching municipality and filters can display that snapshot and its acquisition time, including a saved empty result. For any other combination, explain that prices are unavailable offline and preserve the previous snapshot. A catalogue suggestion indicates a municipality can be found locally, independently of local price availability.
 
-### Nearby search (planned interface)
+### Nearby search
 
-On explicit activation, use the approximate foreground location as the centre of the selected radius. Show straight-line distances from that estimated position. Municipality search remains available if permission is denied. A short disclosure should explain that MIMIT receives the selected administrative areas and fuel filter. The offline area selector identifies which territories intersect the disk. The offline station filter accepts decoded area results and returns matching stations within the selected radius, with their straight-line distances. The nearby search requests the selected areas and returns filtered stations and any missing areas. Acquiring the foreground location and presenting the results on the screen are pending. If a required area fails, label the results as partial, including when there are zero matches in the areas that responded. [Coverage design and validation plan](DATA_SOURCES.md#proposed-on-device-province-selection)
+Choose the radius (5, 10, 15, 20 or 50 km, initially 10 km) and tap “Vicino a me”. Only that action can request approximate foreground location permission and start a search. The initial search uses the current fuel and service mode. In the nearby list, changing a filter clears its results. Tap “Vicino a me” to search with the new filters. If permission is denied or Android cannot supply a position, the screen explains how to retry or return to municipality search.
+
+The list shows straight-line distances from the estimated position rounded to tenths of a kilometre and orders stations by lowest matching price. Tapping a station opens its detail. A missing area displays a coverage warning alongside any available results, even when there are zero matches. The ordinary empty message requires complete area responses. Back or “Ricerca per comune” returns to the previous municipality form and results. Nearby results are held in memory. [Coverage design and validation plan](DATA_SOURCES.md#proposed-on-device-province-selection)
 
 For Sardinia, the approved behaviour is one regional request for the selected fuel whenever the search disk touches the island’s administrative region. If the request fails or the response exceeds 4 MiB, show “Copertura della Sardegna non disponibile”, including when other areas return zero matches. [Sardinia coverage policy](DATA_SOURCES.md#approved-sardinia-coverage-policy)
 

@@ -1,9 +1,11 @@
 package com.dado.prezzicarburante.feature.search
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -32,7 +34,11 @@ internal val italianDateTimeFormat: DateTimeFormatter =
     DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.ITALY).withZone(ZoneId.of("Europe/Rome"))
 
 @Composable
-internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
+internal fun MunicipalitySearchScreen(
+    viewModel: MunicipalitySearchViewModel,
+    nearby: NearbySearchViewModel,
+    onNearby: (SearchFuel, ServiceMode) -> Unit,
+) {
     val form by viewModel.state.collectAsState()
     val focus = LocalFocusManager.current
     val submit = {
@@ -41,6 +47,13 @@ internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
     }
     val detail by viewModel.detail.collectAsState()
     detail?.let { StationDetailDialog(it, viewModel::closeStation, viewModel::openStation) }
+    val listState = rememberLazyListState()
+    val nearbyForm by nearby.state.collectAsState()
+    if (nearbyForm.status != NearbyStatus.Hidden) {
+        BackHandler(enabled = detail == null, onBack = nearby::leave)
+        NearbySearchScreen(nearbyForm, nearby, onNearby, viewModel::openStation)
+        return
+    }
     if (form.status == SearchStatus.Restoring) {
         Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
@@ -49,6 +62,7 @@ internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding(),
+        state = listState,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -94,16 +108,22 @@ internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
         }
         if (form.catalogueUnavailable) item { StatusText(R.string.search_catalogue_unavailable) }
         item {
-            FilterPicker(R.string.search_fuel, form.fuel, SearchFuel.entries, { it.label }, viewModel::changeFuel)
+            FilterPicker(R.string.search_fuel, form.fuel, SearchFuel.entries, { stringResource(it.label) }, viewModel::changeFuel)
         }
         item {
-            FilterPicker(R.string.search_mode, form.mode, ServiceMode.entries, { it.label }, viewModel::changeMode)
+            FilterPicker(R.string.search_mode, form.mode, ServiceMode.entries, { stringResource(it.label) }, viewModel::changeMode)
         }
         item {
             Text(stringResource(R.string.search_privacy), style = MaterialTheme.typography.bodySmall)
             Button(onClick = submit, enabled = form.canSearch && form.status != SearchStatus.Loading) {
                 val retry = form.status == SearchStatus.NetworkError || form.status == SearchStatus.InvalidResponse
                 Text(stringResource(if (retry) R.string.search_retry else R.string.search_submit))
+            }
+        }
+        item {
+            NearbyControls(nearbyForm, nearby::changeRadius) {
+                focus.clearFocus()
+                onNearby(form.fuel, form.mode)
             }
         }
         when (form.status) {
@@ -140,26 +160,26 @@ internal fun MunicipalitySearchScreen(viewModel: MunicipalitySearchViewModel) {
 }
 
 @Composable
-private fun StatusText(message: Int) {
+internal fun StatusText(message: Int) {
     Text(stringResource(message), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
 }
 
 @Composable
-private fun <T> FilterPicker(
+internal fun <T> FilterPicker(
     title: Int,
     selected: T,
     options: List<T>,
-    label: (T) -> Int,
+    label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(onClick = { expanded = true }) {
-            Text(stringResource(title, stringResource(label(selected))))
+            Text(stringResource(title, label(selected)))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
-                DropdownMenuItem(text = { Text(stringResource(label(option))) }, onClick = {
+                DropdownMenuItem(text = { Text(label(option)) }, onClick = {
                     expanded = false
                     onSelect(option)
                 })
@@ -197,11 +217,14 @@ internal fun stationTitle(station: OspzStation): String {
 }
 
 @Composable
-private fun StationCard(station: OspzStation, selectedFuel: SearchFuel, onClick: () -> Unit) {
+internal fun StationCard(station: OspzStation, selectedFuel: SearchFuel, distanceKm: Double? = null, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stationTitle(station), style = MaterialTheme.typography.titleMedium)
             station.address?.takeIf { it.isNotBlank() }?.let { Text(it) }
+            distanceKm?.let {
+                Text(stringResource(R.string.nearby_distance, it), style = MaterialTheme.typography.bodyMedium)
+            }
             val communication = station.insertDate?.let { date ->
                 stringResource(R.string.station_last_communication, italianDateTimeFormat.format(date))
             } ?: stringResource(R.string.station_communication_missing)
