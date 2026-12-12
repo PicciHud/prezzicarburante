@@ -10,7 +10,7 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
-The verified app revision on `feature/android-bootstrap` is `d57a52c`. The owner completed both device suites and manual checks. The [three remaining lint warnings](docs/NOTES.md#owner-decisions-after-the-lint-review) reflect explicit decisions. No device retest is pending for this documentation update.
+The verified app revision is `d57a52c`. The owner completed both device suites and manual checks. The [three remaining lint warnings](docs/NOTES.md#owner-decisions-after-the-lint-review) reflect explicit decisions. The owner merged `feature/android-bootstrap` into `main` at `7ce4e44` and created `feature/map` from that merge. The [repository privacy review](docs/NOTES.md#repository-privacy-review) did not change the app.
 
 The owner approved the [map feasibility review](docs/DATA_SOURCES.md#planned-in-app-map) and the [OpenFreeMap desktop check](docs/DATA_SOURCES.md#openfreemap-desktop-check). With a descriptive User-Agent, TileJSON, both styles and nine resource header checks returned HTTP 200. Android rendering remains unverified. MapLibre Native OpenGL 13.8.0 in `AndroidView` remains a candidate. Review the [native advisories](docs/DATA_SOURCES.md#native-security-review) and [next decision](docs/NOTES.md#map-review) before proceeding. No map code, assets, dependencies or permissions were added. Wait for owner approval before implementation or accepting residual risk.
 

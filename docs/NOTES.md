@@ -2,7 +2,7 @@
 
 ## Current handoff
 
-The last verified app revision is `d57a52c` on `feature/android-bootstrap`. Commit `07105a1` recorded the results. The settings and lint work is complete. No device checks remain for this scope.
+The last verified app revision is `d57a52c` on `feature/android-bootstrap`. Commit `07105a1` recorded the results. The owner merged the branch into `main` at `7ce4e44` and created `feature/map` from that merge. The settings and lint work is complete. No device checks remain for this scope.
 
 - **Implemented.** “Lista” and “Impostazioni” use manual Compose navigation. DataStore saves the theme and three search defaults. Room v3 restores the last complete search with its original filters. “Informazioni” includes the verified project license link.
 - **Verified.** The [strict debug build](#lifecycle-verification) and both nearby checks passed. The owner confirmed both instrumentation suites, offline restoration, preferences, rotation, navigation and the station destination in the external maps app. Lint reported zero errors and three warnings.
@@ -11,6 +11,18 @@ The last verified app revision is `d57a52c` on `feature/android-bootstrap`. Comm
 - **[DA CONFERMARE] Release.** The version code formula and first release version remain open. The app build script currently declares neither `versionName` nor `versionCode`.
 
 No commands are due for this handoff. The [build and device commands](#settings-repository-checks) and [dependency inspection commands](#lifecycle-verification) are available for repeat checks after future changes.
+
+## Repository privacy review
+
+On 12 December 2026, Gitleaks 8.30.1 reported no findings in the diffs of all 99 commits reachable from local refs through `f19a1cc`, including the merge. That revision anonymized public device reports and documented the GitHub noreply identity check. Earlier commits retain their original metadata and content.
+
+To repeat the check locally with the default rules and redacted output, run from the repository root with Gitleaks installed.
+
+```sh
+gitleaks git --log-opts="--all --full-history --diff-merges=first-parent" --ignore-gitleaks-allow --redact=100 .
+```
+
+This scan excludes uncommitted changes and cannot detect every secret or personal detail. Review staged changes before committing. The ignore rules cover common local files and Android artifacts. They do not protect tracked files or remove history. Keep raw reports private.
 
 ## Map review
 
@@ -30,9 +42,7 @@ Before any code change, agree on scope and packages. Adopting a provider or depe
 
 ## Earlier device observations
 
-In two device tests, “Ricerca della posizione approssimativa…” remained visible for about 30 seconds, followed by “Posizione non disponibile” and the two-minute recency requirement. The app did not reach “Ricerca in corso…” on these attempts.
-
-The navigation app appeared to locate the phone immediately. Returning to “Vicino a me” still gave inconsistent results. Searches felt very fast once a position was available. After closing and reopening the app, a previous position sometimes appeared to be reused.
+Two approximate lookups timed out after about 30 seconds under the earlier two-minute recency limit. Neither reached the station search. Reuse of a previous position after relaunch was suspected but unconfirmed.
 
 On `2978e35`, the owner reported a slow search after switching to 50 km. All [five recorded lookups](DATA_SOURCES.md#nearby-area-requests) selected a position. In the last lookup a usable fix was already available, but the app waited 30 seconds for a newer one and then used the original fix. The trace ends before area selection.
 
