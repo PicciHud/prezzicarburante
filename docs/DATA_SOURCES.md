@@ -122,7 +122,7 @@ The single Lombardia response body was 1,561,679 bytes. It contained no total-co
 3. **Request and filter.** Apply the [approved regional policy for Sardinia](#approved-sardinia-coverage-policy). Elsewhere, the proposal is one area search per selected province using its verified MIMIT region ID, province code and existing fuel, mode and sort fields. Coordinates and radius stay on the device. MIMIT can infer an area of interest from the requested provinces. Merge by MIMIT station ID, validate coordinates, apply fuel and service-mode filters, then include stations at straight-line distance less than or equal to the selected radius. Track missing area mappings, failed or oversized responses, and unusable station locations. Show incomplete coverage when a required area is unavailable. Even when all requests succeed, the service provides no verified completeness guarantee.
 4. **Validate before Android integration.** The [offline boundary check](#offline-boundary-check-on-10-december-2026) covers the test points, identifier mapping, asset size and desktop lookup cost. The [Arese comparison](#arese-province-union-on-10-december-2026) checks merged station IDs against a regional control. The [packaged selector](#packaged-offline-selector) uses the validated asset format and Kotlin platform APIs.
 
-**Five-kilometre comparison.** A second centre supplied by the owner was 8.20 km from the Arese reference station. Applying a 5 km circle and a self-service petrol price filter locally to the saved 9 December Lombardia response yielded 24 distinct station IDs at the second centre and 38 at Arese. Both service modes at Arese gave the previously reported 39. These are counts from the MIMIT sample. The comparison site's homepage returned HTTP 403 to the verification client. Its station list and acquisition time could not be independently checked. No coordinates from the owner's link were sent to either service.
+**Five-kilometre comparison.** Applying a 5 km circle and a self-service petrol filter locally to the saved 9 December Lombardia response yielded 38 distinct station IDs at the public Arese reference point. Both service modes together gave 39. The comparison site returned HTTP 403, so its list and acquisition time could not be verified.
 
 ### Offline boundary check on 10 December 2026
 
@@ -238,32 +238,14 @@ The app uses the phone coordinates in memory for area selection and distance fil
 
 For the precise path the same task checks the lookup start boundary, rejection of previous and future fixes, a stale update followed by a new one, both providers winning in turn, missing providers and cancellation. Android provider availability, timing and lifecycle events require device checks.
 
-**Device report for `7566400`.** On LineageOS 24 with microG and position.xyz, the owner saw “Ricerca della posizione approssimativa…” for about 30 seconds followed by “Posizione non disponibile”. In `NearbySearchViewModel`, this transition from `Locating` to `Unavailable` means that `locate()` returned null. The app stopped before selecting areas or contacting MIMIT for those searches. The duration is consistent with the shared location timeout. [DA CONFERMARE] The messages alone do not identify which providers responded or whether a previous fix expired while waiting. [Device verification notes](NOTES.md)
+**Historical device observations.** The owner reported the following results from earlier versions. Temporary debug diagnostics recorded provider events and relative timings. Commit `ad1853a` removed them. See the [device handoff](NOTES.md#earlier-device-observations).
 
-**Historical device diagnostics.** The following observations came from temporary local debug logs. They recorded provider events and relative timings without coordinates, addresses or exception text. The release variant emitted no such events. After the owner reported passing tests for `9bbbefd`, the location lookup stopped emitting debug events as well.
-
-**Device trace for `2978e35`.** The owner supplied five consecutive `PcLocation` blocks. Both fused and network were enabled in every lookup. All five ended with a selected position. Times below cover location acquisition only.
-
-| Lookup | Elapsed | Observation |
-| --- | ---: | --- |
-| 1 | 5,116 ms | No last known fix. Network responded in 5,078 ms and the app cancelled fused. |
-| 2 | 9 ms | Reused a fix aged 16,537 ms. |
-| 3 | 6 ms | Reused a fix aged 22,942 ms. |
-| 4 | 167 ms | Neither provider had a last known fix initially. Both current requests returned fixes about 48 seconds old. The fallback accepted a fix aged 47,935 ms. |
-| 5 | 30,037 ms | A fix aged 54,638 ms was available at the initial freshness check. Neither current request supplied a response before the shared timeout. The fallback accepted the original fix at 84,667 ms. |
-
-The fifth wait yielded no newer position. The owner reported a slow search after switching to 50 km. The trace omits the radius and ends before area selection. The app first uses the radius for area selection after `locate()` returns. Any additional time spent searching areas remains unmeasured. These traces do not explain the earlier unavailable results.
-
-**Device trace for `a6ba32f`.** With approximate access on LineageOS 24, fused and network returned fixes aged 500,113 ms on the first attempt and 534,487–534,488 ms on the second. Both attempts rejected the readings as older than the lookup and timed out after about 30 seconds. The [LineageOS 24 framework](https://github.com/LineageOS/android_frameworks_base/blob/lineage-24.0/services/core/java/com/android/server/location/provider/LocationProviderManager.java#L650-L660) applies low power quality and a [ten-minute minimum interval](https://github.com/LineageOS/android_frameworks_base/blob/lineage-24.0/services/core/java/com/android/server/location/provider/LocationProviderManager.java#L151) to approximate requests. This is consistent with the observations. The traces cannot isolate the cause on this device. The owner approved testing precise access.
-
-**Device trace for `f8349bb`.** Both lookups reported precise permission, with GPS, fused and network enabled. Network supplied the first update and the first acceptable fix in both attempts. GPS and fused delivered no updates before the app stopped listening. The trace measures time since location lookup start. Fix age is measured at callback delivery.
-
-| Lookup | First network callback | Rejected fix ages | First valid callback | Valid fix age | Lookup ended |
-| --- | ---: | --- | ---: | ---: | ---: |
-| 1 | 5,118 ms | 31,332 ms | 5,119 ms | 854 ms | 5,132 ms |
-| 2 | 49 ms | 17,593, 18,574 and 19,580 ms | 4,925 ms | 861 ms | 4,943 ms |
-
-Both searches stopped all three subscriptions. The traces establish freshness for these two lookups. They do not measure spatial accuracy, the time the other providers would have needed or the duration of the subsequent area searches.
+| Revision | Result |
+| --- | --- |
+| `7566400` | Approximate lookups timed out before area selection or MIMIT access. The messages alone could not establish the cause. |
+| `2978e35` | All five lookups selected a fix. One waited the full 30 seconds before returning a position already available at the start. The measurements covered location acquisition only. |
+| `a6ba32f` | Two approximate lookups received only fixes older than eight minutes. Both timed out under the fresh-fix requirement. The owner approved testing precise access. |
+| `f8349bb` | Network supplied fresh positions in both precise lookups in about five seconds each. All three subscriptions stopped after selection. These checks did not measure spatial accuracy. |
 
 ### Offline municipality catalogue check on 10 December 2026
 

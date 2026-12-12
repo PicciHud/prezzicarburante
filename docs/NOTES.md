@@ -30,15 +30,15 @@ Before any code change, agree on scope and packages. Adopting a provider or depe
 
 ## Earlier device observations
 
-The owner tested on LineageOS 24 with microG and reported using position.xyz as the location provider. “Ricerca della posizione approssimativa…” remained visible for about 30 seconds, followed by “Posizione non disponibile” and the two-minute recency requirement. A repeat produced the same error. The app did not reach “Ricerca in corso…” on these attempts.
+In two device tests, “Ricerca della posizione approssimativa…” remained visible for about 30 seconds, followed by “Posizione non disponibile” and the two-minute recency requirement. The app did not reach “Ricerca in corso…” on these attempts.
 
-The navigation app appeared to locate the phone immediately. Returning to “Vicino a me” still gave inconsistent results. Searches felt very fast once a position was available. After closing and reopening the app, a previous position sometimes appeared to be reused. Testing indoors and just outside the window made little difference.
+The navigation app appeared to locate the phone immediately. Returning to “Vicino a me” still gave inconsistent results. Searches felt very fast once a position was available. After closing and reopening the app, a previous position sometimes appeared to be reused.
 
 On `2978e35`, the owner reported a slow search after switching to 50 km. All [five recorded lookups](DATA_SOURCES.md#nearby-area-requests) selected a position. In the last lookup a usable fix was already available, but the app waited 30 seconds for a newer one and then used the original fix. The trace ends before area selection.
 
 On `a6ba32f`, two approximate lookups received only fixes older than eight minutes from fused and network. Both timed out. The owner approved precise access to investigate repeated lookups.
 
-On `f8349bb`, the owner reported faster acquisition. With precise access, network supplied a new fix on both attempts. The lookups took 5,132 ms and 4,943 ms. All three subscriptions stopped on each attempt. [Device timings](DATA_SOURCES.md#nearby-area-requests)
+On `f8349bb`, the owner reported faster acquisition. With precise access, network supplied a new fix on both attempts. Both lookups took about five seconds. All three subscriptions stopped on each attempt. [Device timings](DATA_SOURCES.md#nearby-area-requests)
 
 On `9bbbefd`, the owner reported that all tests passed. After closing and reopening the app, the owner saw saved municipality results but no previous nearby results. That version kept nearby results in the search ViewModel only.
 
@@ -157,7 +157,7 @@ On the device, update in place. Check that the restored search remains available
 
 ## Settings repository checks
 
-At `0f0bc4e` the owner reported that the debug app installed on the FP4. Gradle reported no connected devices during `:app:installDebugAndroidTest`. Separately, the generated test manifest listed `SettingsRepositoryCheck` twice and omitted `LastSearchCacheCheck`. Both classes were in the test DEX. The owner approved using `LastSearchCacheCheck` as the sole instrumentation entry point. With no suite argument or with `-e suite room`, it runs the original Room checks. With `-e suite settings`, it runs only the settings check. Other suite names fail explicitly.
+At `0f0bc4e` the owner reported that the debug app installed on the test device. Gradle reported no connected devices during `:app:installDebugAndroidTest`. Separately, the generated test manifest listed `SettingsRepositoryCheck` twice and omitted `LastSearchCacheCheck`. Both classes were in the test DEX. The owner approved using `LastSearchCacheCheck` as the sole instrumentation entry point. With no suite argument or with `-e suite room`, it runs the original Room checks. With `-e suite settings`, it runs only the settings check. Other suite names fail explicitly.
 
 At `2fe4ce9` the Gradle report and daemon log confirmed that the six tasks below completed successfully in 6 seconds with a 2 GiB heap. Debug lint reported zero errors and six warnings. The packaged test manifest contained only `LastSearchCacheCheck` and both classes were present in the DEX. The owner installed the rebuilt test APK, reported both success messages with result code `-1` and confirmed that the saved search remained available offline.
 
@@ -170,7 +170,7 @@ To repeat the build checks independently of the device connection, run the follo
   :app:checkNearbyStations :app:checkNearbySearch
 ```
 
-With the FP4 listed as `device` by `adb devices -l`, update both APKs in place. Keep the saved search. Run the settings and Room suites separately.
+With the test device listed as `device` by `adb devices -l`, update both APKs in place. Keep the saved search. Run the settings and Room suites separately.
 
 ```sh
 adb install -r -t app/build/outputs/apk/debug/app-debug.apk &&
