@@ -418,7 +418,7 @@ The owner approved [Lifecycle 2.11.1](https://developer.android.com/jetpack/andr
 
 The 16 Lifecycle and five SavedState components are AndroidX releases. All 21 POMs declared Apache-2.0. A targeted public advisory search identified no advisory specific to the two requested runtime versions. The reviewed AARs require at most compile SDK 37.0 and AGP 9.1.0, within the project's existing configuration. No change to the Compose BOM, Gradle wrapper, Android permissions or Room schema is required by these checks.
 
-SHA-256 digests of 21 module files, 11 AARs and two JARs matched the published Google Maven checksums. The binary files also matched their Gradle module sizes and hashes. The files and checksums came from the same publisher. Existing pins remain available for transitive metadata resolution. [Build, lint and device verification](NOTES.md#lifecycle-verification) are pending.
+SHA-256 digests of 21 module files, 11 AARs and two JARs matched the published Google Maven checksums. The binary files also matched their Gradle module sizes and hashes. The files and checksums came from the same publisher. Existing pins remain available for transitive metadata resolution. At `d57a52c` the [strict build and device checks](NOTES.md#lifecycle-verification) passed. The debug dependency model and APK confirmed Lifecycle 2.11.1 and SavedState 1.4.0. All 34 files matched the pinned SHA-256 values in the local Gradle cache.
 
 ### Preferences DataStore review
 

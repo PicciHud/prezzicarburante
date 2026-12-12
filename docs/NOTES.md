@@ -31,7 +31,7 @@ The owner reported a successful installation and `Last search cache check passed
 
 The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The screen is connected to the repository through the activity-scoped settings ViewModel. Theme changes apply throughout the app. The owner verified the [search defaults](#search-defaults) on the device. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
 
-The owner verified the [replacement license link](#app-information). See the [lint decisions and deferred work](#owner-decisions-after-the-lint-review). Next, run the [Lifecycle verification](#lifecycle-verification).
+The owner verified the [replacement license link](#app-information). See the [lint decisions and deferred work](#owner-decisions-after-the-lint-review). The [Lifecycle verification](#lifecycle-verification) passed. The next development phase is awaiting owner approval.
 
 [DA CONFERMARE] The app build script does not declare `versionName` or `versionCode`. Agree on the version code formula before release. MapLibre integration and map provider privacy remain open for the map phase.
 
@@ -113,18 +113,22 @@ At `4f811d3` the existing debug report recorded zero errors and six warnings. Th
 
 | Lint finding | Decision and verification |
 | --- | --- |
-| `ObsoleteLintCustomCheck` | Approved Lifecycle 2.11.1. The runtime version constraint and [checksums](DATA_SOURCES.md#lifecycle-and-savedstate-review) are in place. Confirm the selected versions and check for skipped detectors. |
+| `ObsoleteLintCustomCheck` | Approved Lifecycle 2.11.1. The runtime version constraint and [checksums](DATA_SOURCES.md#lifecycle-and-savedstate-review) are in place. The debug model and APK confirmed the versions. Lint no longer reports the skipped checks. |
 | `Typos` | Approved in `75a3bf7`. `strings.xml` and `about.xml` declare `tools:locale="it"` for the spellchecker. Keep the Italian wording and the device language behaviour unchanged. |
-| `UseKtx` | Approved in `3475d29`. `StationDetailDialog.kt` uses Core KTX's `toUri()` with the original `geo:` URI and station coordinates. Verify “Indicazioni” on the phone and check that the destination matches the selected station. |
+| `UseKtx` | Approved in `3475d29`. `StationDetailDialog.kt` uses Core KTX's `toUri()` with the original `geo:` URI and station coordinates. The owner verified that “Indicazioni” opens the correct station in the maps app. |
 | `MissingApplicationIcon` | Deferred to visual refinement before release. Review the launcher artwork, adaptive layers and monochrome variant separately. The manifest stays unchanged. |
 | `GradleDependency` | Defer Compose BOM 2026.12.00 and the associated compile SDK upgrade. Keep BOM 2026.09.00 and compile SDK 37.0. |
 | `AndroidGradlePluginVersion` | Keep the verified wrapper at Gradle 9.8.1 and AGP at 9.5.3. No move to Gradle 9.9.4 is planned in this step. |
 
-Keep lint warnings visible and dependency verification strict. The launcher icon and the two available-version notices are expected to remain visible.
+Keep lint warnings visible and dependency verification strict. The launcher icon and the two available-version notices are the only remaining warnings in the verified debug report.
 
 ### Lifecycle verification
 
-[DA CONFERMARE] Run the [strict build and both device checks](#settings-repository-checks) after all three changes. The previous report predates these fixes. Inspect the new debug lint report for `ObsoleteLintCustomCheck`, `Typos` and `UseKtx`. Check the resolved versions in the debug dependency model and APK. If necessary, inspect resolution with these commands.
+At `d57a52c` the owner's strict build succeeded in 1m 8s with 34 tasks executed and 52 up to date. The two standalone nearby checks passed, including 39 Arese stations with complete coverage and 34 without VA. The debug unit test task reported `NO-SOURCE`. Both APK installations succeeded. The owner reported passing settings repository, settings ViewModel and Room checks with instrumentation code `-1` for both runs.
+
+The debug dependency model and APK version files confirmed Lifecycle 2.11.1 and SavedState 1.4.0. All 34 newly pinned files in the local cache matched their SHA-256 values. Lint reported zero errors and three warnings, down from six. The report no longer lists `ObsoleteLintCustomCheck`, `Typos` or `UseKtx`. The report does not enumerate every executed detector.
+
+The owner confirmed that the saved search remained available offline, preferences persisted, rotation and navigation worked and “Indicazioni” opened the correct destination. To repeat the checks, use the [strict build and device commands](#settings-repository-checks). For a detailed dependency report, run the following commands.
 
 ```sh
 ./gradlew --dependency-verification strict --console=plain :app:dependencyInsight --configuration debugRuntimeClasspath --dependency androidx.lifecycle:lifecycle-runtime
