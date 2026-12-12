@@ -11,6 +11,9 @@
     <string name="nearby_action">Vicino a me</string>
     <string name="nearby_radius">Raggio: %1$s</string>
     <string name="nearby_radius_km">%1$d km</string>
+    <string name="nearby_sort">Ordina per %1$s</string>
+    <string name="nearby_sort_price">prezzo crescente</string>
+    <string name="nearby_sort_distance">distanza crescente</string>
     <string name="nearby_privacy">Per aggiornamenti più frequenti puoi scegliere la posizione precisa. L’app usa le coordinate e il raggio solo sul telefono. MIMIT riceve le aree da consultare e i filtri. Aprendo un impianto invii il suo identificativo.</string>
     <string name="nearby_permission_pending">In attesa del permesso per la posizione…</string>
     <string name="nearby_approximate_title">Posizione approssimativa</string>

@@ -1,5 +1,6 @@
 package com.dado.prezzicarburante.feature.search
 
+import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.data.mimit.mergeStationsById
@@ -10,6 +11,16 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 internal data class NearbyStation(val station: OspzStation, val distanceKm: Double)
+
+internal enum class NearbySort(val label: Int) {
+    Price(R.string.nearby_sort_price),
+    Distance(R.string.nearby_sort_distance);
+
+    fun order(byPrice: List<NearbyStation>): List<NearbyStation> = when (this) {
+        Price -> byPrice
+        Distance -> byPrice.sortedBy { it.distanceKm }
+    }
+}
 
 /** Filters already decoded area results. Distances are unrounded and relative to the supplied centre. */
 internal fun filterNearbyStations(

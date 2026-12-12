@@ -408,6 +408,8 @@ Both ViewModels share a repository. For complete nearby results, it writes the f
 
 Startup reads one snapshot. A saved radius selects the nearby screen, including when there are no stations. The repository associates offers and unrounded distances with station IDs. Restoration preserves the stored order and timestamp without writing to Room, loading the area selector, requesting location or contacting MIMIT. The original fix age is transient. A later municipality request failure may recover only a matching municipality snapshot.
 
+The nearby ViewModel keeps the price-ordered list as the source for both display orders. Distance sorting uses the original kilometre values before display rounding. Switching order requires no location lookup, MIMIT request or cache update. Room retains price order even when the current display uses distance.
+
 The explicit v2-to-v3 migration rebuilds the parent table with nullable municipality fields. Within the migration transaction it copies stations and offers to temporary tables before replacing the parent, then restores them in dependency order. Existing rows get null radius and distance. A desktop SQLite replay of the migration SQL passed 12 combinations of v1 or v2, absent, empty or populated snapshots, and foreign keys enabled or disabled. It checked rollback, data, schema, integrity and cascades. The owner reported that `LastSearchCacheCheck` passed on Android at `cf02ca5` using disposable v1 and v2 databases.
 
 ## Mapping

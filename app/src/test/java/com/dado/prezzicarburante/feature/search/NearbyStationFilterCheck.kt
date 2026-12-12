@@ -33,6 +33,13 @@ fun main(args: Array<String>) {
         }
         check(result.all { it.distanceKm in 0.0..5.0 })
         if (30892L in expected) check(result.single { it.station.id == 30892L }.distanceKm == 0.0)
+        val byPrice = NearbySort.Price.order(result)
+        val prices = byPrice.map { row -> row.station.fuels.mapNotNull { it.price?.value }.minOrNull() }
+        check(prices == prices.sortedWith(nullsLast<Long>()))
+        val byDistance = NearbySort.Distance.order(result)
+        check(byDistance.zipWithNext().all { (a, b) -> a.distanceKm <= b.distanceKm })
+        check(byDistance.toSet() == byPrice.toSet())
+        if (30892L in expected) check(byDistance.first().station.id == 30892L)
     }
     for ((province, expected) in expectedByProvince) verify(province, provinces.getValue(province), expected)
     verify("Province union", provinces.values.flatten(), areseMilanIds + areseVareseIds)
@@ -59,6 +66,12 @@ private fun verifyEdgeCases() {
     val both = filterNearbyStations(candidates, centre, 5, SearchFuel.Petrol, ServiceMode.Both)
     check(both.map { it.station.id } == listOf(1L, 2L))
     check(both.first().station.fuels == listOf(petrol, served))
+    // Both distances display as 1.0 km. Only an exact tie keeps the input order.
+    val close = listOf(both.first().copy(distanceKm = 1.04), both.last().copy(distanceKm = 1.01))
+    check(NearbySort.Distance.order(close) == close.reversed())
+    check(NearbySort.Price.order(close).map { it.station.id } == listOf(1L, 2L))
+    val tied = both.map { it.copy(distanceKm = 1.0) }
+    check(NearbySort.Distance.order(tied) == tied)
     val servedOnly = filterNearbyStations(candidates, centre, 5, SearchFuel.Petrol, ServiceMode.Served)
     check(servedOnly.single().station.fuels == listOf(served))
     check(filterNearbyStations(candidates, centre, 5, SearchFuel.Diesel, ServiceMode.Self).single().station.id == 4L)

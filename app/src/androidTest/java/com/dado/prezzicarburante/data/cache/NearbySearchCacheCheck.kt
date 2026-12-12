@@ -12,6 +12,7 @@ import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbyForm
 import com.dado.prezzicarburante.feature.search.NearbySearch
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
+import com.dado.prezzicarburante.feature.search.NearbySort
 import com.dado.prezzicarburante.feature.search.NearbyStatus
 import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.SearchStatus
@@ -73,14 +74,20 @@ internal suspend fun verifyNearbySearchCache(
 
         val partial = runSearch()
         check(partial.coverageWarning == R.string.nearby_partial_coverage && partial.stations?.size == 2)
-        check(partial.savedAt == null && dao.read() == previous)
+        check(partial.sort == NearbySort.Price && partial.savedAt == null)
+        vm.changeSort(NearbySort.Distance)
+        check(vm.state.value == partial.copy(sort = NearbySort.Distance))
+        check(vm.state.value.stations?.map { it.station.id } == listOf(3555L, 27031L))
+        check(dao.read() == previous)
 
         reply = { if (it == "MI") milan else empty }
         val complete = runSearch()
+        check(complete.sort == NearbySort.Distance)
+        check(complete.stations?.map { it.station.id } == listOf(3555L, 27031L))
         val saved = checkNotNull(dao.read())
         check(saved.search == LastSearch(null, null, null, 1, "1", checkNotNull(complete.savedAt).toEpochMilli(), radiusKm = 5))
         check(saved.stations.map { it.stationId } == listOf(27031L, 3555L))
-        check(saved.stations.map { it.distanceKm } == checkNotNull(complete.stations).map { it.distanceKm })
+        check(saved.stations.map { it.distanceKm } == checkNotNull(complete.stationsByPrice).map { it.distanceKm })
         check(saved.stations.first().latitude == 45.547463865626085 && saved.stations.first().longitude == 9.03128583068849)
         check(saved.offers.map { it.priceInThousandths } == listOf(1839L, 1879L) && saved.offers.all { it.isSelf == true })
         town.state.first { it.savedAt == null }
@@ -147,15 +154,24 @@ private suspend fun verifyNearbyRestore(dao: LastSearchDao, catalogue: Municipal
     )
     val form = town.state.first { it.status != SearchStatus.Restoring }
     check(form.status == SearchStatus.Idle && form.savedAt == null && form.stations == null)
-    check(nearby.state.value == expected.copy(status = NearbyStatus.Restored))
+    val restored = expected.copy(status = NearbyStatus.Restored, sort = NearbySort.Price)
+    check(nearby.state.value == restored)
     check(lookups == 0 && areaRequests == 0 && detailRequests == 0)
 
-    val first = checkNotNull(nearby.state.value.stations).firstOrNull()
-    if (first != null) {
+    val stations = checkNotNull(restored.stations)
+    if (stations.isNotEmpty()) {
+        check(stations.map { it.station.id } == listOf(27031L, 3555L))
+        nearby.changeSort(NearbySort.Distance)
+        check(nearby.state.value == restored.copy(sort = NearbySort.Distance))
+        check(nearby.state.value.stations == stations.reversed())
+        check(lookups == 0 && areaRequests == 0 && detailRequests == 0)
+        val first = checkNotNull(nearby.state.value.stations).first()
         town.openStation(first.station)
         val offline = town.detail.filterIsInstance<StationDetailState.Failed>().first()
         check(detailRequests == 1 && offline.station == first.station)
         town.closeStation()
+        nearby.changeSort(NearbySort.Price)
+        check(nearby.state.value == restored && nearby.state.value.stations == stations)
         nearby.changeRadius(10)
         check(nearby.state.value.stations == null && nearby.state.value.savedAt == null)
     }

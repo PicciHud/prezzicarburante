@@ -5,12 +5,11 @@ An open-source Android app to find and compare fuel prices across Italy, using p
 
 Search for petrol, diesel, LPG and methane prices by Italian municipality or tap “Vicino a me” to search within 5–50 km. Only an explicit nearby search requests foreground location. With precise access, the app waits for a new position. With approximate access, you can accept a position up to ten minutes old. The app shows its age. The phone calculates distances locally. MIMIT receives the requested areas and filters, which can reveal the area of interest. The app does not send the phone’s coordinates or search radius to MIMIT.
 
-The list orders stations by price. The app follows the system theme and restores the last complete municipality or nearby search offline. Saved results show the original search time. Nearby distances refer to that search. Opening the app does not request location or refresh prices.
+The list orders stations by lowest matching price. Nearby results can also be ordered by distance, including offline. The app follows the system theme and restores the last complete municipality or nearby search offline. Saved results show the original search time. Nearby distances refer to that search. Opening the app does not request location or refresh prices.
 
 ## Approved next steps
 
-1. Allow nearby results to be sorted by ascending price or distance.
-2. Add settings for theme, preferred fuel, default radius and service mode, plus data sources, attribution, license and app version.
+Add settings for theme, preferred fuel, default radius and service mode, plus data sources, attribution, license and app version.
 
 See the [product specification](docs/SPEC.md) and [handoff](docs/NOTES.md) for the scope and pending checks.
 

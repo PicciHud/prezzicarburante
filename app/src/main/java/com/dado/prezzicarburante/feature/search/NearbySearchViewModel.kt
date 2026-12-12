@@ -26,11 +26,13 @@ internal data class NearbyForm(
     val fuel: SearchFuel = SearchFuel.Petrol,
     val mode: ServiceMode = ServiceMode.Both,
     val status: NearbyStatus = NearbyStatus.Hidden,
-    val stations: List<NearbyStation>? = null,
+    val stationsByPrice: List<NearbyStation>? = null,
     val coverageWarning: Int? = null,
     val approximateAgeSeconds: Long? = null,
     val savedAt: Instant? = null,
+    val sort: NearbySort = NearbySort.Price,
 ) {
+    val stations by lazy { stationsByPrice?.let(sort::order) }
     val busy: Boolean get() = status == NearbyStatus.AwaitingPermission || status == NearbyStatus.ConfirmApproximate ||
         status == NearbyStatus.Locating || status == NearbyStatus.Searching
 }
@@ -54,14 +56,14 @@ internal class NearbySearchViewModel(
             fuel = SearchFuel.entries.single { it.portalId == criteria.fuelId },
             mode = ServiceMode.entries.single { it.code == criteria.modeCode },
             status = NearbyStatus.Restored,
-            stations = saved.stations.map { NearbyStation(it, saved.distancesKm.getValue(it.id)) },
+            stationsByPrice = saved.stations.map { NearbyStation(it, saved.distancesKm.getValue(it.id)) },
             savedAt = Instant.ofEpochMilli(criteria.fetchedAt),
         )
     }
 
     fun prepare(fuel: SearchFuel, mode: ServiceMode) {
         val current = form.value
-        form.value = NearbyForm(current.radiusKm, fuel, mode, NearbyStatus.AwaitingPermission)
+        form.value = NearbyForm(current.radiusKm, fuel, mode, NearbyStatus.AwaitingPermission, sort = current.sort)
     }
 
     fun needsPermissionRequest(preciseGranted: Boolean, approximateGranted: Boolean): Boolean {
@@ -116,7 +118,7 @@ internal class NearbySearchViewModel(
                 return@launch
             }
             val results = searching.copy(
-                status = NearbyStatus.Results, stations = result.stations, coverageWarning = result.coverageWarning,
+                status = NearbyStatus.Results, stationsByPrice = result.stations, coverageWarning = result.coverageWarning,
             )
             if (!result.canSave) {
                 form.value = results
@@ -143,6 +145,13 @@ internal class NearbySearchViewModel(
         }
     }
 
+    fun changeSort(value: NearbySort) {
+        val current = form.value
+        if (value != current.sort && !current.stations.isNullOrEmpty()) {
+            form.value = current.copy(sort = value)
+        }
+    }
+
     fun changeRadius(value: Int) {
         if (value in nearbyRadiiKm && value != form.value.radiusKm) edit(form.value.copy(radiusKm = value))
     }
@@ -158,12 +167,12 @@ internal class NearbySearchViewModel(
     private fun edit(next: NearbyForm) {
         request?.cancel()
         val status = if (next.status == NearbyStatus.Hidden) NearbyStatus.Hidden else NearbyStatus.Idle
-        form.value = NearbyForm(next.radiusKm, next.fuel, next.mode, status)
+        form.value = NearbyForm(next.radiusKm, next.fuel, next.mode, status, sort = next.sort)
     }
 
     fun leave() {
         request?.cancel()
-        form.value = NearbyForm(radiusKm = form.value.radiusKm)
+        form.value = NearbyForm(radiusKm = form.value.radiusKm, sort = form.value.sort)
     }
 
     fun stopLocating() {

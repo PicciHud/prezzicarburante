@@ -30,7 +30,7 @@ If location is disabled or no eligible position is available, the app invites th
 
 “Ricerca della posizione…” indicates location acquisition. Once a position is selected, “Ricerca in corso…” covers area selection, MIMIT requests and local filtering. The [device timing check](NOTES.md) uses this transition to distinguish the two stages.
 
-The list shows straight-line distances from the estimated position rounded to tenths of a kilometre and orders stations by lowest matching price. Tapping a station opens its detail. Partial coverage displays a warning alongside any available results, even when there are zero matches. If no area responds successfully or the search disk intersects no areas, the app offers a retry. The Sardinia warning below takes precedence. The ordinary empty message requires complete area responses. Back or “Ricerca per comune” returns to the previous municipality form and results. [Coverage design and validation plan](DATA_SOURCES.md#proposed-on-device-province-selection)
+The list shows straight-line distances from the estimated position rounded to tenths of a kilometre and initially orders stations by lowest matching price. Tapping a station opens its detail. Partial coverage displays a warning alongside any available results, even when there are zero matches. If no area responds successfully or the search disk intersects no areas, the app offers a retry. The Sardinia warning below takes precedence. The ordinary empty message requires complete area responses. Back or “Ricerca per comune” returns to the previous municipality form and results. [Coverage design and validation plan](DATA_SOURCES.md#proposed-on-device-province-selection)
 
 For Sardinia, the approved behaviour is one regional request for the selected fuel whenever the search disk touches the island’s administrative region. If the request fails or the response exceeds 4 MiB, show “Copertura della Sardegna non disponibile”, including when other areas return zero matches. [Sardinia coverage policy](DATA_SOURCES.md#approved-sardinia-coverage-policy)
 
@@ -54,7 +54,9 @@ A compact dropdown offers Both (default), Self-service and Full-service for the 
 
 ## Sorting
 
-Both search modes currently sort by ascending price. The owner approved a choice of ascending price or ascending distance for nearby results. Municipality results keep price order. The sorting control is pending. Sorting by price-to-distance ratio requires separate approval.
+Municipality results always use ascending price. A nonempty nearby list offers “Ordina per prezzo crescente” (default) or “Ordina per distanza crescente” above the stations. Price order uses each station’s lowest matching offer, with missing prices last. Distance order uses unrounded distances and keeps price order for exact ties.
+
+Sorting works locally on current, partial and restored lists. It preserves filters, coverage warnings, saved time and prices. The selection survives rotation and further searches in the same ViewModel. A fresh launch starts in price order. Sorting by price-to-distance ratio requires separate approval.
 
 ## Price Quality and Reliability
 

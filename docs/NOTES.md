@@ -22,27 +22,26 @@ On `9bbbefd`, the owner reported that all tests passed. After closing and reopen
 
 ## Approved work still pending
 
-1. Offer ascending price or ascending distance for nearby results. Municipality search keeps ascending price order.
-2. Add [settings](SPEC.md#settings) for system, light or dark theme, preferred fuel, default radius and service mode. Persist those preferences in DataStore. Show sources, attribution, license and version.
+Add [settings](SPEC.md#settings) for system, light or dark theme, preferred fuel, default radius and service mode. Persist those preferences in DataStore. Show sources, attribution, license and version.
 
 ## Next step and open decisions
 
 The owner reported a successful installation and `Last search cache check passed.` with code `-1` at `cf02ca5`. The [Room v3 migration](DATA_SOURCES.md#approved-extension-to-nearby-searches) ran against disposable v1 and v2 databases. The owner had uninstalled the earlier app, so the original cache was unavailable for an upgrade check.
 
-- At `687a8e0` the owner confirmed that the municipality search remained unchanged after the update. The owner reported success at `4437ade` for nearby saving. The current build restores [saved searches](SPEC.md#saved-searches) across both modes. The extended device check recreates the ViewModels for populated and empty nearby snapshots, checks startup without location or service calls and verifies offers after an offline detail request. Next, add nearby sorting after verification.
+- At `687a8e0` the owner confirmed that the municipality search remained unchanged after the update. The owner reported success at `4437ade` for nearby saving and all tests passed at `b92b583` for offline restoration. The current change adds [nearby sorting](SPEC.md#sorting). Once verified, review the DataStore dependency and propose the settings implementation before adding it.
 - [DA CONFERMARE] Before map implementation, agree on dependency injection, navigation, MapLibre integration and the map provider’s privacy implications.
 
 ## Checks for the current app
 
-[DA CONFERMARE] Build, tests, lint, nearby checks, the extended cache instrumentation and the in-place update are pending. Keep the complete nearby search from the previous build. Install over the existing app without clearing its data.
+[DA CONFERMARE] Build, tests, lint, nearby checks, the extended cache instrumentation and the in-place update are pending. Keep a complete nearby search with multiple stations from the previous build. Install over the existing app without clearing its data.
 
 ```sh
-./gradlew --offline --console=plain :app:assembleDebug :app:test :app:lint :app:checkNearbySearch &&
+./gradlew --offline --console=plain :app:assembleDebug :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch &&
 ./gradlew --offline :app:installDebug :app:installDebugAndroidTest &&
 adb shell am instrument -w -r com.dado.prezzicarburante.test/com.dado.prezzicarburante.data.cache.LastSearchCacheCheck
 ```
 
 - Expect `Last search cache check passed.` and result code `-1`. Open the updated app offline with location disabled. Check the original nearby filters, radius, prices, distances, saved time and distance notice. There should be no permission prompt or automatic lookup. This update keeps schema v3.
-- Open a station offline and check its saved offers. Return to the municipality form, complete a municipality search online, then relaunch offline to check the switch back to municipality restoration.
+- Switch to ascending distance while offline. Check that the nearest station appears first, rotate the screen, open its detail, then switch back to price. Check that the stations, saved time and distance notice remain intact. A fresh launch starts with price. Municipality results should have no sort picker.
 - With precise permission, run two consecutive nearby searches. Distinguish the wait during “Ricerca della posizione…” from “Ricerca in corso…”.
 - With approximate permission, check the explanation, the return to municipality search and the displayed position age after continuing. With location denied, check that municipality search still works.

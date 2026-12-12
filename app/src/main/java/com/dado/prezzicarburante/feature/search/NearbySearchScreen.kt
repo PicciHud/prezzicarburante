@@ -101,6 +101,14 @@ internal fun NearbySearchScreen(
             if (stations.isEmpty() && form.coverageWarning == null) {
                 item { StatusText(R.string.nearby_empty) }
             }
+            if (stations.isNotEmpty()) {
+                item {
+                    FilterPicker(
+                        R.string.nearby_sort, form.sort, NearbySort.entries,
+                        { stringResource(it.label) }, viewModel::changeSort,
+                    )
+                }
+            }
             items(stations, key = { it.station.id }) { row ->
                 StationCard(row.station, form.fuel, row.distanceKm) { openStation(row.station) }
             }
