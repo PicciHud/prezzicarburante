@@ -8,12 +8,14 @@ import com.dado.prezzicarburante.data.mimit.checkOspzBodySize
 import com.dado.prezzicarburante.data.nearby.LocationSample
 import com.dado.prezzicarburante.data.nearby.NearbyAreaSelector
 import com.dado.prezzicarburante.data.nearby.SearchArea
-import com.dado.prezzicarburante.data.nearby.SearchLocation
 import com.dado.prezzicarburante.data.nearby.resolveLocation
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -60,109 +62,85 @@ internal object NearbySearchCheck {
             }
         }
         verifySardinia(selector)
-        withTimeout(5_000L) { verifyLocationRecovery(centre) }
+        withTimeout(5_000L) { verifyLocationUpdates(centre) }
     }
 
-    private suspend fun verifyLocationRecovery(centre: StationCoordinates) {
+    private suspend fun verifyLocationUpdates(centre: StationCoordinates) {
         val now = 300_000_000_000L
         val providers = listOf("fused", "network")
         val fresh = LocationSample(centre, now)
-        val immediate = resolveLocation(
-            providers,
-            current = { error("A fix younger than 30 seconds must skip acquisition") },
-            lastKnown = { provider ->
-                val age = if (provider == "network") 29_999_999_999L else 60_000_000_000L
-                LocationSample(centre, now - age)
-            },
-            elapsedNanos = { now },
-        )
-        check(immediate == SearchLocation(centre))
+        val requestedAt = now - 1_000_000L
+        val previous = LocationSample(centre, requestedAt - 1L)
 
         for (winner in providers) {
             val otherStarted = CompletableDeferred<Unit>()
             var otherCancelled = false
             val result = resolveLocation(
                 providers,
-                current = { provider ->
-                    if (provider == winner) {
-                        otherStarted.await()
-                        fresh
-                    } else {
-                        otherStarted.complete(Unit)
-                        try {
-                            awaitCancellation()
-                        } finally {
-                            otherCancelled = true
+                requestedAt,
+                updates = { provider ->
+                    flow {
+                        if (provider == winner) {
+                            otherStarted.await()
+                            emit(previous)
+                            emit(fresh)
+                        } else {
+                            otherStarted.complete(Unit)
+                            try {
+                                awaitCancellation()
+                            } finally {
+                                otherCancelled = true
+                            }
                         }
                     }
                 },
-                lastKnown = { LocationSample(centre, now - 30_000_000_000L) },
                 elapsedNanos = { now },
             )
-            check(result == SearchLocation(centre) && otherCancelled)
+            check(result == centre && otherCancelled)
         }
 
         val recovered = resolveLocation(
             providers,
-            current = { provider -> fresh.takeIf { provider == "network" } },
-            lastKnown = { null },
+            requestedAt,
+            updates = { provider -> if (provider == "network") flowOf(fresh) else emptyFlow() },
             elapsedNanos = { now },
         )
-        check(recovered == SearchLocation(centre))
+        check(recovered == centre)
 
-        suspend fun fallback(vararg ages: Long) = resolveLocation(
+        suspend fun lookup(vararg ages: Long) = resolveLocation(
             providers.take(ages.size),
-            current = { null },
-            lastKnown = { LocationSample(centre, now - ages[providers.indexOf(it)]) },
+            requestedAt,
+            updates = { flowOf(LocationSample(centre, now - ages[providers.indexOf(it)])) },
             elapsedNanos = { now },
         )
-        check(fallback(120_000_000_000L) == SearchLocation(centre, 120L))
-        check(fallback(120_000_000_001L) == null)
-        check(fallback(-1L) == null)
-        check(fallback(90_000_000_000L, 45_000_000_000L) == SearchLocation(centre, 45L))
-        check(fallback(30_000_000_000L) == SearchLocation(centre, 30L))
-        check(fallback() == null)
+        check(lookup(1_000_000L) == centre)
+        check(lookup(1_000_001L) == null)
+        check(lookup(-1L) == null)
+        check(lookup(90_000_000_000L, 45_000_000_000L) == null)
+        check(lookup(30_000_000_000L) == null)
+        check(lookup(120_000_000_000L) == null)
+        check(lookup() == null)
 
-        var clock = now
-        val expired = resolveLocation(
-            listOf("network"),
-            current = {
-                clock += 2_000_000_000L
-                null
-            },
-            lastKnown = { LocationSample(centre, now - 119_000_000_000L) },
-            elapsedNanos = { clock },
+        val repeated = resolveLocation(
+            providers,
+            now + 1L,
+            updates = { flowOf(fresh) },
+            elapsedNanos = { now + 2L },
         )
-        check(expired == null)
+        check(repeated == null)
 
-        var known = LocationSample(centre, now - 85_000_000_000L)
-        val refreshed = resolveLocation(
-            listOf("fused"),
-            current = {
-                known = LocationSample(centre, now - 40_000_000_000L)
-                null
-            },
-            lastKnown = { known },
-            elapsedNanos = { now },
-        )
-        check(refreshed == SearchLocation(centre, 40L))
-
-        var reads = 0
         try {
             resolveLocation(
                 providers,
-                current = { throw CancellationException() },
-                lastKnown = {
-                    reads++
-                    null
-                },
+                requestedAt,
+                updates = { flow { throw CancellationException() } },
                 elapsedNanos = { now },
             )
             error("Location cancellation was swallowed")
         } catch (_: CancellationException) {
-            check(reads == providers.size) { "Cancelled lookup tried the fallback" }
+            // Expected when the lookup leaves the foreground.
         }
-        println("Location: fast path under 30 s, parallel providers, cancellation and 120 s fallback checked.")
+        println("Location: new fix per lookup, parallel providers and cancellation checked.")
     }
 
     private suspend fun verifySardinia(selector: NearbyAreaSelector) {

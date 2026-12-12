@@ -2,7 +2,7 @@ package com.dado.prezzicarburante.feature.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.dado.prezzicarburante.data.nearby.SearchLocation
+import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.data.nearby.nearbyRadiiKm
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -22,14 +22,13 @@ internal data class NearbyForm(
     val mode: ServiceMode = ServiceMode.Both,
     val status: NearbyStatus = NearbyStatus.Hidden,
     val result: NearbySearchResult? = null,
-    val fallbackAgeSeconds: Long? = null,
 ) {
     val busy: Boolean get() = status == NearbyStatus.AwaitingPermission ||
         status == NearbyStatus.Locating || status == NearbyStatus.Searching
 }
 
 internal class NearbySearchViewModel(
-    private val locate: suspend () -> SearchLocation?,
+    private val locate: suspend () -> StationCoordinates?,
     loadSearch: () -> NearbySearch,
 ) : ViewModel() {
     private val search by lazy(loadSearch)
@@ -63,11 +62,11 @@ internal class NearbySearchViewModel(
                 form.value = query.copy(status = NearbyStatus.Unavailable)
                 return@launch
             }
-            val searching = query.copy(status = NearbyStatus.Searching, fallbackAgeSeconds = location.fallbackAgeSeconds)
+            val searching = query.copy(status = NearbyStatus.Searching)
             form.value = searching
             form.value = try {
                 val result = withContext(Dispatchers.IO) {
-                    search.search(location.point, query.radiusKm, query.fuel, query.mode)
+                    search.search(location, query.radiusKm, query.fuel, query.mode)
                 }
                 searching.copy(status = NearbyStatus.Results, result = result)
             } catch (cancelled: CancellationException) {
@@ -93,7 +92,7 @@ internal class NearbySearchViewModel(
     private fun edit(next: NearbyForm) {
         request?.cancel()
         val status = if (next.status == NearbyStatus.Hidden) NearbyStatus.Hidden else NearbyStatus.Idle
-        form.value = next.copy(status = status, result = null, fallbackAgeSeconds = null)
+        form.value = next.copy(status = status, result = null)
     }
 
     fun leave() {
