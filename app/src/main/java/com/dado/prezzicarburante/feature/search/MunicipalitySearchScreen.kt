@@ -121,7 +121,7 @@ internal fun MunicipalitySearchScreen(
             }
         }
         item {
-            NearbyControls(nearbyForm, nearby::changeRadius) {
+            NearbyControls(nearbyForm, nearby::changeRadius, enabled = form.status != SearchStatus.Loading) {
                 focus.clearFocus()
                 onNearby(form.fuel, form.mode)
             }

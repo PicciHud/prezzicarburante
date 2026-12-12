@@ -2,8 +2,11 @@ package com.dado.prezzicarburante.feature.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dado.prezzicarburante.data.cache.LastSearch
+import com.dado.prezzicarburante.data.cache.LastSearchRepository
 import com.dado.prezzicarburante.data.nearby.SearchLocation
 import com.dado.prezzicarburante.data.nearby.nearbyRadiiKm
+import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -13,7 +16,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal enum class NearbyStatus {
-    Hidden, Idle, AwaitingPermission, ConfirmApproximate, Denied, Locating, Interrupted, Unavailable, Searching, Failed, Results,
+    Hidden, Idle, AwaitingPermission, ConfirmApproximate, Denied, Locating, Interrupted, Unavailable,
+    Searching, Failed, Results, CacheWriteError,
 }
 
 internal data class NearbyForm(
@@ -23,12 +27,14 @@ internal data class NearbyForm(
     val status: NearbyStatus = NearbyStatus.Hidden,
     val result: NearbySearchResult? = null,
     val approximateAgeSeconds: Long? = null,
+    val savedAt: Instant? = null,
 ) {
     val busy: Boolean get() = status == NearbyStatus.AwaitingPermission || status == NearbyStatus.ConfirmApproximate ||
         status == NearbyStatus.Locating || status == NearbyStatus.Searching
 }
 
 internal class NearbySearchViewModel(
+    private val cache: LastSearchRepository,
     private val locate: suspend () -> SearchLocation?,
     loadSearch: () -> NearbySearch,
 ) : ViewModel() {
@@ -85,15 +91,38 @@ internal class NearbySearchViewModel(
             }
             val searching = query.copy(status = NearbyStatus.Searching, approximateAgeSeconds = location.approximateAgeSeconds)
             form.value = searching
-            form.value = try {
-                val result = withContext(Dispatchers.IO) {
+            val result = try {
+                withContext(Dispatchers.IO) {
                     search.search(location.point, query.radiusKm, query.fuel, query.mode)
                 }
-                searching.copy(status = NearbyStatus.Results, result = result)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                query.copy(status = NearbyStatus.Failed)
+                form.value = query.copy(status = NearbyStatus.Failed)
+                return@launch
+            }
+            val results = searching.copy(status = NearbyStatus.Results, result = result)
+            if (!result.canSave) {
+                form.value = results
+                return@launch
+            }
+            val criteria = LastSearch(
+                regionId = null, province = null, town = null, radiusKm = query.radiusKm,
+                fuelId = query.fuel.portalId, modeCode = query.mode.code, fetchedAt = System.currentTimeMillis(),
+            )
+            form.value = try {
+                withContext(Dispatchers.IO) {
+                    cache.save(
+                        criteria,
+                        result.stations.map { it.station },
+                        result.stations.associate { it.station.id to it.distanceKm },
+                    )
+                }
+                results.copy(savedAt = Instant.ofEpochMilli(criteria.fetchedAt))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                results.copy(status = NearbyStatus.CacheWriteError)
             }
         }
     }
@@ -113,7 +142,7 @@ internal class NearbySearchViewModel(
     private fun edit(next: NearbyForm) {
         request?.cancel()
         val status = if (next.status == NearbyStatus.Hidden) NearbyStatus.Hidden else NearbyStatus.Idle
-        form.value = next.copy(status = status, result = null, approximateAgeSeconds = null)
+        form.value = next.copy(status = status, result = null, approximateAgeSeconds = null, savedAt = null)
     }
 
     fun leave() {

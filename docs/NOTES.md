@@ -18,11 +18,11 @@ On `a6ba32f`, two approximate lookups received only fixes older than eight minut
 
 On `f8349bb`, the owner reported faster acquisition. With precise access, network supplied a new fix on both attempts. The lookups took 5,132 ms and 4,943 ms. All three subscriptions stopped on each attempt. [Device timings](DATA_SOURCES.md#nearby-area-requests)
 
-On `9bbbefd`, the owner reported that all tests passed. After closing and reopening the app, the owner saw saved municipality results but no previous nearby results. This matches the [nearby search specification](SPEC.md#nearby-search). Room stores the last successful municipality search. Nearby results live only in the search ViewModel.
+On `9bbbefd`, the owner reported that all tests passed. After closing and reopening the app, the owner saw saved municipality results but no previous nearby results. That version kept nearby results in the search ViewModel only.
 
 ## Approved work still pending
 
-1. Extend [saved searches](SPEC.md#saved-searches-approved-pending-implementation) to restore the last complete search across both modes, even offline. Mark restored results as saved and show the search time. Keep nearby filters, radius, stations, prices and calculated distances. Partial results and warnings stay in memory. Never store the user’s coordinates. Relaunch must not request location or refresh results automatically.
+1. Extend [saved searches](SPEC.md#saved-searches) to restore the last complete search across both modes, even offline. Mark restored results as saved and show the search time. Keep nearby filters, radius, stations, prices and calculated distances. Partial results and warnings stay in memory. Never store the user’s coordinates. Relaunch must not request location or refresh results automatically.
 2. Offer ascending price or ascending distance for nearby results. Municipality search keeps ascending price order.
 3. Add [settings](SPEC.md#settings) for system, light or dark theme, preferred fuel, default radius and service mode. Persist those preferences in DataStore. Show sources, attribution, license and version.
 
@@ -30,12 +30,12 @@ On `9bbbefd`, the owner reported that all tests passed. After closing and reopen
 
 The owner reported a successful installation and `Last search cache check passed.` with code `-1` at `cf02ca5`. The [Room v3 migration](DATA_SOURCES.md#approved-extension-to-nearby-searches) ran against disposable v1 and v2 databases. The owner had uninstalled the earlier app, so the original cache was unavailable for an upgrade check.
 
-- `NearbySearchResult` now distinguishes complete, partial and failed searches. Only a complete result qualifies for saving, including a valid empty result. The app still saves and restores municipality results only. Next, connect nearby saving and restoration to Room.
+- At `687a8e0` the owner confirmed that the municipality search remained unchanged after the update. The new nearby write path replaces the snapshot only after complete coverage, including a valid empty result. The extended device check uses public Arese rows and a simulated location to exercise replacement, partial results, failures, cancellation and empty results. Next, restore the nearby snapshot on launch.
 - [DA CONFERMARE] Before map implementation, agree on dependency injection, navigation, MapLibre integration and the map provider’s privacy implications.
 
 ## Checks for the current app
 
-[DA CONFERMARE] Build, tests, lint, the extended nearby check and the in-place update are pending. Before updating, save a municipality search and note the filters, results and acquisition time. Keep the existing app and its data for each update.
+[DA CONFERMARE] Build, tests, lint, nearby checks, the extended cache instrumentation and the in-place update are pending. Before updating, save a municipality search and note the filters, results and acquisition time. Keep the existing app and its data for each update.
 
 ```sh
 ./gradlew --offline --console=plain :app:assembleDebug :app:test :app:lint :app:checkNearbySearch &&
@@ -46,4 +46,4 @@ adb shell am instrument -w -r com.dado.prezzicarburante.test/com.dado.prezzicarb
 - Expect `Last search cache check passed.` and result code `-1`. Open the updated app offline before starting a new search and compare the saved municipality, filters, results and acquisition time. This update keeps schema v3.
 - With precise permission, run two consecutive nearby searches. Distinguish the wait during “Ricerca della posizione…” from “Ricerca in corso…”.
 - With approximate permission, check the explanation, the return to municipality search and the displayed position age after continuing. With location denied, check that municipality search still works.
-- Reopen the current app offline after a successful municipality search and a subsequent nearby search. Expect only the municipality snapshot to return. Nearby restoration belongs to the planned change.
+- Run a complete nearby search and check its saved time. Return to the municipality list and verify the previous results remain visible without the saved label. On relaunch, expect a blank municipality form until nearby restoration is implemented. Keep the saved nearby search for the next update.

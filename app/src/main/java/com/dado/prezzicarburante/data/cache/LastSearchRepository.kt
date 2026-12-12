@@ -6,12 +6,18 @@ import com.dado.prezzicarburante.data.mimit.PriceInThousandths
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import java.math.BigDecimal
 import java.time.Instant
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 internal data class SavedMunicipalitySearch(val criteria: LastSearch, val stations: List<OspzStation>)
 
 internal class LastSearchRepository(private val dao: LastSearchDao) {
-    suspend fun read(): SavedMunicipalitySearch? {
+    private val lastWrite = MutableStateFlow<LastSearch?>(null)
+    val savedCriteria = lastWrite.asStateFlow()
+
+    suspend fun readMunicipality(): SavedMunicipalitySearch? {
         val snapshot = dao.read() ?: return null
+        if (snapshot.search.radiusKm != null) return null
         val offers = snapshot.offers.groupBy { it.stationId }
         val stations = snapshot.stations.map { row ->
             val location = if (row.latitude != null && row.longitude != null) {
@@ -32,12 +38,16 @@ internal class LastSearchRepository(private val dao: LastSearchDao) {
         return SavedMunicipalitySearch(snapshot.search, stations)
     }
 
-    suspend fun save(criteria: LastSearch, stations: List<OspzStation>) {
+    suspend fun save(
+        criteria: LastSearch,
+        stations: List<OspzStation>,
+        distancesKm: Map<Long, Double> = emptyMap(),
+    ) {
         val rows = stations.mapIndexed { position, station ->
             LastSearchStation(
                 stationId = station.id, position = position, name = station.name, brand = station.brand,
                 address = station.address, latitude = station.location?.latitude, longitude = station.location?.longitude,
-                insertDate = station.insertDate?.toEpochMilli(),
+                insertDate = station.insertDate?.toEpochMilli(), distanceKm = distancesKm[station.id],
             )
         }
         val offers = stations.flatMap { station ->
@@ -46,5 +56,6 @@ internal class LastSearchRepository(private val dao: LastSearchDao) {
             }
         }
         dao.replace(LastSearchSnapshot(criteria, rows, offers))
+        lastWrite.value = criteria
     }
 }

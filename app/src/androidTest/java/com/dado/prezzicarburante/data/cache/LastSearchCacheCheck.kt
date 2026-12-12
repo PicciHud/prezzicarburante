@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteConstraintException
 import android.database.sqlite.SQLiteDatabase
 import android.os.Bundle
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
+import com.dado.prezzicarburante.data.nearby.NearbyAreaSelector
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -155,6 +156,7 @@ class LastSearchCacheCheck : Instrumentation() {
             val catalogue = MunicipalityCatalogue.load(targetContext.assets)
             verifySearchCache(dao, catalogue)
             verifyPairedSearch(dao, catalogue)
+            verifyNearbySearchCache(dao, catalogue, NearbyAreaSelector.load(targetContext.assets))
         } finally {
             reopened.close()
         }

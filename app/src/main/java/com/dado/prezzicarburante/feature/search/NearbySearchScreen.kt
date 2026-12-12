@@ -23,7 +23,7 @@ import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.nearby.nearbyRadiiKm
 
 @Composable
-internal fun NearbyControls(form: NearbyForm, changeRadius: (Int) -> Unit, onSearch: () -> Unit) {
+internal fun NearbyControls(form: NearbyForm, changeRadius: (Int) -> Unit, enabled: Boolean = true, onSearch: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.nearby_privacy), style = MaterialTheme.typography.bodySmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -31,7 +31,7 @@ internal fun NearbyControls(form: NearbyForm, changeRadius: (Int) -> Unit, onSea
                 R.string.nearby_radius, form.radiusKm, nearbyRadiiKm.toList(),
                 { stringResource(R.string.nearby_radius_km, it) }, changeRadius,
             )
-            Button(onClick = onSearch, enabled = !form.busy) { Text(stringResource(R.string.nearby_action)) }
+            Button(onClick = onSearch, enabled = enabled && !form.busy) { Text(stringResource(R.string.nearby_action)) }
         }
     }
 }
@@ -86,9 +86,13 @@ internal fun NearbySearchScreen(
             NearbyStatus.Unavailable -> R.string.nearby_location_unavailable
             NearbyStatus.Searching -> R.string.search_loading
             NearbyStatus.Failed -> R.string.nearby_search_failed
+            NearbyStatus.CacheWriteError -> R.string.search_cache_write_error
             else -> null
         }
         message?.let { item { StatusText(it) } }
+        form.savedAt?.let { time ->
+            item { Text(stringResource(R.string.search_saved_at, italianDateTimeFormat.format(time))) }
+        }
         form.result?.let { result ->
             result.coverageWarning?.let { item { StatusText(it) } }
             if (result.stations.isEmpty() && result.coverageWarning == null) {

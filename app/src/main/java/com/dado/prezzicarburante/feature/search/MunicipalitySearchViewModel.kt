@@ -75,13 +75,20 @@ internal class MunicipalitySearchViewModel(
                 null
             }
             val restored = try {
-                withContext(Dispatchers.IO) { cache.read()?.toForm() }.also { lastSaved = it } ?: SearchForm()
+                withContext(Dispatchers.IO) { cache.readMunicipality()?.toForm() }.also { lastSaved = it } ?: SearchForm()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 SearchForm(status = SearchStatus.CacheReadError)
             }
             form.value = restored.copy(catalogueUnavailable = catalogue == null)
+            cache.savedCriteria.collect { criteria ->
+                if (criteria?.radiusKm != null) {
+                    // Keep the list available on Back, but it no longer occupies the saved slot.
+                    lastSaved = null
+                    form.value = form.value.copy(savedAt = null)
+                }
+            }
         }
     }
 
@@ -194,7 +201,7 @@ internal class MunicipalitySearchViewModel(
 
     private suspend fun showSearchError(query: SearchForm, status: SearchStatus) {
         val saved = try {
-            withContext(Dispatchers.IO) { cache.read()?.toForm() }
+            withContext(Dispatchers.IO) { cache.readMunicipality()?.toForm() }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {

@@ -33,14 +33,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val app = applicationContext
+        val cache = LastSearchRepository(LastSearchDatabase.open(app).lastSearchDao())
         val factory = viewModelFactory {
             initializer {
-                val dao = LastSearchDatabase.open(applicationContext).lastSearchDao()
-                val assets = applicationContext.assets
-                MunicipalitySearchViewModel(LastSearchRepository(dao), { MunicipalityCatalogue.load(assets) })
+                MunicipalitySearchViewModel(cache, { MunicipalityCatalogue.load(app.assets) })
             }
             initializer {
-                NearbySearchViewModel({ currentLocation(app) }, { NearbySearch(NearbyAreaSelector.load(app.assets)) })
+                NearbySearchViewModel(cache, { currentLocation(app) }, { NearbySearch(NearbyAreaSelector.load(app.assets)) })
             }
         }
         nearby = ViewModelProvider(this, factory)[NearbySearchViewModel::class.java]
