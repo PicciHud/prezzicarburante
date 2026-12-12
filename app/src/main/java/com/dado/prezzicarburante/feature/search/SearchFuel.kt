@@ -2,6 +2,15 @@ package com.dado.prezzicarburante.feature.search
 
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzStation
+import com.dado.prezzicarburante.data.settings.AppSettings
+
+internal data class SearchDefaults(val fuel: SearchFuel, val mode: ServiceMode, val radiusKm: Int)
+
+internal fun AppSettings.searchDefaults() = SearchDefaults(
+    fuel = SearchFuel.entries.single { it.portalId == fuel.portalId },
+    mode = ServiceMode.entries.single { it.code == mode.code },
+    radiusKm = radiusKm,
+)
 
 internal enum class SearchFuel(val portalId: Long, val label: Int, val priceFormat: Int) {
     Petrol(1, R.string.fuel_petrol, R.string.price_per_litre),

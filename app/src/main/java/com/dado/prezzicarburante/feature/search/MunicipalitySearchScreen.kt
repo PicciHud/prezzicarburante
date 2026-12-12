@@ -121,9 +121,16 @@ internal fun MunicipalitySearchScreen(
             }
         }
         item {
-            NearbyControls(nearbyForm, nearby::changeRadius, enabled = form.status != SearchStatus.Loading) {
+            val next = nearbyForm.forNewSearch(form)
+            if (next.fuel != form.fuel || next.mode != form.mode) {
+                Text(
+                    stringResource(R.string.nearby_filters, stringResource(next.fuel.label), stringResource(next.mode.label)),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
+            NearbyControls(next, nearby::changeRadius, enabled = form.status != SearchStatus.Loading) {
                 focus.clearFocus()
-                onNearby(form.fuel, form.mode)
+                onNearby(next.fuel, next.mode)
             }
         }
         when (form.status) {

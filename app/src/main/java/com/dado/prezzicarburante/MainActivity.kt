@@ -7,10 +7,20 @@ import android.view.WindowInsetsController
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
@@ -28,7 +38,9 @@ import com.dado.prezzicarburante.feature.search.NearbySearch
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
 import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.ServiceMode
+import com.dado.prezzicarburante.feature.search.searchDefaults
 import com.dado.prezzicarburante.feature.settings.SettingsScreen
+import com.dado.prezzicarburante.feature.settings.SettingsStatus
 import com.dado.prezzicarburante.feature.settings.SettingsViewModel
 import com.dado.prezzicarburante.ui.theme.PrezziCarburanteTheme
 
@@ -60,6 +72,17 @@ class MainActivity : ComponentActivity() {
         val settings = models[SettingsViewModel::class.java]
         setContent {
             val state by settings.state.collectAsState()
+            val defaults = state.settings?.searchDefaults()
+            val status = state.status
+            var searchReady by remember { mutableStateOf(false) }
+            LaunchedEffect(defaults, status) {
+                if (defaults != null) {
+                    search.updateDefaults(defaults)
+                    nearby.updateDefaults(defaults)
+                }
+                // Wait only for the initial read. A read error must still allow searching and retrying.
+                if (status != SettingsStatus.Loading) searchReady = true
+            }
             PrezziCarburanteTheme(state.settings?.theme ?: ThemePreference.System) {
                 val lightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
                 SideEffect {
@@ -67,7 +90,13 @@ class MainActivity : ComponentActivity() {
                         WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
                     window.insetsController?.setSystemBarsAppearance(if (lightSurface) mask else 0, mask)
                 }
-                AppNavigation(search, nearby, ::startNearby) { SettingsScreen(state, settings) }
+                if (searchReady) {
+                    AppNavigation(search, nearby, ::startNearby) { SettingsScreen(state, settings) }
+                } else {
+                    Surface {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    }
+                }
             }
         }
     }

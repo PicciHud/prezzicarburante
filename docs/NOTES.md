@@ -29,11 +29,10 @@ The owner reported a successful installation and `Last search cache check passed
 
 ## Approved settings and next step
 
-The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The screen is connected to the repository through the activity-scoped settings ViewModel. Theme changes apply throughout the app. Applying search defaults is pending. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
+The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The screen is connected to the repository through the activity-scoped settings ViewModel. Theme changes apply throughout the app. Confirmed search defaults are connected to both search ViewModels. Device verification is pending. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
 
-1. Run the [build and instrumentation checks](#settings-repository-checks) and the [navigation checks](#settings-navigation).
-2. Apply saved search defaults to new searches while preserving the original criteria of restored searches.
-3. Add “Informazioni” with MIMIT and ISTAT credits, app license and version.
+1. Run the [build and instrumentation checks](#settings-repository-checks) and the [search defaults checks](#search-defaults).
+2. Add “Informazioni” with MIMIT and ISTAT credits, app license and version.
 
 [DA CONFERMARE] The app build script does not declare `versionName` or `versionCode`. Agree on the version code formula before release. MapLibre integration and map provider privacy remain open for the map phase.
 
@@ -41,9 +40,22 @@ The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-dat
 
 The owner approved manual constructor injection and manual Compose navigation. The existing factory creates `SettingsViewModel` with `SettingsRepository` and the application DataStore. `AppNavigation.kt` uses Material 3 bottom navigation with “Lista” and “Impostazioni”. It remembers the selected destination and uses a separate saveable state key for each section. Add “Mappa” between the two when the map is functional. No navigation or injection dependency was added.
 
-[DA CONFERMARE] On the device, use a saved nearby list offline. Sort by distance, scroll down and open settings. Change all four values, including a theme different from the system. Check the system bar icons, rotate and return using Back. Repeat using the list tab. Verify the mode, filters, results, timestamp, sort and scroll position. Check Back from a station detail and from nearby search. Repeat tab switching with an edited municipality form and the keyboard open.
+At `f6329fc` the Gradle daemon log recorded a successful 26-second build. Lint reported zero errors and six warnings. The Gradle problems report still lists the plugin's `Configuration.setVisible` deprecation. The owner reported both instrumentation suites passing with code `-1` and successful manual checks. At that commit the three saved search preferences had no effect on searches.
 
-Check persistence after a cold start. The three search preferences are stored only at this stage. Switching sections must not submit a new search. Open settings during location acquisition and check that returning shows an interruption without a new lookup. The Room suite now also checks cancellation, late permission callbacks and preservation of partial and restored results when leaving the list.
+To repeat the navigation checks, use a saved nearby list offline. Sort by distance, scroll down and open settings. Change all four values, including a theme different from the system. Check the system bar icons, rotate and return using Back. Repeat using the list tab. Verify the mode, filters, results, timestamp, sort and scroll position. Check Back from a station detail and from nearby search. Repeat tab switching with an edited municipality form and the keyboard open.
+
+Check persistence after a cold start. Switching sections must not submit a new search. Open settings during location acquisition and check that returning shows an interruption without a new lookup. The Room suite now also checks cancellation, late permission callbacks and preservation of partial and restored results when leaving the list.
+
+## Search defaults
+
+`MainActivity` passes confirmed defaults to both search ViewModels. A first read error allows searches with the built-in defaults. Room and DataStore can finish in either order. The Room suite now checks defaults, explicit filter selections, the submitted municipality fuel code, partial results, retries and restored lists with and without stations.
+
+[DA CONFERMARE] On the phone, keep an existing search with different filters and update both APKs in place. Run both instrumentation suites.
+
+1. Offline, set “Benzina”, “Self-service” and 5 km. Return to the saved list and check the original results, filters and time, including after a cold start. No location request should start.
+2. Return to the municipality screen if needed. Edit the town and check the preferred fuel and mode. Select a different fuel manually, then change the preferred mode. Only the untouched field should follow the new setting.
+3. From the municipality screen start “Vicino a me”. Verify the actual filters and radius. When filters differ from the municipality result, check the nearby summary before submission.
+4. Change preferences with nearby results open. Check that the open list retains its criteria. Return to the municipality screen and verify the new radius. Override it manually and check the next request.
 
 ## Settings packages
 
@@ -131,5 +143,3 @@ The Gradle problems report lists all five tasks below. The nearby checks reporte
 ```
 
 The [debug APK comparison](DATA_SOURCES.md#preferences-datastore-review) measured a 4.21% increase. The owner confirmed the [in-place update](#checks-for-the-current-app).
-
-[DA CONFERMARE] After connecting the defaults, compare a new search with a restored search that has different filters. Verify that the restored criteria, results and timestamp are unchanged.

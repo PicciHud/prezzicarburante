@@ -6,7 +6,7 @@ Product specification. Development guidelines are defined in `AGENTS.md`, while 
 
 - Precise or approximate device location (only upon explicit user request) or city/town.
 - In the first version, no search by street address or postal code: this would require an external geocoding service (see `DATA_SOURCES.md`).
-- Selectable search radius: 5, 10, 15, 20, 50 km. The initial radius is 10 km. A configurable default is planned.
+- Selectable search radius: 5, 10, 15, 20, 50 km. The initial radius is 10 km and can be changed in [Settings](#settings).
 
 ### Single municipality field
 
@@ -20,7 +20,7 @@ Restore the existing last saved search on launch. Offline, matching municipality
 
 ### Nearby search
 
-Choose the radius (5, 10, 15, 20 or 50 km, initially 10 km) and tap “Vicino a me”. Only that action can request foreground location permission and start a nearby search. Android lets the user choose precise or approximate access. If an earlier installation already has approximate access, the first nearby search can offer an upgrade to precise access. The initial search uses the current fuel and service mode. In the nearby list, changing a filter clears its results. Tap “Vicino a me” to search with the new filters. If permission is denied or Android cannot supply a position, the screen explains how to retry or return to municipality search.
+Choose the radius (5, 10, 15, 20 or 50 km, initially 10 km) and tap “Vicino a me”. Only that action can request foreground location permission and start a nearby search. Android lets the user choose precise or approximate access. If an earlier installation already has approximate access, the first nearby search can offer an upgrade to precise access. A new nearby search from the municipality screen uses the preferred fuel, service mode and radius, with explicit selections taking priority for each field. If the nearby filters differ from those displayed for a municipality result, a summary shows the fuel and service mode before submission. In the nearby list, changing a filter clears its results. Tap “Vicino a me” to search with the new filters. If permission is denied or Android cannot supply a position, the screen explains how to retry or return to municipality search.
 
 With precise permission, each tap starts a new lookup. The app accepts only positions measured since the lookup began and waits up to 30 seconds.
 
@@ -119,7 +119,11 @@ A successful response replaces the search offers with every offer returned for t
 | Nearby radius | 5, 10, 15, 20, 50 km | 10 km |
 | Service mode | Both, self-service, full-service | Both |
 
-Changes save automatically using [Preferences DataStore](DATA_SOURCES.md#settings-storage). The theme changes as soon as the save succeeds. A read failure offers “Riprova”. A write failure keeps the confirmed value and displays an error on that row. Selecting a value again retries the write. Fuel, radius and service mode are stored. Applying them to new searches is the next step. When restoring a search, keep its original criteria, results and acquisition time. Changing preferences must leave the Room snapshot intact. Nearby sorting remains a session choice.
+Changes save automatically using [Preferences DataStore](DATA_SOURCES.md#settings-storage). The theme changes as soon as the save succeeds. A read failure offers “Riprova”. A write failure keeps the confirmed value and displays an error on that row. Selecting a value again retries the write. The app waits for the first settings read before offering a search. On a read error the initial defaults remain available and the user can retry in Settings.
+
+- A fresh municipality form uses the preferred fuel and service mode. Editing the town after a search starts a new query. A manual selection on the pending form takes priority for that field, even when made before typing the town.
+- A new “Vicino a me” search starts from the municipality screen. Returning there from nearby results resets the radius to the latest preference. The nearby sort order remains a session choice.
+- Refreshing an open search or retrying it uses its displayed filters. A settings change never submits a request, starts a location lookup or overwrites Room. Current and restored results, including empty lists, retain their filters and acquisition time.
 
 The “Informazioni” section will show the app version, GPL-3.0-or-later license and data sources. Credit MIMIT for Osservaprezzi carburanti and the administrative registries, and ISTAT for the municipality catalogue and administrative boundaries. See the [MIMIT reuse findings](DATA_SOURCES.md#published-api-examples-and-current-portal-service) and the bundled [catalogue](../app/src/main/assets/municipalities/NOTICE.txt) and [boundary](../app/src/main/assets/nearby/NOTICE.txt) notices.
 

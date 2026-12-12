@@ -8,6 +8,9 @@ import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import com.dado.prezzicarburante.data.nearby.NearbyAreaSelector
 import com.dado.prezzicarburante.data.nearby.SearchLocation
+import com.dado.prezzicarburante.data.settings.AppSettings
+import com.dado.prezzicarburante.data.settings.PreferredFuel
+import com.dado.prezzicarburante.data.settings.PreferredServiceMode
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbyForm
 import com.dado.prezzicarburante.feature.search.NearbySearch
@@ -18,6 +21,7 @@ import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.SearchStatus
 import com.dado.prezzicarburante.feature.search.ServiceMode
 import com.dado.prezzicarburante.feature.search.StationDetailState
+import com.dado.prezzicarburante.feature.search.searchDefaults
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -60,12 +64,17 @@ internal suspend fun verifyNearbySearchCache(
                 reply(Json.parseToJsonElement(body).jsonObject.getValue("province").jsonPrimitive.content)
             }
         }
-        vm.changeRadius(5)
-        fun start(fuel: SearchFuel = SearchFuel.Petrol) {
-            vm.prepare(fuel, ServiceMode.Self)
+        val defaults = AppSettings(mode = PreferredServiceMode.Self, radiusKm = 5).searchDefaults()
+        town.updateDefaults(defaults)
+        vm.updateDefaults(defaults)
+        val initial = vm.state.value.forNewSearch(town.state.value)
+        check(initial.fuel == SearchFuel.Petrol && initial.mode == ServiceMode.Self && initial.radiusKm == 5)
+        check(town.state.value.mode == ServiceMode.Both && dao.read() == previous)
+        fun start(fuel: SearchFuel = initial.fuel) {
+            vm.prepare(fuel, initial.mode)
             vm.permissionResult(preciseGranted = true, approximateGranted = true)
         }
-        suspend fun runSearch(fuel: SearchFuel = SearchFuel.Petrol): NearbyForm {
+        suspend fun runSearch(fuel: SearchFuel = initial.fuel): NearbyForm {
             start(fuel)
             val form = vm.state.first { !it.busy }
             check(form.status == NearbyStatus.Results)
@@ -77,7 +86,9 @@ internal suspend fun verifyNearbySearchCache(
         check(partial.sort == NearbySort.Price && partial.savedAt == null)
         vm.changeSort(NearbySort.Distance)
         vm.onListHidden()
+        vm.updateDefaults(AppSettings().searchDefaults())
         check(vm.state.value == partial.copy(sort = NearbySort.Distance))
+        vm.updateDefaults(defaults)
         check(vm.state.value.stations?.map { it.station.id } == listOf(3555L, 27031L))
         check(dao.read() == previous)
 
@@ -189,10 +200,18 @@ private suspend fun verifyNearbyRestore(dao: LastSearchDao, catalogue: Municipal
         },
         restoreNearby = nearby::restore,
     )
+    val early = AppSettings(fuel = PreferredFuel.Lpg, mode = PreferredServiceMode.Served, radiusKm = 20).searchDefaults()
+    town.updateDefaults(early)
+    nearby.updateDefaults(early)
     val form = town.state.first { it.status != SearchStatus.Restoring }
     check(form.status == SearchStatus.Idle && form.savedAt == null && form.stations == null)
+    check(form.fuel == SearchFuel.Lpg && form.mode == ServiceMode.Served)
     val restored = expected.copy(status = NearbyStatus.Restored, sort = NearbySort.Price)
     nearby.onListHidden()
+    check(nearby.state.value == restored)
+    val updated = AppSettings(fuel = PreferredFuel.Methane, mode = PreferredServiceMode.Both, radiusKm = 15).searchDefaults()
+    nearby.updateDefaults(updated)
+    town.updateDefaults(updated)
     check(nearby.state.value == restored)
     check(lookups == 0 && areaRequests == 0 && detailRequests == 0)
 
@@ -216,6 +235,21 @@ private suspend fun verifyNearbyRestore(dao: LastSearchDao, catalogue: Municipal
     }
     nearby.leave()
     check(nearby.state.value.status == NearbyStatus.Hidden && lookups == 0 && areaRequests == 0)
+    val fresh = nearby.state.value.forNewSearch(town.state.value)
+    check(fresh.fuel == SearchFuel.Methane && fresh.mode == ServiceMode.Both && fresh.radiusKm == 15)
+    nearby.changeRadius(50)
+    town.changeFuel(SearchFuel.Petrol)
+    nearby.updateDefaults(early)
+    town.updateDefaults(early)
+    val manual = nearby.state.value.forNewSearch(town.state.value)
+    check(manual.fuel == SearchFuel.Petrol && manual.mode == ServiceMode.Served && manual.radiusKm == 50)
+    town.changeMode(ServiceMode.Self)
+    check(nearby.state.value.forNewSearch(town.state.value).mode == ServiceMode.Self)
+    nearby.prepare(manual.fuel, ServiceMode.Self)
+    check(nearby.state.value.radiusKm == 50)
+    nearby.leave()
+    check(nearby.state.value.radiusKm == 20)
+    check(lookups == 0 && areaRequests == 0)
     town.changeTown("Arese")
     town.selectMunicipality("015009")
     town.search()

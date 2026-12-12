@@ -11,6 +11,7 @@ import com.dado.prezzicarburante.data.mimit.OspzStationDetail
 import com.dado.prezzicarburante.data.municipality.MimitTown
 import com.dado.prezzicarburante.data.municipality.Municipality
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
+import com.dado.prezzicarburante.data.settings.AppSettings
 import java.io.IOException
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
@@ -43,9 +44,16 @@ internal data class SearchForm(
     val status: SearchStatus = SearchStatus.Idle,
     val stations: List<OspzStation>? = null,
     val savedAt: Instant? = null,
+    val fuelEdited: Boolean = false,
+    val modeEdited: Boolean = false,
 ) {
     val canSearch: Boolean
         get() = selected != null
+
+    fun withDefaults(defaults: SearchDefaults) = copy(
+        fuel = if (fuelEdited) fuel else defaults.fuel,
+        mode = if (modeEdited) mode else defaults.mode,
+    )
 }
 
 internal class MunicipalitySearchViewModel(
@@ -61,6 +69,7 @@ internal class MunicipalitySearchViewModel(
 
     private var catalogue: MunicipalityCatalogue? = null
     private var lastSaved: SearchForm? = null
+    private var defaults = AppSettings().searchDefaults()
 
     private val detailState = MutableStateFlow<StationDetailState?>(null)
     val detail = detailState.asStateFlow()
@@ -90,7 +99,9 @@ internal class MunicipalitySearchViewModel(
             } catch (_: Exception) {
                 SearchForm(status = SearchStatus.CacheReadError)
             }
-            form.value = restored.copy(catalogueUnavailable = catalogue == null)
+            // Room and DataStore can finish in either order. An empty saved list is still a result.
+            val initial = if (restored.stations == null) restored.withDefaults(defaults) else restored
+            form.value = initial.copy(catalogueUnavailable = catalogue == null)
             cache.savedCriteria.collect { criteria ->
                 if (criteria?.radiusKm != null) {
                     // Keep the list available on Back, but it no longer occupies the saved slot.
@@ -98,6 +109,16 @@ internal class MunicipalitySearchViewModel(
                     form.value = form.value.copy(savedAt = null)
                 }
             }
+        }
+    }
+
+    fun updateDefaults(value: SearchDefaults) {
+        if (defaults.fuel == value.fuel && defaults.mode == value.mode) return
+        defaults = value
+        val current = form.value
+        val editable = current.status == SearchStatus.Idle || current.status == SearchStatus.CacheReadError
+        if (editable && current.stations == null) {
+            form.value = current.withDefaults(value)
         }
     }
 
@@ -145,7 +166,7 @@ internal class MunicipalitySearchViewModel(
     fun changeTown(value: String) {
         if (value == form.value.town) return
         val matches = if (value.isBlank()) null else catalogue?.suggestions(value)
-        edit(form.value.copy(town = value, selected = null, suggestions = matches, legacyTown = null))
+        edit(form.value.withDefaults(defaults).copy(town = value, selected = null, suggestions = matches, legacyTown = null))
     }
 
     fun selectMunicipality(code: String) {
@@ -155,11 +176,15 @@ internal class MunicipalitySearchViewModel(
     }
 
     fun changeFuel(value: SearchFuel) {
-        if (value != form.value.fuel) edit(form.value.copy(fuel = value))
+        val current = form.value
+        val next = current.copy(fuel = value, fuelEdited = true)
+        if (value != current.fuel) edit(next) else form.value = next
     }
 
     fun changeMode(value: ServiceMode) {
-        if (value != form.value.mode) edit(form.value.copy(mode = value))
+        val current = form.value
+        val next = current.copy(mode = value, modeEdited = true)
+        if (value != current.mode) edit(next) else form.value = next
     }
 
     private fun edit(next: SearchForm) {
@@ -169,7 +194,7 @@ internal class MunicipalitySearchViewModel(
     }
 
     fun search() {
-        val query = form.value
+        val query = form.value.copy(fuelEdited = false, modeEdited = false)
         val code = query.selected?.istatCode ?: return
         val municipality = catalogue?.findByIstatCode(code) ?: return
         if (query.status == SearchStatus.Loading) return

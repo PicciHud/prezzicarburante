@@ -4,11 +4,15 @@ import com.dado.prezzicarburante.data.mimit.OspzHttpResponse
 import com.dado.prezzicarburante.data.mimit.OspzMunicipalitySearch
 import com.dado.prezzicarburante.data.mimit.OspzStationDetail
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
+import com.dado.prezzicarburante.data.settings.AppSettings
+import com.dado.prezzicarburante.data.settings.PreferredFuel
+import com.dado.prezzicarburante.data.settings.PreferredServiceMode
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.SearchStatus
 import com.dado.prezzicarburante.feature.search.ServiceMode
 import com.dado.prezzicarburante.feature.search.StationDetailState
+import com.dado.prezzicarburante.feature.search.searchDefaults
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterIsInstance
@@ -28,11 +32,13 @@ internal suspend fun verifySearchCache(dao: LastSearchDao, catalogue: Municipali
               "fuels":[{"fuelId":3,"name":"Metano","isSelf":true,"price":2.065}]}]}
         """.trimIndent())
         var requests = 0
+        var requestedFuel = ""
         val source = OspzMunicipalitySearch { _, body ->
             val query = Json.parseToJsonElement(body).jsonObject
             check(query.getValue("region").jsonPrimitive.content == "19")
             check(query.getValue("province").jsonPrimitive.content == "MI")
             check(query.getValue("town").jsonPrimitive.content == "Arese")
+            requestedFuel = query.getValue("fuelType").jsonPrimitive.content
             requests++
             response
         }
@@ -48,7 +54,13 @@ internal suspend fun verifySearchCache(dao: LastSearchDao, catalogue: Municipali
         }
 
         val search = reopen()
+        val defaults = AppSettings(fuel = PreferredFuel.Diesel, mode = PreferredServiceMode.Served).searchDefaults()
+        val restoredEmpty = search.state.value
+        check(restoredEmpty.stations?.isEmpty() == true && restoredEmpty.savedAt != null)
+        search.updateDefaults(defaults)
+        check(search.state.value == restoredEmpty && requests == 0)
         search.changeTown("castro")
+        check(search.state.value.fuel == SearchFuel.Diesel && search.state.value.mode == ServiceMode.Served)
         check(search.state.value.suggestions.orEmpty().take(2).map { it.displayProvince } == listOf("BG", "LE"))
         search.selectMunicipality("075096")
         check(search.state.value.selected?.displayRegion == "Puglia")
@@ -60,14 +72,16 @@ internal suspend fun verifySearchCache(dao: LastSearchDao, catalogue: Municipali
         check(search.state.value.selected == null && !search.state.value.canSearch && requests == 0)
         search.selectMunicipality("015009")
         check(search.state.value.canSearch && search.state.value.suggestions == null && requests == 0)
-        search.changeFuel(SearchFuel.Methane)
-        search.changeMode(ServiceMode.Self)
+        search.updateDefaults(AppSettings(fuel = PreferredFuel.Methane, mode = PreferredServiceMode.Self).searchDefaults())
         search.search()
+        search.updateDefaults(defaults)
         val saved = search.state.first { it.savedAt != null }
+        check(requestedFuel == "3-1" && saved.fuel == SearchFuel.Methane && saved.mode == ServiceMode.Self)
         check(saved.stations?.single()?.fuels?.single()?.price?.value == 2065L)
 
         response = OspzHttpResponse(503, "")
         val offline = reopen()
+        offline.updateDefaults(defaults)
         check(requests == 1 && offline.state.value == saved)
         val selection = checkNotNull(offline.state.value.stations).single()
         offline.openStation(selection)
@@ -92,6 +106,8 @@ internal suspend fun verifySearchCache(dao: LastSearchDao, catalogue: Municipali
         offline.search()
         val failed = offline.state.first { it.status == SearchStatus.NetworkError }
         check(failed == saved.copy(status = SearchStatus.NetworkError))
+        offline.updateDefaults(AppSettings().searchDefaults())
+        check(offline.state.value == failed && requestedFuel == "3-1")
 
         offline.changeMode(ServiceMode.Served)
         response = OspzHttpResponse(200, "{")
@@ -104,6 +120,18 @@ internal suspend fun verifySearchCache(dao: LastSearchDao, catalogue: Municipali
         offline.search()
         val empty = offline.state.first { it.status == SearchStatus.Idle && it.savedAt != null }
         check(empty.stations?.isEmpty() == true && empty.mode == ServiceMode.Served)
+        check(requestedFuel == "3-0")
+        check(reopen().state.value == empty && requests == 4)
+
+        offline.changeTown("Setteville")
+        check(offline.state.value.fuel == SearchFuel.Petrol && offline.state.value.mode == ServiceMode.Both)
+        offline.changeFuel(SearchFuel.Lpg)
+        offline.updateDefaults(defaults)
+        check(offline.state.value.fuel == SearchFuel.Lpg && offline.state.value.mode == ServiceMode.Served)
+        offline.changeMode(ServiceMode.Self)
+        offline.updateDefaults(AppSettings().searchDefaults())
+        offline.selectMunicipality("025075")
+        check(offline.state.value.fuel == SearchFuel.Lpg && offline.state.value.mode == ServiceMode.Self)
         check(reopen().state.value == empty && requests == 4)
     }
 }

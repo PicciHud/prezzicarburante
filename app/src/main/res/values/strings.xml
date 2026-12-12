@@ -23,6 +23,7 @@
     <string name="search_catalogue_unavailable">Impossibile leggere il catalogo dei comuni.</string>
     <string name="search_paired_incomplete">Ricerca incompleta: impossibile ottenere i dati di entrambi i comuni di origine.</string>
     <string name="nearby_action">Vicino a me</string>
+    <string name="nearby_filters">Vicino a me · %1$s · %2$s</string>
     <string name="nearby_radius">Raggio: %1$s</string>
     <string name="nearby_radius_km">%1$d km</string>
     <string name="nearby_sort">Ordina per %1$s</string>
