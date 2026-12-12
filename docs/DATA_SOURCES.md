@@ -230,7 +230,7 @@ The app uses the phone coordinates in memory for area selection and distance fil
 
 The same task checks the strict 30-second threshold, both providers winning in turn, cancellation of the outstanding request, missing fixes, the inclusive 120-second limit and expiry while waiting. Device tests are required for Android provider availability, timing and lifecycle events.
 
-**Device report for `7566400`.** The owner reported a repeated error after about 30 seconds on LineageOS 24 with microG and position.xyz. The app has separate 30-second limits for acquiring a current location and for each MIMIT request. “Ricerca in corso…” starts only after the app has selected a position and covers area selection, sequential requests and local filtering. A failed area request normally produces a coverage warning. [DA CONFERMARE] The exact messages are needed to identify the affected stage. The elapsed time alone cannot establish the cause. [Device verification notes](NOTES.md)
+**Device report for `7566400`.** On LineageOS 24 with microG and position.xyz, the owner saw “Ricerca della posizione approssimativa…” for about 30 seconds followed by “Posizione non disponibile”. In `NearbySearchViewModel`, this transition from `Locating` to `Unavailable` means that `locate()` returned null. The app stopped before selecting areas or contacting MIMIT for those searches. The duration is consistent with the shared location timeout. [DA CONFERMARE] The messages alone do not identify which providers responded or whether a previous fix expired while waiting. [Device verification notes](NOTES.md)
 
 ### Offline municipality catalogue check on 10 December 2026
 
