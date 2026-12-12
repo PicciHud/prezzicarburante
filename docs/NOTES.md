@@ -29,10 +29,9 @@ The owner reported a successful installation and `Last search cache check passed
 
 ## Approved settings and next step
 
-The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The screen is connected to the repository through the activity-scoped settings ViewModel. Theme changes apply throughout the app. Confirmed search defaults are connected to both search ViewModels. Device verification is pending. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
+The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The screen is connected to the repository through the activity-scoped settings ViewModel. Theme changes apply throughout the app. The owner verified the [search defaults](#search-defaults) on the device. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
 
-1. Run the [build and instrumentation checks](#settings-repository-checks) and the [search defaults checks](#search-defaults).
-2. Add “Informazioni” with MIMIT and ISTAT credits, app license and version.
+The proposed next step is “Informazioni” with MIMIT and ISTAT credits, app license and version.
 
 [DA CONFERMARE] The app build script does not declare `versionName` or `versionCode`. Agree on the version code formula before release. MapLibre integration and map provider privacy remain open for the map phase.
 
@@ -50,7 +49,11 @@ Check persistence after a cold start. Switching sections must not submit a new s
 
 `MainActivity` passes confirmed defaults to both search ViewModels. A first read error allows searches with the built-in defaults. Room and DataStore can finish in either order. The Room suite now checks defaults, explicit filter selections, the submitted municipality fuel code, partial results, retries and restored lists with and without stations.
 
-[DA CONFERMARE] On the phone, keep an existing search with different filters and update both APKs in place. Run both instrumentation suites.
+At `2d9e751` the owner reported a successful 32-second build and both in-place APK updates. The settings repository and ViewModel checks passed, as did the Room suite. Both instrumentation runs returned `-1`. The owner confirmed the manual checks passed and preferences persisted.
+
+The local Gradle report lists the [six requested tasks](#settings-repository-checks), 15 diagnostics for the plugin's deprecated `Configuration.setVisible` call and one Kotlin warning for an unnecessary safe call in `PairedMunicipalitySearchCheck.kt` at line 73. The test line dates to `0f4c4d0`. Debug lint reported zero errors and six warnings.
+
+To repeat the checks, keep a search with different filters, update both APKs in place and run both instrumentation suites.
 
 1. Offline, set “Benzina”, “Self-service” and 5 km. Return to the saved list and check the original results, filters and time, including after a cold start. No location request should start.
 2. Return to the municipality screen if needed. Edit the town and check the preferred fuel and mode. Select a different fuel manually, then change the preferred mode. Only the untouched field should follow the new setting.
