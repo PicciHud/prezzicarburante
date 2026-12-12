@@ -78,6 +78,14 @@ At `d48c337` the owner reported a successful 26-second build and both APK instal
 
 The Gradle problems report attributed all 15 deprecation entries to `com.android.internal.application` calling `Configuration.setVisible(boolean)`. The console summary mentions Gradle 10. The detailed report and the [Gradle migration guide](https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecate-visible-property) specify Gradle 11 for this API. Compatibility with Gradle 10 has not been tested. The owner approved replacing the deprecated [srcDir method](https://developer.android.com/reference/tools/gradle-api/9.4/com/android/build/api/dsl/AndroidSourceDirectorySet) with `assets.directories.add("schemas")` for Android test assets. The schema path is unchanged. This change is independent of the plugin warnings. At `931a114` the owner reported that the build and Room check passed. The local report still showed 15 occurrences of `Configuration.setVisible(boolean)` in the Android plugin. Debug lint reported zero errors and six warnings. The three Room schema assets in the available test APK matched the source files byte for byte. The APK timestamp predates this build, so this comparison does not establish a fresh package build.
 
+## Android build warnings
+
+The owner requested fixes for the warnings at `2d9e751`. Commit `615dbc6` checks the merged station list for null once before asserting IDs and service modes. All 15 `Configuration.setVisible` diagnostics came from the Android application plugin. The [AGP 9.5 release notes](https://developer.android.com/build/releases/agp-9-5-0-release-notes) list fixes for issues 560282299 and 565740572. The owner approved AGP 9.5.3 with the existing Gradle 9.8.1 wrapper, JDK 17, SDK 37 and strict dependency verification. The [plugin POM](https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/9.5.3/gradle-9.5.3.pom) declares Apache-2.0. A targeted public advisory search found no issue specific to this plugin version. This is a build tool change.
+
+The SHA-256 values of 95 files across 47 components matched Google Maven's published checksums. These cover 48 JARs, 36 POMs and 11 Gradle module files, including AAPT2 for Linux, macOS and Windows. The publisher provided both files and digests. The other 625 pins and the verification policy were preserved. The [UTP worker POM](https://dl.google.com/dl/android/maven2/com/android/tools/utp/gradle-work-action/32.5.3/gradle-work-action-32.5.3.pom) replaces the old module metadata and requires Android test tooling 1.0.8. A static scan of the new plugin JAR found no class referencing both the Gradle configuration interface and `setVisible`.
+
+[DA CONFERMARE] The resolved graph and warning removal require a fresh [strict build and both device checks](#settings-repository-checks). Keep verification enabled and inspect any missing or mismatched artifacts individually.
+
 ## Settings repository checks
 
 At `0f0bc4e` the owner reported that the debug app installed on the FP4. Gradle reported no connected devices during `:app:installDebugAndroidTest`. Separately, the generated test manifest listed `SettingsRepositoryCheck` twice and omitted `LastSearchCacheCheck`. Both classes were in the test DEX. The owner approved using `LastSearchCacheCheck` as the sole instrumentation entry point. With no suite argument or with `-e suite room`, it runs the original Room checks. With `-e suite settings`, it runs only the settings check. Other suite names fail explicitly.
@@ -88,7 +96,7 @@ To repeat the build checks independently of the device connection, run the follo
 
 ```sh
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' \
-  --dependency-verification strict --console=plain \
+  --dependency-verification strict --console=plain --warning-mode all \
   :app:assembleDebug :app:assembleDebugAndroidTest :app:test :app:lint \
   :app:checkNearbyStations :app:checkNearbySearch
 ```
