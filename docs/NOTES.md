@@ -31,7 +31,7 @@ The owner reported a successful installation and `Last search cache check passed
 
 The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The dependency is declared. The preferences repository and screen are pending. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
 
-1. Verify the build, tests and lint under strict dependency verification and check the in-place update before implementing settings.
+1. Check the in-place update and saved search on the device before implementing settings.
 2. Propose the package structure before implementing the preferences repository and tests.
 3. Add “Impostazioni” to bottom navigation, then connect the theme and search defaults.
 4. Add “Informazioni” with MIMIT and ISTAT credits, app license and version.
@@ -43,8 +43,8 @@ The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-dat
 [DA CONFERMARE] Confirm which checks passed at `023020e`. For an in-place update, first save a complete nearby search with multiple stations. Keep the existing app installed and preserve its data.
 
 ```sh
-./gradlew --offline --console=plain :app:assembleDebug :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch &&
-./gradlew --offline :app:installDebug :app:installDebugAndroidTest &&
+./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' \
+  --dependency-verification strict --console=plain :app:installDebug :app:installDebugAndroidTest &&
 adb shell am instrument -w -r com.dado.prezzicarburante.test/com.dado.prezzicarburante.data.cache.LastSearchCacheCheck
 ```
 
@@ -67,7 +67,9 @@ At `1ca359b` the owner generated the three reports in `app/build/reports/datasto
 
 The owner's first strict build at `49c9b47` stopped before tests and lint. The missing checksum for `collection-ktx-1.4.2.module` was verified against Google Maven and added. On retry at `a5e9c7e`, all 37 additional cached files matched their checksums. D8 failed to allocate a byte buffer in `:app:mergeExtDexDebug` with `OutOfMemoryError: Java heap space`. The failing daemon used `-Xmx512m`.
 
-[DA CONFERMARE] Try a 2 GiB heap for one invocation, keeping the other JVM arguments and strict verification unchanged. No permanent heap change has been approved.
+At `4b481bc` the owner reported a successful retry in 1m 16s. The matching daemon log records `-Xmx2g`. The project setting remains `-Xmx512m`. The retry does not establish whether concurrent builds contributed to the previous failure. No permanent heap change has been approved.
+
+The Gradle problems report lists all five tasks below. The nearby checks reported 39 Arese stations with full coverage and 34 without VA. Empty searches, Sardinia, location selection and cancellation checks passed. Debug lint reported zero errors and six warnings covering version updates, the Italian word “momento”, the missing app icon and a KTX suggestion. The plugin deprecation warnings remain. To repeat the checks with a 2 GiB heap, run
 
 ```sh
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' \
@@ -75,6 +77,6 @@ The owner's first strict build at `49c9b47` stopped before tests and lint. The m
   :app:assembleDebug :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch
 ```
 
-Compare the debug APK size with the baseline and repeat the in-place device checks above.
+The [debug APK comparison](DATA_SOURCES.md#preferences-datastore-review) measured a 4.21% increase. [DA CONFERMARE] Run the in-place device checks above.
 
 [DA CONFERMARE] Once settings are implemented, check immediate theme changes, persistence across restart and in-place update, and new search defaults. Restore a saved search with different filters and verify that its criteria, results and timestamp are unchanged.
