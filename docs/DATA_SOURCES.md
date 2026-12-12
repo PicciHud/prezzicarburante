@@ -433,7 +433,9 @@ This check covers the named versions only. The [DataStore Android core metadata]
 
 The reviewed POMs declare Apache-2.0 except for [datastore-preferences-external-protobuf](https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences-external-protobuf/1.3.0/datastore-preferences-external-protobuf-1.3.0.pom), which declares BSD-3-Clause. The five reviewed AAR manifests requested no permissions. The verification metadata adds SHA-256 values calculated independently of Gradle for 23 module files and 13 Android/JVM binaries. Binary hashes matched their module metadata. For 21 module files the hashes matched published SHA-256 files. For the two AtomicFU modules, the bytes matched across both Maven Central endpoints (`repo.maven.apache.org` and `repo1.maven.org`).
 
-[DA CONFERMARE] Compare the actual debug and release resolutions with these versions, verify the build in strict mode and measure APK size impact. The first resolution needs network access on the reviewed machine.
+**Runtime comparison at `1ca359b`.** The owner generated the debug and release reports. Both resolved identical dependency trees with 153 distinct group and artifact pairs, up from 136 at `f6961ba`. Counts include Material 3, whose version comes from the Compose BOM, and exclude constraint-only entries. The 17 additions were the 12 DataStore modules, two Okio modules, two AtomicFU modules and `tracing-android`. Six existing modules changed versions across Tracing (1.2.0 to 2.0.1), Annotation (1.9.1 to 1.10.0) and Collection (1.5.0 to 1.6.0). No module disappeared. Neither graph contained Tink or unresolved dependencies.
+
+The 23 new or updated coordinates matched the verification metadata additions exactly. All 23 cached module files and three cached JARs matched their SHA-256 values. The remaining five JARs and five AARs were absent from the local Gradle cache. [DA CONFERMARE] Run the first build online with strict verification, then check APK size and the in-place update.
 
 ## Mapping
 
