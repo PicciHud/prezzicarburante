@@ -1,4 +1,4 @@
-# Search and settings handoff
+# Search, settings and map handoff
 
 ## Current handoff
 
@@ -7,10 +7,18 @@ The last verified app revision is `d57a52c` on `feature/android-bootstrap`. Comm
 - **Implemented.** “Lista” and “Impostazioni” use manual Compose navigation. DataStore saves the theme and three search defaults. Room v3 restores the last complete search with its original filters. “Informazioni” includes the verified project license link.
 - **Verified.** The [strict debug build](#lifecycle-verification) and both nearby checks passed. The owner confirmed both instrumentation suites, offline restoration, preferences, rotation, navigation and the station destination in the external maps app. Lint reported zero errors and three warnings.
 - **Deferred.** Keep Gradle 9.8.1 and AGP 9.5.3. Keep Compose BOM 2026.09.00 with compile SDK 37.0. Revisit the BOM and SDK upgrade together. The launcher icon remains part of visual refinement before release. See the [six lint decisions](#owner-decisions-after-the-lint-review).
-- **[DA CONFERMARE] Next step.** The proposed next phase is analysis of the [planned in-app map](SPEC.md#map). The owner has yet to approve the phase, select a Compose wrapper or `AndroidView`, and agree on a provider after reviewing [terms, attribution and privacy](DATA_SOURCES.md#mapping). No in-app map is present.
+- **Map review.** The owner approved analysis and documentation through the [local style review](DATA_SOURCES.md#bundled-style-review). The [planned map](SPEC.md#map) remains unimplemented. See the [next decision](#map-review).
 - **[DA CONFERMARE] Release.** The version code formula and first release version remain open. The app build script currently declares neither `versionName` nor `versionCode`.
 
 No commands are due for this handoff. The [build and device commands](#settings-repository-checks) and [dependency inspection commands](#lifecycle-verification) are available for repeat checks after future changes.
+
+## Map review
+
+On 12 December 2026 the owner approved evaluating MapLibre Native with `AndroidView`, OpenGL ES and OpenFreeMap, then examining seven native security advisories and the feasibility of packaging Liberty and Dark. The [technical record](DATA_SOURCES.md#planned-in-app-map) covers alternatives, evidence and limits. The review changed documentation only. No Gradle tasks, APK installation or device checks were performed.
+
+**[DA CONFERMARE] Next decision.** Decide whether to proceed to an isolated feasibility test with reviewed local styles and restricted network access, or wait for an Android release with updated native libraries. The proposed test would first check the provider's metadata and resource paths without device coordinates. Both the Liberty style and TileJSON returned HTTP 403 to the desktop client. Android availability remains unknown. Bundled styles reduce exposure to remote fonts while the underlying FreeType advisories remain open.
+
+Before any code change, agree on scope and packages. Adopting a provider or dependency, changing permissions or security configuration, and accepting residual risk require explicit approval. Preserve the verified app and its saved search. The [verification plan](DATA_SOURCES.md#map-verification-plan) applies only to future approved work.
 
 ## Current implementation
 

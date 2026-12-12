@@ -104,12 +104,16 @@ A successful response replaces the search offers with every offer returned for t
 
 ### Map
 
-The current app opens an external maps app through “Indicazioni”. The following requirements describe the planned “Mappa” section. [DA CONFERMARE] Integration and [provider selection](DATA_SOURCES.md#mapping) remain open.
+The current app opens an external maps app through “Indicazioni”. The following requirements describe the planned “Mappa” section. The [feasibility review](DATA_SOURCES.md#planned-in-app-map) covers the candidate renderer, provider and bundled styles. Adoption remains open.
 
 - Price markers. Use the same search criteria, fuel type, radius, and filters as the List.
 - When a station is selected: highlight it and display an information card (price, name, address, date) with a "Directions" button. The button opens the default navigation app with the station's coordinates as the destination. No built-in navigation.
 - Clustering at low zoom levels or when markers overlap; individual markers at higher zoom levels. Choose the solution based on the capabilities of the selected MapLibre version. Do not add another library without first verifying that it is necessary.
 - Consistent selection between Map and List. Proper handling of zoom, visible area, and search results.
+
+**[DA CONFERMARE] Proposed behaviour with local styles.** Load online map data only when the user opens “Mappa”. Use Liberty for light mode and Dark for dark mode. The basemap still requires connectivity. Fit the view to stations with valid coordinates and keep all results available in “Lista”. If no stations have usable coordinates, explain this without choosing an arbitrary centre. Switching tabs or moving the map should never request location or repeat the fuel search.
+
+Keep the map credits visible, including when a station card is open. Explain the provider and area disclosure before the first map request and in “Impostazioni”. If the basemap cannot load, explain the failure and keep the list, saved search and external directions available. [Privacy and network proposal](DATA_SOURCES.md#map-network-and-storage-proposal)
 
 ### Settings
 
