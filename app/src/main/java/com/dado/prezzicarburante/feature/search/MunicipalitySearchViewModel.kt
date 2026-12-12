@@ -86,15 +86,18 @@ internal class MunicipalitySearchViewModel(
     }
 
     private fun SavedMunicipalitySearch.toForm(): SearchForm {
+        val regionId = requireNotNull(criteria.regionId)
+        val province = requireNotNull(criteria.province)
+        val town = requireNotNull(criteria.town)
         val selected = if (criteria.istatCode != null) {
             catalogue?.findByIstatCode(criteria.istatCode)
         } else {
-            catalogue?.singleTownForSnapshot(criteria.regionId, criteria.province, criteria.town)
+            catalogue?.singleTownForSnapshot(regionId, province, town)
         }
         return SearchForm(
-            town = selected?.officialName ?: criteria.town,
+            town = selected?.officialName ?: town,
             selected = selected,
-            legacyTown = if (selected == null) MimitTown(criteria.regionId, criteria.province, criteria.town) else null,
+            legacyTown = if (selected == null) MimitTown(regionId, province, town) else null,
             fuel = SearchFuel.entries.single { it.portalId == criteria.fuelId },
             mode = ServiceMode.entries.single { it.code == criteria.modeCode },
             stations = stations, savedAt = Instant.ofEpochMilli(criteria.fetchedAt),

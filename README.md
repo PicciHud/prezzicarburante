@@ -9,7 +9,7 @@ The list orders stations by price. The app follows the system theme and restores
 
 ## Approved next steps
 
-1. Restore the last saved search across both modes. Label restored results as saved, keep nearby distances as calculated at search time and never store the user’s coordinates or request a new location on launch.
+1. Restore the last complete search across both modes. Keep partial results in memory only. Label restored results as saved, keep nearby distances as calculated at search time and never store the user’s coordinates or request a new location on launch.
 2. Allow nearby results to be sorted by ascending price or distance.
 3. Add settings for theme, preferred fuel, default radius and service mode, plus data sources, attribution, license and app version.
 
@@ -65,8 +65,9 @@ perform this search.
 
 ## Room cache transaction check
 
-The Android instrumentation check exercises the generated DAO against a disposable SQLite
-database. It verifies replacement, a duplicate offer that rolls back the entire write,
+The Android instrumentation check opens disposable SQLite databases from v1 and v2
+and verifies the migration to v3 with absent, empty and populated searches. It also
+checks nearby distances and radius through the DAO, replacement, a duplicate offer that rolls back the entire write,
 reopening the database, and replacing results with an empty search. It also exercises the search ViewModel with a local test transport to check offline restoration, empty results and failed refreshes under matching and different filters. With a single
 emulator connected, run:
 

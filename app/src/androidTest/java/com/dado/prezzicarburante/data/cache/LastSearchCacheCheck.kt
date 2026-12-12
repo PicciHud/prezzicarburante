@@ -5,7 +5,6 @@ import android.app.Instrumentation
 import android.database.sqlite.SQLiteConstraintException
 import android.database.sqlite.SQLiteDatabase
 import android.os.Bundle
-import androidx.room.Room
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -19,19 +18,30 @@ class LastSearchCacheCheck : Instrumentation() {
     }
 
     override fun onStart() {
-        val file = File.createTempFile("last-search-", ".db", targetContext.cacheDir)
-        val result = runCatching { runBlocking { verify(file) } }
-        targetContext.deleteDatabase(file.absolutePath)
+        val result = runCatching {
+            runBlocking {
+                verifyMigrations()
+                withDatabase { verifyTransactions(it) }
+            }
+        }
         val message = result.exceptionOrNull()?.stackTraceToString() ?: "Last search cache check passed."
         val code = if (result.isSuccess) Activity.RESULT_OK else Activity.RESULT_CANCELED
         finish(code, Bundle().apply { putString("stream", message) })
     }
 
-    private fun open(file: File): LastSearchDatabase =
-        Room.databaseBuilder(targetContext, LastSearchDatabase::class.java, file.absolutePath).build()
+    private suspend fun withDatabase(check: suspend (File) -> Unit) {
+        val file = File.createTempFile("last-search-", ".db", targetContext.cacheDir)
+        try {
+            check(file)
+        } finally {
+            targetContext.deleteDatabase(file.absolutePath)
+        }
+    }
 
-    private fun seedVersionOne(file: File) {
-        val path = "com.dado.prezzicarburante.data.cache.LastSearchDatabase/1.json"
+    private fun open(file: File) = LastSearchDatabase.create(targetContext, file.absolutePath)
+
+    private fun seed(file: File, version: Int, snapshot: LastSearchSnapshot?) {
+        val path = "com.dado.prezzicarburante.data.cache.LastSearchDatabase/$version.json"
         val schema = context.assets.open(path).bufferedReader().use { JSONObject(it.readText()).getJSONObject("database") }
         SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
             val entities = schema.getJSONArray("entities")
@@ -46,14 +56,60 @@ class LastSearchCacheCheck : Instrumentation() {
             }
             val setup = schema.getJSONArray("setupQueries")
             for (i in 0 until setup.length()) db.execSQL(setup.getString(i))
-            db.execSQL("INSERT INTO last_search (id,regionId,province,town,fuelId,modeCode,fetchedAt) VALUES (1,19,'MI','Arese',1,'x',1000)")
-            db.execSQL("INSERT INTO last_search_station (stationId,position,name,searchId) VALUES (42,0,'Test station',1)")
-            db.execSQL("INSERT INTO last_search_offer (stationId,position,fuelId,fuelName,isSelf,priceInThousandths) VALUES (42,0,1,'Benzina',NULL,NULL)")
-            db.version = 1
+            db.version = version
+            if (snapshot == null) return
+            val search = snapshot.search
+            db.execSQL(
+                "INSERT INTO last_search (id,regionId,province,town,fuelId,modeCode,fetchedAt) VALUES (1,?,?,?,?,?,?)",
+                arrayOf(search.regionId, search.province, search.town, search.fuelId, search.modeCode, search.fetchedAt),
+            )
+            if (version == 2) db.execSQL("UPDATE last_search SET istatCode = ?", arrayOf(search.istatCode))
+            for (s in snapshot.stations) {
+                db.execSQL(
+                    """INSERT INTO last_search_station (stationId,position,name,brand,address,latitude,longitude,insertDate,searchId)
+                       VALUES (?,?,?,?,?,?,?,?,1)""",
+                    arrayOf(s.stationId, s.position, s.name, s.brand, s.address, s.latitude, s.longitude, s.insertDate),
+                )
+            }
+            for (o in snapshot.offers) {
+                db.execSQL(
+                    "INSERT INTO last_search_offer (stationId,position,fuelId,fuelName,isSelf,priceInThousandths) VALUES (?,?,?,?,?,?)",
+                    arrayOf(o.stationId, o.position, o.fuelId, o.fuelName, o.isSelf, o.priceInThousandths),
+                )
+            }
         }
     }
 
-    private suspend fun verify(file: File) {
+    private suspend fun verifyMigrations() {
+        val station = LastSearchStation(42, 0, "Test station", "Brand", "Address", 45.56, 9.05, 900)
+        val offer = LastSearchOffer(42, 0, 1, "Benzina", true, 1750)
+        for (version in 1..2) {
+            val criteria = LastSearch(19, "MI", "Arese", 1, "x", 1000, istatCode = if (version == 2) "015009" else null)
+            val full = LastSearchSnapshot(
+                criteria,
+                listOf(station, station.copy(stationId = 24, position = 1, latitude = null, longitude = null, insertDate = null)),
+                listOf(offer, offer.copy(position = 1, isSelf = false), offer.copy(stationId = 24, isSelf = null, priceInThousandths = null)),
+            )
+            val empty = LastSearchSnapshot(criteria, emptyList(), emptyList())
+            for (expected in listOf(null, empty, full)) {
+                withDatabase { file ->
+                    seed(file, version, expected)
+                    repeat(2) {
+                        val db = open(file)
+                        try {
+                            check(db.lastSearchDao().read() == expected) {
+                                "Migration from v$version changed the snapshot (stations=${expected?.stations?.size}, open=$it)"
+                            }
+                        } finally {
+                            db.close()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun verifyTransactions(file: File) {
         val criteria = LastSearch(19, "MI", "Arese", 1, "x", 1000)
         val station = LastSearchStation(42, 0, "Test station", null, null, null, null, null)
         val offer = LastSearchOffer(station.stationId, 0, 1, "Benzina", null, null)
@@ -61,10 +117,15 @@ class LastSearchCacheCheck : Instrumentation() {
         val nextStation = station.copy(stationId = 24)
         val nextOffer = offer.copy(stationId = nextStation.stationId, isSelf = true, priceInThousandths = 1750)
         val next = LastSearchSnapshot(criteria.copy(town = "Milano", fetchedAt = 2000), listOf(nextStation), listOf(nextOffer))
-        seedVersionOne(file)
+        val nearby = LastSearchSnapshot(
+            LastSearch(null, null, null, 1, "x", 2000, radiusKm = 5),
+            listOf(station.copy(distanceKm = 1.23456789)), listOf(offer),
+        )
         val db = open(file)
         try {
             val dao = db.lastSearchDao()
+            check(dao.read() == null)
+            dao.replace(first)
             check(dao.read() == first)
             dao.replace(next)
             check(dao.read() == next)
@@ -75,6 +136,8 @@ class LastSearchCacheCheck : Instrumentation() {
             } catch (_: SQLiteConstraintException) {
                 check(dao.read() == next)
             }
+            dao.replace(nearby)
+            check(dao.read() == nearby)
         } finally {
             db.close()
         }
@@ -82,7 +145,10 @@ class LastSearchCacheCheck : Instrumentation() {
         val reopened = open(file)
         try {
             val dao = reopened.lastSearchDao()
-            check(dao.read() == next)
+            check(dao.read() == nearby)
+            val nearbyEmpty = nearby.copy(stations = emptyList(), offers = emptyList())
+            dao.replace(nearbyEmpty)
+            check(dao.read() == nearbyEmpty)
             val empty = first.copy(stations = emptyList(), offers = emptyList())
             dao.replace(empty)
             check(dao.read() == empty)

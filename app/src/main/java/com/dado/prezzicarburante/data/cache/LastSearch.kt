@@ -4,20 +4,28 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.dado.prezzicarburante.data.nearby.nearbyRadiiKm
 
 @Entity(tableName = "last_search")
 internal data class LastSearch(
-    val regionId: Int,
-    val province: String,
-    val town: String,
+    val regionId: Int?,
+    val province: String?,
+    val town: String?,
     val fuelId: Long,
     val modeCode: String,
     val fetchedAt: Long,
     @PrimaryKey val id: Int = 1,
     val istatCode: String? = null,
+    val radiusKm: Int? = null,
 ) {
     init {
-        require(id == 1) { "Only one municipality search can be cached" }
+        require(id == 1) { "Only one search can be cached" }
+        if (radiusKm == null) {
+            require(regionId != null && province != null && town != null)
+        } else {
+            require(radiusKm in nearbyRadiiKm)
+            require(regionId == null && province == null && town == null && istatCode == null)
+        }
     }
 }
 
@@ -41,6 +49,7 @@ internal data class LastSearchStation(
     val longitude: Double?,
     val insertDate: Long?,
     val searchId: Int = 1,
+    val distanceKm: Double? = null,
 )
 
 @Entity(
@@ -66,4 +75,16 @@ internal data class LastSearchSnapshot(
     val search: LastSearch,
     val stations: List<LastSearchStation>,
     val offers: List<LastSearchOffer>,
-)
+) {
+    init {
+        val radius = search.radiusKm
+        for (station in stations) {
+            val distance = station.distanceKm
+            if (radius == null) {
+                require(distance == null)
+            } else {
+                require(distance != null && distance in 0.0..radius.toDouble())
+            }
+        }
+    }
+}

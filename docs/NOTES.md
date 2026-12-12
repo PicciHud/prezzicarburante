@@ -22,26 +22,29 @@ On `9bbbefd`, the owner reported that all tests passed. After closing and reopen
 
 ## Approved work still pending
 
-1. Extend [saved searches](SPEC.md#saved-searches-approved-pending-implementation) to restore the last saved search across both modes, even offline. Mark restored results as saved and show the search time. Keep nearby filters, radius, stations, prices, calculated distances and any partial coverage warning. Never store the user’s coordinates. Relaunch must not request location or refresh results automatically.
+1. Extend [saved searches](SPEC.md#saved-searches-approved-pending-implementation) to restore the last complete search across both modes, even offline. Mark restored results as saved and show the search time. Keep nearby filters, radius, stations, prices and calculated distances. Partial results and warnings stay in memory. Never store the user’s coordinates. Relaunch must not request location or refresh results automatically.
 2. Offer ascending price or ascending distance for nearby results. Municipality search keeps ascending price order.
 3. Add [settings](SPEC.md#settings) for system, light or dark theme, preferred fuel, default radius and service mode. Persist those preferences in DataStore. Show sources, attribution, license and version.
 
 ## Next step and open decisions
 
-Start with a proposal for extending the Room v2 cache. Review the current municipality snapshot, migration path and offline restoration before changing code. Preserve existing saved searches, including empty results.
+The [Room v3 migration](DATA_SOURCES.md#approved-extension-to-nearby-searches) and instrumentation cases are ready for owner verification. The repository and UI still save and restore municipality results only.
 
-- [DA CONFERMARE] Agree on the schema and migration. Decide how to retain a partial nearby result and its warning while protecting the last complete snapshot under the [safe replacement rule](DATA_SOURCES.md#persistence-and-updates).
+- Next, distinguish complete, partial and failed requests in `NearbySearchResult` and test the distinction, including valid empty responses. Only complete searches may replace the snapshot. Then connect nearby saving and restoration.
 - [DA CONFERMARE] Before map implementation, agree on dependency injection, navigation, MapLibre integration and the map provider’s privacy implications.
 
 ## Checks for the current app
 
-[DA CONFERMARE] The owner’s successful test report applies to `9bbbefd`. Results after the logging cleanup in `ad1853a` are pending. From the repository root, run the checks and then install the debug build on the connected phone.
+[DA CONFERMARE] The owner’s successful test report applies to `9bbbefd`. Checks after the logging cleanup and the v3 change are pending. The v3 JSON was derived from the previous schema and Room 2.8.5 identity rules. Check for differences after KSP runs. Install over the previous debug build to preserve the existing cache.
 
 ```sh
 ./gradlew --offline --console=plain :app:assembleDebug :app:test :app:lint :app:checkNearbySearch
-./gradlew --offline :app:installDebug
+git diff -- app/schemas/
+./gradlew --offline :app:installDebug :app:installDebugAndroidTest
+adb shell am instrument -w -r com.dado.prezzicarburante.test/com.dado.prezzicarburante.data.cache.LastSearchCacheCheck
 ```
 
+- Expect `Last search cache check passed.` and result code `-1` from the disposable databases. Before a new search, launch offline and check the previous installation’s municipality, filters, acquisition time and results.
 - With precise permission, run two consecutive nearby searches. Distinguish the wait during “Ricerca della posizione…” from “Ricerca in corso…”.
 - With approximate permission, check the explanation, the return to municipality search and the displayed position age after continuing. With location denied, check that municipality search still works.
 - Reopen the current app offline after a successful municipality search and a subsequent nearby search. Expect only the municipality snapshot to return. Nearby restoration belongs to the planned change.

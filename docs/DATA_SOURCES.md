@@ -381,7 +381,7 @@ Do not invent a geographical center. If the available data does not allow a refe
 
 ## Persistence and Updates
 
-The last municipality search cache uses Room 2.8.5 (runtime and build-time compiler) and KSP 2.3.15 (build plugin), both Apache-2.0. Schemas v1 and v2 are versioned in `app/schemas/`. The automatic v1-to-v2 migration adds a nullable ISTAT code to the existing search row. New snapshots store that code and the current display name and province. Existing snapshots retain their original MIMIT criteria. Only an unambiguous single-town match can restore a catalogue selection for a legacy snapshot. The search screen reads the last saved snapshot through a repository at startup, including when offline. The database is stored in the application’s private no-backup directory.
+The last search cache uses Room 2.8.5 (runtime and build-time compiler) and KSP 2.3.15 (build plugin), both Apache-2.0. Schemas v1 through v3 are versioned in `app/schemas/`. The automatic v1-to-v2 migration adds a nullable ISTAT code to the existing search row. New municipality snapshots store that code and the current display name and province. Existing snapshots retain their original MIMIT criteria. Only an unambiguous single-town match can restore a catalogue selection for a legacy snapshot. The search screen reads the last saved snapshot through a repository at startup, including when offline. The database is stored in the application’s private no-backup directory.
 
 The Room processor requests Guava 33.2.1-jre. A KSP-only dependency constraint selects 33.7.2-jre for CVE-2026-102554. The debug and release runtime dependency trees matched before and after the constraint. [OSV advisory](https://osv.dev/vulnerability/GHSA-xxph-c9ww-hj94) · [Guava release notes](https://github.com/google/guava/releases/tag/v33.7.2)
 
@@ -398,11 +398,11 @@ The Room processor requests Guava 33.2.1-jre. A KSP-only dependency constraint s
 
 ### Approved extension to nearby searches
 
-The owner approved extending the last saved search to cover either municipality or nearby results. This is planned work. The current Room schema is v2. Preserve existing municipality snapshots, including successful empty searches, when extending the schema.
+The owner approved keeping only the last complete search across both modes. A complete search with zero matches replaces the snapshot. Partial results and their warnings stay in memory. Failed or cancelled searches preserve the snapshot. The nearby search still needs to distinguish partial success from failure of every requested area before saving is enabled.
 
-For a nearby snapshot, retain the search mode, acquisition time, fuel, service mode, radius, stations, matching offers and prices, calculated distances and any partial coverage warning. Restore the saved results locally without requesting location or refreshing the network. The saved distances describe the original search. The device coordinates used to calculate them must never be written to storage. Public station coordinates are distinct from the user’s location. Station identities and distances can still reveal the area of interest.
+Room v3 keeps the single search row and all primary keys. A null `radiusKm` identifies a municipality search with region, province and town. A supported radius identifies a nearby search with all municipality fields null. Only nearby stations carry `distanceKm`, the unrounded distance at search time. Public station coordinates remain available for directions. The device coordinates used to calculate distances must never be written to storage. Station identities and distances can still reveal the area of interest. Nearby saving and offline restoration without location or network access are pending.
 
-[DA CONFERMARE] The schema and migration design are open. The safe replacement rule protects a complete snapshot when a response is partial. Agree how to retain a nearby search with partial coverage and its warning without losing the previous complete snapshot. A failed search must preserve saved data.
+The explicit v2-to-v3 migration rebuilds the parent table with nullable municipality fields. Within the migration transaction it copies stations and offers to temporary tables before replacing the parent, then restores them in dependency order. Existing rows get null radius and distance. A desktop SQLite replay of the migration SQL passed 12 combinations of v1 or v2, absent, empty or populated snapshots, and foreign keys enabled or disabled. It checked rollback, data, schema, integrity and cascades. Android Room verification is pending.
 
 ## Mapping
 

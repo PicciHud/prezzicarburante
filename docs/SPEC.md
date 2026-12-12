@@ -36,9 +36,9 @@ For Sardinia, the approved behaviour is one regional request for the selected fu
 
 ### Saved searches (approved, pending implementation)
 
-Room currently restores only the last successful municipality search. The approved change extends the last saved search to either mode. On launch, restore the saved criteria and results, including offline. Clearly label the results as saved and show when the search was performed. Restoring a search must not request permission, start location acquisition or contact MIMIT. A new search requires an explicit action.
+Room currently restores only the last successful municipality search. The approved change keeps one complete search across both modes, including a successful empty result. Partial results and coverage warnings remain visible for the current search only. Partial, failed or cancelled searches leave the saved search unchanged.
 
-For nearby results, restore the fuel, service mode, radius, stations, prices, calculated distances and any partial coverage warning. Identify distances as estimates from the saved search. They may no longer reflect the user’s position. Never store the user’s coordinates. See the [persistence decisions](DATA_SOURCES.md#approved-extension-to-nearby-searches) for the open replacement policy.
+On launch, restore the saved criteria and results, including offline. Clearly label the results as saved and show when the search was performed. For nearby results, restore the fuel, service mode, radius, stations, prices and calculated distances. Identify distances as estimates from the saved search. They may no longer reflect the user’s position. Never store the user’s coordinates. Restoring a search must not request permission, start location acquisition or contact MIMIT. A new search requires an explicit action. [Persistence decisions](DATA_SOURCES.md#approved-extension-to-nearby-searches)
 
 ## Fuel Types
 
