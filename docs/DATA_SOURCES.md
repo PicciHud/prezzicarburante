@@ -458,6 +458,10 @@ Missing, unknown or incorrectly typed values use the corresponding default in me
 
 The [device check](NOTES.md#settings-repository-checks) uses a separate temporary file in the application cache. Each test store's coroutine job is cancelled and joined before the next instance opens the same file. At `2fe4ce9` the owner reported that both the isolated settings check and the Room check passed. The saved search remained available offline. At `f6329fc` the owner reported that the [settings screen checks](NOTES.md#settings-navigation) passed. The app maps confirmed preferred fuel IDs and service codes to search filters in memory. An explicit search still determines which criteria can be saved to Room. At `2d9e751` the owner confirmed that the [search defaults checks](NOTES.md#search-defaults) passed and preferences persisted.
 
+### In-app credits
+
+The offline [information section](SPEC.md#settings) distinguishes the [MIMIT open dataset](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) and its IODL 2.0 link from the administrative registries. It summarizes the adaptations listed in the [catalogue](../app/src/main/assets/municipalities/NOTICE.txt) and [boundary](../app/src/main/assets/nearby/NOTICE.txt) notices and links to the [Italian CC BY 4.0 deed](https://creativecommons.org/licenses/by/4.0/deed.it). Each link passes a fixed HTTPS address to an external app only on request. The address contains no search criteria or device location.
+
 ## Mapping
 
 - Station directions use the detail coordinates when available, otherwise the coordinates from the selected search result with the same station ID. Tapping “Indicazioni” passes only the station latitude and longitude to an external maps app through an Android `geo:` intent. The receiving app handles routing under its own permissions and privacy policy.

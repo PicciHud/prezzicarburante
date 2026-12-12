@@ -80,6 +80,7 @@ internal fun SettingsScreen(state: SettingsState, viewModel: SettingsViewModel) 
                 )
             }
         }
+        SettingsGroup(R.string.about_heading) { AboutContent() }
     }
 }
 

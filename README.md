@@ -5,13 +5,13 @@ An open-source Android app to find and compare fuel prices across Italy, using p
 
 Search for petrol, diesel, LPG and methane prices by Italian municipality or tap “Vicino a me” to search within 5–50 km. Only an explicit nearby search requests foreground location. With precise access, the app waits for a new position. With approximate access, you can accept a position up to ten minutes old. The app shows its age. The phone calculates distances locally. MIMIT receives the requested areas and filters, which can reveal the area of interest. The app does not send the phone’s coordinates or search radius to MIMIT.
 
-The list orders stations by lowest matching price. Nearby results can also be ordered by distance, including offline. The app follows the system theme and restores the last complete municipality or nearby search offline. Saved results show the original search time. Nearby distances refer to that search. Opening the app does not request location or refresh prices.
+The list orders stations by lowest matching price. Nearby results can also be ordered by distance, including offline. The app restores the last complete municipality or nearby search offline. Saved results show the original search time. Nearby distances refer to that search. Opening the app does not request location or refresh prices.
 
-## Approved settings (planned)
+## Settings
 
-Settings will be accessible from the bottom navigation bar. The theme will follow the system by default, with light and dark overrides that take effect immediately. New searches will default to petrol, 10 km and both service modes unless the user changes those preferences. Restored searches will retain their original filters.
+Open “Impostazioni” in the bottom bar to choose the system, light or dark theme. New searches default to petrol, 10 km and both service modes unless you change those preferences. Restored searches retain their original filters.
 
-The owner approved [Preferences DataStore 1.3.0](docs/DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) for automatic local saving of these four preferences in the app’s private no-backup directory. Room will continue to store the last complete search. The information section will credit MIMIT and ISTAT and show the app version and GPL-3.0-or-later license.
+[Preferences DataStore 1.3.0](docs/DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) saves the four preferences in the app’s private no-backup directory. Room stores the last complete search. “Informazioni” shows the installed version or a development label, the GPL-3.0-or-later license and credits for MIMIT and ISTAT. External links open only when tapped.
 
 See the [product specification](docs/SPEC.md) and [handoff](docs/NOTES.md) for the scope and pending checks.
 

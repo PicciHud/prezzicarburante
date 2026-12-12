@@ -1,0 +1,23 @@
+<resources>
+    <string name="about_heading">Informazioni</string>
+    <string name="about_development">Versione di sviluppo</string>
+    <string name="about_version">Versione %1$s</string>
+    <string name="about_source">Codice sorgente</string>
+    <string name="about_gpl" translatable="false">GPL-3.0-or-later</string>
+    <string name="about_prices">Prezzi e impianti</string>
+    <string name="about_mimit">Prezzi e anagrafiche degli impianti provengono da Osservaprezzi carburanti del Ministero delle Imprese e del Made in Italy (MIMIT). L’app usa anche i registri MIMIT di regioni, province e comuni.</string>
+    <string name="about_open_data">Dati aperti MIMIT</string>
+    <string name="about_iodl" translatable="false">IODL 2.0</string>
+    <string name="about_areas">Comuni e confini</string>
+    <string name="about_istat">L’app usa due fonti dell’Istituto nazionale di statistica (ISTAT). Associa i comuni dell’elenco del 21 febbraio 2026 ai codici MIMIT e adatta i confini amministrativi del 1° gennaio 2026 per la ricerca nelle vicinanze.</string>
+    <string name="about_catalogue">Comuni ISTAT</string>
+    <string name="about_cc" translatable="false">CC BY 4.0</string>
+    <string name="about_link_unavailable">Impossibile aprire il collegamento su questo dispositivo.</string>
+
+    <string name="about_source_url" translatable="false">https://github.com/PicciHud/prezzicarburante</string>
+    <string name="about_gpl_url" translatable="false">https://www.gnu.org/licenses/gpl-3.0.html</string>
+    <string name="about_open_data_url" translatable="false">https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti</string>
+    <string name="about_iodl_url" translatable="false">https://www.isprambiente.gov.it/++plone++ispra.gara/iodl2.pdf</string>
+    <string name="about_catalogue_url" translatable="false">https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/</string>
+    <string name="about_cc_url" translatable="false">https://creativecommons.org/licenses/by/4.0/deed.it</string>
+</resources>

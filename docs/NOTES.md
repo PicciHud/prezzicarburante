@@ -31,9 +31,15 @@ The owner reported a successful installation and `Last search cache check passed
 
 The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The screen is connected to the repository through the activity-scoped settings ViewModel. Theme changes apply throughout the app. The owner verified the [search defaults](#search-defaults) on the device. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
 
-The proposed next step is “Informazioni” with MIMIT and ISTAT credits, app license and version.
+Next, verify the [build warnings](#android-build-warnings) and [app information](#app-information) using the [build and device commands](#settings-repository-checks).
 
 [DA CONFERMARE] The app build script does not declare `versionName` or `versionCode`. Agree on the version code formula before release. MapLibre integration and map provider privacy remain open for the map phase.
+
+## App information
+
+The owner requested “Informazioni” after the warning fixes. `feature/settings/AboutContent.kt` uses installed package metadata and `res/values/about.xml`. The current debug output metadata had an empty version name, so the UI falls back to “Versione di sviluppo”. Release versioning is unchanged. The repository link follows the public Git origin. The [credits](SPEC.md#settings) use the bundled ISTAT notices and the MIMIT dataset terms.
+
+[DA CONFERMARE] Check the section offline in both themes with large text. Confirm the development label and source credits. Online, open the repository, GPL, MIMIT dataset, IODL PDF, ISTAT catalogue and Italian CC BY 4.0 page individually. Return to the app and confirm that the preferences and saved search remain intact.
 
 ## Settings navigation
 
