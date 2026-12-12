@@ -10,7 +10,7 @@ The last device-verified app revision is `d57a52c` on `feature/android-bootstrap
 - **Map step 2A.** The strict build at `c846f9a` passed. Inspection of the [debug APK](DATA_SOURCES.md#debug-map-dependency) confirmed MapLibre Native OpenGL 13.8.0 and the approved permissions. The [planned map](SPEC.md#map) and first-use notice have no UI yet.
 - **[DA CONFERMARE] Release.** The version code formula and first release version remain open. The app build script currently declares neither `versionName` nor `versionCode`.
 
-Confirm the [release runtime graph](#map-review) before moving to local styles. The earlier device checks cover the app before the SDK addition.
+The [release runtime check](#map-review) passed. Step 2B (local styles and notices) awaits owner approval. The earlier device checks cover the app before the SDK addition.
 
 ## Repository privacy review
 
@@ -38,7 +38,7 @@ The subsequent desktop check reproduced HTTP 403 with Cloudflare error 1010 usin
 
 **Successful retry at `c846f9a`.** The owner's strict build passed duplicate class checking and produced both debug APKs. The two standalone nearby checks passed, including 39 stations with complete coverage, 34 with partial coverage, cancellation and the single regional request for Sardinia. Gradle reported `testDebugUnitTest NO-SOURCE`. No instrumentation run was reported. The local debug lint XML showed zero errors and the three deferred warning categories (Gradle, Compose BOM and launcher icon). See the [package inspection](DATA_SOURCES.md#debug-map-dependency) for permissions, ABIs, size and the separate native stripping warning.
 
-**Pending release check.** The local release model predates the map work. Run the following report and confirm successful resolution with no `org.maplibre.gl` entries or failed dependencies.
+**Release runtime check.** At `d136e9d` the owner ran the strict dependency report below. Filtering for MapLibre, failed resolutions and build success returned only the success line. This completes the step 2A dependency checks. The command did not produce a release APK or measure its size.
 
 ```sh
 ./gradlew --dependency-verification strict --console=plain :app:dependencies --configuration releaseRuntimeClasspath
@@ -67,7 +67,7 @@ apkanalyzer apk file-size "$apk"
 
 Expect `ACCESS_NETWORK_STATE` and no `ACCESS_WIFI_STATE`. Check that the existing Internet and location permissions remain unchanged. Compare the packaged libraries with the four AAR ABIs (arm64-v8a, armeabi-v7a, x86 and x86_64). Record the APK size and compare lint with the [verified baseline](#lifecycle-verification). Share only anonymized summaries.
 
-**Next steps, pending approval.** After 2A passes, review and bundle the local styles and notices in 2B. Plan restricted HTTP and storage in 2C, an `AndroidView` rendering test at a public reference point in 2D and [device checks](DATA_SOURCES.md#map-verification-plan) including reconnection without Wi-Fi permission in 2E. Proposed debug packages are `data.map` for resource policy, styles and storage and `feature.map` for UI, state and attribution. Agree on these before adding code. Station overlays and shared search state follow the trial.
+**Next steps, pending approval.** Review and bundle the local styles and notices in 2B. Plan restricted HTTP and storage in 2C, an `AndroidView` rendering test at a public reference point in 2D and [device checks](DATA_SOURCES.md#map-verification-plan) including reconnection without Wi-Fi permission in 2E. Proposed debug packages are `data.map` for resource policy, styles and storage and `feature.map` for UI, state and attribution. Agree on these before adding code. Station overlays and shared search state follow the trial.
 
 ## Current implementation
 
