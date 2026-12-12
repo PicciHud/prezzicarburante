@@ -61,20 +61,20 @@ class LastSearchCacheCheck : Instrumentation() {
             val search = snapshot.search
             db.execSQL(
                 "INSERT INTO last_search (id,regionId,province,town,fuelId,modeCode,fetchedAt) VALUES (1,?,?,?,?,?,?)",
-                arrayOf(search.regionId, search.province, search.town, search.fuelId, search.modeCode, search.fetchedAt),
+                arrayOf<Any?>(search.regionId, search.province, search.town, search.fuelId, search.modeCode, search.fetchedAt),
             )
             if (version == 2) db.execSQL("UPDATE last_search SET istatCode = ?", arrayOf(search.istatCode))
             for (s in snapshot.stations) {
                 db.execSQL(
                     """INSERT INTO last_search_station (stationId,position,name,brand,address,latitude,longitude,insertDate,searchId)
                        VALUES (?,?,?,?,?,?,?,?,1)""",
-                    arrayOf(s.stationId, s.position, s.name, s.brand, s.address, s.latitude, s.longitude, s.insertDate),
+                    arrayOf<Any?>(s.stationId, s.position, s.name, s.brand, s.address, s.latitude, s.longitude, s.insertDate),
                 )
             }
             for (o in snapshot.offers) {
                 db.execSQL(
                     "INSERT INTO last_search_offer (stationId,position,fuelId,fuelName,isSelf,priceInThousandths) VALUES (?,?,?,?,?,?)",
-                    arrayOf(o.stationId, o.position, o.fuelId, o.fuelName, o.isSelf, o.priceInThousandths),
+                    arrayOf<Any?>(o.stationId, o.position, o.fuelId, o.fuelName, o.isSelf, o.priceInThousandths),
                 )
             }
         }

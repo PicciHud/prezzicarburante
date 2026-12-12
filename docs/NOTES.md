@@ -35,16 +35,18 @@ The [Room v3 migration](DATA_SOURCES.md#approved-extension-to-nearby-searches) a
 
 ## Checks for the current app
 
-[DA CONFERMARE] The owner’s successful test report applies to `9bbbefd`. Checks after the logging cleanup and the v3 change are pending. The v3 JSON was derived from the previous schema and Room 2.8.5 identity rules. Check for differences after KSP runs. Install over the previous debug build to preserve the existing cache.
+The owner installed the debug app at `ec99a24` after uninstalling the previous version. The generated debug Room database matches the v3 schema identity. Compilation of the test APK failed on three mixed-type arrays. The existing test APK then called an obsolete constructor, so the migration tests did not run. The SQL bindings now use explicit nullable element types. Run instrumentation only after installation succeeds.
+
+[DA CONFERMARE] The owner’s last confirmed successful test report applies to `9bbbefd`. Build, tests, lint, nearby checks and the corrected instrumentation still need confirmation.
 
 ```sh
 ./gradlew --offline --console=plain :app:assembleDebug :app:test :app:lint :app:checkNearbySearch
 git diff -- app/schemas/
-./gradlew --offline :app:installDebug :app:installDebugAndroidTest
+./gradlew --offline :app:installDebug :app:installDebugAndroidTest &&
 adb shell am instrument -w -r com.dado.prezzicarburante.test/com.dado.prezzicarburante.data.cache.LastSearchCacheCheck
 ```
 
-- Expect `Last search cache check passed.` and result code `-1` from the disposable databases. Before a new search, launch offline and check the previous installation’s municipality, filters, acquisition time and results.
+- Expect `Last search cache check passed.` and result code `-1`. The test creates its own v1 and v2 databases, including populated and empty searches. The previous installation’s cache is unavailable for a separate upgrade check.
 - With precise permission, run two consecutive nearby searches. Distinguish the wait during “Ricerca della posizione…” from “Ricerca in corso…”.
 - With approximate permission, check the explanation, the return to municipality search and the displayed position age after continuing. With location denied, check that municipality search still works.
 - Reopen the current app offline after a successful municipality search and a subsequent nearby search. Expect only the municipality snapshot to return. Nearby restoration belongs to the planned change.

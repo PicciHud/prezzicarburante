@@ -72,7 +72,7 @@ reopening the database, and replacing results with an empty search. It also exer
 emulator connected, run:
 
 ```sh
-./gradlew :app:installDebug :app:installDebugAndroidTest
+./gradlew :app:installDebug :app:installDebugAndroidTest &&
 adb shell am instrument -w -r com.dado.prezzicarburante.test/com.dado.prezzicarburante.data.cache.LastSearchCacheCheck
 ```
 
