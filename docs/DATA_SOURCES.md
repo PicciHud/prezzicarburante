@@ -4,24 +4,9 @@
 
 Italian Ministry of Enterprises and Made in Italy (Ministero delle Imprese e del Made in Italy), Fuel Price Observatory (Osservaprezzi carburanti).
 
-- Official dataset: https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti
-- Based on the status verified in December 2026: IODL 2.0 license, daily updates, dataset described as "experimental", and the field separator used in the Station Registry and Prices files ("alle 8") changed on February 10, 2026. Recheck this information before implementation.
+The project owner selected the [Osservaprezzi portal service](https://carburanti.mise.gov.it/ospzApi/registry/servicearea/15350) (`ospzApi`) as the primary source for the first version. The app uses municipality search and station detail by ID. Both work without sending device coordinates. Province and region searches also returned stations across municipal boundaries in the [nearby search check](#nearby-search-check-on-9-december-2026). Radius filtering remains local. For nearby search in Sardinia, the owner approved [regional retrieval](#approved-sardinia-coverage-policy).
 
-### Initial Assumption: Official CSV Files
-
-The official downloadable data channel is CSV. It is consistent with the project's principles: local radius filtering (coordinates never leave the device), offline usage, and no API request frequency limits. This is an assumption to be confirmed through the checks below, not a final decision.
-
-Design implications:
-
-- **Robust parser**: reads the header and does not assume a fixed separator (which has already changed once) or column order. Test against real data fixtures.
-- **"8 AM" data**: the files appear to represent a morning snapshot (to be confirmed through official metadata). Never present them as real-time data.
-- **File sizes**: verify current file sizes and their impact on network usage, memory, and battery before deciding on the synchronization strategy.
-
-### API (Team Digitale Schema)
-
-External reference, not a guarantee of support: https://github.com/teamdigitale/api-openapi-samples/blob/master/external-apis/carburanti.mise.gov.it-OssPrezziSearch.yaml.src
-
-Use the API only if all the checks below have positive results, especially regarding the legitimacy of use by third-party apps and search privacy. Do not use internal or undocumented APIs without approval.
+The verification below records the observed responses, privacy implications and outstanding questions about automated reuse, quotas and completeness. The historical Team Digitale schema describes an earlier service. The CSV findings are retained as a comparison with the published daily snapshot.
 
 ## Mandatory Checks Before Integration
 
@@ -35,11 +20,356 @@ Use the API only if all the checks below have positive results, especially regar
 
 Do not design the final synchronization strategy until these checks have been completed. Document the supporting evidence here.
 
+## Verification on 8 December 2026
+
+The [MIMIT dataset page](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) links the two current files under Download, separately from its historical archive. MIMIT describes a daily experimental publication reflecting information in force at 08:00 on the previous day. Both downloads identified 7 December 2026 on their first line. This check covers one publication. The two HTTP Last-Modified times on 8 December differed by six minutes.
+
+| Current file | Downloaded bytes | Logical data records | SHA-256 |
+| --- | ---: | ---: | --- |
+| [Station registry](https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv) | 3,582,433 | 23,972 | `17d4204644d2abdd389ad85ebe79ee8ce194dfa359cf53dda86cb4673cf7a3f8` |
+| [Prices](https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv) | 3,941,414 | 92,806 | `dd71856bac0ec48ac2130539ab36e1ac02708e20e287890a61872516b7958cc0` |
+
+Both bodies decoded strictly as UTF-8. Prices contained only ASCII bytes. Both responses used `text/csv` without a charset and provided an ETag and Last-Modified. The extraction date precedes the header. The separator is a vertical bar. The observed headers were:
+
+```text
+idImpianto|Gestore|Bandiera|Tipo Impianto|Nome Impianto|Indirizzo|Comune|Provincia|Latitudine|Longitudine
+idImpianto|descCarburante|prezzo|isSelf|dtComu
+```
+
+The [official field definitions](https://www.mimit.gov.it/images/stories/documenti/Metadati_prezzi_carburanti_20260128.pdf) identify `dtComu` as the operator's reporting time. Every value parsed as day/month/year and hours:minutes:seconds. Values spanned 23 May 2013 to 7 December 2026. A single day's snapshot cannot establish reporting frequency or a stale-price threshold. All prices used a decimal point and three fractional digits. Standard petrol, diesel and LPG are priced in EUR/litre, methane in EUR/kg. The file contained 51,205 self-service records (1) and 41,601 attended records (0). Coordinates are voluntary and may be unverified.
+
+**Integrity findings.** With quote-aware, pipe-delimited CSV reading, 23,856 registry records had the expected ten fields, 112 had eleven and four had twelve. Some names contained unescaped pipes. The first field gave 23,972 distinct station IDs across all records, including malformed ones. Even using all those IDs, 144 prices referred to 32 absent stations, and 2,380 registry IDs had no price. Four correctly shaped records lacked a coordinate. All price records had five fields and distinct station/fuel-label/service-mode keys. These findings require an explicit acceptance policy before import. Dropping malformed rows silently or guessing column boundaries could misidentify stations.
+
+**Candidate mapping from the CSV sample, pending verification against API responses and owner approval.** Preserve the original label on every record. The four exact matches below avoid silently combining standard products with premium, alternative or differently priced fuels.
+
+| Observed label | Proposed visible category | Unit |
+| --- | --- | --- |
+| Benzina | Petrol | EUR/litre |
+| Gasolio | Diesel | EUR/litre |
+| GPL | LPG | EUR/litre |
+| Metano | CNG | EUR/kg |
+
+The remaining 55 distinct labels in this extraction would be retained outside those four comparisons pending review:
+
+`BCHVO`, `Benzina 100 ottani`, `Benzina 102 Ottani`, `Benzina Energy 98 ottani`, `Benzina Plus 98`, `Benzina Shell V Power`, `Benzina speciale`, `Benzina Speciale 98 Ottani`, `Benzina WR 100`, `Blu Diesel Alpino`, `Blue Diesel`, `Blue Super`, `Diesel HVO`, `Diesel HVO Energy`, `Diesel Shell V Power`, `DieselMax`, `E-DIESEL`, `Excellium Diesel`, `Excellium diesel`, `F-101`, `F101`, `Gasolio Alpino`, `Gasolio Artico`, `Gasolio artico`, `Gasolio Artico Igloo`, `Gasolio Bio HVO`, `Gasolio Ecoplus`, `Gasolio Energy D`, `Gasolio Gelo`, `GASOLIO HVO`, `Gasolio HVO`, `Gasolio Oro Diesel`, `Gasolio Plus`, `Gasolio Premium`, `Gasolio Prestazionale`, `Gasolio speciale`, `GNL`, `GP DIESEL`, `Hi-Q Diesel`, `HiQ Perform B100 Ottani`, `HiQ Perform+`, `HVO`, `HVO eco diesel`, `HVO Energy Diesel`, `HVO Future`, `HVO100`, `HVOlution`, `HVOvolution`, `L-GNC`, `REHVO`, `S-Diesel`, `Supreme Diesel`, `V-Power`, `V-Power Diesel`, `Verde speciale`.
+
+**Reuse.** MIMIT identifies the dataset as IODL 2.0. Credit the dataset and the Ministry by name and include a licence link where possible. Suggested attribution: “Fonte: Ministero delle Imprese e del Made in Italy, Osservaprezzi carburanti — IODL 2.0.” [Licence text (ISPRA copy)](https://www.isprambiente.gov.it/++plone++ispra.gara/iodl2.pdf).
+
+### Published API examples and current portal service
+
+On 8 December 2026, manual HTTPS requests from outside the app used public examples, without credentials, cookies or device coordinates.
+
+| Service and request | Observation |
+| --- | --- |
+| [Team Digitale sample](https://github.com/teamdigitale/api-openapi-samples/blob/master/external-apis/carburanti.mise.gov.it-OssPrezziSearch.yaml.src), form POST to `/OssPrezziSearch/ricerca/localita` for Latina | HTTP 302 to the portal instead of the specified JSON. The previously checked province lookup also redirected, ending in HTML. The historical schema supports locality in principle, but neither tested route delivered its documented response. |
+| Current host, JSON POST to `/ospzApi/search/area` for Arese (MI) | HTTP 200 JSON with three station results, fuel prices and service modes. One result had a station-level `insertDate` of 8 December 2026 at 12:11:55 +01:00, later than the CSV snapshot. Coordinates in the response described the area and stations. |
+| [Station lookup by public ID](https://carburanti.mise.gov.it/ospzApi/registry/servicearea/15350) | HTTP 200 JSON with per-fuel prices, service modes, `insertDate` and `validityDate`. For self-service petrol the price was EUR 1.899/litre, with `insertDate` 7 December at 10:03:09 UTC. The CSV had the same price and a reporting time of 4 December at 08:51:17. Timestamp field semantics and maximum publication delay lack a verified API contract. |
+
+The current request formats were located in [third-party examples](https://gist.github.com/ffermi/cb6bfb01656c9d45c4eb54768b5d2699) and checked on the ministry host. A municipality search discloses the selected municipality, and a station lookup discloses its ID. Neither request requires the phone's GPS position. A local list of nearby IDs sent together or in succession could still reveal the area of interest.
+
+The [portal legal notice](https://carburanti.mise.gov.it/documenti/NoteLegali.pdf) describes reuse of site texts under CC BY 3.0 by default. The [open-data publication](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) identifies IODL 2.0 for its datasets. The public materials reviewed did not establish terms for automated third-party use of the current service, a supported OpenAPI specification, request quotas, page sizes, pagination guarantees or a service-level commitment. Neither successful response carried a rate-limit or Retry-After header. Two anonymous requests cannot establish unlimited access or complete coverage. The [ministry contact](https://carburanti.mise.gov.it/ospzSearch/contatti) is the appropriate channel for confirmation before integration.
+
+The municipality form uses the 20 names and portal IDs from the [MIMIT region registry](https://carburanti.mise.gov.it/ospzApi/registry/region), checked on 8 December 2026. Arese queries without a region returned an empty list in this check. The single municipality field now resolves the selected ISTAT code to the registered MIMIT tuple before submission. The search screen uses four standard entries verified against the [portal fuel registry](https://carburanti.mise.gov.it/ospzApi/registry/fuels) and successful municipality queries for Milano on 8 December 2026. The suffix after the fuel ID selects the service mode: `x` includes all modes (default), `1` selects self-service and `0` selects attended service. Local filtering also checks the returned fuel ID and `isSelf` before computing the lowest available price per station. An unspecified service mode appears only with the all-modes filter.
+
+| Fuel | All-modes filter | Response fuelId | Display unit |
+| --- | --- | ---: | --- |
+| Benzina | `1-x` | 1 | EUR/litre |
+| Gasolio | `2-x` | 2 | EUR/litre |
+| GPL | `4-x` | 4 | EUR/litre |
+| Metano | `3-x` | 3 | EUR/kg |
+
+Selecting or editing fields does not send a request.
+
+### Price dates shown by the portal
+
+On 8 December 2026, the portal's “in vigore dal” time for an individual price matched `fuels[].validityDate` to the displayed minute. To reproduce the comparison, use [Per impianto](https://carburanti.mise.gov.it/ospzSearch/nome), search by station name and open the result. Match each row to the station-detail JSON by station ID, fuel, service mode and price. The API timestamps below are UTC. The portal showed Italian local time (UTC+01:00 on these dates) without seconds.
+
+| Station | Fuel and mode | Price | Detail `insertDate` (UTC) | Detail `validityDate` (UTC) | Portal “in vigore dal” (local) |
+| --- | --- | --- | --- | --- | --- |
+| Muggiano Est, Milano (54710) | Benzina, self | 1.979 EUR/L | 2026-12-05 20:45:00 | 2026-12-05 20:44:59 | 05/12/2026 21:44 |
+| Muggiano Est, Milano (54710) | Benzina, attended | 2.269 EUR/L | 2026-12-05 20:45:00 | 2026-12-05 20:44:59 | 05/12/2026 21:44 |
+| Iper Station Arese (30892) | Benzina, self | 1.875 EUR/L | 2026-12-07 22:43:14 | 2026-12-07 22:43:14 | 07/12/2026 23:43 |
+| Iper Station Arese (30892) | Metano, self | 2.065 EUR/kg | 2026-12-07 06:58:36 | 2026-12-07 06:58:36 | 07/12/2026 07:58 |
+
+At Muggiano Est the two timestamps fell on opposite sides of a minute boundary. For both petrol offers the portal showed 21:44. Formatting the per-offer `insertDate` would give 21:45. The municipality response had a separate station-level `insertDate` of `2026-12-05T21:44:59+01:00`, consistent with the station heading “Ultima comunicazione rilevata” (21:44). [Portal detail](https://carburanti.mise.gov.it/ospzSearch/dettaglio/54710) · [API detail](https://carburanti.mise.gov.it/ospzApi/registry/servicearea/54710)
+
+At Iper Station Arese the station heading showed 23:43 while methane was in force from 07:58. The municipality response included a station-level `insertDate` of `2026-12-07T23:43:14+01:00` and supplied no dates on individual offers. A date shown for a specific price therefore needs the matching offer's validity timestamp. The precise event recorded by the per-offer `insertDate` remains undocumented. [Portal detail](https://carburanti.mise.gov.it/ospzSearch/dettaglio/30892) · [API detail](https://carburanti.mise.gov.it/ospzApi/registry/servicearea/30892)
+
+## Nearby search check on 9 December 2026
+
+The administrative area search can return stations in neighbouring municipalities without receiving a device position. To check this across a boundary, we used Iper Station Arese (ID `30892`) as a public reference point. Its municipality result supplied latitude `45.56176087890731` and longitude `9.053292274475098`. All requests were manual HTTPS requests from outside the app. No phone location was used. [MIMIT station record](https://carburanti.mise.gov.it/ospzApi/registry/servicearea/30892)
+
+**Administrative area.** We sent JSON to `POST /ospzApi/search/area` with `{"region":19,"fuelType":"1-x","priceOrder":"desc"}` (Lombardia, petrol, both service modes). The first four rows below add the indicated province and, where specified, town. Omitted fields were absent from the request. Each response returned HTTP 200, `success: true`, station IDs, petrol prices and station coordinates. We counted distinct IDs and calculated straight-line distances locally from `location.lat` and `location.lng` using the haversine formula with Earth radius 6,371 km. [MIMIT area search](https://carburanti.mise.gov.it/ospzSearch/area)
+
+| Area fields | Station IDs returned | IDs within 5 km of station 30892 |
+| --- | ---: | ---: |
+| `province=MI`, `town=Arese` | 3 | 3 |
+| `province=MI`, `town=Rho` | 15 | 12 |
+| `province=VA`, `town=Caronno Pertusella` | 4 | 4 |
+| `province=MI`, town omitted | 668 | 34 |
+| Province and town omitted (whole region) | 2,759 | 39 |
+
+**Radius control.** The portal client uses `POST /ospzApi/search/zone` for a circle. We repeated the check using only the public station coordinates above in `points: [{lat, lng}]`, with `radius: 5`, `fuelType: "1-x"` and `priceOrder: "desc"`. The 39 distinct IDs returned matched the locally filtered region result exactly. The Arese and Rho queries had disjoint IDs, yet Rho station `27031` was only 2.34 km from the reference point. The Milan province query missed five of the 39, including all four Caronno Pertusella stations in Varese province. Using the phone as the centre of this zone request would disclose its coordinates to MIMIT. [MIMIT zone search](https://carburanti.mise.gov.it/ospzSearch/zona) · [Portal client inspected](https://carburanti.mise.gov.it/ospzSearch/main.ee9a1e3529ef567bca33.js)
+
+**Coverage and privacy limits.** This comparison covers one point, one 5 km circle and one fuel filter. Agreement between two operations of the same service does not establish registry completeness. A 5–50 km circle can cross provincial and regional borders and extend beyond immediately adjacent municipalities. Local filtering needs candidates from every intersecting area, with usable station coordinates and deduplication by station ID. Missing or inaccurate coordinates limit the distance calculation. Selecting areas from the phone position would require an on-device way to identify those areas. Even a request containing only their names or IDs discloses an area of interest.
+
+The single Lombardia response body was 1,561,679 bytes. It contained no total-count or pagination metadata. This sample establishes neither a server-side result limit nor a guarantee that larger searches fit the app's 4 MiB response limit. Quotas, permitted automated reuse and completeness across filters and areas remain unconfirmed. The evidence supports testing local filtering of administrative results. At the time of this check, area selection and incomplete coverage were open questions.
+
+### Proposed on-device province selection
+
+1. **Prepare the boundary data.** Use the detailed ISTAT provincial-level polygons, including metropolitan cities and equivalent units. Generate a versioned offline asset with each unit’s bounding box, polygon parts, holes and parent region. Read the supplied projection metadata before transforming to geographic coordinates. Check each region/province pair against the MIMIT registries, including areas affected by administrative changes. Before packaging, record the source edition, checksum, licence, attribution, generated size and update procedure. [ISTAT administrative boundaries](https://www.istat.it/notizia/confini-delle-unita-amministrative-a-fini-statistici-al-1-gennaio-2018-2/) · [ISTAT territorial codes](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/)
+2. **Intersect locally.** Centre a closed disk on the location supplied by Android. Use a conservative bounding box around the disk to shortlist provinces. Include a province if the centre is in its territory or the minimum surface distance from the centre to any of its boundary segments is at most the radius. Check every polygon part and interior ring. This includes islands, enclaves, a province wholly inside the disk and tangencies shared by two areas. The selected provinces identify all parent regions. Validate numerical tolerance and any geometry compression against the detailed source so rounding near the boundary can only add candidates. Distances use the position reported at the granted precision.
+3. **Request and filter.** Apply the [approved regional policy for Sardinia](#approved-sardinia-coverage-policy). Elsewhere, the proposal is one area search per selected province using its verified MIMIT region ID, province code and existing fuel, mode and sort fields. Coordinates and radius stay on the device. MIMIT can infer an area of interest from the requested provinces. Merge by MIMIT station ID, validate coordinates, apply fuel and service-mode filters, then include stations at straight-line distance less than or equal to the selected radius. Track missing area mappings, failed or oversized responses, and unusable station locations. Show incomplete coverage when a required area is unavailable. Even when all requests succeed, the service provides no verified completeness guarantee.
+4. **Validate before Android integration.** The [offline boundary check](#offline-boundary-check-on-10-december-2026) covers the test points, identifier mapping, asset size and desktop lookup cost. The [Arese comparison](#arese-province-union-on-10-december-2026) checks merged station IDs against a regional control. The [packaged selector](#packaged-offline-selector) uses the validated asset format and Kotlin platform APIs.
+
+**Five-kilometre comparison.** A second centre supplied by the owner was 8.20 km from the Arese reference station. Applying a 5 km circle and a self-service petrol price filter locally to the saved 9 December Lombardia response yielded 24 distinct station IDs at the second centre and 38 at Arese. Both service modes at Arese gave the previously reported 39. These are counts from the MIMIT sample. The comparison site's homepage returned HTTP 403 to the verification client. Its station list and acquisition time could not be independently checked. No coordinates from the owner's link were sent to either service.
+
+### Offline boundary check on 10 December 2026
+
+The inputs were the detailed ISTAT boundaries at 1 January 2026 and a snapshot of the MIMIT administrative registries. All intersections ran offline on the development machine. Only public landmarks were used. The ISTAT ZIP SHA-256 was `a9075f8d839dcb2b409099703da7bdd37cc214f8967fa7372b32305875ad046f`. Its provincial and regional projection files specify WGS 84 / UTM zone 32N (EPSG:32632). ISTAT's standard terms are CC BY 4.0 unless otherwise indicated. A distributed derivative should credit ISTAT, identify the edition and conversion, and link the licence. [Detailed ISTAT archive](https://www.istat.it/storage/cartografia/confini_amministrativi/non_generalizzati/2026/Limiti01012026.zip) · [ISTAT legal notice](https://www.istat.it/note-legali/)
+
+**Geometry.** For each centre we projected the original provincial polygons into a WGS 84 azimuthal equidistant projection centred on the landmark. The reference selected every polygon whose distance from the origin was at most the radius, scanning all 110 units. We independently repeated this with the 20 regional polygons to check the selected parent regions. The trial used the decoded asset described below, shortlisted bounding boxes and allowed one extra metre on the provincial distance test for numerical rounding.
+
+| Public centre (latitude, longitude) | Provincial codes at 5 km | Provincial codes at 50 km |
+| --- | --- | --- |
+| Iper Station Arese (45.56176088, 9.05329227) | MB, MI, VA | BG, CO, CR, LC, LO, MB, MI, NO, PV, VA, VB, VC |
+| Piacenza railway bridge over the Po (45°03′43.51″ N, 9°42′24.54″ E) | LO, PC | BG, BS, CR, LO, MI, MN, PC, PR, PV |
+| Punta Pezzo lighthouse (38.231090, 15.636527) | ME, RC | ME, RC, VV |
+
+The province and parent-region sets agreed for all five supported radii at each landmark. At 5 km the bridge touched Lombardia and Emilia-Romagna, and the lighthouse reached Sicilia across the Strait from Calabria. At Arese the 50 km disk also reached Piemonte. For a tangency control we used the full-precision reference distance from the Arese station to Varese province (1,770.189 m rounded). Varese was excluded two metres below that distance and included at the distance and two metres above it. All 18 cases matched. This tests geometric selection against the dated ISTAT edition. Price coverage and Android performance require separate checks. [Arese station](https://carburanti.mise.gov.it/ospzApi/registry/servicearea/30892) · [Piacenza bridge](https://it.wikipedia.org/wiki/Ponte_ferroviario_di_Piacenza) · [Punta Pezzo lighthouse catalogue](https://www.sardegnaambiente.it/documenti/23_508_20171219171915.pdf#page=110)
+
+**MIMIT codes.** We matched the 20 ISTAT regions to the portal region IDs by name, then fetched `GET /ospzApi/registry/province?regionId={id}` once per region. We compared the returned `id` with ISTAT `SIGLA` under the matched parent. Of 110 ISTAT pairs and 107 MIMIT pairs, 106 matched. Every discrepancy was in Sardegna (MIMIT region 10). ISTAT alone listed CI (Sulcis Iglesiente), OG (Ogliastra), OT (Gallura Nord-Est Sardegna) and VS (Medio Campidano). MIMIT alone listed SU (Sud Sardegna). CA, NU, OR and SS matched by code, which does not establish identical territories. No substitute provincial mapping has been verified. The [regional follow-up](#sardinia-regional-check-on-10-december-2026) tested the affected areas and the 4 MiB limit. [MIMIT regions](https://carburanti.mise.gov.it/ospzApi/registry/region) · [MIMIT Sardegna province registry](https://carburanti.mise.gov.it/ospzApi/registry/province?regionId=10)
+
+**APK size estimate.** The trial preserved all 1,354,858 provincial vertices, polygon parts and holes. It converted coordinates to integer microdegrees, delta-encoded each ring with signed ZigZag varints, and stored bounding boxes, ISTAT unit IDs, province abbreviations and MIMIT parent region IDs. All 110 features were decoded and checked against the rounded coordinates before the lookup. The payload measured **4,511,827 bytes (4.30 MiB)**. A single-entry ZIP using DEFLATE level 6 measured **3,917,895 bytes (3.74 MiB)**. These figures bound the two measured packaging choices, compressed or stored, before APK-specific overhead. The trial contains geometry for all of Italy, including Sardinia. On the development machine the median of three in-memory lookups per case ranged from 9 to 125 ms, excluding decoding and projection setup. The trial used temporary desktop tools (PyShp, pyproj and Shapely). Actual APK growth, device timings and the production asset format remain to be verified.
+
+### Sardinia regional check on 10 December 2026
+
+Between 19:41:25 and 19:41:28 Italian time, we sent four HTTPS requests from the development machine to `POST /ospzApi/search/area`. Each used `{"region":10,"fuelType":"1-x","priceOrder":"desc"}` with the fuel code in the table substituted for `1-x`. The requests included both service modes and omitted province, town and coordinates. Each returned HTTP 200, UTF-8 JSON and `success: true`. With `Accept-Encoding: identity`, the responses had neither a content encoding nor a declared content length. We counted the actual body bytes with a read bound of 4,194,305 bytes. The app's limit is 4,194,304 bytes per response. [MIMIT area search](https://carburanti.mise.gov.it/ospzSearch/area)
+
+| Fuel filter | Response bytes | Distinct API stations with the selected fuel priced | Daily reference IDs found / eligible |
+| --- | ---: | ---: | ---: |
+| Benzina `1-x` | 333,658 | 606 | 604 / 604 |
+| Gasolio `2-x` | 333,131 | 605 | 603 / 603 |
+| GPL `4-x` | 53,371 | 86 | 86 / 86 |
+| Metano `3-x` | 71 | 0 | 0 eligible |
+
+**Reference selection.** We joined the MIMIT station and price files labelled 9 December by station ID. We used correctly shaped records in Sardinia's province codes and required a positive price for the exact fuel label in either service mode. All 670 selected registry rows mapped by municipality name to an ISTAT 2026 Sardinian unit. This let us locate the references in the new provinces without relying on MIMIT's older province assignments. We compared distinct IDs and checked for a positive offer with the matching API fuel ID. All returned rows also had numeric coordinates within latitude/longitude range. The daily files and the live portal are separate publications of MIMIT data at different times. [MIMIT daily files and publication schedule](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) · [ISTAT 2026 boundaries and municipality attributes](https://www.istat.it/storage/cartografia/confini_amministrativi/non_generalizzati/2026/Limiti01012026.zip)
+
+| ISTAT unit absent from MIMIT's province list | Petrol IDs found / eligible | Diesel | LPG | Public reference IDs (petrol and diesel / LPG) |
+| --- | ---: | ---: | ---: | --- |
+| CI · Sulcis Iglesiente | 47 / 47 | 47 / 47 | 6 / 6 | Carbonia 6690 / Musei 37141 |
+| OG · Ogliastra | 26 / 26 | 26 / 26 | 2 / 2 | Girasole 4131 for all three |
+| OT · Gallura Nord-Est Sardegna | 76 / 76 | 76 / 76 | 14 / 14 | Arzachena 6684 / Olbia 9182 |
+| VS · Medio Campidano | 39 / 39 | 39 / 39 | 6 / 6 | Gonnosfanadiga 5766 / Guspini 22856 |
+
+**Methane.** The daily files contained no eligible Sardinian ID for the exact label `Metano` in any of the eight ISTAT units. Elmas station 51354 listed `L-GNC` and `GNL`, which are distinct source products. The empty `3-x` response is consistent with the daily sample. Positive coverage for standard methane remains untested. [Elmas station detail](https://carburanti.mise.gov.it/ospzApi/registry/servicearea/51354)
+
+**Sample limits.** Regional retrieval avoided the provincial code mismatch for all eligible controls. The largest response used 7.96% of the limit, leaving 3,860,646 bytes. Two additional IDs (64173 and 64206) appeared in both the petrol and diesel results. A single comparison cannot establish future response sizes, completeness or permission for automated reuse.
+
+### Approved Sardinia coverage policy
+
+For each nearby search whose disk touches Sardinia, send exactly one area request for Sardinia, even if several Sardinian provinces intersect the disk. Use MIMIT region ID 10 and the selected fuel, omit province and town, and filter by distance on the device. If the regional request fails, returns an invalid response or exceeds 4 MiB (4,194,304 bytes), display “Copertura della Sardegna non disponibile”. Keep any results from other responding areas visible. A valid empty regional response counts as a successful search with zero matches.
+
+### Arese province union on 10 December 2026
+
+Between 19:53:22 and 19:53:27 Italian time, four successive HTTPS requests to `POST /ospzApi/search/area` returned HTTP 200 and `success: true`. All used `{"region":19,"fuelType":"1-x","priceOrder":"desc"}` (petrol, both service modes). For the three provincial requests we added `province` with MI, MB or VA. The Lombardia control omitted this field. The MI and Lombardia responses placed Iper Station Arese (ID 30892) at the same coordinates, 45.56176087890731 N, 9.053292274475098 E. No request included the centre, radius or town. [MIMIT area search](https://carburanti.mise.gov.it/ospzSearch/area)
+
+All rows had valid coordinate ranges and an offer with `fuelId=1`. For each response we collected distinct station IDs at an unrounded haversine distance of at most 5 km from station 30892 (Earth radius 6,371 km). We compared the union of the three provincial sets with the regional set in both directions.
+
+| Scope | Distinct IDs before distance filtering | Distinct IDs within 5 km |
+| --- | ---: | ---: |
+| MI | 668 | 34 |
+| MB | 203 | 0 |
+| VA | 235 | 5 |
+| Lombardia control | 2,759 | 39 |
+
+Both sets contained exactly the same 39 IDs. The provincial sets had no overlapping IDs within the radius. MB intersected the disk and returned 203 stations in the province, all outside the disk for this filter. The matching IDs are recorded below so the comparison can be audited even if prices or stations change.
+
+- MI: `3555, 6831, 8741, 11685, 11686, 11689, 11699, 11703, 11712, 11975, 12063, 12065, 17687, 23101, 24279, 27031, 27947, 28454, 30892, 35445, 35748, 36375, 36451, 37165, 42136, 49834, 50557, 51333, 53471, 57362, 62694, 63157, 63490, 63980`
+- VA: `30797, 39660, 44094, 47237, 60037`
+
+This confirms agreement with the regional control for this centre, radius, fuel filter and acquisition window. Coverage elsewhere and completeness of the underlying service remain unverified.
+
+### Packaged offline selector
+
+The Kotlin component in `data.nearby` loads the bundled province index through `NearbyAreaSelector.load(assets)`. Its `select(latitude, longitude, radiusKm)` entry point accepts 5, 10, 15, 20 or 50 km and returns distinct MIMIT scopes. A province scope carries a region ID and province abbreviation. An intersection with any Sardinian unit yields the single scope (10, null). A disk outside Italian territory returns an empty set. These scopes are inputs to the nearby area search. The selector performs no I/O beyond reading the bundled asset.
+
+The index retains all polygon parts and holes. The selector discards distant bounding boxes, projects the remaining vertices onto the local east/north tangent plane of the WGS84 ellipsoid and checks whether any segment reaches the disk or the centre is inside the territory (even/odd ring crossings). The candidate radius includes a one-metre margin for rounding. This projection can slightly overselect near a tangent. The station filter below applies the selected radius to individual station coordinates.
+
+Using the decoded asset, a desktop PROJ/GEOS check compared tangent-plane selection to the detailed source in a local azimuthal equidistant projection at all five radii for Arese, Piacenza, Punta Pezzo and Elmas. All 20 province sets agreed. Arese at 5 km selected MI, MB and VA. Elmas station 51354 (39.26468829561399 N, 9.07204329352014 E) touched CA, CI, OG, OR and VS at 50 km. The JVM check `:app:checkNearbyAreas` exercises the production Kotlin reader and selector on the shipped asset and expects one Sardinia scope at every radius for Elmas.
+
+**Asset reproduction.** Use the detailed ISTAT ZIP and licence cited in the [boundary check](#offline-boundary-check-on-10-december-2026). From the repository root, run `python3 tools/generate_provinces.py /path/to/Limiti01012026.zip /tmp/provinces.bin` and compare the result with `app/src/main/assets/nearby/provinces.bin` using `cmp`. The generator verifies the archive checksum before reading it. The verified desktop environment used Python 3.14, PyShp 3.1.14 and pyproj 3.8.0. The output is 4,511,827 bytes with SHA-256 `1390b1a4f1c15230ae87a859b79407ec9a293d7f98669128cf3555e99cfe9378`. Attribution ships alongside the asset in `nearby/NOTICE.txt`. A source edition update requires rechecking the MIMIT mapping, geometry cases and checksums.
+
+### Offline nearby station filter
+
+`filterNearbyStations` takes decoded stations, a centre, one of the five supported radii and the selected fuel and service mode. It uses the unrounded haversine distance (Earth radius 6,371 km) and includes the boundary. Rows missing usable coordinates or outside the disk are excluded before merging. For repeated in-range IDs it retains the first station and its distance, and combines complementary offers by fuel ID and service mode, as for paired municipality searches. The existing fuel and mode filter orders the results by lowest matching price. The result carries the distance in kilometres for later display.
+
+**Arese replay.** With owner approval, on 11 December 2026 at 20:31:56–57 Italian time the development machine acquired three provincial responses from the MIMIT area endpoint with region 19, petrol `1-x` and descending portal price order. The requests contained MI, MB or VA. The station-30892 centre and 5 km radius were applied locally. The earlier Lombardia comparison supplies the independent [expected IDs](#arese-province-union-on-10-december-2026).
+
+| Province | Source rows | Matching unique IDs | SHA-256 of original response bytes |
+| --- | ---: | ---: | --- |
+| MI | 668 | 34 | `df323debc3ef60abec375c6c0adc733cde4945d275140f3590a04671e9fd45b8` |
+| MB | 203 | 0 | `f54e8cd860dafacfe7fa1ecf8e59f8fd7c47d28fed108b280d7d0c81dad5fef6` |
+| VA | 235 | 5 | `a24a4e77e46b62f9721834e05929f3319875f16f87bba20802da33a8dd98566d` |
+
+The test fixtures in `app/src/test/fixtures/nearby/arese/` retain all 1,106 candidate rows sorted by ID, including those outside the disk. Each row keeps the public station ID, coordinates and standard petrol offers (fuel ID, name, price and service mode). A desktop calculation reproduced the earlier provincial sets and their 39-ID union. Run `./gradlew --offline :app:checkNearbyStations` to replay the fixtures with the production Kotlin parser and filter. The check compares IDs in both directions and checks the centre distance. Separate constructed cases exercise boundary inclusion, rounding, fuel and mode exclusion, missing coordinates and overlapping station IDs. No fixtures ship with the application. Source: Ministero delle Imprese e del Made in Italy, Osservaprezzi carburanti. [MIMIT portal and reuse information](#published-api-examples-and-current-portal-service)
+
+### Nearby area requests
+
+`NearbySearch.search` takes the centre, radius, fuel and service mode. It calls the packaged selector and sends one HTTPS area POST per distinct scope, sequentially. Region, optional province, fuel/mode code and price order are the only request fields. Centre and radius stay on the device. Both nearby and municipality searches use the same area encoder, response parser, timeouts and 4 MiB limit.
+
+The nearby result contains the locally filtered stations, the number of successful area responses and the set of unavailable areas. A valid empty response counts as successful. An HTTP, transport or decoding error marks only that area unavailable, and the remaining areas are still queried. A cancelled search propagates cancellation.
+
+`NearbySearchResult` classifies coverage independently of the station count. If at least one area responded successfully and none failed, the outcome is `Complete` and `canSave` is true. Mixed responses yield `Partial` and show a coverage warning even with zero matches. Zero successful responses yield `Failed`, including when the selector found no areas. A failed Sardinia request always selects “Copertura della Sardegna non disponibile”. Other failures with no successful responses show the retry message.
+
+Only “Vicino a me” can request foreground location. The app requests `ACCESS_FINE_LOCATION` together with `ACCESS_COARSE_LOCATION` and checks the actual grants after the dialog. With approximate permission already granted it requests an upgrade at most once per search ViewModel lifetime. [Android location permission choices](https://developer.android.com/develop/sensors-and-location/location/permissions/runtime)
+
+Each lookup records the monotonic start time after permission is granted. With precise access the app requests high accuracy updates from the enabled Android GPS, fused and network providers concurrently. GPS hardware is optional. The providers share a 30-second deadline. The first valid update measured since the lookup began wins. Earlier readings leave the listeners active.
+
+With approximate access alone, the app explains the ten-minute age limit before the first accepted lookup of the session. It reads the last known fixes of enabled fused and network providers and uses the newest eligible one immediately. If none qualifies, it requests updates from those providers concurrently for up to six seconds. This trial deadline allows a short wait for a first reading. The previous five-second observations were made with precise permission and do not establish an approximate response time. The first valid update up to and including 600 seconds old wins. The app rechecks age at selection and displays it in whole minutes and seconds. [Android last known location](https://developer.android.com/reference/android/location/LocationManager#getLastKnownLocation(java.lang.String))
+
+Each provider subscription has the same duration limit as the corresponding lookup. A configuration change keeps the same lookup alive. The app removes listeners on selection, cancellation or timeout. Leaving the nearby screen or sending the app to the background cancels a pending lookup. [Android location updates](https://developer.android.com/reference/android/location/LocationManager#requestLocationUpdates(java.lang.String,%20android.location.LocationRequest,%20java.util.concurrent.Executor,%20android.location.LocationListener))
+
+Both paths reject invalid coordinates, nonpositive timestamps and future readings using Android’s monotonic elapsed realtime clock. If no provider supplies an eligible fix, the search ends before area selection or MIMIT access. The first fresh fix can come from the network even with precise access. The permission does not guarantee GPS accuracy or an immediate response. [Android location timestamps](https://developer.android.com/reference/android/location/Location#getElapsedRealtimeNanos())
+
+The app uses the phone coordinates in memory for area selection and distance filtering. The [last search cache](#approved-extension-to-nearby-searches) stores distances and public station coordinates for complete nearby searches. The disclosure identifies the areas and filters shared with MIMIT. Opening a station detail sends its ID.
+
+`./gradlew --offline --console=plain :app:checkNearbySearch` uses the real selector, request encoder, parser and station filter with an in-memory transport. It compares all three Arese request bodies and the exact 39 reference IDs. It then changes only the VA response to HTTP 503 and expects the 34 MI IDs and VA as the sole unavailable area. Further checks cover all three outcomes with zero stations, no selected areas, cancellation and eligibility for saving. At Elmas, a 50 km disk intersects five Sardinian units. Each test search must send exactly one region-10 request for the selected fuel and mode. The check covers an empty successful regional response, an invalid response and a simulated transport rejection using the production size limit.
+
+For the precise path the same task checks the lookup start boundary, rejection of previous and future fixes, a stale update followed by a new one, both providers winning in turn, missing providers and cancellation. Android provider availability, timing and lifecycle events require device checks.
+
+**Device report for `7566400`.** On LineageOS 24 with microG and position.xyz, the owner saw “Ricerca della posizione approssimativa…” for about 30 seconds followed by “Posizione non disponibile”. In `NearbySearchViewModel`, this transition from `Locating` to `Unavailable` means that `locate()` returned null. The app stopped before selecting areas or contacting MIMIT for those searches. The duration is consistent with the shared location timeout. [DA CONFERMARE] The messages alone do not identify which providers responded or whether a previous fix expired while waiting. [Device verification notes](NOTES.md)
+
+**Historical device diagnostics.** The following observations came from temporary local debug logs. They recorded provider events and relative timings without coordinates, addresses or exception text. The release variant emitted no such events. After the owner reported passing tests for `9bbbefd`, the location lookup stopped emitting debug events as well.
+
+**Device trace for `2978e35`.** The owner supplied five consecutive `PcLocation` blocks. Both fused and network were enabled in every lookup. All five ended with a selected position. Times below cover location acquisition only.
+
+| Lookup | Elapsed | Observation |
+| --- | ---: | --- |
+| 1 | 5,116 ms | No last known fix. Network responded in 5,078 ms and the app cancelled fused. |
+| 2 | 9 ms | Reused a fix aged 16,537 ms. |
+| 3 | 6 ms | Reused a fix aged 22,942 ms. |
+| 4 | 167 ms | Neither provider had a last known fix initially. Both current requests returned fixes about 48 seconds old. The fallback accepted a fix aged 47,935 ms. |
+| 5 | 30,037 ms | A fix aged 54,638 ms was available at the initial freshness check. Neither current request supplied a response before the shared timeout. The fallback accepted the original fix at 84,667 ms. |
+
+The fifth wait yielded no newer position. The owner reported a slow search after switching to 50 km. The trace omits the radius and ends before area selection. The app first uses the radius for area selection after `locate()` returns. Any additional time spent searching areas remains unmeasured. These traces do not explain the earlier unavailable results.
+
+**Device trace for `a6ba32f`.** With approximate access on LineageOS 24, fused and network returned fixes aged 500,113 ms on the first attempt and 534,487–534,488 ms on the second. Both attempts rejected the readings as older than the lookup and timed out after about 30 seconds. The [LineageOS 24 framework](https://github.com/LineageOS/android_frameworks_base/blob/lineage-24.0/services/core/java/com/android/server/location/provider/LocationProviderManager.java#L650-L660) applies low power quality and a [ten-minute minimum interval](https://github.com/LineageOS/android_frameworks_base/blob/lineage-24.0/services/core/java/com/android/server/location/provider/LocationProviderManager.java#L151) to approximate requests. This is consistent with the observations. The traces cannot isolate the cause on this device. The owner approved testing precise access.
+
+**Device trace for `f8349bb`.** Both lookups reported precise permission, with GPS, fused and network enabled. Network supplied the first update and the first acceptable fix in both attempts. GPS and fused delivered no updates before the app stopped listening. The trace measures time since location lookup start. Fix age is measured at callback delivery.
+
+| Lookup | First network callback | Rejected fix ages | First valid callback | Valid fix age | Lookup ended |
+| --- | ---: | --- | ---: | ---: | ---: |
+| 1 | 5,118 ms | 31,332 ms | 5,119 ms | 854 ms | 5,132 ms |
+| 2 | 49 ms | 17,593, 18,574 and 19,580 ms | 4,925 ms | 861 ms | 4,943 ms |
+
+Both searches stopped all three subscriptions. The traces establish freshness for these two lookups. They do not measure spatial accuracy, the time the other providers would have needed or the duration of the subsequent area searches.
+
+### Offline municipality catalogue check on 10 December 2026
+
+**Inputs.** The ISTAT workbook dated 21 February 2026 contains 7,894 distinct six-digit municipality codes, including Castegnero Nanto, a merger after the January boundary edition. We read the official, Italian and other-language names, province abbreviation and region as data. The workbook SHA-256 was `83842076860450f7e482daecea6b7a769f5f93d0bf5b0d48802b44896d7a26d5`. For the 107 province abbreviations from the 20 MIMIT regional registries checked on the same day, we fetched `GET /ospzApi/registry/town?province={code}`. The resulting 7,944 distinct (region ID, province, town ID) tuples all used the same text in `id` and `description`. The ID is a town name in this API. ISTAT codes identify the proposed local selections. [ISTAT classification and workbook permalink](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/) · [MIMIT municipality registry example](https://carburanti.mise.gov.it/ospzApi/registry/town?province=MI)
+
+**Matching result.** We compared all three ISTAT name fields within the mapped region and province. For Sardinia we searched across the five MIMIT provinces of region 10. For comparison only, names were case-folded, decomposed with Unicode NFKD and reduced to letters and digits. We required exactly one candidate, even when an exact spelling existed. For every match we retained the verbatim MIMIT town ID and its province. We also checked that no request tuple was assigned to two ISTAT codes.
+
+| Result | ISTAT municipalities |
+| --- | ---: |
+| Unique candidate with an exact spelling in an ISTAT name field | 7,873 |
+| Unique only after normalization (e.g. Châtillon → Chatillon) | 8 |
+| Multiple candidates within the search scope | 0 |
+| No candidate under these rules | 13 |
+
+63 MIMIT tuples were unused. The 13 unresolved ISTAT entries are Montemagno Monferrato (AT), Murisengo Monferrato (AL), Uggiate con Ronago (CO), Puegnago del Garda (BS), Campospinoso Albaredo (PV), Montagna sulla strada del vino/Montan an der Weinstraße (BZ), Castegnero Nanto (VI), Setteville (BL), Santa Caterina d'Este (PD), Popoli Terme (PE), Montebello Jonico (RC), Tripi - Abakainon (ME) and Jonadi (VV). The [individual review](#municipality-catalogue-exceptions-on-10-december-2026) below records their identities and the remaining coverage questions. A missing mapping is distinct from a successful search with zero stations.
+
+- **Sardinia.** All 377 municipalities matched exactly by name in the region. For 222 the province code also matched and for 155 it differed. Examples of display and request codes are Carbonia CI → SU, Guspini VS → SU, Tortolì OG → NU and Olbia OT → SS. Municipality searches use the selected town tuple. The Sardinia-wide policy applies to nearby search.
+- **Homonyms.** Five pairs share an identical Italian name: Castro (BG/LE), Livo (CO/TN), Peglio (CO/PU), Samone (TO/TN) and San Teodoro (ME/OT). For example, Castro 016065 selects (19, BG, Castro) and Castro 075096 selects (6, LE, Castro). Show the display province and region even where the API uses a different province.
+- **Bilingual entries.** Of 124 ISTAT entries with an explicit other-language name, 122 matched an exact spelling, one matched after normalization and one remained unresolved. Both Bolzano and Bozen should find code 021008 and submit (5, BZ, Bolzano). Bressanone/Brixen and San Dorligo della Valle-Dolina can similarly retain their official aliases while submitting the registered Italian name.
+- **Live spot checks.** Six municipality requests with standard petrol and both modes returned HTTP 200 and success. Castro BG returned 0 stations and Castro LE returned 2. Carbonia SU returned 9, Olbia SS 24, Bolzano BZ 21 and Aosta AO 18. These counts describe the sample. Registry membership alone does not establish station coverage.
+
+**Estimated APK contribution.** A temporary compact UTF-8 JSON catalogue included a version, 20 region labels/IDs and all 7,894 rows sorted by ISTAT code. Each row held the code, combined and Italian names, optional other-language name, display province, region ID and the request province/town pair (null for unresolved entries). We decoded the compressed catalogue and compared all rows with the input. The payload measured 577,199 bytes stored and 118,008 bytes (115.2 KiB) in a single-entry ZIP using DEFLATE level 6. This excludes a precomputed search index, UI code and APK-specific overhead. The packaged edition is documented below.
+
+**Picker input handling.** Typed text is a local, literal suggestion filter. Render names as plain text. After an explicit selection, retain the ISTAT code; editing the field clears it. On submission resolve that code again against the validated, bundled catalogue. Only its registered region, province and town and the enumerated fuel/mode may enter the structured JSON body at the fixed MIMIT HTTPS endpoint. An unknown code or unresolved mapping must prevent a request. Keep input and upstream labels out of prompts, executable expressions, URL construction and SQL concatenation. Preserve legitimate apostrophes, accents and bilingual spellings. The form filters a local name index, clears its selected municipality on edit and resolves the selected code again before calling the existing JSON transport. The search issues one request per registered town for that selection. The offline trial checked code uniqueness, exact registry membership of every mapped town and rejection by exact key lookup of free text and unknown codes.
+
+### Municipality catalogue exceptions on 10 December 2026
+
+**Outcome.** All eight spelling differences identify a single municipality. Of the 13 entries missed by normalization, eight identify one registered MIMIT town and five identify two former municipalities. Across the February ISTAT workbook this gives 7,889 single registered keys (7,873 exact + 8 normalized + 8 individually identified) and five predecessor pairs. These counts describe name mappings. Station coverage was tested only for the 21 entries below.
+
+**Method.** For each ISTAT code, we checked the exact town ID in its MIMIT region and province and checked that no other catalogue entry claimed that tuple. We sent 26 town requests and 17 province controls to the area endpoint, all for standard petrol and both service modes. Each returned HTTP 200 and `success: true`. To repeat a town check, POST JSON with the table’s numeric `region`, string `province`, verbatim `town`, `fuelType` set to `1-x` and `priceOrder` set to `desc`. Omit only `town` for the province control. Locally compare distinct station IDs against provincial results whose public coordinates fall inside or on the ISTAT municipality boundary. Use the January 2026 detailed polygons keyed by `PRO_COM_T`, project station longitude/latitude from WGS84 to the layer CRS, and for Castegnero Nanto use the union of January codes 024027 and 024071. Every provincial result had coordinates. All 31 distinct IDs returned by the town queries fell within the respective boundaries. A zero in the tables is a successful empty response for this fuel and acquisition. [MIMIT area endpoint](https://carburanti.mise.gov.it/ospzApi/search/area) · [ISTAT workbook and classification](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/) · [Boundary edition and source](#offline-boundary-check-on-10-december-2026)
+
+#### Eight spelling differences
+
+Each MIMIT key is unique within its province after comparing the official, Italian and other-language fields. Five keys omit a diacritic and three substitute a hyphen for a space. For Duino Aurisina the comparison uses the Italian field. Keep the official bilingual label and the Slovenian alias for display and local lookup. The town and polygon-filtered province ID sets agreed for every row.
+
+| ISTAT code | ISTAT name | MIMIT region / province | Exact MIMIT town ID | Petrol stations |
+| --- | --- | --- | --- | ---: |
+| 001199 | Pont Canavese | 13 / TO | Pont-Canavese | 1 |
+| 007020 | Châtillon | 16 / AO | Chatillon | 4 |
+| 007034 | Hône | 16 / AO | Hone | 1 |
+| 007038 | Jovençan | 16 / AO | Jovencan | 0 |
+| 007055 | Rhêmes-Notre-Dame | 16 / AO | Rhemes-Notre-Dame | 0 |
+| 007056 | Rhêmes-Saint-Georges | 16 / AO | Rhemes-Saint-Georges | 0 |
+| 032001 | Duino Aurisina-Devin Nabrežina | 15 / TS | Duino-Aurisina | 5 |
+| 061094 | Trentola Ducenta | 8 / CE | Trentola-Ducenta | 6 |
+
+#### Thirteen entries missed by normalization
+
+The first eight rows below each have one identified key. ISTAT documents the five renamings and the five mergers or incorporations in its historical summary. For the other three single-key entries, the 1971 decree expressly connects both Puegnago names, the regional school register uses both spellings of Montebello, and the municipality of Jonadi confirms the administrative spelling with J and explains the recurring I variant. These independent sources also identify the municipality when the petrol query is empty. [ISTAT administrative changes, 2017–2026](https://www.istat.it/wp-content/uploads/2026/02/Novita-2026-2017-26febbraio2026.pdf) · [Puegnago decree](https://www.gazzettaufficiale.it/atto/vediMenuHTML?atto.codiceRedazionale=071U0455&atto.dataPubblicazioneGazzetta=1971-07-22&tipoSerie=serie_generale&tipoVigenza=originario) · [Regione Calabria school register](https://www.regione.calabria.it/website/organizzazione/dipartimento6/subsite/edilizia/scuole/anagrafeediliziascolastica/rc/) · [Jonadi municipal clarification](https://www.comune.jonadi.vv.it/novita/comunicati_stampa/novita_31.html)
+
+Counts in the town column follow the order of the exact keys. The final column counts distinct provincial IDs inside the present municipality.
+
+| ISTAT code | Current ISTAT name | MIMIT region / province | Exact MIMIT town ID(s) | Identity evidence | Town IDs returned (count) | Provincial IDs inside (count) |
+| --- | --- | --- | --- | --- | ---: | ---: |
+| 005077 | Montemagno Monferrato | 13 / AT | Montemagno | Renamed in 2023 | 0 | 0 |
+| 006113 | Murisengo Monferrato | 13 / AL | Murisengo | Renamed in 2025 | 1 | 1 |
+| 017158 | Puegnago del Garda | 19 / BS | Puegnago sul Garda | Name corrected by decree | 0 | 0 |
+| 021053 | Montagna sulla strada del vino/Montan an der Weinstraße | 5 / BZ | Montagna | Former Italian name, renamed in 2023 | 0 | 1 |
+| 068033 | Popoli Terme | 2 / PE | Popoli | Renamed in 2023 | 3 | 4 |
+| 080053 | Montebello Jonico | 7 / RC | Montebello Ionico | I/J variant | 2 | 2 |
+| 083100 | Tripi - Abakainon | 11 / ME | Tripi | Renamed in 2025 | 1 | 1 |
+| 102017 | Jonadi | 7 / VV | Ionadi | I/J variant | 0 | 0 |
+| 013256 | Uggiate con Ronago | 19 / CO | Ronago + Uggiate-Trevano | Merger, 2024 | 0 + 0 | 0 |
+| 018026 | Campospinoso Albaredo | 19 / PV | Albaredo Arnaboldi + Campospinoso | Incorporation and renaming, 2023 | 1 + 0 | 1 |
+| 024129 | Castegnero Nanto | 17 / VI | Castegnero + Nanto | Merger, 2026 | 1 + 1 | 2 |
+| 025075 | Setteville | 17 / BL | Alano di Piave + Quero Vas | Merger, 2024 | 1 + 3 | 4 |
+| 028108 | Santa Caterina d'Este | 17 / PD | Carceri + Vighizzolo d'Este | Merger, 2024 | 0 + 0 | 0 |
+
+**Open coverage questions.** The provincial control found two additional IDs. Station `26478` plots inside Montagna but both its API address and the 9 December daily station register name Trodena nel parco naturale. Station `51768` plots inside Popoli Terme but both sources name Scafa. The data do not establish which field reflects the physical site. The mapping for each town name is certain, while exhaustive geographic coverage for these two municipalities remains unverified. [MIMIT daily station register](https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv)
+
+**Predecessor coverage.** None of the five combined municipalities had a single registered key for its current name. For each, the union of the two predecessor ID sets matched the provincial control in this sample. In Castegnero Nanto the two keys contributed different IDs (56853 and 24493). In Setteville, Alano di Piave contributed 27721 and Quero Vas contributed 23193, 32220 and 32315. In Campospinoso Albaredo only Albaredo Arnaboldi returned station 46032. The two empty unions have no positive petrol example. Other fuels, future register changes and coverage outside the sample require separate checks.
+
+#### Approved search policy for the five predecessor pairs
+
+For Uggiate con Ronago, Campospinoso Albaredo, Castegnero Nanto, Setteville and Santa Caterina d’Este, one explicit search of the selected current municipality sends two area requests, one for each verified predecessor key in the table above. Both use the same selected filters.
+
+| Outcome | Search result and cache |
+| --- | --- |
+| Both responses succeed and validate | Combine the stations by MIMIT station ID, so each appears once. Replace the last-search snapshot in one Room transaction under the selected current municipality and filters. An empty response contributes zero stations. Two empty responses save a successful empty search. |
+| Either request fails or either response is invalid | Mark the search incomplete and offer “Riprova”. Preserve the previous snapshot, including its criteria, results and acquisition time. |
+
+The search starts both requests in one cancellable coroutine scope. Only after both responses are decoded does it combine stations by ID, filter offers and sort by price. For a repeated station, catalogue order determines which record supplies the station details and the first offer for each fuel ID and service mode. Complementary offers from the other response are retained. The screen saves the combined snapshot in one Room transaction. Retry starts a fresh search of both towns. The device cache check exercises overlapping IDs, one empty response, two empty responses, a failed request and a malformed response.
+
+### Packaged offline municipality catalogue
+
+The v1 UTF-8 asset `municipalities/catalogue.json` contains 7,894 rows ordered by six-digit ISTAT code. Each row stores the code, official name, Italian name, optional other-language name, display province, numeric MIMIT region ID and a list of request province/town pairs. The region table maps that ID to the ISTAT display label. For example, Carbonia displays CI and uses (10, SU, Carbonia). The Kotlin reader `MunicipalityCatalogue.load(assets)` exposes the entries and resolves a selection by exact ISTAT code. Unknown codes return null. All reads are local. The search ViewModel loads and indexes the asset off the UI thread. Older cached results retain their submitted town and province if the tuple cannot identify a single current municipality.
+
+**Sources and reproduction.** Use the [ISTAT workbook](https://www.istat.it/storage/codici-unita-amministrative/Elenco-comuni-italiani.xlsx) from 21 February 2026 and the public MIMIT registries acquired on 11 December 2026. In one source directory save the workbook as `istat.xlsx`, the [region registry](https://carburanti.mise.gov.it/ospzApi/registry/region) as `region.json`, each `registry/province?regionId={id}` response as `region-{id}.json` and each `registry/town?province={code}` response as `{code}.json`. The offline generator checks the workbook checksum and a checksum of the region mapping and all 7,944 registered tuples. A new source edition requires reviewing the associations before updating these checksums.
+
+```sh
+python3 tools/generate_municipalities.py /path/to/source-directory /tmp/municipalities.json
+cmp /tmp/municipalities.json app/src/main/assets/municipalities/catalogue.json
+./gradlew :app:checkMunicipalityCatalogue
+```
+
+The packaged asset is 601,256 bytes with SHA-256 `57cae9c036101bbd2febf9f2f649c51603237919ec4b94189cb25b9c378e1936`. A single-entry ZIP with DEFLATE level 6 measured 119,250 bytes. Source comparison verified every ISTAT display field, all 7,899 assigned MIMIT tuples and the exact keys for the 21 individually reviewed cases. The Gradle check reads the packaged source asset through the Kotlin reader and exercises code lookup, all five pairs, homonyms, spelling differences, bilingual names and Sardinian province differences. Attribution ships in `municipalities/NOTICE.txt`.
+
 ## Data Source Isolation
+
+The municipality search sends the portal region ID, province, municipality, source fuel filter and price order to the HTTPS area endpoint through an injectable JSON POST transport. The offline check replays the observed Arese request and response. The request retains the observed portal order. Display sorting belongs to the List and Map. A failed HTTP status propagates as an error before JSON decoding. The Android manifest grants INTERNET and the network security configuration disables cleartext traffic app-wide. The default transport uses Ktor 3.6.2 with the Android engine (Apache-2.0) and platform TLS verification. It posts JSON to the verified area URL. Opening a result sends an HTTPS GET with the selected station ID to `/ospzApi/registry/servicearea/{id}`. The detail reader checks that the returned ID matches the request. Both operations disable redirects. Client-side limits are 10 seconds to connect, 15 seconds for socket inactivity, 30 seconds per request and 4 MiB per response. These limits apply locally. The service quota remains unknown. Only a successful JSON response is decoded. Municipality searches disclose the selected area to MIMIT.
 
 The component communicating with MIMIT must sit behind a data source/repository interface, so the source can be replaced or supplemented without rewriting the application logic.
 
 ## Data Model
+
+The initial Kotlin model for `ospzApi` keeps the source fuel ID and label, the optional service mode, and an exact integer amount in thousandths of a euro per source unit. It distinguishes missing prices from zero. The station-level `insertDate` returned by area searches and the per-offer `insertDate` and `validityDate` in station details retain their source names and scopes. See [Price dates shown by the portal](#price-dates-shown-by-the-portal) for the observed display semantics. A station detail can lack coordinates. The model introduces no network access.
 
 - **Store prices as integers** (e.g. thousandths of a euro), not as `Double`. Verify the actual decimal precision used by the source.
 - Store the following separately whenever available: price reporting date/time, data acquisition date/time, and local last update date/time. If the source does not provide a value, do not replace it with a timestamp representing something else.
@@ -53,15 +383,205 @@ Do not invent a geographical center. If the available data does not allow a refe
 
 ## Persistence and Updates
 
-- Each device operates independently. Room stores data for offline browsing. Preferences are stored in DataStore.
-- On first launch, retrieve data according to the verified strategy. Then use local data and check whether the source has newer data before replacing it.
+The last search cache uses Room 2.8.5 (runtime and build-time compiler) and KSP 2.3.15 (build plugin), both Apache-2.0. Schemas v1 through v3 are versioned in `app/schemas/`. The automatic v1-to-v2 migration adds a nullable ISTAT code to the existing search row. New municipality snapshots store that code and the current display name and province. Existing snapshots retain their original MIMIT criteria. Only an unambiguous single-town match can restore a catalogue selection for a legacy snapshot. The search screen reads the last saved snapshot through a repository at startup, including when offline. The database is stored in the application’s private no-backup directory.
+
+The Room processor requests Guava 33.2.1-jre. A KSP-only dependency constraint selects 33.7.2-jre for CVE-2026-102554. The debug and release runtime dependency trees matched before and after the constraint. [OSV advisory](https://osv.dev/vulnerability/GHSA-xxph-c9ww-hj94) · [Guava release notes](https://github.com/google/guava/releases/tag/v33.7.2)
+
+- `last_search` stores one set of submitted criteria and the acquisition timestamp in UTC epoch milliseconds. A missing row means there is no saved search. A row with no stations represents a successful empty search.
+- `last_search_station` stores the MIMIT station ID, display order, optional station coordinates and optional communication timestamp in epoch milliseconds. `last_search_offer` stores each matching offer in display order, including nullable service mode and price in integer thousandths of a euro.
+- The station dialog uses the selected result from either search mode for its offline offers and coordinates. Per-offer validity dates come from the full station response. That response is displayed for the open dialog only.
+- The DAO reads and replaces a complete snapshot in a transaction. Foreign keys cascade from search to stations and offers. A failed replacement rolls back all three tables. Only validated responses from the active request are eligible for saving. A network error or invalid response must preserve the previous acquisition time and results.
+
+- Each device operates independently. Room stores data for offline browsing. The [preferences repository](#settings-storage) uses DataStore independently of Room.
+- On first launch with no saved search, show the blank form. On subsequent launches restore the saved criteria and list. Only an explicit submission refreshes the municipality results.
 - **Safe replacement**: download data to a temporary area, validate it, and then replace the existing data within a transaction. Partial responses, errors, or timeouts must not delete or replace local data. Remove or deactivate stations only after a complete and verifiable update.
 - Retry with backoff, handling of rate limits and incomplete responses, duplicate or invalid data, compatible and incompatible schema changes (if the format is unexpected, retain previous data and notify the user).
-- WorkManager for daily downloads: it does not guarantee an exact execution time, so do not promise punctual updates. Manual refresh must always be available.
+- The first version excludes WorkManager. Manual refresh must always be available.
+
+### Approved extension to nearby searches
+
+The owner approved keeping only the last complete search across both modes. A complete search with zero matches replaces the snapshot. Partial results and their warnings stay in memory. Failed or cancelled searches preserve the snapshot. The [nearby outcome](#nearby-area-requests) now identifies which searches qualify for saving.
+
+Room v3 keeps the single search row and all primary keys. A null `radiusKm` identifies a municipality search with region, province and town. A supported radius identifies a nearby search with all municipality fields null. Only nearby stations carry `distanceKm`, the unrounded distance at search time. Public station coordinates remain available for directions. The device coordinates used to calculate distances must never be written to storage. Station identities and distances can still reveal the area of interest.
+
+Both ViewModels share a repository. For complete nearby results, it writes the filters, radius, acquisition time, ordered stations, distances and matching offers in the same transaction used by municipality searches. Partial and failed results skip the write. A successful nearby write clears the saved label from the previous municipality list.
+
+Startup reads one snapshot. A saved radius selects the nearby screen, including when there are no stations. The repository associates offers and unrounded distances with station IDs. Restoration preserves the stored order and timestamp without writing to Room, loading the area selector, requesting location or contacting MIMIT. The original fix age is transient. A later municipality request failure may recover only a matching municipality snapshot.
+
+The nearby ViewModel keeps the price-ordered list as the source for both display orders. Distance sorting uses the original kilometre values before display rounding. Switching order requires no location lookup, MIMIT request or cache update. Room retains price order even when the current display uses distance.
+
+The explicit v2-to-v3 migration rebuilds the parent table with nullable municipality fields. Within the migration transaction it copies stations and offers to temporary tables before replacing the parent, then restores them in dependency order. Existing rows get null radius and distance. A desktop SQLite replay of the migration SQL passed 12 combinations of v1 or v2, absent, empty or populated snapshots, and foreign keys enabled or disabled. It checked rollback, data, schema, integrity and cascades. The owner reported that `LastSearchCacheCheck` passed on Android at `cf02ca5` using disposable v1 and v2 databases.
+
+### Lifecycle and SavedState review
+
+The owner approved [Lifecycle 2.11.1](https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1) to recover two checks skipped by AGP 9.5.3 with Lifecycle 2.9.4. Both detectors are present in the new runtime AAR without the incompatible Kotlin reference. The app uses a [Gradle constraint](https://docs.gradle.org/current/userguide/dependency_constraints.html) on the existing transitive `androidx.lifecycle:lifecycle-runtime` module. This participates in version selection without forcing a version across unrelated configurations. The [runtime metadata](https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-android/2.11.1/lifecycle-runtime-android-2.11.1.module) aligns the Lifecycle group. [ViewModel SavedState](https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate-android/2.11.1/lifecycle-viewmodel-savedstate-android-2.11.1.module) requests [SavedState 1.4.0](https://developer.android.com/jetpack/androidx/releases/savedstate#1.4.0), up from the previously resolved 1.3.2.
+
+The 16 Lifecycle and five SavedState components are AndroidX releases. All 21 POMs declared Apache-2.0. A targeted public advisory search identified no advisory specific to the two requested runtime versions. The reviewed AARs require at most compile SDK 37.0 and AGP 9.1.0, within the project's existing configuration. No change to the Compose BOM, Gradle wrapper, Android permissions or Room schema is required by these checks.
+
+SHA-256 digests of 21 module files, 11 AARs and two JARs matched the published Google Maven checksums. The binary files also matched their Gradle module sizes and hashes. The files and checksums came from the same publisher. Existing pins remain available for transitive metadata resolution. At `d57a52c` the [strict build and device checks](NOTES.md#lifecycle-verification) passed. The debug dependency model and APK confirmed Lifecycle 2.11.1 and SavedState 1.4.0. All 34 files matched the pinned SHA-256 values in the local Gradle cache.
+
+### Preferences DataStore review
+
+The owner approved `androidx.datastore:datastore-preferences:1.3.0` for the four [settings](SPEC.md#settings). The activity creates the settings ViewModel with a repository backed by this dependency. [AndroidX release notes](https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0) list the stable release dated 21 October 2026. Its [Google Maven POM](https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences/1.3.0/datastore-preferences-1.3.0.pom) declares Apache-2.0, [compatible with GPLv3](https://apache.org/licenses/GPL-compatibility.html). The [Android guide](https://developer.android.com/topic/libraries/architecture/datastore) describes asynchronous, transactional key-value storage using coroutines and Flow. This fits the small set of preferences without changing Room v3.
+
+**Approved storage boundaries.** Use one DataStore instance for the preferences file in the application’s private `noBackupFilesDir`. The [default preferences directory](https://developer.android.com/reference/kotlin/androidx/datastore/preferences/package-summary) is under `filesDir`. Android [excludes the no-backup directory from Auto Backup](https://developer.android.com/identity/data/autobackup). Store only theme, preferred fuel, default radius and service mode. Keep the last complete search in Room and device coordinates in memory. Add no permissions, sensitive data or optional Tink encryption module. Handle preference read and write errors separately from search and cache errors.
+
+**Dependency checks on 12 December 2026.** The review covered Google Maven and Maven Central. [OSV](https://osv.dev/) batch queries returned no matching advisories for the following 23 Maven coordinates at the versions checked.
+
+| Group | Artifacts | Version |
+| --- | --- | --- |
+| `androidx.datastore` | `datastore`, `datastore-android`, `datastore-core`, `datastore-core-android`, `datastore-core-okio`, `datastore-core-okio-jvm`, `datastore-preferences`, `datastore-preferences-android`, `datastore-preferences-core`, `datastore-preferences-core-android`, `datastore-preferences-proto`, `datastore-preferences-external-protobuf` | 1.3.0 |
+| `com.squareup.okio` | `okio`, `okio-jvm` | 3.17.0 |
+| `org.jetbrains.kotlinx` | `atomicfu`, `atomicfu-jvm` | 0.28.0 |
+| `androidx.tracing` | `tracing`, `tracing-android` | 2.0.1 |
+| `androidx.annotation` | `annotation`, `annotation-jvm` | 1.10.0 |
+| `androidx.collection` | `collection`, `collection-jvm`, `collection-ktx` | 1.6.0 |
+
+This check covers the named versions only. The [DataStore Android core metadata](https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-core-android/1.3.0/datastore-core-android-1.3.0.module) requests AndroidX Tracing 2.0.1. The [Tracing Android metadata](https://dl.google.com/dl/android/maven2/androidx/tracing/tracing-android/2.0.1/tracing-android-2.0.1.module) requests Annotation 1.10.0 and Collection 1.6.0. The [Tracing release notes](https://developer.android.com/jetpack/androidx/releases/tracing) describe packet flushing fixes in 2.0.4 and 2.0.5. In the 1.3.0 sources, `PreferenceDataStoreFactory` leaves the builder's tracer null and `DataStoreTracer.android.kt` runs the block directly in that case. The app configures no trace driver. Reassess the fixes before enabling in-process tracing.
+
+The reviewed POMs declare Apache-2.0 except for [datastore-preferences-external-protobuf](https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences-external-protobuf/1.3.0/datastore-preferences-external-protobuf-1.3.0.pom), which declares BSD-3-Clause. The five reviewed AAR manifests requested no permissions. The verification metadata adds SHA-256 values calculated independently of Gradle for 23 module files and 13 Android/JVM binaries. Binary hashes matched their module metadata. For 21 module files the hashes matched published SHA-256 files. For the two AtomicFU modules, the bytes matched across both Maven Central endpoints (`repo.maven.apache.org` and `repo1.maven.org`).
+
+**Runtime comparison at `1ca359b`.** The owner generated the debug and release reports. Both resolved identical dependency trees with 153 distinct group and artifact pairs, up from 136 at `f6961ba`. Counts include Material 3, whose version comes from the Compose BOM, and exclude constraint-only entries. The 17 additions were the 12 DataStore modules, two Okio modules, two AtomicFU modules and `tracing-android`. Six existing modules changed versions across Tracing (1.2.0 to 2.0.1), Annotation (1.9.1 to 1.10.0) and Collection (1.5.0 to 1.6.0). No module disappeared. Neither graph contained Tink or unresolved dependencies.
+
+The 23 new or updated coordinates matched the verification metadata additions at `1ca359b`. All 23 cached module files and three cached JARs matched their SHA-256 values. The five AARs downloaded during the first build attempt also matched. Five JARs were still absent from the local Gradle cache.
+
+**Strict verification at `49c9b47`.** The owner's build stopped at `:app:processDebugNavigationResources` on a missing checksum for `collection-ktx-1.4.2.module`. Both runtime reports show `ui-unit-android:1.12.1` requesting 1.4.2 and Gradle selecting 1.6.0. The cached [Google Maven metadata](https://dl.google.com/dl/android/maven2/androidx/collection/collection-ktx/1.4.2/collection-ktx-1.4.2.module) matched a fresh download byte for byte and its [published SHA-256](https://dl.google.com/dl/android/maven2/androidx/collection/collection-ktx/1.4.2/collection-ktx-1.4.2.module.sha256). Only this metadata file was added to verification for 1.4.2. The selected version remains 1.6.0.
+
+**Cache check at `a5e9c7e`.** After the retry, all 24 module files, eight JARs and five AARs added to verification since `f6961ba` were available in Gradle's local cache. Their SHA-256 values matched the committed metadata. The [build retry](NOTES.md#datastore-dependency-checks) succeeded with a 2 GiB heap.
+
+**Debug APK comparison.** The APK grew from 38,372,294 to 39,987,006 bytes (+1,614,712 bytes, 4.21%). These figures cover the entire debug APK. Gradle reported that it could not strip `libandroidx.graphics.path.so` and `libdatastore_shared_counter.so`. Both files were present for arm64-v8a, armeabi-v7a, x86 and x86_64. All eight entries matched the merged debug native libraries byte for byte. ELF inspection found no `.symtab` or `.debug_*` sections.
+
+### Settings storage
+
+`SettingsDataStore.open(context)` lazily creates one [Preferences DataStore](https://developer.android.com/reference/kotlin/androidx/datastore/preferences/core/PreferenceDataStoreFactory) for `settings.preferences_pb` directly in the application's `noBackupFilesDir`. The repository receives the store as a constructor argument. It has no dependency on the search UI or Room. Each setter updates only its own key in one edit.
+
+| Key | Type | Stored values | Default |
+| --- | --- | --- | --- |
+| `theme` | String | `system`, `light`, `dark` | `system` |
+| `fuel_id` | Long | Petrol 1, diesel 2, LPG 4, methane 3 | 1 |
+| `radius_km` | Int | 5, 10, 15, 20, 50 | 10 |
+| `service_mode` | String | Both `x`, self-service `1`, attended `0` | `x` |
+
+Missing, unknown or incorrectly typed values use the corresponding default in memory. Other fields are preserved. Reads never write defaults back. The radius setter rejects unsupported input before writing. A read I/O failure, including a corrupt file, emits `SettingsRead.ReadError` and ends that collection. Collect again to retry. A write I/O failure returns `SettingsWrite.WriteError`. Neither path resets the file. Coroutine cancellation propagates.
+
+The [device check](NOTES.md#settings-repository-checks) uses a separate temporary file in the application cache. Each test store's coroutine job is cancelled and joined before the next instance opens the same file. At `2fe4ce9` the owner reported that both the isolated settings check and the Room check passed. The saved search remained available offline. At `f6329fc` the owner reported that the [settings screen checks](NOTES.md#settings-navigation) passed. The app maps confirmed preferred fuel IDs and service codes to search filters in memory. An explicit search still determines which criteria can be saved to Room. At `2d9e751` the owner confirmed that the [search defaults checks](NOTES.md#search-defaults) passed and preferences persisted.
+
+### In-app credits
+
+The offline [information section](SPEC.md#settings) distinguishes the [MIMIT open dataset](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) and its IODL 2.0 link from the administrative registries. It summarizes the adaptations listed in the [catalogue](../app/src/main/assets/municipalities/NOTICE.txt) and [boundary](../app/src/main/assets/nearby/NOTICE.txt) notices and links to the [Italian CC BY 4.0 deed](https://creativecommons.org/licenses/by/4.0/deed.it). Each link passes a fixed HTTPS address to an external app only on request. The address contains no search criteria or device location.
 
 ## Mapping
 
-- MapLibre Native for Android, OpenStreetMap geographic data, with OpenStreetMap attribution always visible.
-- OpenFreeMap as the first provider to consider, **subject to evaluation before adoption**: coverage, availability, limits, terms of use, and privacy policy.
-- Tile, style, and font requests reveal the displayed area to the provider. Document this (including in Settings) and do not claim that no location information is communicated.
-- The provider must be replaceable without changing the application logic.
+### Current station directions
+
+Station directions use the detail coordinates when available, otherwise the coordinates from the selected search result with the same station ID. Tapping “Indicazioni” passes only the station latitude and longitude to an external maps app through an Android `geo:` intent. The receiving app handles routing under its own permissions and privacy policy. Commit `3475d29` switched URI construction to Core KTX's `toUri()`. The owner [verified the destination](NOTES.md#lifecycle-verification) on the phone at `d57a52c`.
+
+### Planned in-app map
+
+**Review of 12 December 2026.** The owner approved analysis of MapLibre Native, OpenStreetMap data and OpenFreeMap as a replaceable provider, including local styles and security. The app still has only external directions. The choices below are candidates for the [next decision](NOTES.md#map-review). No dependency, asset, permission or security change was made.
+
+#### Renderer and dependency comparison
+
+The review used release sources and inspected published Android archives in memory. The project uses min SDK 35, compile SDK 37.0, AGP 9.5.3, Gradle 9.8.1 and Compose BOM 2026.09.00.
+
+| Candidate | Published Android requirements | Trade-off |
+| --- | --- | --- |
+| [MapLibre Compose 0.21.0](https://github.com/maplibre/maplibre-compose/releases/tag/v0.21.0) | min SDK 24, minimum compile SDK 37.2, BSD-3-Clause | Declarative camera, layers and clustering. Android support is [beta](https://maplibre.org/maplibre-compose/). This release uses Native FFI, brings additional Compose dependencies and would reopen the deferred SDK upgrade. |
+| [MapLibre Native 13.8.0](https://github.com/maplibre/maplibre-native/releases/tag/android-v13.8.0) via [AndroidView](https://developer.android.com/develop/ui/compose/migrate/interoperability-apis/views-in-compose) | min SDK 23, minimum compile SDK 34, BSD-2-Clause | Fits the current SDK levels. The app would manage `MapView` lifecycle, cleanup on tab changes, camera state, rotation and style reloads. Keep controls and station cards in Compose. |
+
+The default Vulkan AAR requires Vulkan 1.0 and measured 18,755,312 bytes. The [OpenGL ES variant](https://maplibre.org/maplibre-native/android/examples/artifacts/) measured 15,891,139 bytes, includes four ABIs and avoids that hardware requirement. These are archive sizes. APK growth and performance are unmeasured. Prefer OpenGL ES for the initial evaluation. Use the existing search ViewModels, a local GeoJSON source keyed by MIMIT station ID, price labels and [native clustering](https://maplibre.org/maplibre-native/android/examples/styling/circle-layer/). Keep the provider configuration separate from searches, Room v3 and DataStore.
+
+**Dependency estimate.** Comparing published POMs and Gradle module files with the existing debug lint model identified these 13 candidate additions. The [OpenGL AAR](https://repo.maven.apache.org/maven2/org/maplibre/gl/android-sdk-opengl/13.8.0/) SHA-256 was `847e0bc7149254965064440f617c5a9c317dbd899870c8a77fb628ef3190d041`. Nine archives matched SHA-256 values in their publisher's module metadata. Four lacked module metadata. No Play Services, Firebase, advertising or analytics dependency was identified in this review.
+
+| Group | Artifacts | Version | Licence |
+| --- | --- | --- | --- |
+| org.maplibre.gl | android-sdk-opengl | 13.8.0 | BSD-2-Clause |
+| org.maplibre.gl | android-sdk-geojson, android-sdk-turf | 6.0.1 | Apache-2.0 |
+| org.maplibre.gl | maplibre-android-gestures | 0.0.4 | BSD-2-Clause |
+| com.google.code.gson | gson | 2.10.1 | Apache-2.0 |
+| com.squareup.okhttp3 | okhttp | 4.12.0 | Apache-2.0 |
+| com.jakewharton.timber | timber | 5.0.1 | Apache-2.0 |
+| androidx.fragment | fragment | 1.8.9 | Apache-2.0 |
+| androidx.loader, androidx.viewpager, androidx.customview | loader, viewpager, customview respectively | 1.0.0 | Apache-2.0 |
+| androidx.lifecycle | lifecycle-livedata, lifecycle-livedata-core-ktx | 2.11.1 expected through alignment | Apache-2.0 |
+
+The reviewed licences allow GPLv3 distribution with their notices retained. Check the [Android notices](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/platform/android/LICENSE.md) alongside the [core notices](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/LICENSES.core.md). The Android list omits the HarfBuzz entry present in the core list. Include [HarfBuzz's copyright and permission notice](https://github.com/harfbuzz/harfbuzz/blob/c1eb66d4159fec311334aee5c0a59384491d3989/COPYING) and the [FreeType acknowledgement](https://github.com/freetype/freetype/blob/42608f77f20749dd6ddc9e0536788eaad70ea4b5/docs/FTL.TXT). The JSON licence mentioned in the RapidJSON notice concerns its test directory. [MapLibre uses the include directory](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/vendor/rapidjson.cmake).
+
+#### Native security review
+
+[OSV batch queries](https://google.github.io/osv.dev/post-v1-querybatch/) returned no matches for the 13 Maven coordinates. A separate query by the [pinned source commits](https://github.com/maplibre/maplibre-native/tree/android-v13.8.0/vendor) returned three advisories for FreeType 2.13.3 (`42608f77`), four for HarfBuzz 8.2.0 (`c1eb66d4`) and none for RapidJSON (`27c3a8dc`). Maven results alone miss libraries linked into `libmaplibre.so`. The table assesses build configuration and published advisories. It cannot establish runtime exposure on a device.
+
+| Advisories | Assessment for the reviewed Android configuration |
+| --- | --- |
+| [CVE-2026-23865](https://osv.dev/vulnerability/CVE-2026-23865), [CVE-2026-50811](https://osv.dev/vulnerability/CVE-2026-50811) | FreeType variable font handling. TrueType support is included and variable font support enabled. Potentially applicable when processing complete fonts. |
+| [CVE-2026-95512](https://osv.dev/vulnerability/CVE-2026-95512) | FreeType CID font loading. The [FreeType build](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/vendor/freetype.cmake) includes the CID driver. Keep this risk open. |
+| [CVE-2026-113679](https://osv.dev/vulnerability/CVE-2026-113679), [CVE-2026-113680](https://osv.dev/vulnerability/CVE-2026-113680) | HarfBuzz experimental WebAssembly support. The [build configuration](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/vendor/harfbuzz.cmake) shows no enabling flag or WebAssembly runtime. Unlikely to apply. |
+| [CVE-2026-22693](https://github.com/harfbuzz/harfbuzz/security/advisories/GHSA-xvjr-f2r9-c7ww), [OSV-2023-930](https://osv.dev/vulnerability/OSV-2023-930) | HarfBuzz font subsetting. The target compiles `harfbuzz.cc` and omits the separate [subset library](https://github.com/harfbuzz/harfbuzz/blob/c1eb66d4159fec311334aee5c0a59384491d3989/src/harfbuzz-subset.cc). Unlikely to apply. |
+
+The referenced fixes are ancestors of [FreeType 2.15.0](https://github.com/freetype/freetype/tree/VER-2-15-0) and [HarfBuzz 15.2.0](https://github.com/harfbuzz/harfbuzz/releases/tag/15.2.0). MapLibre Android 13.5.5, 13.7.1, 13.8.0 and [main at 0e98316e](https://github.com/maplibre/maplibre-native/tree/0e98316e4da449236147ed563e61593661fe83f7/vendor) still reference the same older revisions. A Gradle constraint cannot replace statically linked code. Waiting for an updated SDK remains an option. Maintaining a custom native build would add toolchain, reproducibility and update work. Local styles reduce exposure to full font downloads while leaving the underlying library versions unchanged. Recheck advisories and available releases before adoption and distribution.
+
+#### Bundled style review
+
+The [OpenFreeMap style repository](https://github.com/hyperknot/openfreemap-styles/tree/006ea5796803ba2df4330888836cb0a8f17473b4) publishes JSON templates. Both parsed locally in memory. Sizes and hashes below cover the original files before any substitution. Neither declares [`font-faces`](https://maplibre.org/maplibre-style-spec/font-faces/). Both specify [PBF glyphs](https://maplibre.org/maplibre-style-spec/glyphs/).
+
+| Template | Bytes | Layers | Noto Sans variants | SHA-256 |
+| --- | ---: | ---: | --- | --- |
+| [Liberty](https://github.com/hyperknot/openfreemap-styles/blob/006ea5796803ba2df4330888836cb0a8f17473b4/styles/liberty/style.json) | 70,501 | 111 | Regular, Bold, Italic | `e6656627d04035c9c8ac04397d260b9a74ebdb69543dce7578668be246797c00` |
+| [Dark](https://github.com/hyperknot/openfreemap-styles/blob/006ea5796803ba2df4330888836cb0a8f17473b4/styles/dark/style.json) | 32,803 | 47 | Regular | `e92aaac9b9fc01f5e94fca1ae726d491efef737874160e90fce796713373c392` |
+
+The two templates total 103,304 bytes before compression. Bundling them allows review of every style change before an app update. The trade-off is that changes to provider paths or design may require a new APK. The [upstream README](https://github.com/hyperknot/openfreemap-styles/blob/006ea5796803ba2df4330888836cb0a8f17473b4/README.md) describes Dark as unfinished. Check label coverage, contrast and marker legibility in both themes before committing to this pairing.
+
+**Redistribution.** The licences permit adaptation and redistribution subject to the following notices. Preserve the provenance of each asset separately from the GPL-3.0-or-later application. Keep full notices available offline in the distribution and record the source revision, modifications and resulting checksums for every update.
+
+- Retain the [repository MIT notice](https://github.com/hyperknot/openfreemap-styles/blob/006ea5796803ba2df4330888836cb0a8f17473b4/LICENSE.md) for Zsolt Ero and both styles' BSD-3-Clause notices, conditions and disclaimers. Avoid any suggestion of endorsement.
+- [Liberty](https://github.com/hyperknot/openfreemap-styles/blob/006ea5796803ba2df4330888836cb0a8f17473b4/styles/liberty/LICENSE.md) credits Mapbox Open Styles and OSM Bright under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) and OpenMapTiles design under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Preserve both credits and the OSM Liberty attribution.
+- [Dark](https://github.com/hyperknot/openfreemap-styles/blob/006ea5796803ba2df4330888836cb0a8f17473b4/styles/dark/LICENSE.md) credits MapTiler.com and OpenMapTiles contributors, and CartoDB Basemaps by Stamen and Paul Norman for CartoDB Inc. Preserve the CC BY 4.0 design and CC BY 3.0 predecessor credits. Link the licences and identify changes to each style.
+- Keep visible, linked credits for [OpenFreeMap](https://openfreemap.org/), [© OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) in a map corner. Link to the [ODbL information](https://www.openstreetmap.org/copyright) and make the detailed design credits accessible from the map. Verify this explicitly with local styles. Keep the MIMIT overlay and its IODL 2.0 credits separate.
+- The repository identifies Noto Sans under SIL OFL 1.1, Maki icons under CC0 and the arrow and Natural Earth data as public domain. The inherited Liberty notice mentions Roboto, but the reviewed templates request Noto Sans. Only style JSON is proposed for packaging. Review individual rights again before bundling any fonts, glyphs, sprites or map data.
+
+#### Map network and storage proposal
+
+**Provider.** [OpenFreeMap](https://openfreemap.org/) offers worldwide OSM coverage and free online display without registration, API keys, published view quotas or an SLA. The [terms](https://openfreemap.org/tos/) require an adult integrator, allow service changes or termination, and restrict automated collection. Offline area downloads are outside this proposal. The published limits per download are 3,000 tiles, 50 MB and four parallel requests with an app-specific User-Agent. The [mobile and custom style guide](https://openfreemap.org/quick_start/) places custom style hosting with the integrator. Packaging the JSON would keep it under app control.
+
+**Privacy.** Loading online tiles discloses the viewed area and zoom. The provider or CDN can see the IP address. MapLibre's [default User-Agent](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/platform/android/MapLibreAndroid/src/main/java/org/maplibre/android/module/http/HttpRequestImpl.java) includes app identity and version, SDK details, Android API level and ABI. The [11 December privacy policy](https://openfreemap.org/privacy/) describes no tracking cookies, routine logs without IPs, possible IP and URL logging on errors for seven days, and temporary IP logging during security incidents for up to 30 days. It lists hosting in Germany and Finland and possible Cloudflare use. Explain this before loading and in Settings. Keep the map location component off. Never include a phone fix, prices, filters or station records in provider requests.
+
+**Proposed controls, pending approval.**
+
+1. Load a reviewed JSON asset through [`Style.Builder.fromJson`](https://maplibre.org/maplibre-native/android/api/-map-libre%20-native%20-android/org.maplibre.android.maps/-style/-builder/from-json.html) only after explicit map selection. Replace the templates' `__TILEJSON_DOMAIN__` with the reviewed host. Reject unknown sources, unresolved placeholders, full font declarations and remote style replacement. The [glyph manager](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/src/mln/text/glyph_manager.cpp) parses PBF glyphs separately from full fonts. [Both requests use the same resource kind](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/src/mln/storage/resource.cpp). Checking `Glyphs` alone cannot distinguish them.
+2. Before network activity, configure the [MapLibre-wide OkHttp factory](https://maplibre.org/maplibre-native/android/api/-map-libre%20-native%20-android/org.maplibre.android.module.http/-http-request-util/set-ok-http-client.html) independently of the MIMIT Ktor client. OkHttp is a runtime dependency of MapLibre. Direct API use would require a reviewed compile dependency. Allow only HTTPS GETs to the exact host `tiles.openfreemap.org` on port 443 with approved paths, standard TLS verification, no redirects, credentials or arbitrary query strings. Reject unexpected resources before sending. Bound timeouts and decompressed response sizes before MapLibre buffers them. Disable HTTP logging and keep the action journal off.
+3. Validate the [TileJSON](https://maplibre.org/maplibre-style-spec/sources/) from `/planet` before using its tile URLs. The provider's [generator](https://github.com/hyperknot/openfreemap/blob/c6d19d8e4a0c2f9ef34dece3400464f8b5a39701/linux_host/linux_host_lib/metadata_to_tilejson.py) and [routing configuration](https://github.com/hyperknot/openfreemap/blob/c6d19d8e4a0c2f9ef34dece3400464f8b5a39701/linux_host/linux_host_lib/nginx_config_gen.py) indicate a changing version in `/planet/{version}/{z}/{x}/{y}.pbf`. Check the origin, path structure and zoom range. Prefer supplying validated tile templates to the local source and fixed attribution links to the UI. Recheck every outgoing URL, including those derived from metadata.
+4. Limit other requests to the reviewed Noto Sans stacks and numeric ranges under `/fonts/{fontstack}/{range}.pbf`, the [sprite JSON and PNG pairs](https://maplibre.org/maplibre-style-spec/sprite/) at `/sprites/ofm_f384/ofm` including high-density variants, and Liberty's `/natural_earth/ne2sr/{z}/{x}/{y}.png` relief. Dark declares the same raster source without referencing it in a layer. Consider removing that unused declaration. A local style still needs online resources.
+5. The OpenGL manifest adds `ACCESS_NETWORK_STATE` and `ACCESS_WIFI_STATE` to the current app permissions. [MapView](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/platform/android/MapLibreAndroid/src/main/java/org/maplibre/android/maps/MapView.java) checks connectivity and [ConnectivityReceiver](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/platform/android/MapLibreAndroid/src/main/java/org/maplibre/android/net/ConnectivityReceiver.java) observes changes. Retain the former for automatic reconnection if approved. No Wi-Fi API use was identified in the static review. Test [excluding the latter](https://developer.android.com/build/manage-manifests) from the merged manifest. Neither permission change is approved.
+6. [Ambient caching](https://maplibre.org/maplibre-native/android/api/-map-libre%20-native%20-android/org.maplibre.android.offline/-offline-manager/set-maximum-ambient-cache-size.html) defaults to 50 MB. With no offline regions, setting zero disables normal resource writes. [SQLite can still initialize](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/platform/default/src/mln/storage/offline_database.cpp). The [default resource directory](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/platform/android/MapLibreAndroid/src/main/java/org/maplibre/android/storage/FileSource.java) is normally `filesDir`, eligible for [Auto Backup](https://developer.android.com/identity/data/autobackup). Propose a private `noBackupFilesDir` path and wait for successful path and cache configuration before loading a style. Check for an initial `mbgl-offline.db` in the default path. If privacy controls fail, leave the map unloaded and preserve the list.
+
+#### OpenFreeMap desktop check
+
+On 12 December 2026 the owner approved a live check from the project terminal. Python's default `urllib` client received HTTP 403 with [Cloudflare error 1010](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1010/) for the site, TileJSON and both styles. Cloudflare identifies this as a client signature rejection. Repeating the metadata requests with `User-Agent: PrezziCarburante-ProviderCheck/1.0 (+https://github.com/PicciHud/prezzicarburante)` returned HTTP 200. This identifies the desktop test only. The Android SDK's actual User-Agent remains untested.
+
+**Metadata.** Two HTTPS GETs per JSON resource, with normal TLS checks, no redirects and a 1 MiB read limit, produced matching hashes across the two reads. All three responses used `application/json`. These sizes and hashes describe the observed responses and must not be used to pin future provider data.
+
+| Resource | Body bytes | SHA-256 |
+| --- | ---: | --- |
+| [TileJSON](https://tiles.openfreemap.org/planet) | 19,254 | `d60d9c01175e10d95173a3cd379aa57e580daf95f089afe84014979d63233788` |
+| [Liberty](https://tiles.openfreemap.org/styles/liberty) | 43,311 | `408245464e76791801a64393c403433d09e8110eb9516040f8dc2b62584eee2a` |
+| [Dark](https://tiles.openfreemap.org/styles/dark) | 20,960 | `c90dbfd0e428f7ea40740c29e789167c24f79e91327761960e08c44ca8f7795e` |
+
+After replacing `__TILEJSON_DOMAIN__` with `tiles.openfreemap.org` in the [pinned templates](#bundled-style-review), both parsed JSON objects equalled their live counterparts. Neither declared `font-faces`. TileJSON 3.0.0 advertised zoom levels 0–14 and 16 vector layers covering every source layer referenced by either style. The attribution linked OpenFreeMap, OpenMapTiles and OpenStreetMap. The single observed template was `https://tiles.openfreemap.org/planet/20261122_124456_pt/{z}/{x}/{y}.pbf`. Its version segment can change.
+
+**Resource headers.** The public [Arese station 30892](#nearby-search-check-on-9-december-2026) fell within the advertised bounds. Local XYZ conversion gave `14/8604/5857` and `6/33/22`. Nine individual HTTPS HEAD requests to `tiles.openfreemap.org` with the same test identifier returned HTTP 200 without redirects. The tile paths disclosed the public reference area. No device position was used. No resource bodies were downloaded for these checks.
+
+| Sample | Requests | Content-Type | Content-Length in bytes |
+| --- | ---: | --- | --- |
+| Vector tile at zoom 14 under the observed version | 1 | `application/vnd.mapbox-vector-tile` | Absent |
+| `/natural_earth/ne2sr/6/33/22.png` | 1 | `image/png` | 325,105 |
+| `/fonts/{fontstack}/0-255.pbf` for Noto Sans Regular, Bold and Italic | 3 | `application/x-protobuf` | Absent |
+| `/sprites/ofm_f384/ofm.json` and `ofm@2x.json` | 2 | `application/json` | Absent |
+| `/sprites/ofm_f384/ofm.png` and `ofm@2x.png` | 2 | `image/png` | 49,454 and 118,872 respectively |
+
+Do not rely on Content-Length alone for size limits. HEAD cannot establish that a tile is populated, valid or usable by MapLibre. These checks cover one public area and one network environment. They do not establish national coverage or service availability on the owner's phone.
+
+#### Map verification plan
+
+- In an approved Android trial, check the actual client identification, resource requests, decoded sizes, normal and high-density sprites and visible attribution at the Arese reference point. Avoid bulk downloads. Reconfirm licences and provider terms at adoption.
+- After approval, verify both runtime graphs, native revisions, strict checksums, merged manifest, ABI packaging and APK size. Test rejection of unknown hosts, redirects, invalid metadata, complete fonts, malformed responses and excessive sizes with local fixtures. Confirm no requests from the list, at startup or after leaving the map.
+- On device, verify both themes, credits, rotation, Back, state across tabs, price markers, clusters, empty and partial results, missing coordinates, offline behaviour and reconnection without Wi-Fi permission. Check storage and logs for retained tile URLs and areas. Preserve the installed app, preferences and last search across updates. No device results exist for this proposal.

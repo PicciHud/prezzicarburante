@@ -1,0 +1,67 @@
+package com.dado.prezzicarburante.data.settings
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.dado.prezzicarburante.data.nearby.nearbyRadiiKm
+import java.io.IOException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+
+internal sealed interface SettingsRead {
+    data class Loaded(val settings: AppSettings) : SettingsRead
+    data object ReadError : SettingsRead
+}
+
+internal enum class SettingsWrite { Saved, WriteError }
+
+private val themeKey = stringPreferencesKey("theme")
+private val fuelKey = longPreferencesKey("fuel_id")
+private val radiusKey = intPreferencesKey("radius_km")
+private val modeKey = stringPreferencesKey("service_mode")
+private val defaults = AppSettings()
+
+private fun Preferences.decode(): AppSettings {
+    // A key can have the right name but an unexpected type. Recover each field independently.
+    val values = asMap()
+    val themeCode = values[themeKey] as? String
+    val fuelId = values[fuelKey] as? Long
+    val modeCode = values[modeKey] as? String
+    return AppSettings(
+        theme = ThemePreference.entries.firstOrNull { it.code == themeCode } ?: defaults.theme,
+        fuel = PreferredFuel.entries.firstOrNull { it.portalId == fuelId } ?: defaults.fuel,
+        radiusKm = (values[radiusKey] as? Int)?.takeIf { it in nearbyRadiiKm } ?: defaults.radiusKm,
+        mode = PreferredServiceMode.entries.firstOrNull { it.code == modeCode } ?: defaults.mode,
+    )
+}
+
+internal class SettingsRepository(private val store: DataStore<Preferences>) {
+    val settings: Flow<SettingsRead> = store.data
+        .map<Preferences, SettingsRead> { SettingsRead.Loaded(it.decode()) }
+        .catch { error ->
+            if (error !is IOException) throw error
+            emit(SettingsRead.ReadError)
+        }
+
+    suspend fun setTheme(theme: ThemePreference) = save(themeKey, theme.code)
+
+    suspend fun setFuel(fuel: PreferredFuel) = save(fuelKey, fuel.portalId)
+
+    suspend fun setRadiusKm(radiusKm: Int): SettingsWrite {
+        require(radiusKm in nearbyRadiiKm)
+        return save(radiusKey, radiusKm)
+    }
+
+    suspend fun setMode(mode: PreferredServiceMode) = save(modeKey, mode.code)
+
+    private suspend fun <T> save(key: Preferences.Key<T>, value: T): SettingsWrite = try {
+        store.edit { it[key] = value }
+        SettingsWrite.Saved
+    } catch (_: IOException) {
+        SettingsWrite.WriteError
+    }
+}

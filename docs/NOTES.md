@@ -1,0 +1,219 @@
+# Search, settings and map handoff
+
+## Current handoff
+
+The last verified app revision is `d57a52c` on `feature/android-bootstrap`. Commit `07105a1` recorded the results. The settings and lint work is complete. No device checks remain for this scope.
+
+- **Implemented.** “Lista” and “Impostazioni” use manual Compose navigation. DataStore saves the theme and three search defaults. Room v3 restores the last complete search with its original filters. “Informazioni” includes the verified project license link.
+- **Verified.** The [strict debug build](#lifecycle-verification) and both nearby checks passed. The owner confirmed both instrumentation suites, offline restoration, preferences, rotation, navigation and the station destination in the external maps app. Lint reported zero errors and three warnings.
+- **Deferred.** Keep Gradle 9.8.1 and AGP 9.5.3. Keep Compose BOM 2026.09.00 with compile SDK 37.0. Revisit the BOM and SDK upgrade together. The launcher icon remains part of visual refinement before release. See the [six lint decisions](#owner-decisions-after-the-lint-review).
+- **Map review.** The owner approved the local style review and [OpenFreeMap desktop check](DATA_SOURCES.md#openfreemap-desktop-check). The [planned map](SPEC.md#map) remains unimplemented. See the [next decision](#map-review).
+- **[DA CONFERMARE] Release.** The version code formula and first release version remain open. The app build script currently declares neither `versionName` nor `versionCode`.
+
+No commands are due for this handoff. The [build and device commands](#settings-repository-checks) and [dependency inspection commands](#lifecycle-verification) are available for repeat checks after future changes.
+
+## Map review
+
+On 12 December 2026 the owner approved evaluating MapLibre Native with `AndroidView`, OpenGL ES and OpenFreeMap, then examining seven native security advisories and the feasibility of packaging Liberty and Dark. The [technical record](DATA_SOURCES.md#planned-in-app-map) covers alternatives, evidence and limits. The review changed documentation only. No Gradle tasks, APK installation or device checks were performed.
+
+The subsequent desktop check reproduced HTTP 403 with Cloudflare error 1010 using Python's default client identification. A descriptive test User-Agent yielded HTTP 200 for TileJSON and both styles. Liberty and Dark matched the reviewed templates after host substitution. Nine resource URLs returned HTTP 200 to HEAD requests. This establishes desktop reachability for the sample. Android access, decoding and rendering remain untested.
+
+**[DA CONFERMARE] Next decision.** Decide whether to plan an isolated Android feasibility test with reviewed local styles and restricted network access, or wait for a MapLibre Android release with updated native libraries. Bundled styles reduce exposure to remote fonts while the underlying FreeType advisories remain open.
+
+Before any code change, agree on scope and packages. Adopting a provider or dependency, changing permissions or security configuration, and accepting residual risk require explicit approval. Preserve the verified app and its saved search. The [verification plan](DATA_SOURCES.md#map-verification-plan) applies only to future approved work.
+
+## Current implementation
+
+- On `feature/android-bootstrap`, precise access still requires a new fix from GPS, fused or network within 30 seconds. The owner approved a separate approximate path. After a short explanation, the app can use a fused or network fix up to ten minutes old. If none is available, it listens for up to six seconds. [Location selection and checks](DATA_SOURCES.md#nearby-area-requests)
+- The owner reported successful build, tests and lint for the earlier strategy at `7566400`.
+- Commit `ad1853a` removed the temporary location diagnostics from both build variants. The device timings below predate that cleanup.
+
+## Earlier device observations
+
+The owner tested on LineageOS 24 with microG and reported using position.xyz as the location provider. “Ricerca della posizione approssimativa…” remained visible for about 30 seconds, followed by “Posizione non disponibile” and the two-minute recency requirement. A repeat produced the same error. The app did not reach “Ricerca in corso…” on these attempts.
+
+The navigation app appeared to locate the phone immediately. Returning to “Vicino a me” still gave inconsistent results. Searches felt very fast once a position was available. After closing and reopening the app, a previous position sometimes appeared to be reused. Testing indoors and just outside the window made little difference.
+
+On `2978e35`, the owner reported a slow search after switching to 50 km. All [five recorded lookups](DATA_SOURCES.md#nearby-area-requests) selected a position. In the last lookup a usable fix was already available, but the app waited 30 seconds for a newer one and then used the original fix. The trace ends before area selection.
+
+On `a6ba32f`, two approximate lookups received only fixes older than eight minutes from fused and network. Both timed out. The owner approved precise access to investigate repeated lookups.
+
+On `f8349bb`, the owner reported faster acquisition. With precise access, network supplied a new fix on both attempts. The lookups took 5,132 ms and 4,943 ms. All three subscriptions stopped on each attempt. [Device timings](DATA_SOURCES.md#nearby-area-requests)
+
+On `9bbbefd`, the owner reported that all tests passed. After closing and reopening the app, the owner saw saved municipality results but no previous nearby results. That version kept nearby results in the search ViewModel only.
+
+## Last search and sorting
+
+The owner reported a successful installation and `Last search cache check passed.` with code `-1` at `cf02ca5`. The [Room v3 migration](DATA_SOURCES.md#approved-extension-to-nearby-searches) ran against disposable v1 and v2 databases. The owner had uninstalled the earlier app, so the original cache was unavailable for an upgrade check.
+
+- At `687a8e0` the owner confirmed that the municipality search remained unchanged after the update. The owner reported success at `4437ade` for nearby saving and all tests passed at `b92b583` for offline restoration. As approved, only a complete search, including an empty one, replaces the previous snapshot. Partial nearby results and warnings stay in memory.
+- Commit `023020e` added [nearby sorting](SPEC.md#sorting) for current, partial and restored results. Price is the initial order. Distance uses unrounded values. The choice lasts for the session. Municipality results keep price order. The owner acknowledged the change without listing individual checks.
+
+## Approved settings
+
+The activity-scoped settings ViewModel connects the [settings screen](SPEC.md#settings) to [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0). The repository saves theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir` and handles read and write errors separately. Theme changes apply throughout the app after saving. The owner verified the [search defaults](#search-defaults) and the [replacement license link](#app-information) on the device.
+
+## App information
+
+The owner requested “Informazioni” after the warning fixes. `feature/settings/AboutContent.kt` uses installed package metadata and `res/values/about.xml`. The current debug output metadata had an empty version name, so the UI falls back to “Versione di sviluppo”. Release versioning is unchanged. The repository link follows the public Git origin. The [credits](SPEC.md#settings) use the bundled ISTAT notices and the MIMIT dataset terms.
+
+At `646ae78` the owner confirmed readability in both themes, persistent preferences and offline search restoration. Five links worked. The GNU link failed on the phone and a desktop HTTPS check could not reach that host. The replacement [project license](https://github.com/PicciHud/prezzicarburante/blob/main/LICENSE) returned HTTP 200 and the raw file matched the local `LICENSE` byte for byte.
+
+At `4f811d3` the owner confirmed that the replacement GPL link works on the phone.
+
+## Settings navigation
+
+The owner approved manual constructor injection and manual Compose navigation. The existing factory creates `SettingsViewModel` with `SettingsRepository` and the application DataStore. `AppNavigation.kt` uses Material 3 bottom navigation with “Lista” and “Impostazioni”. It remembers the selected destination and uses a separate saveable state key for each section. Add “Mappa” between the two when the map is functional. No navigation or injection dependency was added.
+
+At `f6329fc` the Gradle daemon log recorded a successful 26-second build. Lint reported zero errors and six warnings. The Gradle problems report still lists the plugin's `Configuration.setVisible` deprecation. The owner reported both instrumentation suites passing with code `-1` and successful manual checks. At that commit the three saved search preferences had no effect on searches.
+
+To repeat the navigation checks, use a saved nearby list offline. Sort by distance, scroll down and open settings. Change all four values, including a theme different from the system. Check the system bar icons, rotate and return using Back. Repeat using the list tab. Verify the mode, filters, results, timestamp, sort and scroll position. Check Back from a station detail and from nearby search. Repeat tab switching with an edited municipality form and the keyboard open.
+
+Check persistence after a cold start. Switching sections must not submit a new search. Open settings during location acquisition and check that returning shows an interruption without a new lookup. The Room suite now also checks cancellation, late permission callbacks and preservation of partial and restored results when leaving the list.
+
+## Search defaults
+
+`MainActivity` passes confirmed defaults to both search ViewModels. A first read error allows searches with the built-in defaults. Room and DataStore can finish in either order. The Room suite now checks defaults, explicit filter selections, the submitted municipality fuel code, partial results, retries and restored lists with and without stations.
+
+At `2d9e751` the owner reported a successful 32-second build and both in-place APK updates. The settings repository and ViewModel checks passed, as did the Room suite. Both instrumentation runs returned `-1`. The owner confirmed the manual checks passed and preferences persisted.
+
+The local Gradle report lists the [six requested tasks](#settings-repository-checks), 15 diagnostics for the plugin's deprecated `Configuration.setVisible` call and one Kotlin warning for an unnecessary safe call in `PairedMunicipalitySearchCheck.kt` at line 73. The test line dates to `0f4c4d0`. Debug lint reported zero errors and six warnings.
+
+To repeat the checks, keep a search with different filters, update both APKs in place and run both instrumentation suites.
+
+1. Offline, set “Benzina”, “Self-service” and 5 km. Return to the saved list and check the original results, filters and time, including after a cold start. No location request should start.
+2. Return to the municipality screen if needed. Edit the town and check the preferred fuel and mode. Select a different fuel manually, then change the preferred mode. Only the untouched field should follow the new setting.
+3. From the municipality screen start “Vicino a me”. Verify the actual filters and radius. When filters differ from the municipality result, check the nearby summary before submission.
+4. Change preferences with nearby results open. Check that the open list retains its criteria. Return to the municipality screen and verify the new radius. Override it manually and check the next request.
+
+## Settings packages
+
+The owner approved the following packages under `com.dado.prezzicarburante` in the existing app module:
+
+- `data.settings` in `src/main`: `AppSettings.kt` holds the four preferences and defaults. `SettingsDataStore.kt` owns one application-scoped instance in `noBackupFilesDir`. `SettingsRepository.kt` exposes a Flow and updates individual preferences, distinguishing read and write errors. Keep storage independent of Compose and the resource-backed enums in `feature.search`. Map stable fuel and service codes at the feature boundary.
+- `data.settings` in `src/androidTest`: `SettingsRepositoryCheck.kt` runs against a separate temporary file. Check defaults, individual updates, reopening the file, invalid values and read/write failures. The single instrumentation entry point delegates to this check only when requested.
+- `feature.settings` in `src/main` contains `SettingsViewModel.kt`. `SettingsScreen.kt` displays the four selectors and read/write errors. Theme selection is applied in `ui.theme`.
+
+## Settings ViewModel
+
+`SettingsViewModel` exposes a read-only StateFlow. It accepts changes once the repository has loaded the settings and serializes writes in selection order. The repository flow supplies the confirmed values. A read error preserves any previous values and allows explicit retry. Write errors are tracked per field until a successful write to that field. Unsupported radii are ignored.
+
+The `settings` suite now runs the repository check and `feature.settings.SettingsViewModelCheck.kt` through the same instrumentation entry point. The ViewModel check uses the real repository with an in-memory DataStore test double on the main dispatcher. It covers loading, read retry, queued changes, a failed write, recovery and an independent repository update. This test does not exercise Compose navigation.
+
+At `d48c337` the owner reported a successful 26-second build and both APK installations. The settings repository and ViewModel checks passed together, and the original Room check passed separately. Both invocations returned `-1`. The owner confirmed the saved search was still available offline. Debug lint reported zero errors and six warnings.
+
+The Gradle problems report attributed all 15 deprecation entries to `com.android.internal.application` calling `Configuration.setVisible(boolean)`. The console summary mentions Gradle 10. The detailed report and the [Gradle migration guide](https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecate-visible-property) specify Gradle 11 for this API. Compatibility with Gradle 10 has not been tested. The owner approved replacing the deprecated [srcDir method](https://developer.android.com/reference/tools/gradle-api/9.4/com/android/build/api/dsl/AndroidSourceDirectorySet) with `assets.directories.add("schemas")` for Android test assets. The schema path is unchanged. This change is independent of the plugin warnings. At `931a114` the owner reported that the build and Room check passed. The local report still showed 15 occurrences of `Configuration.setVisible(boolean)` in the Android plugin. Debug lint reported zero errors and six warnings. The three Room schema assets in the available test APK matched the source files byte for byte. The APK timestamp predates this build, so this comparison does not establish a fresh package build.
+
+## Android build warnings
+
+The owner requested fixes for the warnings at `2d9e751`. Commit `615dbc6` checks the merged station list for null once before asserting IDs and service modes. All 15 `Configuration.setVisible` diagnostics came from the Android application plugin. The [AGP 9.5 release notes](https://developer.android.com/build/releases/agp-9-5-0-release-notes) list fixes for issues 560282299 and 565740572. The owner approved AGP 9.5.3 with the existing Gradle 9.8.1 wrapper, JDK 17, SDK 37 and strict dependency verification. The [plugin POM](https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/9.5.3/gradle-9.5.3.pom) declares Apache-2.0. A targeted public advisory search found no issue specific to this plugin version. This is a build tool change.
+
+The SHA-256 values of 95 files across 47 components matched Google Maven's published checksums. These cover 48 JARs, 36 POMs and 11 Gradle module files, including AAPT2 for Linux, macOS and Windows. The publisher provided both files and digests. The other 625 pins and the verification policy were preserved. The [UTP worker POM](https://dl.google.com/dl/android/maven2/com/android/tools/utp/gradle-work-action/32.5.3/gradle-work-action-32.5.3.pom) replaces the old module metadata and requires Android test tooling 1.0.8. A static scan of the new plugin JAR found no class referencing both the Gradle configuration interface and `setVisible`.
+
+At `63c18ca` the owner's first strict build failed during root classpath configuration. The initial review missed the Bouncy Castle BOM imported through dependency management in the [sdk-common 32.5.3 POM](https://dl.google.com/dl/android/maven2/com/android/tools/sdk-common/32.5.3/sdk-common-32.5.3.pom). Gradle reported the same POM from two repositories and one module file. Both cached files matched Maven Central's [POM](https://repo.maven.apache.org/maven2/org/bouncycastle/bc-jdk18on-bom/1.80.2/bc-jdk18on-bom-1.80.2.pom) and [module metadata](https://repo.maven.apache.org/maven2/org/bouncycastle/bc-jdk18on-bom/1.80.2/bc-jdk18on-bom-1.80.2.module) byte for byte and matched their published SHA-256 values. Both hashes were added. All 65 of the 95 updated tool files present in the local cache matched their pins.
+
+At `646ae78` the owner's strict build with `--warning-mode all` succeeded in 3m 29s. All 86 actionable tasks executed. Neither `Configuration.setVisible` nor the Kotlin safe-call warning appeared in the log. Both standalone nearby checks passed. The debug unit test task reported `NO-SOURCE`. Both APK updates succeeded and the settings and Room suites returned `-1` with their success messages.
+
+Debug lint reported zero errors and six warnings. One warning, `ObsoleteLintCustomCheck`, indicates that `lifecycle-runtime` references an incompatible Kotlin lint API. Lint skipped `UnsafeLifecycleWhenUsage` and `RepeatOnLifecycleWrongUsage`. No dependency change or warning suppression was made for this issue.
+
+## Debug lint review
+
+At `4f811d3` the existing debug report recorded zero errors and six warnings. This review used the report, compiled dependency model, APK and published AndroidX archives. No build was run for the review.
+
+- `ObsoleteLintCustomCheck` is a gap in static analysis. The bundled Lifecycle 2.9.4 lint JAR matches the rejected JAR and references an incompatible signature of `KtLightModifierList.getKotlinOrigin()`. No direct calls to `repeatOnLifecycle` or the suspending Lifecycle state helpers were found in app sources. The runtime archives for 2.10.0, 2.11.0 and [2.11.1](https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1) contain both detectors without this reference. The owner approved a targeted Lifecycle 2.11.1 update after this review.
+- `GradleDependency` suggests Compose BOM 2026.12.00 over 2026.09.00. Its [published mapping](https://dl.google.com/dl/android/maven2/androidx/compose/compose-bom/2026.12.00/compose-bom-2026.12.00.pom) selects Compose UI 1.13.1. The Android archive requires [compile SDK 37.1](https://developer.android.com/jetpack/androidx/releases/compose-ui), while the project uses 37.0. Evaluate this separately.
+- `AndroidGradlePluginVersion` concerns the Gradle wrapper (9.8.1 to 9.9.4). AGP is already 9.5.3.
+- `Typos` misreads the Italian word “momento” as English. Declare [the Italian tools locale](https://developer.android.com/studio/write/tool-attributes#tools_locale) in the default Italian string resources.
+- `UseKtx` suggests `String.toUri()` for the directions intent. Core KTX 1.18.0 is already on the compile classpath.
+- `MissingApplicationIcon` remains open for launcher icon design before release.
+
+### Owner decisions after the lint review
+
+| Lint finding | Decision and verification |
+| --- | --- |
+| `ObsoleteLintCustomCheck` | Approved Lifecycle 2.11.1. The runtime version constraint and [checksums](DATA_SOURCES.md#lifecycle-and-savedstate-review) are in place. The debug model and APK confirmed the versions. Lint no longer reports the skipped checks. |
+| `Typos` | Approved in `75a3bf7`. `strings.xml` and `about.xml` declare `tools:locale="it"` for the spellchecker. Keep the Italian wording and the device language behaviour unchanged. |
+| `UseKtx` | Approved in `3475d29`. `StationDetailDialog.kt` uses Core KTX's `toUri()` with the original `geo:` URI and station coordinates. The owner verified that “Indicazioni” opens the correct station in the maps app. |
+| `MissingApplicationIcon` | Deferred to visual refinement before release. Review the launcher artwork, adaptive layers and monochrome variant separately. The manifest stays unchanged. |
+| `GradleDependency` | Defer Compose BOM 2026.12.00 and the associated compile SDK upgrade. Keep BOM 2026.09.00 and compile SDK 37.0. |
+| `AndroidGradlePluginVersion` | Keep the verified wrapper at Gradle 9.8.1 and AGP at 9.5.3. No move to Gradle 9.9.4 is planned in this step. |
+
+Keep lint warnings visible and dependency verification strict. The launcher icon and the two available-version notices are the only remaining warnings in the verified debug report.
+
+### Lifecycle verification
+
+At `d57a52c` the owner's strict build succeeded in 1m 8s with 34 tasks executed and 52 up to date. The two standalone nearby checks passed, including 39 Arese stations with complete coverage and 34 without VA. The debug unit test task reported `NO-SOURCE`. Both APK installations succeeded. The owner reported passing settings repository, settings ViewModel and Room checks with instrumentation code `-1` for both runs.
+
+The debug dependency model and APK version files confirmed Lifecycle 2.11.1 and SavedState 1.4.0. All 34 newly pinned files in the local cache matched their SHA-256 values. Lint reported zero errors and three warnings, down from six. The report no longer lists `ObsoleteLintCustomCheck`, `Typos` or `UseKtx`. The report does not enumerate every executed detector.
+
+The owner confirmed that the saved search remained available offline, preferences persisted, rotation and navigation worked and “Indicazioni” opened the correct destination. To repeat the checks, use the [strict build and device commands](#settings-repository-checks). For a detailed dependency report, run the following commands.
+
+```sh
+./gradlew --dependency-verification strict --console=plain :app:dependencyInsight --configuration debugRuntimeClasspath --dependency androidx.lifecycle:lifecycle-runtime
+./gradlew --dependency-verification strict --console=plain :app:dependencyInsight --configuration debugRuntimeClasspath --dependency androidx.savedstate:savedstate
+```
+
+On the device, update in place. Check that the restored search remains available offline, rotate with settings open and return to the same list. Check the saved preferences and open “Indicazioni” on a station with coordinates. Confirm that the maps app receives the intended destination.
+
+## Settings repository checks
+
+At `0f0bc4e` the owner reported that the debug app installed on the FP4. Gradle reported no connected devices during `:app:installDebugAndroidTest`. Separately, the generated test manifest listed `SettingsRepositoryCheck` twice and omitted `LastSearchCacheCheck`. Both classes were in the test DEX. The owner approved using `LastSearchCacheCheck` as the sole instrumentation entry point. With no suite argument or with `-e suite room`, it runs the original Room checks. With `-e suite settings`, it runs only the settings check. Other suite names fail explicitly.
+
+At `2fe4ce9` the Gradle report and daemon log confirmed that the six tasks below completed successfully in 6 seconds with a 2 GiB heap. Debug lint reported zero errors and six warnings. The packaged test manifest contained only `LastSearchCacheCheck` and both classes were present in the DEX. The owner installed the rebuilt test APK, reported both success messages with result code `-1` and confirmed that the saved search remained available offline.
+
+To repeat the build checks independently of the device connection, run the following command.
+
+```sh
+./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' \
+  --dependency-verification strict --console=plain --warning-mode all \
+  :app:assembleDebug :app:assembleDebugAndroidTest :app:test :app:lint \
+  :app:checkNearbyStations :app:checkNearbySearch
+```
+
+With the FP4 listed as `device` by `adb devices -l`, update both APKs in place. Keep the saved search. Run the settings and Room suites separately.
+
+```sh
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk &&
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w -r -e suite settings com.dado.prezzicarburante.test/com.dado.prezzicarburante.data.cache.LastSearchCacheCheck
+adb shell am instrument -w -r com.dado.prezzicarburante.test/com.dado.prezzicarburante.data.cache.LastSearchCacheCheck
+```
+
+Expect both `Settings repository check passed.` and `Settings ViewModel check passed.` in the settings result. The Room result should contain `Last search cache check passed.`. Each invocation should return code `-1`. The repository check exercises a live Flow, writes and reopening, invalid values, an injected write failure and malformed protobuf input. It never opens the production settings file. Verify that the existing saved search still opens offline after the update. Check the settings screen separately on the device.
+
+## Checks for the current app
+
+At `b1092d4` the owner reported that Room instrumentation and all requested manual checks passed. The nearby search survived the in-place update. Offline with location disabled, the app restored the filters, prices, distances, saved time and notice without requesting location. Distance sorting, rotation, opening a detail and returning to price order worked. This covered the existing search and cache with the dependency installed, before the preferences repository was added.
+
+For future in-place updates, first save a complete nearby search with multiple stations. Keep the existing app installed and preserve its data. Use the [build, installation and instrumentation commands](#settings-repository-checks) above.
+
+- Expect `Last search cache check passed.` and result code `-1`. Open the updated app offline with location disabled. Check the original nearby filters, radius, prices, distances, saved time and distance notice. There should be no permission prompt or automatic lookup. This update keeps schema v3.
+- Switch to ascending distance while offline. Check that the nearest station appears first, rotate the screen, open its detail, then switch back to price. Check that the stations, saved time and distance notice remain intact. A fresh launch starts with price. Municipality results should have no sort picker.
+- With precise permission, run two consecutive nearby searches. Distinguish the wait during “Ricerca della posizione…” from “Ricerca in corso…”.
+- With approximate permission, check the explanation, the return to municipality search and the displayed position age after continuing. With location denied, check that municipality search still works.
+
+## DataStore dependency checks
+
+The owner generated the baseline reports in `app/build/reports/datastore-before/` at `f6961ba`. Debug and release had identical runtime graphs with Tracing 1.2.0 and no DataStore or Tink. The existing debug APK measured 38,372,294 bytes. Both report directories are ignored by Git.
+
+At `1ca359b` the owner generated the three reports in `app/build/reports/datastore-after/`. The [runtime comparison](DATA_SOURCES.md#preferences-datastore-review) matched the expected changes in both variants. The debug report includes a deprecation warning for the existing Android test schema source directory (`srcDir`), introduced in `0f4c4d0`. The plugin also still reports 15 uses of deprecated `Configuration.setVisible`.
+
+```sh
+./gradlew --console=plain :app:dependencies --configuration debugRuntimeClasspath
+./gradlew --console=plain :app:dependencies --configuration releaseRuntimeClasspath
+./gradlew --console=plain :app:dependencyInsight --configuration debugRuntimeClasspath --dependency androidx.tracing
+```
+
+The owner's first strict build at `49c9b47` stopped before tests and lint. The missing checksum for `collection-ktx-1.4.2.module` was verified against Google Maven and added. On retry at `a5e9c7e`, all 37 additional cached files matched their checksums. D8 failed to allocate a byte buffer in `:app:mergeExtDexDebug` with `OutOfMemoryError: Java heap space`. The failing daemon used `-Xmx512m`.
+
+At `4b481bc` the owner reported a successful retry in 1m 16s. The matching daemon log records `-Xmx2g`. The project setting remains `-Xmx512m`. The retry does not establish whether concurrent builds contributed to the previous failure. No permanent heap change has been approved.
+
+The Gradle problems report lists all five tasks below. The nearby checks reported 39 Arese stations with full coverage and 34 without VA. Empty searches, Sardinia, location selection and cancellation checks passed. Debug lint reported zero errors and six warnings covering version updates, the Italian word “momento”, the missing app icon and a KTX suggestion. The plugin deprecation warnings remain. To repeat the checks with a 2 GiB heap, run
+
+```sh
+./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' \
+  --dependency-verification strict --console=plain \
+  :app:assembleDebug :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch
+```
+
+The [debug APK comparison](DATA_SOURCES.md#preferences-datastore-review) measured a 4.21% increase. The owner confirmed the [in-place update](#checks-for-the-current-app).

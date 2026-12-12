@@ -1,0 +1,12 @@
+Municipality names, codes and administrative divisions: Istituto Nazionale di Statistica
+(ISTAT), Elenco dei comuni italiani, edition of 21 February 2026. CC BY 4.0.
+https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/
+https://creativecommons.org/licenses/by/4.0/
+
+Request identifiers: Ministero delle Imprese e del Made in Italy (MIMIT),
+Osservaprezzi carburanti, public region, province and town registries, 11 December 2026.
+https://carburanti.mise.gov.it/ospzApi/registry/region
+https://carburanti.mise.gov.it/documenti/NoteLegali.pdf
+
+Adaptation by the Prezzi Carburante project: joined each ISTAT code to the registered
+MIMIT request identifiers, preserving official labels and the five predecessor pairs.

@@ -1,0 +1,25 @@
+<resources>
+    <!-- Osservaprezzi region registry IDs and names, verified on 2026-12-08. -->
+    <string-array name="ospz_regions" translatable="false">
+        <item>2|Abruzzo</item>
+        <item>3|Basilicata</item>
+        <item>7|Calabria</item>
+        <item>8|Campania</item>
+        <item>14|Emilia Romagna</item>
+        <item>15|Friuli Venezia Giulia</item>
+        <item>9|Lazio</item>
+        <item>18|Liguria</item>
+        <item>19|Lombardia</item>
+        <item>1|Marche</item>
+        <item>4|Molise</item>
+        <item>13|Piemonte</item>
+        <item>6|Puglia</item>
+        <item>10|Sardegna</item>
+        <item>11|Sicilia</item>
+        <item>12|Toscana</item>
+        <item>5|Trentino Alto Adige</item>
+        <item>20|Umbria</item>
+        <item>16|Valle d\'Aosta</item>
+        <item>17|Veneto</item>
+    </string-array>
+</resources>

@@ -1,0 +1,128 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.ksp)
+}
+
+ksp {
+    arg("room.schemaLocation", layout.projectDirectory.dir("schemas").asFile.path)
+}
+
+android {
+    namespace = "com.dado.prezzicarburante"
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = "com.dado.prezzicarburante"
+        minSdk = 35
+        targetSdk = 37
+    }
+
+    sourceSets.getByName("androidTest").assets.directories.add("schemas")
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+    }
+}
+
+dependencies {
+    constraints {
+        // Lifecycle 2.9.4 ships two lint checks that AGP 9.5.3 skips.
+        add("implementation", "androidx.lifecycle:lifecycle-runtime:2.11.1")
+
+        // CVE-2026-102554: Room's processor requests an affected Guava. Use the fixed JRE build on KSP only.
+        // TODO: Remove this constraint when Room requests Guava 33.7.2-jre or later.
+        add("ksp", "com.google.guava:guava:33.7.2-jre")
+    }
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
+    implementation(libs.datastore.preferences)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.activity.compose)
+    implementation(libs.serialization.json)
+    implementation(libs.ktor.client.android)
+    implementation(libs.compose.material3)
+}
+
+// The standalone checks have their own JavaExec entry points.
+tasks.withType<Test>().configureEach {
+    include("**/*.class")
+    exclude("**/OspzSampleCheckKt*.class")
+    exclude("**/NearbyAreaCheckKt*.class")
+    exclude("**/NearbyStationFilterCheckKt*.class")
+    exclude("**/NearbySearchCheck*.class")
+    exclude("**/MunicipalityCatalogueCheckKt*.class")
+}
+
+tasks.register<JavaExec>("checkMunicipalityCatalogue") {
+    group = "verification"
+    description = "Verify the bundled offline ISTAT to MIMIT municipality catalogue."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.data.municipality.MunicipalityCatalogueCheckKt")
+    val catalogue = layout.projectDirectory.file("src/main/assets/municipalities/catalogue.json")
+    inputs.file(catalogue)
+    args(catalogue.asFile.absolutePath)
+}
+
+tasks.register<JavaExec>("checkNearbyAreas") {
+    group = "verification"
+    description = "Verify offline selection using the packaged Italian province boundaries."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.data.nearby.NearbyAreaCheckKt")
+    val boundaries = layout.projectDirectory.file("src/main/assets/nearby/provinces.bin")
+    inputs.file(boundaries)
+    args(boundaries.asFile.absolutePath)
+}
+
+tasks.register<JavaExec>("checkNearbyStations") {
+    group = "verification"
+    description = "Check nearby station filtering against the recorded Arese petrol ID sets."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.feature.search.NearbyStationFilterCheckKt")
+    val samples = layout.projectDirectory.dir("src/test/fixtures/nearby/arese")
+    inputs.dir(samples)
+    args(samples.asFile.absolutePath)
+}
+
+tasks.register<JavaExec>("checkNearbySearch") {
+    group = "verification"
+    description = "Replay province and Sardinia requests through the nearby search using an offline transport."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.feature.search.NearbySearchCheck")
+    val boundaries = layout.projectDirectory.file("src/main/assets/nearby/provinces.bin")
+    val samples = layout.projectDirectory.dir("src/test/fixtures/nearby/arese")
+    inputs.file(boundaries)
+    inputs.dir(samples)
+    args(boundaries.asFile.absolutePath, samples.asFile.absolutePath)
+}
+
+tasks.register<JavaExec>("checkOspzSamples") {
+    group = "verification"
+    description = "Replay the captured municipality and station responses from local files."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.data.mimit.OspzSampleCheckKt")
+    val area = providers.gradleProperty("ospzAreaSample")
+    val station = providers.gradleProperty("ospzStationSample")
+    if (area.isPresent && station.isPresent) {
+        args(rootProject.file(area.get()), rootProject.file(station.get()))
+    }
+}
+
+tasks.register<JavaExec>("checkOspzHttps") {
+    group = "verification"
+    description = "Send one live municipality search for Arese to the MIMIT portal."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.data.mimit.OspzSampleCheckKt")
+    args("--live")
+}

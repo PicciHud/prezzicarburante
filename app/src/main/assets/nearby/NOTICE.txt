@@ -1,0 +1,7 @@
+Source: Istituto Nazionale di Statistica (ISTAT).
+Administrative boundaries for statistical purposes, detailed edition of 1 January 2026.
+https://www.istat.it/storage/cartografia/confini_amministrativi/non_generalizzati/2026/Limiti01012026.zip
+Licensed under Creative Commons Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+Adaptation by the Prezzi Carburante project: provincial polygons transformed to WGS84
+longitude and latitude, rounded to microdegrees, delta-encoded and indexed by MIMIT region ID.
