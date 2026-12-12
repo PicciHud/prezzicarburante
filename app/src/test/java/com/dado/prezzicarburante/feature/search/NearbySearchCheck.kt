@@ -53,16 +53,60 @@ internal object NearbySearchCheck {
             val ids = result.stations.map { it.station.id }
             check(ids.size == expectedIds.size && ids.toSet() == expectedIds)
             if (failVarese) {
+                check(result.outcome == NearbySearchOutcome.Partial && !result.canSave)
                 check(result.unavailableAreas == setOf(SearchArea(19, "VA")))
                 check(result.coverageWarning == R.string.nearby_partial_coverage)
                 println("Arese, VA unavailable: 34 IDs, partial coverage.")
             } else {
+                check(result.outcome == NearbySearchOutcome.Complete && result.canSave)
                 check(result.unavailableAreas.isEmpty() && result.coverageWarning == null)
                 println("Arese: 39 IDs, all three provinces responded.")
             }
         }
+        verifyEmptyResults(selector, centre)
         verifySardinia(selector)
         withTimeout(5_000L) { verifyLocationUpdates(centre) }
+    }
+
+    private suspend fun verifyEmptyResults(selector: NearbyAreaSelector, centre: StationCoordinates) {
+        suspend fun replay(successes: Int): NearbySearchResult {
+            var requests = 0
+            val search = NearbySearch(selector) { _, _ ->
+                requests++
+                if (requests <= successes) emptyResponse else OspzHttpResponse(503, "")
+            }
+            val result = search.search(centre, 5, SearchFuel.Petrol, ServiceMode.Both)
+            check(requests == 3 && result.stations.isEmpty())
+            check(result.successfulAreaCount == successes && result.unavailableAreas.size == 3 - successes)
+            return result
+        }
+
+        val complete = replay(3)
+        check(complete.outcome == NearbySearchOutcome.Complete && complete.canSave)
+        check(complete.coverageWarning == null)
+        val partial = replay(1)
+        check(partial.outcome == NearbySearchOutcome.Partial && !partial.canSave)
+        check(partial.coverageWarning == R.string.nearby_partial_coverage)
+        val failed = replay(0)
+        check(failed.outcome == NearbySearchOutcome.Failed && !failed.canSave)
+        check(failed.coverageWarning == R.string.nearby_search_failed)
+
+        var requests = 0
+        val search = NearbySearch(selector) { _, _ ->
+            requests++
+            throw CancellationException()
+        }
+        val outside = search.search(StationCoordinates(0.0, 0.0), 50, SearchFuel.Petrol, ServiceMode.Both)
+        check(requests == 0 && outside.unavailableAreas.isEmpty())
+        check(outside.outcome == NearbySearchOutcome.Failed && !outside.canSave)
+        check(outside.coverageWarning == R.string.nearby_search_failed)
+        try {
+            search.search(centre, 5, SearchFuel.Petrol, ServiceMode.Both)
+            error("Area request cancellation was swallowed")
+        } catch (_: CancellationException) {
+            check(requests == 1)
+        }
+        println("Empty results: only complete coverage can be saved. No areas and cancellation checked.")
     }
 
     private suspend fun verifyLocationUpdates(centre: StationCoordinates) {
@@ -157,6 +201,7 @@ internal object NearbySearchCheck {
             return result
         }
         val empty = replay { emptyResponse }
+        check(empty.outcome == NearbySearchOutcome.Complete && empty.canSave)
         check(empty.stations.isEmpty() && empty.unavailableAreas.isEmpty() && empty.coverageWarning == null)
         val invalid = replay { OspzHttpResponse(200, """{"success":false}""") }
         val oversized = replay {
@@ -164,6 +209,7 @@ internal object NearbySearchCheck {
             emptyResponse
         }
         for (result in listOf(invalid, oversized)) {
+            check(result.outcome == NearbySearchOutcome.Failed && !result.canSave)
             check(result.stations.isEmpty() && result.unavailableAreas == setOf(SearchArea(10, null)))
             check(result.coverageWarning == R.string.nearby_sardinia_unavailable)
         }

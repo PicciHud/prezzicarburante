@@ -14,13 +14,26 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
+internal enum class NearbySearchOutcome { Complete, Partial, Failed }
+
 internal data class NearbySearchResult(
     val stations: List<NearbyStation>,
     val unavailableAreas: Set<SearchArea>,
+    val successfulAreaCount: Int,
 ) {
+    // A valid empty response counts even when no stations survive local filtering.
+    val outcome = when {
+        successfulAreaCount == 0 -> NearbySearchOutcome.Failed
+        unavailableAreas.isEmpty() -> NearbySearchOutcome.Complete
+        else -> NearbySearchOutcome.Partial
+    }
+
+    val canSave: Boolean get() = outcome == NearbySearchOutcome.Complete
+
     val coverageWarning: Int? get() = when {
         sardiniaArea in unavailableAreas -> R.string.nearby_sardinia_unavailable
-        unavailableAreas.isNotEmpty() -> R.string.nearby_partial_coverage
+        outcome == NearbySearchOutcome.Failed -> R.string.nearby_search_failed
+        outcome == NearbySearchOutcome.Partial -> R.string.nearby_partial_coverage
         else -> null
     }
 }
@@ -49,6 +62,10 @@ internal class NearbySearch(
                 unavailable.add(area)
             }
         }
-        NearbySearchResult(filterNearbyStations(candidates, centre, radiusKm, fuel, mode), unavailable)
+        NearbySearchResult(
+            stations = filterNearbyStations(candidates, centre, radiusKm, fuel, mode),
+            unavailableAreas = unavailable,
+            successfulAreaCount = areas.size - unavailable.size,
+        )
     }
 }

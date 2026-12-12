@@ -28,25 +28,22 @@ On `9bbbefd`, the owner reported that all tests passed. After closing and reopen
 
 ## Next step and open decisions
 
-The [Room v3 migration](DATA_SOURCES.md#approved-extension-to-nearby-searches) and instrumentation cases are ready for owner verification. The repository and UI still save and restore municipality results only.
+The owner reported a successful installation and `Last search cache check passed.` with code `-1` at `cf02ca5`. The [Room v3 migration](DATA_SOURCES.md#approved-extension-to-nearby-searches) ran against disposable v1 and v2 databases. The owner had uninstalled the earlier app, so the original cache was unavailable for an upgrade check.
 
-- Next, distinguish complete, partial and failed requests in `NearbySearchResult` and test the distinction, including valid empty responses. Only complete searches may replace the snapshot. Then connect nearby saving and restoration.
+- `NearbySearchResult` now distinguishes complete, partial and failed searches. Only a complete result qualifies for saving, including a valid empty result. The app still saves and restores municipality results only. Next, connect nearby saving and restoration to Room.
 - [DA CONFERMARE] Before map implementation, agree on dependency injection, navigation, MapLibre integration and the map provider’s privacy implications.
 
 ## Checks for the current app
 
-The owner installed the debug app at `ec99a24` after uninstalling the previous version. The generated debug Room database matches the v3 schema identity. Compilation of the test APK failed on three mixed-type arrays. The existing test APK then called an obsolete constructor, so the migration tests did not run. The SQL bindings now use explicit nullable element types. Run instrumentation only after installation succeeds.
-
-[DA CONFERMARE] The owner’s last confirmed successful test report applies to `9bbbefd`. Build, tests, lint, nearby checks and the corrected instrumentation still need confirmation.
+[DA CONFERMARE] Build, tests, lint, the extended nearby check and the in-place update are pending. Before updating, save a municipality search and note the filters, results and acquisition time. Keep the existing app and its data for each update.
 
 ```sh
-./gradlew --offline --console=plain :app:assembleDebug :app:test :app:lint :app:checkNearbySearch
-git diff -- app/schemas/
+./gradlew --offline --console=plain :app:assembleDebug :app:test :app:lint :app:checkNearbySearch &&
 ./gradlew --offline :app:installDebug :app:installDebugAndroidTest &&
 adb shell am instrument -w -r com.dado.prezzicarburante.test/com.dado.prezzicarburante.data.cache.LastSearchCacheCheck
 ```
 
-- Expect `Last search cache check passed.` and result code `-1`. The test creates its own v1 and v2 databases, including populated and empty searches. The previous installation’s cache is unavailable for a separate upgrade check.
+- Expect `Last search cache check passed.` and result code `-1`. Open the updated app offline before starting a new search and compare the saved municipality, filters, results and acquisition time. This update keeps schema v3.
 - With precise permission, run two consecutive nearby searches. Distinguish the wait during “Ricerca della posizione…” from “Ricerca in corso…”.
 - With approximate permission, check the explanation, the return to municipality search and the displayed position age after continuing. With location denied, check that municipality search still works.
 - Reopen the current app offline after a successful municipality search and a subsequent nearby search. Expect only the municipality snapshot to return. Nearby restoration belongs to the planned change.
