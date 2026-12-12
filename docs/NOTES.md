@@ -2,15 +2,15 @@
 
 ## Current handoff
 
-The last verified app revision is `d57a52c` on `feature/android-bootstrap`. Commit `07105a1` recorded the results. The owner merged the branch into `main` at `7ce4e44` and created `feature/map` from that merge. The settings and lint work is complete. No device checks remain for this scope.
+The last device-verified app revision is `d57a52c` on `feature/android-bootstrap`. Commit `07105a1` recorded the results. The owner merged the branch into `main` at `7ce4e44` and created `feature/map` from that merge. The settings and lint work is complete. No device checks remain for this scope.
 
 - **Implemented.** “Lista” and “Impostazioni” use manual Compose navigation. DataStore saves the theme and three search defaults. Room v3 restores the last complete search with its original filters. “Informazioni” includes the verified project license link.
 - **Verified.** The [strict debug build](#lifecycle-verification) and both nearby checks passed. The owner confirmed both instrumentation suites, offline restoration, preferences, rotation, navigation and the station destination in the external maps app. Lint reported zero errors and three warnings.
 - **Deferred.** Keep Gradle 9.8.1 and AGP 9.5.3. Keep Compose BOM 2026.09.00 with compile SDK 37.0. Revisit the BOM and SDK upgrade together. The launcher icon remains part of visual refinement before release. See the [six lint decisions](#owner-decisions-after-the-lint-review).
-- **Map step 2A.** The debug variant declares MapLibre Native OpenGL 13.8.0 and the [approved permission rules](DATA_SOURCES.md#debug-map-dependency). The [owner checks](#map-review) are pending. The [planned map](SPEC.md#map) and first-use notice have no UI yet.
+- **Map step 2A.** The strict build at `c846f9a` passed. Inspection of the [debug APK](DATA_SOURCES.md#debug-map-dependency) confirmed MapLibre Native OpenGL 13.8.0 and the approved permissions. The [planned map](SPEC.md#map) and first-use notice have no UI yet.
 - **[DA CONFERMARE] Release.** The version code formula and first release version remain open. The app build script currently declares neither `versionName` nor `versionCode`.
 
-Run the [step 2A checks](#map-review) before moving to local styles. The earlier device checks cover the app before the SDK addition.
+Confirm the [release runtime graph](#map-review) before moving to local styles. The earlier device checks cover the app before the SDK addition.
 
 ## Repository privacy review
 
@@ -34,9 +34,17 @@ The subsequent desktop check reproduced HTTP 403 with Cloudflare error 1010 usin
 
 **First attempt at `8c4c824`.** The owner's build stopped at `:app:processDebugNavigationResources` while resolving `debugRuntimeClasspath`. The local report identified 17 missing checksums and no mismatches. The [verified SHA-256 additions](DATA_SOURCES.md#debug-map-dependency) cover every file in that report. Packaging, tests and lint did not run.
 
-**Retry at `397eed8`.** The owner passed `:app:processDebugNavigationResources`. Dependency verification stopped `:app:checkDebugDuplicateClasses` on two missing Kotlin 1.8.21 JAR checksums. The report identified no checksum mismatch or duplicate class. Both [JARs](DATA_SOURCES.md#debug-map-dependency) are now pinned. The duplicate class check, packaging, tests and lint remain unverified.
+**Retry at `397eed8`.** The owner passed `:app:processDebugNavigationResources`. Dependency verification stopped `:app:checkDebugDuplicateClasses` on two missing Kotlin 1.8.21 JAR checksums. The report identified no checksum mismatch or duplicate class. Both [JARs](DATA_SOURCES.md#debug-map-dependency) are now pinned.
 
-**Pending owner checks.** Retry the strict build from the project root and inspect both runtime graphs. The heap override applies only to the build invocation.
+**Successful retry at `c846f9a`.** The owner's strict build passed duplicate class checking and produced both debug APKs. The two standalone nearby checks passed, including 39 stations with complete coverage, 34 with partial coverage, cancellation and the single regional request for Sardinia. Gradle reported `testDebugUnitTest NO-SOURCE`. No instrumentation run was reported. The local debug lint XML showed zero errors and the three deferred warning categories (Gradle, Compose BOM and launcher icon). See the [package inspection](DATA_SOURCES.md#debug-map-dependency) for permissions, ABIs, size and the separate native stripping warning.
+
+**Pending release check.** The local release model predates the map work. Run the following report and confirm successful resolution with no `org.maplibre.gl` entries or failed dependencies.
+
+```sh
+./gradlew --dependency-verification strict --console=plain :app:dependencies --configuration releaseRuntimeClasspath
+```
+
+**Repeat debug checks.** The heap override applies only to the build invocation.
 
 ```sh
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
@@ -44,7 +52,6 @@ The subsequent desktop check reproduced HTTP 403 with Cloudflare error 1010 usin
   :app:assembleDebug :app:assembleDebugAndroidTest :app:test :app:lint \
   :app:checkNearbyStations :app:checkNearbySearch
 ./gradlew --dependency-verification strict --console=plain :app:dependencies --configuration debugRuntimeClasspath
-./gradlew --dependency-verification strict --console=plain :app:dependencies --configuration releaseRuntimeClasspath
 ```
 
 Expect `org.maplibre.gl:android-sdk-opengl:13.8.0` only in debug, no Vulkan SDK and no `org.maplibre.gl` components in release. Check both graphs for unresolved dependencies and unexpected version changes. If strict verification stops, verify each missing file against its repository before adding any pins. Keep the report private.

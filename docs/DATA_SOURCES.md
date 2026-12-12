@@ -474,7 +474,11 @@ Station directions use the detail coordinates when available, otherwise the coor
 
 **Permissions.** The [debug manifest](../app/src/debug/AndroidManifest.xml) explicitly retains `ACCESS_NETWORK_STATE` for connectivity changes and uses [manifest merging](https://developer.android.com/build/manage-manifests) to remove `ACCESS_WIFI_STATE`. Of the nine new AAR manifests examined, only MapLibre OpenGL declares permissions. It lists Wi-Fi hardware as optional. None of the nine manifests declares application components. Existing location permissions and their usage remain unchanged.
 
-A static search across 549 MapLibre classes in `classes.jar` and four copies of `libmaplibre.so` found no direct Wi-Fi API references. [ConnectivityReceiver](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/platform/android/MapLibreAndroid/src/main/java/org/maplibre/android/net/ConnectivityReceiver.java) uses `ConnectivityManager`. Verify the packaged permissions now and test reconnection on device once the map exists.
+A static search across 549 MapLibre classes in `classes.jar` and four copies of `libmaplibre.so` found no direct Wi-Fi API references. [ConnectivityReceiver](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/platform/android/MapLibreAndroid/src/main/java/org/maplibre/android/net/ConnectivityReceiver.java) uses `ConnectivityManager`. Test reconnection on device once the map exists.
+
+**Debug package at `c846f9a`.** The debug lint package model contained all 13 reviewed coordinates below, including OpenGL 13.8.0 and both LiveData artifacts at 2.11.1. AAPT2 confirmed `ACCESS_NETWORK_STATE`, `INTERNET` and both existing location permissions in the APK. `ACCESS_WIFI_STATE` was absent. The release model available locally predates the dependency change. Check the [release runtime graph](NOTES.md#map-review) separately.
+
+The debug APK measured 84,730,149 bytes (80.80 MiB). Its four uncompressed copies of `libmaplibre.so` occupied 41,825,028 bytes (39.89 MiB) across arm64-v8a, armeabi-v7a, x86 and x86_64. Each matched the corresponding file in the verified AAR byte for byte. Gradle reported that it packaged this library, `libandroidx.graphics.path.so` and `libdatastore_shared_counter.so` without stripping them. Inspection of all twelve ELF files found no `.debug*`, `.zdebug*` or `.symtab` sections. These sizes describe this debug APK only.
 
 #### Renderer and dependency comparison
 
