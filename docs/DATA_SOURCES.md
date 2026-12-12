@@ -230,7 +230,7 @@ Each provider subscription has the same duration limit as the corresponding look
 
 Both paths reject invalid coordinates, nonpositive timestamps and future readings using Android’s monotonic elapsed realtime clock. If no provider supplies an eligible fix, the search ends before area selection or MIMIT access. The first fresh fix can come from the network even with precise access. The permission does not guarantee GPS accuracy or an immediate response. [Android location timestamps](https://developer.android.com/reference/android/location/Location#getElapsedRealtimeNanos())
 
-The app uses the phone coordinates in memory for area selection and distance filtering. The cache stores only municipality searches. The disclosure identifies the areas and filters shared with MIMIT. Opening a station detail sends its ID.
+The app uses the phone coordinates in memory for area selection and distance filtering. The current cache stores only municipality searches. The [approved extension](#approved-extension-to-nearby-searches) is pending. The disclosure identifies the areas and filters shared with MIMIT. Opening a station detail sends its ID.
 
 `./gradlew --offline --console=plain :app:checkNearbySearch` uses the real selector, request encoder, parser and station filter with an in-memory transport. It compares all three Arese request bodies and the exact 39 reference IDs. It then changes only the VA response to HTTP 503 and expects the 34 MI IDs and VA as the sole unavailable area. At Elmas, a 50 km disk intersects five Sardinian units. Each test search must send exactly one region-10 request for the selected fuel and mode. The check covers an empty successful regional response, an invalid response and a simulated transport rejection using the production size limit.
 
@@ -390,11 +390,19 @@ The Room processor requests Guava 33.2.1-jre. A KSP-only dependency constraint s
 - The station dialog uses the selected municipality result for its offline offers and coordinates. Per-offer validity dates come from the full station response. That response is displayed for the open dialog only.
 - The DAO reads and replaces a complete snapshot in a transaction. Foreign keys cascade from search to stations and offers. A failed replacement rolls back all three tables. Only validated responses from the active request are eligible for saving. A network error or invalid response must preserve the previous acquisition time and results.
 
-- Each device operates independently. Room stores data for offline browsing. Preferences are stored in DataStore.
+- Each device operates independently. Room stores data for offline browsing. DataStore is planned for the [approved preferences](SPEC.md#settings).
 - On first launch with no saved search, show the blank form. On subsequent launches restore the saved criteria and list. Only an explicit submission refreshes the municipality results.
 - **Safe replacement**: download data to a temporary area, validate it, and then replace the existing data within a transaction. Partial responses, errors, or timeouts must not delete or replace local data. Remove or deactivate stations only after a complete and verifiable update.
 - Retry with backoff, handling of rate limits and incomplete responses, duplicate or invalid data, compatible and incompatible schema changes (if the format is unexpected, retain previous data and notify the user).
 - The first version excludes WorkManager. Manual refresh must always be available.
+
+### Approved extension to nearby searches
+
+The owner approved extending the last saved search to cover either municipality or nearby results. This is planned work. The current Room schema is v2. Preserve existing municipality snapshots, including successful empty searches, when extending the schema.
+
+For a nearby snapshot, retain the search mode, acquisition time, fuel, service mode, radius, stations, matching offers and prices, calculated distances and any partial coverage warning. Restore the saved results locally without requesting location or refreshing the network. The saved distances describe the original search. The device coordinates used to calculate them must never be written to storage. Public station coordinates are distinct from the user’s location. Station identities and distances can still reveal the area of interest.
+
+[DA CONFERMARE] The schema and migration design are open. The safe replacement rule protects a complete snapshot when a response is partial. Agree how to retain a nearby search with partial coverage and its warning without losing the previous complete snapshot. A failed search must preserve saved data.
 
 ## Mapping
 

@@ -6,7 +6,7 @@ Product specification. Development guidelines are defined in `AGENTS.md`, while 
 
 - Precise or approximate device location (only upon explicit user request) or city/town.
 - In the first version, no search by street address or postal code: this would require an external geocoding service (see `DATA_SOURCES.md`).
-- Selectable search radius: 5, 10, 15, 20, 50 km. Default: 10 km, configurable in Settings.
+- Selectable search radius: 5, 10, 15, 20, 50 km. The initial radius is 10 km. A configurable default is planned.
 
 ### Single municipality field
 
@@ -34,6 +34,12 @@ The list shows straight-line distances from the estimated position rounded to te
 
 For Sardinia, the approved behaviour is one regional request for the selected fuel whenever the search disk touches the island’s administrative region. If the request fails or the response exceeds 4 MiB, show “Copertura della Sardegna non disponibile”, including when other areas return zero matches. [Sardinia coverage policy](DATA_SOURCES.md#approved-sardinia-coverage-policy)
 
+### Saved searches (approved, pending implementation)
+
+Room currently restores only the last successful municipality search. The approved change extends the last saved search to either mode. On launch, restore the saved criteria and results, including offline. Clearly label the results as saved and show when the search was performed. Restoring a search must not request permission, start location acquisition or contact MIMIT. A new search requires an explicit action.
+
+For nearby results, restore the fuel, service mode, radius, stations, prices, calculated distances and any partial coverage warning. Identify distances as estimates from the saved search. They may no longer reflect the user’s position. Never store the user’s coordinates. See the [persistence decisions](DATA_SOURCES.md#approved-extension-to-nearby-searches) for the open replacement policy.
+
 ## Fuel Types
 
 - Visible in the first version: Petrol, Diesel, LPG, CNG.
@@ -46,7 +52,7 @@ A compact dropdown offers Both (default), Self-service and Full-service for the 
 
 ## Sorting
 
-Sort by ascending price or ascending distance. Sorting by price-to-distance ratio may be considered later, but only with prior approval.
+Both search modes currently sort by ascending price. The owner approved a choice of ascending price or ascending distance for nearby results. Municipality results keep price order. The sorting control is pending. Sorting by price-to-distance ratio requires separate approval.
 
 ## Price Quality and Reliability
 
@@ -79,7 +85,7 @@ Each municipality result shows “Ultima comunicazione dell’impianto” once b
 
 Whenever a filter or sorting option changes, the List and Map must display the same results. This is already implied in the Map section, but making it explicit helps prevent implementations with separate states.
 
-On launch the list reads Room and restores the filters and results of the last successful municipality search, including an empty search. A search requires explicit submission to contact MIMIT. Editing the form preserves the saved search. The acquisition time is displayed separately from the MIMIT station communication time. An unsuccessful refresh keeps the saved data available under its original criteria. Station details are fetched on demand.
+In the current implementation the list reads Room on launch and restores the filters and results of the last successful municipality search, including an empty search. A search requires explicit submission to contact MIMIT. Editing the form preserves the saved search. The acquisition time is displayed separately from the MIMIT station communication time. An unsuccessful refresh keeps the saved data available under its original criteria. Station details are fetched on demand.
 
 ### Station detail
 
@@ -98,7 +104,10 @@ A successful response replaces the search offers with every offer returned for t
 
 ### Settings
 
-Essential settings only: theme (automatic/light/dark), default radius, preferred fuel type, default Self-service / Full-service mode, data source information and attribution, license, and app version. No unnecessary settings.
+The owner approved these settings for a future step. The app currently follows the system theme.
+
+- Persist the theme (system, light or dark), preferred fuel, default nearby radius and default service mode (both, self-service or full-service) in DataStore.
+- Show data sources and attribution, the app license and the app version.
 
 ## UI Verification
 

@@ -1,10 +1,10 @@
-# Nearby search handoff
+# Search and settings handoff
 
 ## Current implementation
 
 - On `feature/android-bootstrap`, precise access still requires a new fix from GPS, fused or network within 30 seconds. The owner approved a separate approximate path. After a short explanation, the app can use a fused or network fix up to ten minutes old. If none is available, it listens for up to six seconds. [Location selection and checks](DATA_SOURCES.md#nearby-area-requests)
 - The owner reported successful build, tests and lint for the earlier strategy at `7566400`.
-- Location lookups no longer write temporary provider events to Logcat. Earlier timing observations are retained below.
+- Commit `ad1853a` removed the temporary location diagnostics from both build variants. The device timings below predate that cleanup.
 
 ## Device observations
 
@@ -20,13 +20,28 @@ On `f8349bb`, the owner reported faster acquisition. With precise access, networ
 
 On `9bbbefd`, the owner reported that all tests passed. After closing and reopening the app, the owner saw saved municipality results but no previous nearby results. This matches the [nearby search specification](SPEC.md#nearby-search). Room stores the last successful municipality search. Nearby results live only in the search ViewModel.
 
-## Verification after removing location logging
+## Approved work still pending
 
-[DA CONFERMARE] The owner’s report applies to the revision before the logging cleanup. Run the following commands from the repository root.
+1. Extend [saved searches](SPEC.md#saved-searches-approved-pending-implementation) to restore the last saved search across both modes, even offline. Mark restored results as saved and show the search time. Keep nearby filters, radius, stations, prices, calculated distances and any partial coverage warning. Never store the user’s coordinates. Relaunch must not request location or refresh results automatically.
+2. Offer ascending price or ascending distance for nearby results. Municipality search keeps ascending price order.
+3. Add [settings](SPEC.md#settings) for system, light or dark theme, preferred fuel, default radius and service mode. Persist those preferences in DataStore. Show sources, attribution, license and version.
+
+## Next step and open decisions
+
+Start with a proposal for extending the Room v2 cache. Review the current municipality snapshot, migration path and offline restoration before changing code. Preserve existing saved searches, including empty results.
+
+- [DA CONFERMARE] Agree on the schema and migration. Decide how to retain a partial nearby result and its warning while protecting the last complete snapshot under the [safe replacement rule](DATA_SOURCES.md#persistence-and-updates).
+- [DA CONFERMARE] Before map implementation, agree on dependency injection, navigation, MapLibre integration and the map provider’s privacy implications.
+
+## Checks for the current app
+
+[DA CONFERMARE] The owner’s successful test report applies to `9bbbefd`. Results after the logging cleanup in `ad1853a` are pending. From the repository root, run the checks and then install the debug build on the connected phone.
 
 ```sh
 ./gradlew --offline --console=plain :app:assembleDebug :app:test :app:lint :app:checkNearbySearch
 ./gradlew --offline :app:installDebug
 ```
 
-With precise permission, check two consecutive nearby searches. With approximate permission, check the explanation, the option to return to municipality search and the displayed position age after continuing. Use the transition from “Ricerca della posizione…” to “Ricerca in corso…” to separate location acquisition from area search time.
+- With precise permission, run two consecutive nearby searches. Distinguish the wait during “Ricerca della posizione…” from “Ricerca in corso…”.
+- With approximate permission, check the explanation, the return to municipality search and the displayed position age after continuing. With location denied, check that municipality search still works.
+- Reopen the current app offline after a successful municipality search and a subsequent nearby search. Expect only the municipality snapshot to return. Nearby restoration belongs to the planned change.

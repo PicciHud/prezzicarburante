@@ -1,11 +1,21 @@
 # prezzicarburante
 An open-source Android app to find and compare fuel prices across Italy, using public data from the Italian Ministry of Enterprises and Made in Italy (MIMIT).
 
-## Android bootstrap
+## Current features
 
-Search for petrol, diesel, LPG and methane prices by Italian municipality or tap “Vicino a me” to search within 5–50 km. The app requests approximate location only for nearby searches. It filters distances on the device and sends the selected administrative areas and fuel filters to MIMIT. The screen follows the system light or dark theme.
+Search for petrol, diesel, LPG and methane prices by Italian municipality or tap “Vicino a me” to search within 5–50 km. Only an explicit nearby search requests foreground location. With precise access, the app waits for a new position. With approximate access, you can accept a position up to ten minutes old. The app shows its age. The phone calculates distances locally. MIMIT receives the requested areas and filters, which can reveal the area of interest. The app does not send the phone’s coordinates or search radius to MIMIT.
 
-The owner reported very slow location acquisition on LineageOS 24 after the latest nearby search update. [Device observations and verification steps](docs/NOTES.md)
+The list orders stations by price. The app follows the system theme and restores the last successful municipality search offline. Nearby results currently remain in memory only.
+
+## Approved next steps
+
+1. Restore the last saved search across both modes. Label restored results as saved, keep nearby distances as calculated at search time and never store the user’s coordinates or request a new location on launch.
+2. Allow nearby results to be sorted by ascending price or distance.
+3. Add settings for theme, preferred fuel, default radius and service mode, plus data sources, attribution, license and app version.
+
+See the [product specification](docs/SPEC.md) and [handoff](docs/NOTES.md) for the scope and pending checks.
+
+## Android build
 
 Build with JDK 17 and Android SDK Platform 37. The minimum device API is 35.
 Gradle selects a locally installed JDK 17 for its daemon. The installation must
