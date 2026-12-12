@@ -34,6 +34,8 @@ The subsequent desktop check reproduced HTTP 403 with Cloudflare error 1010 usin
 
 **First attempt at `8c4c824`.** The owner's build stopped at `:app:processDebugNavigationResources` while resolving `debugRuntimeClasspath`. The local report identified 17 missing checksums and no mismatches. The [verified SHA-256 additions](DATA_SOURCES.md#debug-map-dependency) cover every file in that report. Packaging, tests and lint did not run.
 
+**Retry at `397eed8`.** The owner passed `:app:processDebugNavigationResources`. Dependency verification stopped `:app:checkDebugDuplicateClasses` on two missing Kotlin 1.8.21 JAR checksums. The report identified no checksum mismatch or duplicate class. Both [JARs](DATA_SOURCES.md#debug-map-dependency) are now pinned. The duplicate class check, packaging, tests and lint remain unverified.
+
 **Pending owner checks.** Retry the strict build from the project root and inspect both runtime graphs. The heap override applies only to the build invocation.
 
 ```sh
