@@ -32,6 +32,9 @@ android {
 
 dependencies {
     constraints {
+        // Lifecycle 2.9.4 ships two lint checks that AGP 9.5.3 skips.
+        add("implementation", "androidx.lifecycle:lifecycle-runtime:2.11.1")
+
         // CVE-2026-102554: Room's processor requests an affected Guava. Use the fixed JRE build on KSP only.
         // TODO: Remove this constraint when Room requests Guava 33.7.2-jre or later.
         add("ksp", "com.google.guava:guava:33.7.2-jre")

@@ -31,7 +31,7 @@ The owner reported a successful installation and `Last search cache check passed
 
 The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The screen is connected to the repository through the activity-scoped settings ViewModel. Theme changes apply throughout the app. The owner verified the [search defaults](#search-defaults) on the device. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
 
-The owner verified the [replacement license link](#app-information). See the [lint decisions and deferred work](#owner-decisions-after-the-lint-review).
+The owner verified the [replacement license link](#app-information). See the [lint decisions and deferred work](#owner-decisions-after-the-lint-review). Next, run the [Lifecycle verification](#lifecycle-verification).
 
 [DA CONFERMARE] The app build script does not declare `versionName` or `versionCode`. Agree on the version code formula before release. MapLibre integration and map provider privacy remain open for the map phase.
 
@@ -102,7 +102,7 @@ Debug lint reported zero errors and six warnings. One warning, `ObsoleteLintCust
 
 At `4f811d3` the existing debug report recorded zero errors and six warnings. This review used the report, compiled dependency model, APK and published AndroidX archives. No build was run for the review.
 
-- `ObsoleteLintCustomCheck` is a gap in static analysis. The bundled Lifecycle 2.9.4 lint JAR matches the rejected JAR and references an incompatible signature of `KtLightModifierList.getKotlinOrigin()`. No direct calls to `repeatOnLifecycle` or the suspending Lifecycle state helpers were found in app sources. The runtime archives for 2.10.0, 2.11.0 and [2.11.1](https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1) contain both detectors without this reference. A targeted Lifecycle 2.11.1 update is a candidate. It may align several Lifecycle modules and move SavedState from 1.3.2 to 1.4.0. Review the resolved graph and checksums, then confirm both checks run under the current AGP.
+- `ObsoleteLintCustomCheck` is a gap in static analysis. The bundled Lifecycle 2.9.4 lint JAR matches the rejected JAR and references an incompatible signature of `KtLightModifierList.getKotlinOrigin()`. No direct calls to `repeatOnLifecycle` or the suspending Lifecycle state helpers were found in app sources. The runtime archives for 2.10.0, 2.11.0 and [2.11.1](https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1) contain both detectors without this reference. The owner approved a targeted Lifecycle 2.11.1 update after this review.
 - `GradleDependency` suggests Compose BOM 2026.12.00 over 2026.09.00. Its [published mapping](https://dl.google.com/dl/android/maven2/androidx/compose/compose-bom/2026.12.00/compose-bom-2026.12.00.pom) selects Compose UI 1.13.1. The Android archive requires [compile SDK 37.1](https://developer.android.com/jetpack/androidx/releases/compose-ui), while the project uses 37.0. Evaluate this separately.
 - `AndroidGradlePluginVersion` concerns the Gradle wrapper (9.8.1 to 9.9.4). AGP is already 9.5.3.
 - `Typos` misreads the Italian word “momento” as English. Declare [the Italian tools locale](https://developer.android.com/studio/write/tool-attributes#tools_locale) in the default Italian string resources.
@@ -113,13 +113,25 @@ At `4f811d3` the existing debug report recorded zero errors and six warnings. Th
 
 | Lint finding | Decision and verification |
 | --- | --- |
-| `Typos` | Approved. `strings.xml` and `about.xml` declare `tools:locale="it"` for the spellchecker. Keep the Italian wording and the device language behaviour unchanged. |
-| `UseKtx` | Approved. `StationDetailDialog.kt` uses Core KTX's `toUri()` with the original `geo:` URI and station coordinates. Verify “Indicazioni” on the phone and check that the destination matches the selected station. |
+| `ObsoleteLintCustomCheck` | Approved Lifecycle 2.11.1. The runtime version constraint and [checksums](DATA_SOURCES.md#lifecycle-and-savedstate-review) are in place. Confirm the selected versions and check for skipped detectors. |
+| `Typos` | Approved in `75a3bf7`. `strings.xml` and `about.xml` declare `tools:locale="it"` for the spellchecker. Keep the Italian wording and the device language behaviour unchanged. |
+| `UseKtx` | Approved in `3475d29`. `StationDetailDialog.kt` uses Core KTX's `toUri()` with the original `geo:` URI and station coordinates. Verify “Indicazioni” on the phone and check that the destination matches the selected station. |
 | `MissingApplicationIcon` | Deferred to visual refinement before release. Review the launcher artwork, adaptive layers and monochrome variant separately. The manifest stays unchanged. |
 | `GradleDependency` | Defer Compose BOM 2026.12.00 and the associated compile SDK upgrade. Keep BOM 2026.09.00 and compile SDK 37.0. |
 | `AndroidGradlePluginVersion` | Keep the verified wrapper at Gradle 9.8.1 and AGP at 9.5.3. No move to Gradle 9.9.4 is planned in this step. |
 
 Keep lint warnings visible and dependency verification strict. The launcher icon and the two available-version notices are expected to remain visible.
+
+### Lifecycle verification
+
+[DA CONFERMARE] Run the [strict build and both device checks](#settings-repository-checks) after all three changes. The previous report predates these fixes. Inspect the new debug lint report for `ObsoleteLintCustomCheck`, `Typos` and `UseKtx`. Check the resolved versions in the debug dependency model and APK. If necessary, inspect resolution with these commands.
+
+```sh
+./gradlew --dependency-verification strict --console=plain :app:dependencyInsight --configuration debugRuntimeClasspath --dependency androidx.lifecycle:lifecycle-runtime
+./gradlew --dependency-verification strict --console=plain :app:dependencyInsight --configuration debugRuntimeClasspath --dependency androidx.savedstate:savedstate
+```
+
+On the device, update in place. Check that the restored search remains available offline, rotate with settings open and return to the same list. Check the saved preferences and open “Indicazioni” on a station with coordinates. Confirm that the maps app receives the intended destination.
 
 ## Settings repository checks
 
