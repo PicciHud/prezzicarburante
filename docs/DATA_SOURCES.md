@@ -230,7 +230,7 @@ The app uses the phone coordinates in memory for area selection and distance fil
 
 The same task checks the strict 30-second threshold, both providers winning in turn, cancellation of the outstanding request, missing fixes, the inclusive 120-second limit and expiry while waiting. Device tests are required for Android provider availability, timing and lifecycle events.
 
-**Device report for `7566400`.** The owner experienced very slow location acquisition on LineageOS 24 while a navigation app appeared to locate the phone immediately. The 30-second acquisition timeout is a configured limit. [DA CONFERMARE] Whether the phone had a usable recent fix, which providers responded and how long each search stage took remain unknown. [Device verification notes](NOTES.md)
+**Device report for `7566400`.** The owner reported a repeated error after about 30 seconds on LineageOS 24 with microG and position.xyz. The app has separate 30-second limits for acquiring a current location and for each MIMIT request. “Ricerca in corso…” starts only after the app has selected a position and covers area selection, sequential requests and local filtering. A failed area request normally produces a coverage warning. [DA CONFERMARE] The exact messages are needed to identify the affected stage. The elapsed time alone cannot establish the cause. [Device verification notes](NOTES.md)
 
 ### Offline municipality catalogue check on 10 December 2026
 
