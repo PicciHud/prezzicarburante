@@ -4,7 +4,7 @@
 
 - On `feature/android-bootstrap`, precise access still requires a new fix from GPS, fused or network within 30 seconds. The owner approved a separate approximate path. After a short explanation, the app can use a fused or network fix up to ten minutes old. If none is available, it listens for up to six seconds. [Location selection and checks](DATA_SOURCES.md#nearby-area-requests)
 - The owner reported successful build, tests and lint for the earlier strategy at `7566400`.
-- The debug build retains temporary `PcLocation` diagnostics for the new update listeners.
+- Location lookups no longer write temporary provider events to Logcat. Earlier timing observations are retained below.
 
 ## Device observations
 
@@ -18,31 +18,15 @@ On `a6ba32f`, two approximate lookups received only fixes older than eight minut
 
 On `f8349bb`, the owner reported faster acquisition. With precise access, network supplied a new fix on both attempts. The lookups took 5,132 ms and 4,943 ms. All three subscriptions stopped on each attempt. [Device timings](DATA_SOURCES.md#nearby-area-requests)
 
-## Outstanding checks and decisions
+On `9bbbefd`, the owner reported that all tests passed. After closing and reopening the app, the owner saw saved municipality results but no previous nearby results. This matches the [nearby search specification](SPEC.md#nearby-search). Room stores the last successful municipality search. Nearby results live only in the search ViewModel.
 
-- [DA CONFERMARE] Explicit results for build, tests, lint and `:app:checkNearbySearch` for `f8349bb`.
-- [DA CONFERMARE] Why neither provider responded in the fifth lookup and why earlier attempts ended without a usable fix.
-- [DA CONFERMARE] Build, tests, lint, `:app:checkNearbySearch` and device behaviour for the new approximate path, including the six-second trial deadline when no eligible position is available.
+## Verification after removing location logging
 
-## Next device check
-
-From the repository root, run the checks and install the debug build on the connected phone.
+[DA CONFERMARE] The owner’s report applies to the revision before the logging cleanup. Run the following commands from the repository root.
 
 ```sh
 ./gradlew --offline --console=plain :app:assembleDebug :app:test :app:lint :app:checkNearbySearch
 ./gradlew --offline :app:installDebug
 ```
 
-Start the filtered Logcat stream before tapping “Vicino a me”. Use the app’s system permissions to switch precision if necessary.
-
-```sh
-adb logcat -v raw -T 1 'PcLocation:D' '*:S'
-```
-
-Keep the app in the foreground with Benzina · Entrambi and 10 km.
-
-1. Choose approximate access. Check that the dialog allows returning to municipality search. Try again, choose “Continua” and repeat the search. Check that the dialog stays closed after acceptance, the trace shows `permission=approximate` and GPS is skipped. Check the displayed age when a fix is selected.
-2. Check immediate reuse with `last selected` if available. If no eligible fix exists, check that listener activity ends within about six seconds and no fix older than ten minutes is accepted.
-3. Choose precise access. Confirm `permission=precise`, a new lookup for each tap, no age notice and cancellation of all subscriptions. Denying all location access should leave municipality search available.
-
-Note separately any wait during “Ricerca in corso…”. Stop the stream with Ctrl+C. Share only the new blocks from `start` to `end`, without any other device logs.
+With precise permission, check two consecutive nearby searches. With approximate permission, check the explanation, the option to return to municipality search and the displayed position age after continuing. Use the transition from “Ricerca della posizione…” to “Ricerca in corso…” to separate location acquisition from area search time.
