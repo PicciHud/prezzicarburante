@@ -29,25 +29,39 @@ The owner reported a successful installation and `Last search cache check passed
 
 ## Approved settings and next step
 
-The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The dependency is declared. The preferences repository and screen are pending. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
+The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The repository is implemented in isolation. The settings screen and app wiring are pending. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
 
-1. Review the [proposed packages](#proposed-settings-packages) with the owner. After approval, implement and test the preferences repository in isolation.
+1. Run the [repository checks](#settings-repository-checks) before connecting settings to the app.
 2. Add “Impostazioni” to bottom navigation, then connect the theme and search defaults.
 3. Add “Informazioni” with MIMIT and ISTAT credits, app license and version.
 
 [DA CONFERMARE] Agree on dependency injection and navigation before introducing a framework. The app build script does not declare `versionName` or `versionCode`. Agree on the version code formula before release. MapLibre integration and map provider privacy remain open for the map phase.
 
-## Proposed settings packages
+## Settings packages
 
-Pending owner approval, under `com.dado.prezzicarburante` in the existing app module:
+The owner approved the following packages under `com.dado.prezzicarburante` in the existing app module:
 
 - `data.settings` in `src/main`: `AppSettings.kt` holds the four preferences and defaults. `SettingsDataStore.kt` owns one application-scoped instance in `noBackupFilesDir`. `SettingsRepository.kt` exposes a Flow and updates individual preferences, distinguishing read and write errors. Keep storage independent of Compose and the resource-backed enums in `feature.search`. Map stable fuel and service codes at the feature boundary.
-- `data.settings` in `src/androidTest`: `SettingsRepositoryCheck.kt` runs against a separate temporary file. Check defaults, individual updates, reopening the file, invalid values and read/write failures. Register the check in the test manifest using the existing instrumentation pattern.
+- `data.settings` in `src/androidTest`: `SettingsRepositoryCheck.kt` runs against a separate temporary file. Check defaults, individual updates, reopening the file, invalid values and read/write failures. The test manifest registers it alongside the Room check.
 - Later, `feature.settings` will contain `SettingsViewModel.kt` and `SettingsScreen.kt`. Theme application stays in `ui.theme`. The repository step leaves navigation, search state and Room unchanged.
+
+## Settings repository checks
+
+[DA CONFERMARE] The owner runs these commands with an attached device. Preserve the existing installation and saved search. The temporary heap setting matches the successful dependency build.
+
+```sh
+./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' \
+  --dependency-verification strict --console=plain \
+  :app:assembleDebug :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch \
+  :app:installDebug :app:installDebugAndroidTest &&
+adb shell am instrument -w -r com.dado.prezzicarburante.test/com.dado.prezzicarburante.data.settings.SettingsRepositoryCheck
+```
+
+Expect `Settings repository check passed.` and result code `-1`. The check exercises a live Flow, writes and reopening, invalid values, an injected write failure and malformed protobuf input. It never opens the production settings file. Verify that the existing saved search still opens offline after the update. The settings screen is not part of this step.
 
 ## Checks for the current app
 
-At `b1092d4` the owner reported that Room instrumentation and all requested manual checks passed. The nearby search survived the in-place update. Offline with location disabled, the app restored the filters, prices, distances, saved time and notice without requesting location. Distance sorting, rotation, opening a detail and returning to price order worked. This covered the existing search and cache with the dependency installed. Preferences storage is still pending.
+At `b1092d4` the owner reported that Room instrumentation and all requested manual checks passed. The nearby search survived the in-place update. Offline with location disabled, the app restored the filters, prices, distances, saved time and notice without requesting location. Distance sorting, rotation, opening a detail and returning to price order worked. This covered the existing search and cache with the dependency installed, before the preferences repository was added.
 
 For future in-place updates, first save a complete nearby search with multiple stations. Keep the existing app installed and preserve its data.
 

@@ -392,7 +392,7 @@ The Room processor requests Guava 33.2.1-jre. A KSP-only dependency constraint s
 - The station dialog uses the selected result from either search mode for its offline offers and coordinates. Per-offer validity dates come from the full station response. That response is displayed for the open dialog only.
 - The DAO reads and replaces a complete snapshot in a transaction. Foreign keys cascade from search to stations and offers. A failed replacement rolls back all three tables. Only validated responses from the active request are eligible for saving. A network error or invalid response must preserve the previous acquisition time and results.
 
-- Each device operates independently. Room stores data for offline browsing. DataStore is planned for the [approved preferences](SPEC.md#settings).
+- Each device operates independently. Room stores data for offline browsing. The [preferences repository](#settings-storage) uses DataStore independently of Room.
 - On first launch with no saved search, show the blank form. On subsequent launches restore the saved criteria and list. Only an explicit submission refreshes the municipality results.
 - **Safe replacement**: download data to a temporary area, validate it, and then replace the existing data within a transaction. Partial responses, errors, or timeouts must not delete or replace local data. Remove or deactivate stations only after a complete and verifiable update.
 - Retry with backoff, handling of rate limits and incomplete responses, duplicate or invalid data, compatible and incompatible schema changes (if the format is unexpected, retain previous data and notify the user).
@@ -414,7 +414,7 @@ The explicit v2-to-v3 migration rebuilds the parent table with nullable municipa
 
 ### Preferences DataStore review
 
-The owner approved `androidx.datastore:datastore-preferences:1.3.0` for the four [settings](SPEC.md#settings). The app declares the dependency. Settings implementation is pending. [AndroidX release notes](https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0) list the stable release dated 21 October 2026. Its [Google Maven POM](https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences/1.3.0/datastore-preferences-1.3.0.pom) declares Apache-2.0, [compatible with GPLv3](https://apache.org/licenses/GPL-compatibility.html). The [Android guide](https://developer.android.com/topic/libraries/architecture/datastore) describes asynchronous, transactional key-value storage using coroutines and Flow. This fits the small set of preferences without changing Room v3.
+The owner approved `androidx.datastore:datastore-preferences:1.3.0` for the four [settings](SPEC.md#settings). The repository uses this dependency. The app does not open the settings file yet. [AndroidX release notes](https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0) list the stable release dated 21 October 2026. Its [Google Maven POM](https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences/1.3.0/datastore-preferences-1.3.0.pom) declares Apache-2.0, [compatible with GPLv3](https://apache.org/licenses/GPL-compatibility.html). The [Android guide](https://developer.android.com/topic/libraries/architecture/datastore) describes asynchronous, transactional key-value storage using coroutines and Flow. This fits the small set of preferences without changing Room v3.
 
 **Approved storage boundaries.** Use one DataStore instance for the preferences file in the application’s private `noBackupFilesDir`. The [default preferences directory](https://developer.android.com/reference/kotlin/androidx/datastore/preferences/package-summary) is under `filesDir`. Android [excludes the no-backup directory from Auto Backup](https://developer.android.com/identity/data/autobackup). Store only theme, preferred fuel, default radius and service mode. Keep the last complete search in Room and device coordinates in memory. Add no permissions, sensitive data or optional Tink encryption module. Handle preference read and write errors separately from search and cache errors.
 
@@ -442,6 +442,21 @@ The 23 new or updated coordinates matched the verification metadata additions at
 **Cache check at `a5e9c7e`.** After the retry, all 24 module files, eight JARs and five AARs added to verification since `f6961ba` were available in Gradle's local cache. Their SHA-256 values matched the committed metadata. The [build retry](NOTES.md#datastore-dependency-checks) succeeded with a 2 GiB heap.
 
 **Debug APK comparison.** The APK grew from 38,372,294 to 39,987,006 bytes (+1,614,712 bytes, 4.21%). These figures cover the entire debug APK. Gradle reported that it could not strip `libandroidx.graphics.path.so` and `libdatastore_shared_counter.so`. Both files were present for arm64-v8a, armeabi-v7a, x86 and x86_64. All eight entries matched the merged debug native libraries byte for byte. ELF inspection found no `.symtab` or `.debug_*` sections.
+
+### Settings storage
+
+`SettingsDataStore.open(context)` lazily creates one [Preferences DataStore](https://developer.android.com/reference/kotlin/androidx/datastore/preferences/core/PreferenceDataStoreFactory) for `settings.preferences_pb` directly in the application's `noBackupFilesDir`. The repository receives the store as a constructor argument. It has no dependency on the search UI or Room. Each setter updates only its own key in one edit.
+
+| Key | Type | Stored values | Default |
+| --- | --- | --- | --- |
+| `theme` | String | `system`, `light`, `dark` | `system` |
+| `fuel_id` | Long | Petrol 1, diesel 2, LPG 4, methane 3 | 1 |
+| `radius_km` | Int | 5, 10, 15, 20, 50 | 10 |
+| `service_mode` | String | Both `x`, self-service `1`, attended `0` | `x` |
+
+Missing, unknown or incorrectly typed values use the corresponding default in memory. Other fields are preserved. Reads never write defaults back. The radius setter rejects unsupported input before writing. A read I/O failure, including a corrupt file, emits `SettingsRead.ReadError` and ends that collection. Collect again to retry. A write I/O failure returns `SettingsWrite.WriteError`. Neither path resets the file. Coroutine cancellation propagates.
+
+The [device check](NOTES.md#settings-repository-checks) uses a separate temporary file in the application cache. Each test store's coroutine job is cancelled and joined before the next instance opens the same file.
 
 ## Mapping
 

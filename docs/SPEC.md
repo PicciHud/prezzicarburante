@@ -108,7 +108,7 @@ A successful response replaces the search offers with every offer returned for t
 
 ### Settings
 
-The app currently follows the system theme. The owner approved “Impostazioni” in the bottom navigation bar with the following preferences. Implementation is pending.
+The app currently follows the system theme. The owner approved “Impostazioni” in the bottom navigation bar with the following preferences. The storage layer is implemented separately. The settings screen, theme selection and search defaults are pending.
 
 | Preference | Choices | Initial default |
 | --- | --- | --- |
