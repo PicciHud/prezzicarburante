@@ -69,8 +69,9 @@ internal suspend fun verifyPairedSearch(dao: LastSearchDao, catalogue: Municipal
         vm.search()
         val saved = vm.state.first { it.status == SearchStatus.Idle && it.savedAt != null }
         check(requests.sorted() == listOf("Castegnero", "Nanto"))
-        check(saved.stations?.map { it.id } == listOf(101L, 102L, 103L))
-        check(saved.stations?.single { it.id == 102L }?.fuels?.map { it.isSelf } == listOf(true, false))
+        val stations = checkNotNull(saved.stations)
+        check(stations.map { it.id } == listOf(101L, 102L, 103L))
+        check(stations.single { it.id == 102L }.fuels.map { it.isSelf } == listOf(true, false))
         val snapshot = checkNotNull(dao.read())
         check(snapshot.search.istatCode == "024129" && snapshot.search.town == "Castegnero Nanto")
         check(reopen().state.value == saved)
