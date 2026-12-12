@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="it">
     <string name="about_heading">Informazioni</string>
     <string name="about_development">Versione di sviluppo</string>
     <string name="about_version">Versione %1$s</string>

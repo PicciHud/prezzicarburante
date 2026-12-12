@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="it">
     <string name="app_name">Prezzi Carburante</string>
     <string name="nav_list">Lista</string>
     <string name="nav_settings">Impostazioni</string>

@@ -113,6 +113,7 @@ At `4f811d3` the existing debug report recorded zero errors and six warnings. Th
 
 | Lint finding | Decision and verification |
 | --- | --- |
+| `Typos` | Approved. `strings.xml` and `about.xml` declare `tools:locale="it"` for the spellchecker. Keep the Italian wording and the device language behaviour unchanged. |
 | `UseKtx` | Approved. `StationDetailDialog.kt` uses Core KTX's `toUri()` with the original `geo:` URI and station coordinates. Verify “Indicazioni” on the phone and check that the destination matches the selected station. |
 | `MissingApplicationIcon` | Deferred to visual refinement before release. Review the launcher artwork, adaptive layers and monochrome variant separately. The manifest stays unchanged. |
 | `GradleDependency` | Defer Compose BOM 2026.12.00 and the associated compile SDK upgrade. Keep BOM 2026.09.00 and compile SDK 37.0. |
