@@ -3,7 +3,10 @@ An open-source Android app to find and compare fuel prices across Italy, using p
 
 ## Android bootstrap
 
-The initial screen searches for petrol, diesel, LPG and methane prices by Italian municipality and follows the system light or dark theme.
+Search for petrol, diesel, LPG and methane prices by Italian municipality or tap “Vicino a me” to search within 5–50 km. The app requests approximate location only for nearby searches. It filters distances on the device and sends the selected administrative areas and fuel filters to MIMIT. The screen follows the system light or dark theme.
+
+The owner reported very slow location acquisition on LineageOS 24 after the latest nearby search update. [Device observations and verification steps](docs/NOTES.md)
+
 Build with JDK 17 and Android SDK Platform 37. The minimum device API is 35.
 Gradle selects a locally installed JDK 17 for its daemon. The installation must
 include `bin/javac`. On Linux, Gradle can discover JDKs installed under
@@ -26,6 +29,8 @@ Run the following checks from the repository root:
 ## Offline area selection check
 
 Run `./gradlew :app:checkNearbyAreas` to check the packaged ISTAT boundaries using public reference points, including Arese and a disk crossing several Sardinian provinces. The check runs on the JVM and requires no location or device connection.
+
+Run `./gradlew --offline --console=plain :app:checkNearbySearch` to replay nearby searches and check location selection with simulated providers. Actual acquisition times require a phone.
 
 ## Offline ospzApi reader check
 
