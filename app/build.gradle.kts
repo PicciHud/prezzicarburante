@@ -48,6 +48,8 @@ dependencies {
     implementation(libs.ktor.client.android)
     implementation(libs.compose.material3)
     debugImplementation(libs.maplibre.opengl)
+    // MapLibre requests 4.12.0. Use the eMudhra security fix for the map HTTP client.
+    debugImplementation(libs.okhttp)
 }
 
 // The standalone checks have their own JavaExec entry points.
