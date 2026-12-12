@@ -31,7 +31,7 @@ The owner reported a successful installation and `Last search cache check passed
 
 The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The repository is implemented in isolation. The settings screen and app wiring are pending. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
 
-1. Run the [repository checks](#settings-repository-checks) before connecting settings to the app.
+1. Implement and test `SettingsViewModel` in `feature.settings` with the [verified repository](#settings-repository-checks). Keep this step separate from screen and navigation changes.
 2. Add “Impostazioni” to bottom navigation, then connect the theme and search defaults.
 3. Add “Informazioni” with MIMIT and ISTAT credits, app license and version.
 
@@ -49,7 +49,9 @@ The owner approved the following packages under `com.dado.prezzicarburante` in t
 
 At `0f0bc4e` the owner reported that the debug app installed on the FP4. Gradle reported no connected devices during `:app:installDebugAndroidTest`. Separately, the generated test manifest listed `SettingsRepositoryCheck` twice and omitted `LastSearchCacheCheck`. Both classes were in the test DEX. The owner approved using `LastSearchCacheCheck` as the sole instrumentation entry point. With no suite argument or with `-e suite room`, it runs the original Room checks. With `-e suite settings`, it runs only the settings check. Other suite names fail explicitly.
 
-[DA CONFERMARE] Rebuild the test APK and finish the interrupted checks independently of the device connection.
+At `2fe4ce9` the Gradle report and daemon log confirmed that the six tasks below completed successfully in 6 seconds with a 2 GiB heap. Debug lint reported zero errors and six warnings. The packaged test manifest contained only `LastSearchCacheCheck` and both classes were present in the DEX. The owner installed the rebuilt test APK, reported both success messages with result code `-1` and confirmed that the saved search remained available offline.
+
+To repeat the build checks independently of the device connection, run the following command.
 
 ```sh
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' \
