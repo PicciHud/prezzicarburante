@@ -31,11 +31,17 @@ The owner reported a successful installation and `Last search cache check passed
 
 The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The repository and ViewModel are implemented in isolation. The settings screen and app wiring are pending. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
 
-1. Agree on navigation and dependency injection for the settings screen. The [settings ViewModel](#settings-viewmodel) passed its isolated device check.
+1. Review the [navigation and dependency injection proposal](#proposed-settings-navigation). The [settings ViewModel](#settings-viewmodel) passed its isolated device check.
 2. Add “Impostazioni” to bottom navigation, then connect the theme and search defaults.
 3. Add “Informazioni” with MIMIT and ISTAT credits, app license and version.
 
-[DA CONFERMARE] Agree on dependency injection and navigation before introducing a framework. The app build script does not declare `versionName` or `versionCode`. Agree on the version code formula before release. MapLibre integration and map provider privacy remain open for the map phase.
+[DA CONFERMARE] The app build script does not declare `versionName` or `versionCode`. Agree on the version code formula before release. MapLibre integration and map provider privacy remain open for the map phase.
+
+## Proposed settings navigation
+
+Pending owner approval. Keep manual constructor injection through the existing activity-scoped ViewModel factory. Create `SettingsViewModel` with `SettingsRepository` and the application DataStore. Use the existing Material 3 components for bottom navigation and Compose state for the selected destination. Start with “Lista” and “Impostazioni”. Add “Mappa” between them when the map is functional. No new dependency is proposed.
+
+Back from settings returns to the previous list, preserving the search mode, filters, results, sort and scroll position. Keep the existing Back behaviour within search. Leaving the list stops any pending location acquisition. Returning to the list must not initiate a new lookup or resubmit a search.
 
 ## Settings packages
 
@@ -53,7 +59,7 @@ The `settings` suite now runs the repository check and `feature.settings.Setting
 
 At `d48c337` the owner reported a successful 26-second build and both APK installations. The settings repository and ViewModel checks passed together, and the original Room check passed separately. Both invocations returned `-1`. The owner confirmed the saved search was still available offline. Debug lint reported zero errors and six warnings.
 
-The Gradle problems report attributed all 15 deprecation entries to `com.android.internal.application` calling `Configuration.setVisible(boolean)`. The console summary mentions Gradle 10. The detailed report and the [Gradle migration guide](https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecate-visible-property) specify Gradle 11 for this API. Compatibility with Gradle 10 has not been tested. The owner approved replacing the deprecated [srcDir method](https://developer.android.com/reference/tools/gradle-api/9.4/com/android/build/api/dsl/AndroidSourceDirectorySet) with `assets.directories.add("schemas")` for Android test assets. The schema path is unchanged. This change is independent of the plugin warnings. [DA CONFERMARE] Rebuild with `--warning-mode all` and rerun the Room migration check.
+The Gradle problems report attributed all 15 deprecation entries to `com.android.internal.application` calling `Configuration.setVisible(boolean)`. The console summary mentions Gradle 10. The detailed report and the [Gradle migration guide](https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecate-visible-property) specify Gradle 11 for this API. Compatibility with Gradle 10 has not been tested. The owner approved replacing the deprecated [srcDir method](https://developer.android.com/reference/tools/gradle-api/9.4/com/android/build/api/dsl/AndroidSourceDirectorySet) with `assets.directories.add("schemas")` for Android test assets. The schema path is unchanged. This change is independent of the plugin warnings. At `931a114` the owner reported that the build and Room check passed. The local report still showed 15 occurrences of `Configuration.setVisible(boolean)` in the Android plugin. Debug lint reported zero errors and six warnings. The three Room schema assets in the available test APK matched the source files byte for byte. The APK timestamp predates this build, so this comparison does not establish a fresh package build.
 
 ## Settings repository checks
 
