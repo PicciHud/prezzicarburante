@@ -439,6 +439,8 @@ The 23 new or updated coordinates matched the verification metadata additions at
 
 **Strict verification at `49c9b47`.** The owner's build stopped at `:app:processDebugNavigationResources` on a missing checksum for `collection-ktx-1.4.2.module`. Both runtime reports show `ui-unit-android:1.12.1` requesting 1.4.2 and Gradle selecting 1.6.0. The cached [Google Maven metadata](https://dl.google.com/dl/android/maven2/androidx/collection/collection-ktx/1.4.2/collection-ktx-1.4.2.module) matched a fresh download byte for byte and its [published SHA-256](https://dl.google.com/dl/android/maven2/androidx/collection/collection-ktx/1.4.2/collection-ktx-1.4.2.module.sha256). Only this metadata file was added to verification for 1.4.2. The selected version remains 1.6.0.
 
+**Cache check at `a5e9c7e`.** After the retry, all 24 module files, eight JARs and five AARs added to verification since `f6961ba` were available in Gradle's local cache. Their SHA-256 values matched the committed metadata. The [build checks](NOTES.md#datastore-dependency-checks) remain pending after a D8 heap failure.
+
 ## Mapping
 
 - Station directions use the detail coordinates when available, otherwise the coordinates from the selected search result with the same station ID. Tapping “Indicazioni” passes only the station latitude and longitude to an external maps app through an Android `geo:` intent. The receiving app handles routing under its own permissions and privacy policy.

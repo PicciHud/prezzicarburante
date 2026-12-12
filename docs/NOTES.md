@@ -65,10 +65,14 @@ At `1ca359b` the owner generated the three reports in `app/build/reports/datasto
 ./gradlew --console=plain :app:dependencyInsight --configuration debugRuntimeClasspath --dependency androidx.tracing
 ```
 
-The owner's first strict build at `49c9b47` stopped before tests and lint. The missing checksum for `collection-ktx-1.4.2.module` was verified against Google Maven and added. [DA CONFERMARE] Retry online with strict verification. Five JARs were still absent from the local Gradle cache.
+The owner's first strict build at `49c9b47` stopped before tests and lint. The missing checksum for `collection-ktx-1.4.2.module` was verified against Google Maven and added. On retry at `a5e9c7e`, all 37 additional cached files matched their checksums. D8 failed to allocate a byte buffer in `:app:mergeExtDexDebug` with `OutOfMemoryError: Java heap space`. The failing daemon used `-Xmx512m`.
+
+[DA CONFERMARE] Try a 2 GiB heap for one invocation, keeping the other JVM arguments and strict verification unchanged. No permanent heap change has been approved.
 
 ```sh
-./gradlew --dependency-verification strict --console=plain :app:assembleDebug :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch
+./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' \
+  --dependency-verification strict --console=plain \
+  :app:assembleDebug :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch
 ```
 
 Compare the debug APK size with the baseline and repeat the in-place device checks above.
