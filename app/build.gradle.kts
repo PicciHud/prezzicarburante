@@ -47,6 +47,7 @@ dependencies {
     implementation(libs.serialization.json)
     implementation(libs.ktor.client.android)
     implementation(libs.compose.material3)
+    debugImplementation(libs.maplibre.opengl)
 }
 
 // The standalone checks have their own JavaExec entry points.

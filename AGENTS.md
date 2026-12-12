@@ -12,7 +12,9 @@ Related documents (update them at the end of each task if they change):
 
 The verified app revision is `d57a52c`. The owner completed both device suites and manual checks. The [three remaining lint warnings](docs/NOTES.md#owner-decisions-after-the-lint-review) reflect explicit decisions. The owner merged `feature/android-bootstrap` into `main` at `7ce4e44` and created `feature/map` from that merge. The [repository privacy review](docs/NOTES.md#repository-privacy-review) did not change the app.
 
-The owner approved the [map feasibility review](docs/DATA_SOURCES.md#planned-in-app-map) and the [OpenFreeMap desktop check](docs/DATA_SOURCES.md#openfreemap-desktop-check). With a descriptive User-Agent, TileJSON, both styles and nine resource header checks returned HTTP 200. Android rendering remains unverified. MapLibre Native OpenGL 13.8.0 in `AndroidView` remains a candidate. Review the [native advisories](docs/DATA_SOURCES.md#native-security-review) and [next decision](docs/NOTES.md#map-review) before proceeding. No map code, assets, dependencies or permissions were added. Wait for owner approval before implementation or accepting residual risk.
+On `feature/map` the owner approved [step 2A](docs/DATA_SOURCES.md#debug-map-dependency) in the existing app. MapLibre Native OpenGL 13.8.0 is a debug dependency only. The debug manifest keeps `ACCESS_NETWORK_STATE` and excludes `ACCESS_WIFI_STATE`. [Gradle and manifest checks](docs/NOTES.md#map-review) are pending. No map UI, styles or provider requests are implemented. Wait for the owner's results and approval before step 2B.
+
+The owner accepted the residual FreeType risk for the debug experiment only. **Before any public distribution of a build containing MapLibre, repeat the [native security review](docs/DATA_SOURCES.md#native-security-review) and obtain explicit owner approval.** Bundled styles reduce exposure to remote fonts without fixing native vulnerabilities. Show the [first-use privacy notice](docs/SPEC.md#map) before any map request.
 
 - The owner reported successful build, tests and lint for the station-title change. On the phone, Chions showed Tamoil and Bono showed BORIS SERVICE, including offline. The owner also confirmed the separate address and the municipality hint for hamlets.
 - Implemented and checked on the owner's phone: municipality search with four fuels and three service-mode filters, price list and station timestamps, station detail with per-offer validity, and directions. Room restores the last municipality search. Its offers remain visible offline in station detail and the owner confirmed that retry loads the full detail after reconnection. The owner reported successful build, tests and lint for this version.
@@ -58,7 +60,7 @@ Keep builds reproducible from source and credentials out of the repo.
 | Preferences DataStore 1.3.0 | Settings and search defaults verified on device by the owner |
 | Ktor + Kotlin Serialization | HTTP and JSON |
 | WorkManager | Excluded from the first version |
-| MapLibre Native + OpenStreetMap | Planned in-app map. Integration and provider selection remain open. |
+| MapLibre Native + OpenStreetMap | Debug-only OpenGL dependency. The map UI and online provider remain pending. |
 
 Native Android app. No Flutter, React Native, or Rust without justification and approval. Use stable dependency versions, official Android APIs, and maintained libraries.
 

@@ -7,10 +7,10 @@ The last verified app revision is `d57a52c` on `feature/android-bootstrap`. Comm
 - **Implemented.** “Lista” and “Impostazioni” use manual Compose navigation. DataStore saves the theme and three search defaults. Room v3 restores the last complete search with its original filters. “Informazioni” includes the verified project license link.
 - **Verified.** The [strict debug build](#lifecycle-verification) and both nearby checks passed. The owner confirmed both instrumentation suites, offline restoration, preferences, rotation, navigation and the station destination in the external maps app. Lint reported zero errors and three warnings.
 - **Deferred.** Keep Gradle 9.8.1 and AGP 9.5.3. Keep Compose BOM 2026.09.00 with compile SDK 37.0. Revisit the BOM and SDK upgrade together. The launcher icon remains part of visual refinement before release. See the [six lint decisions](#owner-decisions-after-the-lint-review).
-- **Map review.** The owner approved the local style review and [OpenFreeMap desktop check](DATA_SOURCES.md#openfreemap-desktop-check). The [planned map](SPEC.md#map) remains unimplemented. See the [next decision](#map-review).
+- **Map step 2A.** The debug variant declares MapLibre Native OpenGL 13.8.0 and the [approved permission rules](DATA_SOURCES.md#debug-map-dependency). The [owner checks](#map-review) are pending. The [planned map](SPEC.md#map) and first-use notice have no UI yet.
 - **[DA CONFERMARE] Release.** The version code formula and first release version remain open. The app build script currently declares neither `versionName` nor `versionCode`.
 
-No commands are due for this handoff. The [build and device commands](#settings-repository-checks) and [dependency inspection commands](#lifecycle-verification) are available for repeat checks after future changes.
+Run the [step 2A checks](#map-review) before moving to local styles. The earlier device checks cover the app before the SDK addition.
 
 ## Repository privacy review
 
@@ -30,9 +30,33 @@ On 12 December 2026 the owner approved evaluating MapLibre Native with `AndroidV
 
 The subsequent desktop check reproduced HTTP 403 with Cloudflare error 1010 using Python's default client identification. A descriptive test User-Agent yielded HTTP 200 for TileJSON and both styles. Liberty and Dark matched the reviewed templates after host substitution. Nine resource URLs returned HTTP 200 to HEAD requests. This establishes desktop reachability for the sample. Android access, decoding and rendering remain untested.
 
-**[DA CONFERMARE] Next decision.** Decide whether to plan an isolated Android feasibility test with reviewed local styles and restricted network access, or wait for a MapLibre Android release with updated native libraries. Bundled styles reduce exposure to remote fonts while the underlying FreeType advisories remain open.
+**Approved on 12 December 2026.** The owner chose a debug-only experiment in the existing app on `feature/map`. Step 2A adds the [dependency, checksums and manifest rules](DATA_SOURCES.md#debug-map-dependency). The owner accepted residual FreeType risk for this experiment only. **Repeat the [security review](DATA_SOURCES.md#native-security-review) before public distribution of any build containing MapLibre.** The owner also approved a [first-use notice](SPEC.md#map) before contacting OpenFreeMap. No map SDK initialization, provider requests or UI changes are part of step 2A.
 
-Before any code change, agree on scope and packages. Adopting a provider or dependency, changing permissions or security configuration, and accepting residual risk require explicit approval. Preserve the verified app and its saved search. The [verification plan](DATA_SOURCES.md#map-verification-plan) applies only to future approved work.
+**Pending owner checks.** From the project root, inspect the debug and release runtime graphs and run the strict build. The heap override applies only to this invocation.
+
+```sh
+./gradlew --dependency-verification strict --console=plain :app:dependencies --configuration debugRuntimeClasspath
+./gradlew --dependency-verification strict --console=plain :app:dependencies --configuration releaseRuntimeClasspath
+./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
+  --dependency-verification strict --console=plain --warning-mode all \
+  :app:assembleDebug :app:assembleDebugAndroidTest :app:test :app:lint \
+  :app:checkNearbyStations :app:checkNearbySearch
+```
+
+Expect `org.maplibre.gl:android-sdk-opengl:13.8.0` only in debug, no Vulkan SDK and no `org.maplibre.gl` components in release. Check both graphs for unresolved dependencies and unexpected version changes. If strict verification stops, verify each missing file against its repository before adding any pins. Keep the report private.
+
+After a successful build, use [apkanalyzer](https://developer.android.com/tools/apkanalyzer) from the Android SDK command-line tools to check the packaged result.
+
+```sh
+apk=app/build/outputs/apk/debug/app-debug.apk
+apkanalyzer manifest permissions "$apk"
+apkanalyzer files list "$apk" | grep 'libmaplibre[.]so$'
+apkanalyzer apk file-size "$apk"
+```
+
+Expect `ACCESS_NETWORK_STATE` and no `ACCESS_WIFI_STATE`. Check that the existing Internet and location permissions remain unchanged. Compare the packaged libraries with the four AAR ABIs (arm64-v8a, armeabi-v7a, x86 and x86_64). Record the APK size and compare lint with the [verified baseline](#lifecycle-verification). Share only anonymized summaries.
+
+**Next steps, pending approval.** After 2A passes, review and bundle the local styles and notices in 2B. Plan restricted HTTP and storage in 2C, an `AndroidView` rendering test at a public reference point in 2D and [device checks](DATA_SOURCES.md#map-verification-plan) including reconnection without Wi-Fi permission in 2E. Proposed debug packages are `data.map` for resource policy, styles and storage and `feature.map` for UI, state and attribution. Agree on these before adding code. Station overlays and shared search state follow the trial.
 
 ## Current implementation
 
