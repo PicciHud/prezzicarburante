@@ -29,9 +29,9 @@ The owner reported a successful installation and `Last search cache check passed
 
 ## Approved settings and next step
 
-The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The repository is implemented in isolation. The settings screen and app wiring are pending. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
+The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The repository and ViewModel are implemented in isolation. The settings screen and app wiring are pending. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
 
-1. Implement and test `SettingsViewModel` in `feature.settings` with the [verified repository](#settings-repository-checks). Keep this step separate from screen and navigation changes.
+1. Verify the [settings ViewModel](#settings-viewmodel) with the extended settings suite.
 2. Add “Impostazioni” to bottom navigation, then connect the theme and search defaults.
 3. Add “Informazioni” with MIMIT and ISTAT credits, app license and version.
 
@@ -43,7 +43,13 @@ The owner approved the following packages under `com.dado.prezzicarburante` in t
 
 - `data.settings` in `src/main`: `AppSettings.kt` holds the four preferences and defaults. `SettingsDataStore.kt` owns one application-scoped instance in `noBackupFilesDir`. `SettingsRepository.kt` exposes a Flow and updates individual preferences, distinguishing read and write errors. Keep storage independent of Compose and the resource-backed enums in `feature.search`. Map stable fuel and service codes at the feature boundary.
 - `data.settings` in `src/androidTest`: `SettingsRepositoryCheck.kt` runs against a separate temporary file. Check defaults, individual updates, reopening the file, invalid values and read/write failures. The single instrumentation entry point delegates to this check only when requested.
-- Later, `feature.settings` will contain `SettingsViewModel.kt` and `SettingsScreen.kt`. Theme application stays in `ui.theme`. The repository step leaves navigation, search state and Room unchanged.
+- `feature.settings` in `src/main` contains `SettingsViewModel.kt`. The screen is pending. Theme application stays in `ui.theme`. Navigation, search state and Room remain unchanged.
+
+## Settings ViewModel
+
+`SettingsViewModel` exposes a read-only StateFlow. It accepts changes once the repository has loaded the settings and serializes writes in selection order. The repository flow supplies the confirmed values. A read error preserves any previous values and allows explicit retry. Write errors are tracked per field until a successful write to that field. Unsupported radii are ignored.
+
+[DA CONFERMARE] The `settings` suite now runs the repository check and `feature.settings.SettingsViewModelCheck.kt` through the same instrumentation entry point. The ViewModel check uses the real repository with an in-memory DataStore test double on the main dispatcher. It covers loading, read retry, queued changes, a failed write, recovery and an independent repository update. Rebuild and install both APKs using the commands below. The app does not open the settings screen or apply preferences yet.
 
 ## Settings repository checks
 
@@ -60,15 +66,16 @@ To repeat the build checks independently of the device connection, run the follo
   :app:checkNearbyStations :app:checkNearbySearch
 ```
 
-With the same debug app still installed and the FP4 listed as `device` by `adb devices -l`, install only the rebuilt test APK. Run both checks separately.
+With the FP4 listed as `device` by `adb devices -l`, update both APKs in place. Keep the saved search. Run the settings and Room suites separately.
 
 ```sh
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk &&
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell am instrument -w -r -e suite settings com.dado.prezzicarburante.test/com.dado.prezzicarburante.data.cache.LastSearchCacheCheck
 adb shell am instrument -w -r com.dado.prezzicarburante.test/com.dado.prezzicarburante.data.cache.LastSearchCacheCheck
 ```
 
-Expect `Settings repository check passed.` and `Last search cache check passed.`, each with result code `-1`. The settings check exercises a live Flow, writes and reopening, invalid values, an injected write failure and malformed protobuf input. It never opens the production settings file. Verify that the existing saved search still opens offline after the update. The settings screen is not part of this step.
+Expect both `Settings repository check passed.` and `Settings ViewModel check passed.` in the settings result. The Room result should contain `Last search cache check passed.`. Each invocation should return code `-1`. The repository check exercises a live Flow, writes and reopening, invalid values, an injected write failure and malformed protobuf input. It never opens the production settings file. Verify that the existing saved search still opens offline after the update. The settings screen is not part of this step.
 
 ## Checks for the current app
 

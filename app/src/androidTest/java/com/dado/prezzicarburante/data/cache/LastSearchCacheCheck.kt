@@ -8,6 +8,7 @@ import android.os.Bundle
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import com.dado.prezzicarburante.data.nearby.NearbyAreaSelector
 import com.dado.prezzicarburante.data.settings.SettingsRepositoryCheck
+import com.dado.prezzicarburante.feature.settings.verifySettingsViewModel
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -33,7 +34,8 @@ class LastSearchCacheCheck : Instrumentation() {
                     }
                     "settings" -> {
                         SettingsRepositoryCheck.run(targetContext.cacheDir)
-                        "Settings repository check passed."
+                        verifySettingsViewModel()
+                        "Settings repository check passed.\nSettings ViewModel check passed."
                     }
                     else -> error("Unknown suite. Use room or settings.")
                 }

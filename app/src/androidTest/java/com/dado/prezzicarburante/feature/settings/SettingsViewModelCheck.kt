@@ -1,0 +1,109 @@
+package com.dado.prezzicarburante.feature.settings
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.lifecycle.viewModelScope
+import com.dado.prezzicarburante.data.settings.AppSettings
+import com.dado.prezzicarburante.data.settings.PreferredFuel
+import com.dado.prezzicarburante.data.settings.PreferredServiceMode
+import com.dado.prezzicarburante.data.settings.SettingsRepository
+import com.dado.prezzicarburante.data.settings.SettingsWrite
+import com.dado.prezzicarburante.data.settings.ThemePreference
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+
+/** Exercise the real repository with controlled I/O failures and a suspended first write. */
+internal suspend fun verifySettingsViewModel() = withContext(Dispatchers.Main) {
+    val store = ControlledSettingsStore()
+    val repository = SettingsRepository(store)
+    val model = SettingsViewModel(repository)
+    try {
+        withTimeout(15_000) {
+            check(model.state.value == SettingsState())
+            model.changeTheme(ThemePreference.Dark)
+            store.allowRead.complete(Unit)
+            model.state.first { it.status == SettingsStatus.ReadError }
+            model.changeFuel(PreferredFuel.Diesel)
+            check(store.writes == 0)
+
+            store.values.value = emptyPreferences()
+            model.retryRead()
+            val initial = SettingsState(SettingsStatus.Ready, AppSettings())
+            check(model.state.first { it.status == SettingsStatus.Ready } == initial)
+            model.changeRadius(0)
+            check(store.writes == 0)
+
+            model.changeTheme(ThemePreference.Dark)
+            store.writeStarted.await()
+            model.changeTheme(ThemePreference.System)
+            model.changeFuel(PreferredFuel.Lpg)
+            model.changeRadius(20)
+            model.changeMode(PreferredServiceMode.Self)
+            check(model.state.value == initial && store.writes == 1)
+            store.allowWrite.complete(Unit)
+            val saved = AppSettings(ThemePreference.System, PreferredFuel.Lpg, 20, PreferredServiceMode.Self)
+            check(model.state.first { it.settings == saved }.writeErrors.isEmpty())
+            check(store.writes == 5)
+
+            store.failNextWrite = true
+            model.changeTheme(ThemePreference.Light)
+            val failed = model.state.first { it.writeErrors == setOf(SettingsField.Theme) }
+            check(failed.status == SettingsStatus.Ready && failed.settings == saved)
+            model.changeRadius(15)
+            val updated = saved.copy(radiusKm = 15)
+            check(model.state.first { it.settings == updated }.writeErrors == failed.writeErrors)
+            model.changeTheme(ThemePreference.Light)
+            val recovered = updated.copy(theme = ThemePreference.Light)
+            model.state.first { it.settings == recovered && it.writeErrors.isEmpty() }
+
+            // A failed refresh preserves the last confirmed settings until collection resumes.
+            val snapshot = checkNotNull(store.values.value)
+            store.values.value = null
+            check(model.state.first { it.status == SettingsStatus.ReadError }.settings == recovered)
+            store.values.value = snapshot
+            model.retryRead()
+            check(model.state.first { it.status == SettingsStatus.Ready }.settings == recovered)
+            val writesBefore = store.writes
+            check(repository.setFuel(PreferredFuel.Methane) == SettingsWrite.Saved)
+            val external = model.state.first { it.settings?.fuel == PreferredFuel.Methane }
+            check(external == initial.copy(settings = recovered.copy(fuel = PreferredFuel.Methane)))
+            check(store.writes == writesBefore + 1)
+        }
+    } finally {
+        model.viewModelScope.cancel()
+    }
+}
+
+private class ControlledSettingsStore : DataStore<Preferences> {
+    val values = MutableStateFlow<Preferences?>(null)
+    val allowRead = CompletableDeferred<Unit>()
+    val writeStarted = CompletableDeferred<Unit>()
+    val allowWrite = CompletableDeferred<Unit>()
+    var failNextWrite = false
+    var writes = 0
+        private set
+
+    override val data = values.map { value ->
+        allowRead.await()
+        value ?: throw IOException("Simulated read failure")
+    }
+
+    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+        writes++
+        writeStarted.complete(Unit)
+        allowWrite.await()
+        if (failNextWrite) {
+            failNextWrite = false
+            throw IOException("Simulated write failure")
+        }
+        return transform(checkNotNull(values.value)).also { values.value = it }
+    }
+}
