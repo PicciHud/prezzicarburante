@@ -24,6 +24,7 @@
     <string name="nearby_search_failed">Impossibile completare la ricerca nelle vicinanze. Tocca «Vicino a me» per riprovare.</string>
     <string name="nearby_empty">Nessun impianto trovato nel raggio scelto con questi filtri.</string>
     <string name="nearby_distance">Circa %1$.1f km in linea d’aria</string>
+    <string name="nearby_saved_distances">Le distanze sono stime calcolate al momento della ricerca salvata. La tua posizione potrebbe essere cambiata.</string>
     <string name="nearby_partial_coverage">Copertura parziale: alcuni dati provinciali non sono disponibili.</string>
     <string name="nearby_sardinia_unavailable">Copertura della Sardegna non disponibile</string>
     <string name="search_submit">Cerca</string>

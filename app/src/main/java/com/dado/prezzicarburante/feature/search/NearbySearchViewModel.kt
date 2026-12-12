@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dado.prezzicarburante.data.cache.LastSearch
 import com.dado.prezzicarburante.data.cache.LastSearchRepository
+import com.dado.prezzicarburante.data.cache.SavedSearch
 import com.dado.prezzicarburante.data.nearby.SearchLocation
 import com.dado.prezzicarburante.data.nearby.nearbyRadiiKm
 import java.time.Instant
@@ -17,7 +18,7 @@ import kotlinx.coroutines.withContext
 
 internal enum class NearbyStatus {
     Hidden, Idle, AwaitingPermission, ConfirmApproximate, Denied, Locating, Interrupted, Unavailable,
-    Searching, Failed, Results, CacheWriteError,
+    Searching, Failed, Results, Restored, CacheWriteError,
 }
 
 internal data class NearbyForm(
@@ -25,7 +26,8 @@ internal data class NearbyForm(
     val fuel: SearchFuel = SearchFuel.Petrol,
     val mode: ServiceMode = ServiceMode.Both,
     val status: NearbyStatus = NearbyStatus.Hidden,
-    val result: NearbySearchResult? = null,
+    val stations: List<NearbyStation>? = null,
+    val coverageWarning: Int? = null,
     val approximateAgeSeconds: Long? = null,
     val savedAt: Instant? = null,
 ) {
@@ -44,6 +46,18 @@ internal class NearbySearchViewModel(
     private var request: Job? = null
     private var requestedPrecision = false
     private var acceptedApproximate = false
+
+    fun restore(saved: SavedSearch) {
+        val criteria = saved.criteria
+        form.value = NearbyForm(
+            radiusKm = requireNotNull(criteria.radiusKm),
+            fuel = SearchFuel.entries.single { it.portalId == criteria.fuelId },
+            mode = ServiceMode.entries.single { it.code == criteria.modeCode },
+            status = NearbyStatus.Restored,
+            stations = saved.stations.map { NearbyStation(it, saved.distancesKm.getValue(it.id)) },
+            savedAt = Instant.ofEpochMilli(criteria.fetchedAt),
+        )
+    }
 
     fun prepare(fuel: SearchFuel, mode: ServiceMode) {
         val current = form.value
@@ -101,7 +115,9 @@ internal class NearbySearchViewModel(
                 form.value = query.copy(status = NearbyStatus.Failed)
                 return@launch
             }
-            val results = searching.copy(status = NearbyStatus.Results, result = result)
+            val results = searching.copy(
+                status = NearbyStatus.Results, stations = result.stations, coverageWarning = result.coverageWarning,
+            )
             if (!result.canSave) {
                 form.value = results
                 return@launch
@@ -142,7 +158,7 @@ internal class NearbySearchViewModel(
     private fun edit(next: NearbyForm) {
         request?.cancel()
         val status = if (next.status == NearbyStatus.Hidden) NearbyStatus.Hidden else NearbyStatus.Idle
-        form.value = next.copy(status = status, result = null, approximateAgeSeconds = null, savedAt = null)
+        form.value = NearbyForm(next.radiusKm, next.fuel, next.mode, status)
     }
 
     fun leave() {

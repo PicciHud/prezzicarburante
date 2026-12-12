@@ -9,15 +9,18 @@ import java.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-internal data class SavedMunicipalitySearch(val criteria: LastSearch, val stations: List<OspzStation>)
+internal data class SavedSearch(
+    val criteria: LastSearch,
+    val stations: List<OspzStation>,
+    val distancesKm: Map<Long, Double>,
+)
 
 internal class LastSearchRepository(private val dao: LastSearchDao) {
     private val lastWrite = MutableStateFlow<LastSearch?>(null)
     val savedCriteria = lastWrite.asStateFlow()
 
-    suspend fun readMunicipality(): SavedMunicipalitySearch? {
+    suspend fun read(): SavedSearch? {
         val snapshot = dao.read() ?: return null
-        if (snapshot.search.radiusKm != null) return null
         val offers = snapshot.offers.groupBy { it.stationId }
         val stations = snapshot.stations.map { row ->
             val location = if (row.latitude != null && row.longitude != null) {
@@ -35,7 +38,10 @@ internal class LastSearchRepository(private val dao: LastSearchDao) {
                 },
             )
         }
-        return SavedMunicipalitySearch(snapshot.search, stations)
+        val distances: Map<Long, Double> = if (snapshot.search.radiusKm == null) emptyMap() else {
+            snapshot.stations.associate { it.stationId to requireNotNull(it.distanceKm) }
+        }
+        return SavedSearch(snapshot.search, stations, distances)
     }
 
     suspend fun save(

@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dado.prezzicarburante.data.cache.LastSearch
 import com.dado.prezzicarburante.data.cache.LastSearchRepository
-import com.dado.prezzicarburante.data.cache.SavedMunicipalitySearch
+import com.dado.prezzicarburante.data.cache.SavedSearch
 import com.dado.prezzicarburante.data.mimit.OspzMunicipalitySearch
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.OspzStationDetail
@@ -53,6 +53,7 @@ internal class MunicipalitySearchViewModel(
     loadCatalogue: () -> MunicipalityCatalogue,
     private val source: OspzMunicipalitySearch = OspzMunicipalitySearch(),
     private val stationSource: OspzStationDetail = OspzStationDetail(),
+    restoreNearby: (SavedSearch) -> Unit = {},
 ) : ViewModel() {
     private val form = MutableStateFlow(SearchForm(status = SearchStatus.Restoring))
     val state = form.asStateFlow()
@@ -75,7 +76,15 @@ internal class MunicipalitySearchViewModel(
                 null
             }
             val restored = try {
-                withContext(Dispatchers.IO) { cache.readMunicipality()?.toForm() }.also { lastSaved = it } ?: SearchForm()
+                val saved = withContext(Dispatchers.IO) { cache.read() }
+                when {
+                    saved == null -> SearchForm()
+                    saved.criteria.radiusKm != null -> {
+                        restoreNearby(saved)
+                        SearchForm()
+                    }
+                    else -> withContext(Dispatchers.IO) { saved.toForm() }.also { lastSaved = it }
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -92,7 +101,7 @@ internal class MunicipalitySearchViewModel(
         }
     }
 
-    private fun SavedMunicipalitySearch.toForm(): SearchForm {
+    private fun SavedSearch.toForm(): SearchForm {
         val regionId = requireNotNull(criteria.regionId)
         val province = requireNotNull(criteria.province)
         val town = requireNotNull(criteria.town)
@@ -201,7 +210,7 @@ internal class MunicipalitySearchViewModel(
 
     private suspend fun showSearchError(query: SearchForm, status: SearchStatus) {
         val saved = try {
-            withContext(Dispatchers.IO) { cache.readMunicipality()?.toForm() }
+            withContext(Dispatchers.IO) { cache.read()?.takeIf { it.criteria.radiusKm == null }?.toForm() }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {

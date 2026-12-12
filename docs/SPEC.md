@@ -38,9 +38,9 @@ For Sardinia, the approved behaviour is one regional request for the selected fu
 
 Room keeps one complete search across both modes, including a successful empty result. Partial results and coverage warnings remain visible for the current search only. Partial, failed or cancelled searches leave the saved search unchanged. “Vicino a me” is disabled while a municipality search is running to prevent overlapping writes.
 
-The nearby list shows the acquisition time after a successful save. Returning to the previous municipality list then shows its results without a saved label. A failed write keeps the nearby results on screen and reports the error. This build restores municipality searches only. A saved nearby search opens a blank municipality form on relaunch.
+The nearby list shows the acquisition time after a successful save. Returning to the previous municipality list then shows its results without a saved label. A failed write keeps the nearby results on screen and reports the error.
 
-The approved next step restores nearby results offline on launch. Clearly label the results as saved and show when the search was performed. Restore the fuel, service mode, radius, stations, prices and calculated distances. Identify distances as estimates from the saved search. They may no longer reflect the user’s position. Never store the user’s coordinates. Restoring a search must not request permission, start location acquisition or contact MIMIT. A new search requires an explicit action. [Persistence decisions](DATA_SOURCES.md#approved-extension-to-nearby-searches)
+On launch, a saved nearby search opens “Vicino a me” with the original fuel, service mode, radius, stations, offers and distances. “Ricerca salvata il” shows the original date and time, including for a saved empty result. When stations are present, a notice explains that the estimated distances refer to the saved search and the user may have moved. The app stores no device coordinates. Restoration works offline without requesting permission, starting location acquisition or contacting MIMIT. A new search requires an explicit action. Back or “Ricerca per comune” opens the municipality form. [Persistence decisions](DATA_SOURCES.md#approved-extension-to-nearby-searches)
 
 ## Fuel Types
 
@@ -87,7 +87,7 @@ Each municipality result shows “Ultima comunicazione dell’impianto” once b
 
 Whenever a filter or sorting option changes, the List and Map must display the same results. This is already implied in the Map section, but making it explicit helps prevent implementations with separate states.
 
-In the current implementation the list reads Room on launch and restores the filters and results of the last successful municipality search, including an empty search. A search requires explicit submission to contact MIMIT. Editing the form preserves the saved search. The acquisition time is displayed separately from the MIMIT station communication time. An unsuccessful refresh keeps the saved data available under its original criteria. Station details are fetched on demand.
+The list reads Room on launch and restores the filters and results of the last complete search in either mode, including an empty search. A search requires explicit submission to contact MIMIT. Editing the form preserves the saved search. The acquisition time is displayed separately from the MIMIT station communication time. An unsuccessful refresh keeps the saved data available under its original criteria. Station details are fetched on demand.
 
 ### Station detail
 

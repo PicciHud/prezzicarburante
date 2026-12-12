@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
         val cache = LastSearchRepository(LastSearchDatabase.open(app).lastSearchDao())
         val factory = viewModelFactory {
             initializer {
-                MunicipalitySearchViewModel(cache, { MunicipalityCatalogue.load(app.assets) })
+                MunicipalitySearchViewModel(cache, { MunicipalityCatalogue.load(app.assets) }, restoreNearby = nearby::restore)
             }
             initializer {
                 NearbySearchViewModel(cache, { currentLocation(app) }, { NearbySearch(NearbyAreaSelector.load(app.assets)) })

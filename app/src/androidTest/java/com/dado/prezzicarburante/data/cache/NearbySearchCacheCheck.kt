@@ -1,6 +1,9 @@
 package com.dado.prezzicarburante.data.cache
 
+import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzHttpResponse
+import com.dado.prezzicarburante.data.mimit.OspzMunicipalitySearch
+import com.dado.prezzicarburante.data.mimit.OspzStationDetail
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import com.dado.prezzicarburante.data.nearby.NearbyAreaSelector
@@ -8,15 +11,16 @@ import com.dado.prezzicarburante.data.nearby.SearchLocation
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbyForm
 import com.dado.prezzicarburante.feature.search.NearbySearch
-import com.dado.prezzicarburante.feature.search.NearbySearchOutcome
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbyStatus
 import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.SearchStatus
 import com.dado.prezzicarburante.feature.search.ServiceMode
+import com.dado.prezzicarburante.feature.search.StationDetailState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -56,20 +60,19 @@ internal suspend fun verifyNearbySearchCache(
             }
         }
         vm.changeRadius(5)
-        fun start() {
-            vm.prepare(SearchFuel.Petrol, ServiceMode.Self)
+        fun start(fuel: SearchFuel = SearchFuel.Petrol) {
+            vm.prepare(fuel, ServiceMode.Self)
             vm.permissionResult(preciseGranted = true, approximateGranted = true)
         }
-        suspend fun runSearch(): NearbyForm {
-            start()
+        suspend fun runSearch(fuel: SearchFuel = SearchFuel.Petrol): NearbyForm {
+            start(fuel)
             val form = vm.state.first { !it.busy }
             check(form.status == NearbyStatus.Results)
             return form
         }
 
         val partial = runSearch()
-        val partialResult = checkNotNull(partial.result)
-        check(partialResult.outcome == NearbySearchOutcome.Partial && partialResult.stations.size == 2)
+        check(partial.coverageWarning == R.string.nearby_partial_coverage && partial.stations?.size == 2)
         check(partial.savedAt == null && dao.read() == previous)
 
         reply = { if (it == "MI") milan else empty }
@@ -77,15 +80,14 @@ internal suspend fun verifyNearbySearchCache(
         val saved = checkNotNull(dao.read())
         check(saved.search == LastSearch(null, null, null, 1, "1", checkNotNull(complete.savedAt).toEpochMilli(), radiusKm = 5))
         check(saved.stations.map { it.stationId } == listOf(27031L, 3555L))
-        check(saved.stations.map { it.distanceKm } == checkNotNull(complete.result).stations.map { it.distanceKm })
+        check(saved.stations.map { it.distanceKm } == checkNotNull(complete.stations).map { it.distanceKm })
         check(saved.stations.first().latitude == 45.547463865626085 && saved.stations.first().longitude == 9.03128583068849)
         check(saved.offers.map { it.priceInThousandths } == listOf(1839L, 1879L) && saved.offers.all { it.isSelf == true })
-        check(cache.readMunicipality() == null)
         town.state.first { it.savedAt == null }
 
         reply = { failure }
         val failed = runSearch()
-        check(failed.result?.outcome == NearbySearchOutcome.Failed && failed.savedAt == null)
+        check(failed.coverageWarning == R.string.nearby_search_failed && failed.savedAt == null)
         check(dao.read() == saved)
 
         val started = CompletableDeferred<Unit>()
@@ -103,13 +105,65 @@ internal suspend fun verifyNearbySearchCache(
         vm.leave()
         cancelled.await()
         check(vm.state.value.status == NearbyStatus.Hidden && dao.read() == saved)
+        verifyNearbyRestore(dao, catalogue, complete)
+        check(dao.read() == saved)
 
         reply = { empty }
-        val noMatches = runSearch()
+        val noMatches = runSearch(SearchFuel.Diesel)
         val savedEmpty = checkNotNull(dao.read())
-        check(savedEmpty.search == saved.search.copy(fetchedAt = checkNotNull(noMatches.savedAt).toEpochMilli()))
+        check(savedEmpty.search == saved.search.copy(fuelId = 2, fetchedAt = checkNotNull(noMatches.savedAt).toEpochMilli()))
         check(savedEmpty.stations.isEmpty() && savedEmpty.offers.isEmpty())
+        verifyNearbyRestore(dao, catalogue, noMatches)
+        check(dao.read() == savedEmpty)
         cache.save(municipality, emptyList())
         check(dao.read() == previous)
     }
+}
+
+private suspend fun verifyNearbyRestore(dao: LastSearchDao, catalogue: MunicipalityCatalogue, expected: NearbyForm) {
+    val cache = LastSearchRepository(dao)
+    var lookups = 0
+    var areaRequests = 0
+    var detailRequests = 0
+    val nearby = NearbySearchViewModel(
+        cache,
+        locate = {
+            lookups++
+            null
+        },
+        loadSearch = { error("Restoring a search must not initialize the nearby service") },
+    )
+    val town = MunicipalitySearchViewModel(
+        cache, { catalogue },
+        source = OspzMunicipalitySearch { _, _ ->
+            areaRequests++
+            OspzHttpResponse(503, "")
+        },
+        stationSource = OspzStationDetail {
+            detailRequests++
+            OspzHttpResponse(503, "")
+        },
+        restoreNearby = nearby::restore,
+    )
+    val form = town.state.first { it.status != SearchStatus.Restoring }
+    check(form.status == SearchStatus.Idle && form.savedAt == null && form.stations == null)
+    check(nearby.state.value == expected.copy(status = NearbyStatus.Restored))
+    check(lookups == 0 && areaRequests == 0 && detailRequests == 0)
+
+    val first = checkNotNull(nearby.state.value.stations).firstOrNull()
+    if (first != null) {
+        town.openStation(first.station)
+        val offline = town.detail.filterIsInstance<StationDetailState.Failed>().first()
+        check(detailRequests == 1 && offline.station == first.station)
+        town.closeStation()
+        nearby.changeRadius(10)
+        check(nearby.state.value.stations == null && nearby.state.value.savedAt == null)
+    }
+    nearby.leave()
+    check(nearby.state.value.status == NearbyStatus.Hidden && lookups == 0 && areaRequests == 0)
+    town.changeTown("Arese")
+    town.selectMunicipality("015009")
+    town.search()
+    town.state.first { it.status == SearchStatus.NetworkError }
+    check(areaRequests == 1 && nearby.state.value.status == NearbyStatus.Hidden)
 }

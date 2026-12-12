@@ -93,12 +93,15 @@ internal fun NearbySearchScreen(
         form.savedAt?.let { time ->
             item { Text(stringResource(R.string.search_saved_at, italianDateTimeFormat.format(time))) }
         }
-        form.result?.let { result ->
-            result.coverageWarning?.let { item { StatusText(it) } }
-            if (result.stations.isEmpty() && result.coverageWarning == null) {
+        form.stations?.let { stations ->
+            if (form.status == NearbyStatus.Restored && stations.isNotEmpty()) {
+                item { Text(stringResource(R.string.nearby_saved_distances), style = MaterialTheme.typography.bodySmall) }
+            }
+            form.coverageWarning?.let { item { StatusText(it) } }
+            if (stations.isEmpty() && form.coverageWarning == null) {
                 item { StatusText(R.string.nearby_empty) }
             }
-            items(result.stations, key = { it.station.id }) { row ->
+            items(stations, key = { it.station.id }) { row ->
                 StationCard(row.station, form.fuel, row.distanceKm) { openStation(row.station) }
             }
         }
