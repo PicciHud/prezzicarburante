@@ -31,7 +31,7 @@ The owner reported a successful installation and `Last search cache check passed
 
 The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The repository and ViewModel are implemented in isolation. The settings screen and app wiring are pending. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
 
-1. Verify the [settings ViewModel](#settings-viewmodel) with the extended settings suite.
+1. Agree on navigation and dependency injection for the settings screen. The [settings ViewModel](#settings-viewmodel) passed its isolated device check.
 2. Add “Impostazioni” to bottom navigation, then connect the theme and search defaults.
 3. Add “Informazioni” with MIMIT and ISTAT credits, app license and version.
 
@@ -49,7 +49,11 @@ The owner approved the following packages under `com.dado.prezzicarburante` in t
 
 `SettingsViewModel` exposes a read-only StateFlow. It accepts changes once the repository has loaded the settings and serializes writes in selection order. The repository flow supplies the confirmed values. A read error preserves any previous values and allows explicit retry. Write errors are tracked per field until a successful write to that field. Unsupported radii are ignored.
 
-[DA CONFERMARE] The `settings` suite now runs the repository check and `feature.settings.SettingsViewModelCheck.kt` through the same instrumentation entry point. The ViewModel check uses the real repository with an in-memory DataStore test double on the main dispatcher. It covers loading, read retry, queued changes, a failed write, recovery and an independent repository update. Rebuild and install both APKs using the commands below. The app does not open the settings screen or apply preferences yet.
+The `settings` suite now runs the repository check and `feature.settings.SettingsViewModelCheck.kt` through the same instrumentation entry point. The ViewModel check uses the real repository with an in-memory DataStore test double on the main dispatcher. It covers loading, read retry, queued changes, a failed write, recovery and an independent repository update. The app does not open the settings screen or apply preferences yet.
+
+At `d48c337` the owner reported a successful 26-second build and both APK installations. The settings repository and ViewModel checks passed together, and the original Room check passed separately. Both invocations returned `-1`. The owner confirmed the saved search was still available offline. Debug lint reported zero errors and six warnings.
+
+The Gradle problems report attributed all 15 deprecation entries to `com.android.internal.application` calling `Configuration.setVisible(boolean)`. The console summary mentions Gradle 10. The detailed report and the [Gradle migration guide](https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecate-visible-property) specify Gradle 11 for this API. Compatibility with Gradle 10 has not been tested. Separately, the project adds Room schemas to Android test assets with the deprecated [srcDir method](https://developer.android.com/reference/tools/gradle-api/9.4/com/android/build/api/dsl/AndroidSourceDirectorySet#srcDir(kotlin.Any)). The proposed local change is to use `assets.directories.add("schemas")` and rerun the Room migration check. No build configuration change has been approved.
 
 ## Settings repository checks
 
