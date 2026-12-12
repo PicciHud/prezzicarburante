@@ -32,15 +32,17 @@ The subsequent desktop check reproduced HTTP 403 with Cloudflare error 1010 usin
 
 **Approved on 12 December 2026.** The owner chose a debug-only experiment in the existing app on `feature/map`. Step 2A adds the [dependency, checksums and manifest rules](DATA_SOURCES.md#debug-map-dependency). The owner accepted residual FreeType risk for this experiment only. **Repeat the [security review](DATA_SOURCES.md#native-security-review) before public distribution of any build containing MapLibre.** The owner also approved a [first-use notice](SPEC.md#map) before contacting OpenFreeMap. No map SDK initialization, provider requests or UI changes are part of step 2A.
 
-**Pending owner checks.** From the project root, inspect the debug and release runtime graphs and run the strict build. The heap override applies only to this invocation.
+**First attempt at `8c4c824`.** The owner's build stopped at `:app:processDebugNavigationResources` while resolving `debugRuntimeClasspath`. The local report identified 17 missing checksums and no mismatches. The [verified SHA-256 additions](DATA_SOURCES.md#debug-map-dependency) cover every file in that report. Packaging, tests and lint did not run.
+
+**Pending owner checks.** Retry the strict build from the project root and inspect both runtime graphs. The heap override applies only to the build invocation.
 
 ```sh
-./gradlew --dependency-verification strict --console=plain :app:dependencies --configuration debugRuntimeClasspath
-./gradlew --dependency-verification strict --console=plain :app:dependencies --configuration releaseRuntimeClasspath
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
   --dependency-verification strict --console=plain --warning-mode all \
   :app:assembleDebug :app:assembleDebugAndroidTest :app:test :app:lint \
   :app:checkNearbyStations :app:checkNearbySearch
+./gradlew --dependency-verification strict --console=plain :app:dependencies --configuration debugRuntimeClasspath
+./gradlew --dependency-verification strict --console=plain :app:dependencies --configuration releaseRuntimeClasspath
 ```
 
 Expect `org.maplibre.gl:android-sdk-opengl:13.8.0` only in debug, no Vulkan SDK and no `org.maplibre.gl` components in release. Check both graphs for unresolved dependencies and unexpected version changes. If strict verification stops, verify each missing file against its repository before adding any pins. Keep the report private.
