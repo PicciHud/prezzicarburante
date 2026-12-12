@@ -29,9 +29,9 @@ The owner reported a successful installation and `Last search cache check passed
 
 ## Approved settings and next step
 
-The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). Neither the dependency nor the screen has been added. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
+The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The dependency is declared. The preferences repository and screen are pending. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
 
-1. After the next “avanti”, integrate only the dependency in `gradle/libs.versions.toml`, `app/build.gradle.kts` and `gradle/verification-metadata.xml`. Compare debug and release dependency graphs before and after the change.
+1. Verify the dependency and checksums against both resolved runtime graphs and the build before implementing settings.
 2. Propose the package structure before implementing the preferences repository and tests.
 3. Add “Impostazioni” to bottom navigation, then connect the theme and search defaults.
 4. Add “Informazioni” with MIMIT and ISTAT credits, app license and version.
@@ -55,7 +55,9 @@ adb shell am instrument -w -r com.dado.prezzicarburante.test/com.dado.prezzicarb
 
 ## Checks for the next step
 
-[DA CONFERMARE] The initial resolution of 1.3.0 requires network access on the reviewed machine. Run these reports before and after declaring the dependency.
+The owner generated the baseline reports in `app/build/reports/datastore-before/` at `f6961ba`. Debug and release had identical runtime graphs with Tracing 1.2.0 and no DataStore or Tink. The existing debug APK measured 38,372,294 bytes. Both report directories are ignored by Git.
+
+[DA CONFERMARE] Run these reports online with strict verification and save the output under `app/build/reports/datastore-after/`.
 
 ```sh
 ./gradlew --console=plain :app:dependencies --configuration debugRuntimeClasspath
@@ -63,6 +65,6 @@ adb shell am instrument -w -r com.dado.prezzicarburante.test/com.dado.prezzicarb
 ./gradlew --console=plain :app:dependencyInsight --configuration debugRuntimeClasspath --dependency androidx.tracing
 ```
 
-Review the resolved versions, licenses, advisories and Tracing fixes described in the [dependency review](DATA_SOURCES.md#preferences-datastore-review). Verify new checksums independently before accepting metadata changes. Repeat the build and device checks above with strict dependency verification and compare APK sizes.
+Compare the resolved versions with the [dependency review](DATA_SOURCES.md#preferences-datastore-review). Investigate any unexpected module or checksum before changing the verification metadata. Repeat the build and device checks above with strict dependency verification and compare APK sizes.
 
 [DA CONFERMARE] Once settings are implemented, check immediate theme changes, persistence across restart and in-place update, and new search defaults. Restore a saved search with different filters and verify that its criteria, results and timestamp are unchanged.

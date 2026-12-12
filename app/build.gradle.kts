@@ -38,6 +38,7 @@ dependencies {
     }
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
+    implementation(libs.datastore.preferences)
     implementation(platform(libs.compose.bom))
     implementation(libs.activity.compose)
     implementation(libs.serialization.json)

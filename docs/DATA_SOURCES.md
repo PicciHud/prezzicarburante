@@ -414,11 +414,11 @@ The explicit v2-to-v3 migration rebuilds the parent table with nullable municipa
 
 ### Preferences DataStore review
 
-The owner approved `androidx.datastore:datastore-preferences:1.3.0` for the four [settings](SPEC.md#settings). The project has not added the dependency yet. [AndroidX release notes](https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0) list the stable release dated 21 October 2026. Its [Google Maven POM](https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences/1.3.0/datastore-preferences-1.3.0.pom) declares Apache-2.0, [compatible with GPLv3](https://apache.org/licenses/GPL-compatibility.html). The [Android guide](https://developer.android.com/topic/libraries/architecture/datastore) describes asynchronous, transactional key-value storage using coroutines and Flow. This fits the small set of preferences without changing Room v3.
+The owner approved `androidx.datastore:datastore-preferences:1.3.0` for the four [settings](SPEC.md#settings). The app declares the dependency. Settings implementation is pending. [AndroidX release notes](https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0) list the stable release dated 21 October 2026. Its [Google Maven POM](https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences/1.3.0/datastore-preferences-1.3.0.pom) declares Apache-2.0, [compatible with GPLv3](https://apache.org/licenses/GPL-compatibility.html). The [Android guide](https://developer.android.com/topic/libraries/architecture/datastore) describes asynchronous, transactional key-value storage using coroutines and Flow. This fits the small set of preferences without changing Room v3.
 
 **Approved storage boundaries.** Use one DataStore instance for the preferences file in the application’s private `noBackupFilesDir`. The [default preferences directory](https://developer.android.com/reference/kotlin/androidx/datastore/preferences/package-summary) is under `filesDir`. Android [excludes the no-backup directory from Auto Backup](https://developer.android.com/identity/data/autobackup). Store only theme, preferred fuel, default radius and service mode. Keep the last complete search in Room and device coordinates in memory. Add no permissions, sensitive data or optional Tink encryption module. Handle preference read and write errors separately from search and cache errors.
 
-**Dependency checks on 12 December 2026.** The review examined Google Maven module metadata. [OSV](https://osv.dev/) batch queries returned no matching advisories for the following 18 Maven coordinates at the versions checked.
+**Dependency checks on 12 December 2026.** The review covered Google Maven and Maven Central. [OSV](https://osv.dev/) batch queries returned no matching advisories for the following 23 Maven coordinates at the versions checked.
 
 | Group | Artifacts | Version |
 | --- | --- | --- |
@@ -426,8 +426,14 @@ The owner approved `androidx.datastore:datastore-preferences:1.3.0` for the four
 | `com.squareup.okio` | `okio`, `okio-jvm` | 3.17.0 |
 | `org.jetbrains.kotlinx` | `atomicfu`, `atomicfu-jvm` | 0.28.0 |
 | `androidx.tracing` | `tracing`, `tracing-android` | 2.0.1 |
+| `androidx.annotation` | `annotation`, `annotation-jvm` | 1.10.0 |
+| `androidx.collection` | `collection`, `collection-jvm`, `collection-ktx` | 1.6.0 |
 
-This check covers the named versions only. The [DataStore Android core metadata](https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-core-android/1.3.0/datastore-core-android-1.3.0.module) requests AndroidX Tracing 2.0.1. The [Tracing release notes](https://developer.android.com/jetpack/androidx/releases/tracing) describe later fixes for races during trace flushing. [DA CONFERMARE] Check the versions Gradle actually selects for debug and release, review the relevance of those fixes, transitive licenses and advisories, verify new checksums and measure APK size impact. The local Gradle cache contained DataStore 1.2.1 only at review time. Plan an initial online resolution.
+This check covers the named versions only. The [DataStore Android core metadata](https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-core-android/1.3.0/datastore-core-android-1.3.0.module) requests AndroidX Tracing 2.0.1. The [Tracing Android metadata](https://dl.google.com/dl/android/maven2/androidx/tracing/tracing-android/2.0.1/tracing-android-2.0.1.module) requests Annotation 1.10.0 and Collection 1.6.0. The [Tracing release notes](https://developer.android.com/jetpack/androidx/releases/tracing) describe packet flushing fixes in 2.0.4 and 2.0.5. In the 1.3.0 sources, `PreferenceDataStoreFactory` leaves the builder's tracer null and `DataStoreTracer.android.kt` runs the block directly in that case. The app configures no trace driver. Reassess the fixes before enabling in-process tracing.
+
+The reviewed POMs declare Apache-2.0 except for [datastore-preferences-external-protobuf](https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences-external-protobuf/1.3.0/datastore-preferences-external-protobuf-1.3.0.pom), which declares BSD-3-Clause. The five reviewed AAR manifests requested no permissions. The verification metadata adds SHA-256 values calculated independently of Gradle for 23 module files and 13 Android/JVM binaries. Binary hashes matched their module metadata. For 21 module files the hashes matched published SHA-256 files. For the two AtomicFU modules, the bytes matched across both Maven Central endpoints (`repo.maven.apache.org` and `repo1.maven.org`).
+
+[DA CONFERMARE] Compare the actual debug and release resolutions with these versions, verify the build in strict mode and measure APK size impact. The first resolution needs network access on the reviewed machine.
 
 ## Mapping
 
