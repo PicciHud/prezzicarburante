@@ -31,7 +31,7 @@ The owner reported a successful installation and `Last search cache check passed
 
 The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The screen is connected to the repository through the activity-scoped settings ViewModel. Theme changes apply throughout the app. The owner verified the [search defaults](#search-defaults) on the device. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
 
-Next, verify the [replacement license link](#app-information) after an in-place update. Review the [two skipped Lifecycle lint checks](#android-build-warnings) separately.
+The owner verified the [replacement license link](#app-information). Review the [lint findings](#debug-lint-review) before choosing the next change.
 
 [DA CONFERMARE] The app build script does not declare `versionName` or `versionCode`. Agree on the version code formula before release. MapLibre integration and map provider privacy remain open for the map phase.
 
@@ -41,7 +41,7 @@ The owner requested “Informazioni” after the warning fixes. `feature/setting
 
 At `646ae78` the owner confirmed readability in both themes, persistent preferences and offline search restoration. Five links worked. The GNU link failed on the phone and a desktop HTTPS check could not reach that host. The replacement [project license](https://github.com/PicciHud/prezzicarburante/blob/main/LICENSE) returned HTTP 200 and the raw file matched the local `LICENSE` byte for byte.
 
-[DA CONFERMARE] After the update, tap “GPL-3.0-or-later” under “Impostazioni” → “Informazioni”. Check that the project license opens and shows GNU General Public License, version 3.
+At `4f811d3` the owner confirmed that the replacement GPL link works on the phone.
 
 ## Settings navigation
 
@@ -97,6 +97,19 @@ At `63c18ca` the owner's first strict build failed during root classpath configu
 At `646ae78` the owner's strict build with `--warning-mode all` succeeded in 3m 29s. All 86 actionable tasks executed. Neither `Configuration.setVisible` nor the Kotlin safe-call warning appeared in the log. Both standalone nearby checks passed. The debug unit test task reported `NO-SOURCE`. Both APK updates succeeded and the settings and Room suites returned `-1` with their success messages.
 
 Debug lint reported zero errors and six warnings. One warning, `ObsoleteLintCustomCheck`, indicates that `lifecycle-runtime` references an incompatible Kotlin lint API. Lint skipped `UnsafeLifecycleWhenUsage` and `RepeatOnLifecycleWrongUsage`. No dependency change or warning suppression was made for this issue.
+
+## Debug lint review
+
+At `4f811d3` the existing debug report recorded zero errors and six warnings. This review used the report, compiled dependency model, APK and published AndroidX archives. No build was run for the review.
+
+- `ObsoleteLintCustomCheck` is a gap in static analysis. The bundled Lifecycle 2.9.4 lint JAR matches the rejected JAR and references an incompatible signature of `KtLightModifierList.getKotlinOrigin()`. No direct calls to `repeatOnLifecycle` or the suspending Lifecycle state helpers were found in app sources. The runtime archives for 2.10.0, 2.11.0 and [2.11.1](https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1) contain both detectors without this reference. A targeted Lifecycle 2.11.1 update is a candidate. It may align several Lifecycle modules and move SavedState from 1.3.2 to 1.4.0. Review the resolved graph and checksums, then confirm both checks run under the current AGP.
+- `GradleDependency` suggests Compose BOM 2026.12.00 over 2026.09.00. Its [published mapping](https://dl.google.com/dl/android/maven2/androidx/compose/compose-bom/2026.12.00/compose-bom-2026.12.00.pom) selects Compose UI 1.13.1. The Android archive requires [compile SDK 37.1](https://developer.android.com/jetpack/androidx/releases/compose-ui), while the project uses 37.0. Evaluate this separately.
+- `AndroidGradlePluginVersion` concerns the Gradle wrapper (9.8.1 to 9.9.4). AGP is already 9.5.3.
+- `Typos` misreads the Italian word “momento” as English. Declare [the Italian tools locale](https://developer.android.com/studio/write/tool-attributes#tools_locale) in the default Italian string resources.
+- `UseKtx` suggests `String.toUri()` for the directions intent. Core KTX 1.18.0 is already on the compile classpath.
+- `MissingApplicationIcon` remains open for launcher icon design before release.
+
+These are proposed actions. No warning was suppressed and no dependency or app code was changed.
 
 ## Settings repository checks
 
