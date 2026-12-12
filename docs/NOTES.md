@@ -16,13 +16,15 @@ On `2978e35`, the owner reported a slow search after switching to 50 km. All [fi
 
 On `a6ba32f`, two approximate lookups received only fixes older than eight minutes from fused and network. Both timed out. The owner approved precise access to investigate repeated lookups.
 
+On `f8349bb`, the owner reported faster acquisition. With precise access, network supplied a new fix on both attempts. The lookups took 5,132 ms and 4,943 ms. All three subscriptions stopped on each attempt. [Device timings](DATA_SOURCES.md#nearby-area-requests)
+
 ## Outstanding checks and decisions
 
-- [DA CONFERMARE] Build, tests, lint, `:app:checkNearbySearch` and device results for the new lookup strategy.
+- [DA CONFERMARE] Explicit results for build, tests, lint and `:app:checkNearbySearch` for `f8349bb`.
 - [DA CONFERMARE] Why neither provider responded in the fifth lookup and why earlier attempts ended without a usable fix.
-- [DA CONFERMARE] Whether precise access improves repeated searches and which providers supply new fixes on this device.
+- The owner is considering requiring precise access for “Vicino a me”. The app currently accepts either permission level. Android controls the permission dialog.
 
-## Next device check
+## Reproducing the device check
 
 From the repository root, run the checks and install the debug build on the connected phone.
 

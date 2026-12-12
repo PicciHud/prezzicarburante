@@ -250,6 +250,15 @@ The fifth wait yielded no newer position. The owner reported a slow search after
 
 **Device trace for `a6ba32f`.** With approximate access on LineageOS 24, fused and network returned fixes aged 500,113 ms on the first attempt and 534,487–534,488 ms on the second. Both attempts rejected the readings as older than the lookup and timed out after about 30 seconds. The [LineageOS 24 framework](https://github.com/LineageOS/android_frameworks_base/blob/lineage-24.0/services/core/java/com/android/server/location/provider/LocationProviderManager.java#L650-L660) applies low power quality and a [ten-minute minimum interval](https://github.com/LineageOS/android_frameworks_base/blob/lineage-24.0/services/core/java/com/android/server/location/provider/LocationProviderManager.java#L151) to approximate requests. This is consistent with the observations. The traces cannot isolate the cause on this device. The owner approved testing precise access.
 
+**Device trace for `f8349bb`.** Both lookups reported precise permission, with GPS, fused and network enabled. Network supplied the first update and the first acceptable fix in both attempts. GPS and fused delivered no updates before the app stopped listening. The trace measures time since location lookup start. Fix age is measured at callback delivery.
+
+| Lookup | First network callback | Rejected fix ages | First valid callback | Valid fix age | Lookup ended |
+| --- | ---: | --- | ---: | ---: | ---: |
+| 1 | 5,118 ms | 31,332 ms | 5,119 ms | 854 ms | 5,132 ms |
+| 2 | 49 ms | 17,593, 18,574 and 19,580 ms | 4,925 ms | 861 ms | 4,943 ms |
+
+Both searches stopped all three subscriptions. The traces establish freshness for these two lookups. They do not measure spatial accuracy, the time the other providers would have needed or the duration of the subsequent area searches.
+
 ### Offline municipality catalogue check on 10 December 2026
 
 **Inputs.** The ISTAT workbook dated 21 February 2026 contains 7,894 distinct six-digit municipality codes, including Castegnero Nanto, a merger after the January boundary edition. We read the official, Italian and other-language names, province abbreviation and region as data. The workbook SHA-256 was `83842076860450f7e482daecea6b7a769f5f93d0bf5b0d48802b44896d7a26d5`. For the 107 province abbreviations from the 20 MIMIT regional registries checked on the same day, we fetched `GET /ospzApi/registry/town?province={code}`. The resulting 7,944 distinct (region ID, province, town ID) tuples all used the same text in `id` and `description`. The ID is a town name in this API. ISTAT codes identify the proposed local selections. [ISTAT classification and workbook permalink](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/) · [MIMIT municipality registry example](https://carburanti.mise.gov.it/ospzApi/registry/town?province=MI)
