@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +43,21 @@ internal fun NearbySearchScreen(
     onSearch: (SearchFuel, ServiceMode) -> Unit,
     openStation: (OspzStation) -> Unit,
 ) {
+    if (form.status == NearbyStatus.ConfirmApproximate) {
+        AlertDialog(
+            onDismissRequest = viewModel::leave,
+            title = { Text(stringResource(R.string.nearby_approximate_title)) },
+            text = { Text(stringResource(R.string.nearby_approximate_message)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::continueWithApproximate) {
+                    Text(stringResource(R.string.nearby_approximate_continue))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::leave) { Text(stringResource(R.string.search_heading)) }
+            },
+        )
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize().safeDrawingPadding(),
         contentPadding = PaddingValues(16.dp),
@@ -58,6 +74,9 @@ internal fun NearbySearchScreen(
             FilterPicker(R.string.search_mode, form.mode, ServiceMode.entries, { stringResource(it.label) }, viewModel::changeMode)
         }
         item { NearbyControls(form, viewModel::changeRadius) { onSearch(form.fuel, form.mode) } }
+        form.approximateAgeSeconds?.let { age ->
+            item { Text(stringResource(R.string.nearby_approximate_age, age / 60, age % 60)) }
+        }
         if (form.busy) item { CircularProgressIndicator() }
         val message = when (form.status) {
             NearbyStatus.AwaitingPermission -> R.string.nearby_permission_pending

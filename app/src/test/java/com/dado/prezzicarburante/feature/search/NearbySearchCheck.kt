@@ -96,7 +96,7 @@ internal object NearbySearchCheck {
                 },
                 elapsedNanos = { now },
             )
-            check(result == centre && otherCancelled)
+            check(result == fresh && otherCancelled)
         }
 
         val recovered = resolveLocation(
@@ -105,7 +105,7 @@ internal object NearbySearchCheck {
             updates = { provider -> if (provider == "network") flowOf(fresh) else emptyFlow() },
             elapsedNanos = { now },
         )
-        check(recovered == centre)
+        check(recovered == fresh)
 
         suspend fun lookup(vararg ages: Long) = resolveLocation(
             providers.take(ages.size),
@@ -113,7 +113,7 @@ internal object NearbySearchCheck {
             updates = { flowOf(LocationSample(centre, now - ages[providers.indexOf(it)])) },
             elapsedNanos = { now },
         )
-        check(lookup(1_000_000L) == centre)
+        check(lookup(1_000_000L) == LocationSample(centre, requestedAt))
         check(lookup(1_000_001L) == null)
         check(lookup(-1L) == null)
         check(lookup(90_000_000_000L, 45_000_000_000L) == null)

@@ -27,10 +27,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var nearby: NearbySearchViewModel
     private val permission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         // Declining the upgrade may leave an earlier approximate grant in place.
-        nearby.permissionResult(
-            hasLocationPermission(Manifest.permission.ACCESS_FINE_LOCATION) ||
-                hasLocationPermission(Manifest.permission.ACCESS_COARSE_LOCATION),
-        )
+        deliverLocationPermissions()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,6 +55,13 @@ class MainActivity : ComponentActivity() {
     private fun hasLocationPermission(permission: String) =
         checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
+    private fun deliverLocationPermissions() {
+        nearby.permissionResult(
+            preciseGranted = hasLocationPermission(Manifest.permission.ACCESS_FINE_LOCATION),
+            approximateGranted = hasLocationPermission(Manifest.permission.ACCESS_COARSE_LOCATION),
+        )
+    }
+
     private fun startNearby(fuel: SearchFuel, mode: ServiceMode) {
         if (nearby.state.value.busy) return
         nearby.prepare(fuel, mode)
@@ -66,7 +70,7 @@ class MainActivity : ComponentActivity() {
         if (nearby.needsPermissionRequest(hasLocationPermission(fine), hasLocationPermission(coarse))) {
             permission.launch(arrayOf(fine, coarse))
         } else {
-            nearby.permissionResult(true)
+            deliverLocationPermissions()
         }
     }
 

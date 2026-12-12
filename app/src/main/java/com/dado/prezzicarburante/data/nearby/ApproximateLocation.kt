@@ -21,9 +21,20 @@ import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val LOCATION_TIMEOUT_MS = 30_000L
+private const val APPROXIMATE_TIMEOUT_MS = 6_000L
 private const val NANOS_PER_MILLISECOND = 1_000_000L
+private const val NANOS_PER_SECOND = 1_000_000_000L
+private const val MAX_APPROXIMATE_AGE_NANOS = 600L * NANOS_PER_SECOND
 
-internal data class LocationSample(val point: StationCoordinates, val measuredAtNanos: Long)
+internal data class LocationSample(val point: StationCoordinates, val measuredAtNanos: Long) {
+    fun approximateAt(now: Long): SearchLocation? {
+        val age = now - measuredAtNanos
+        if (measuredAtNanos <= 0L || age !in 0L..MAX_APPROXIMATE_AGE_NANOS) return null
+        return SearchLocation(point, age / NANOS_PER_SECOND)
+    }
+}
+
+internal data class SearchLocation(val point: StationCoordinates, val approximateAgeSeconds: Long?)
 
 private fun Location.sample(provider: String, trace: ((String) -> Unit)?): LocationSample? {
     if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) {
@@ -42,7 +53,7 @@ private fun Location.sample(provider: String, trace: ((String) -> Unit)?): Locat
 }
 
 /** The caller cancels the coroutine when the search leaves the foreground. */
-internal suspend fun currentLocation(context: Context): StationCoordinates? {
+internal suspend fun currentLocation(context: Context): SearchLocation? {
     val requestedAtNanos = SystemClock.elapsedRealtimeNanos()
     val trace = locationDiagnostics()
     trace?.invoke("start")
@@ -63,7 +74,7 @@ private suspend fun lookupLocation(
     context: Context,
     requestedAtNanos: Long,
     trace: ((String) -> Unit)?,
-): StationCoordinates? {
+): SearchLocation? {
     val manager = context.getSystemService(LocationManager::class.java)
     if (manager == null) {
         trace?.invoke("location_service_unavailable")
@@ -92,8 +103,30 @@ private suspend fun lookupLocation(
         enabled
     }
 
+    if (!precise) {
+        val latest = providers.mapNotNull { provider ->
+            if (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                throw SecurityException("Foreground location permission required")
+            }
+            try {
+                val sample = manager.getLastKnownLocation(provider)?.sample("$provider last", trace)
+                sample?.takeIf { it.measuredAtNanos <= SystemClock.elapsedRealtimeNanos() }
+            } catch (_: IllegalArgumentException) {
+                trace?.invoke("$provider unavailable")
+                null
+            }
+        }.maxByOrNull { it.measuredAtNanos }
+        val cached = latest?.approximateAt(SystemClock.elapsedRealtimeNanos())
+        if (cached != null) {
+            if (!manager.isLocationEnabled) return null
+            trace?.invoke("last selected ageSeconds=${cached.approximateAgeSeconds}")
+            return cached
+        }
+        trace?.invoke(if (latest == null) "last missing" else "last rejected=too_old")
+    }
+
     val request = LocationRequest.Builder(0L)
-        .setDurationMillis(LOCATION_TIMEOUT_MS)
+        .setDurationMillis(if (precise) LOCATION_TIMEOUT_MS else APPROXIMATE_TIMEOUT_MS)
         .apply { if (precise) setQuality(LocationRequest.QUALITY_HIGH_ACCURACY) }
         .build()
     val result = resolveLocation(
@@ -132,13 +165,15 @@ private suspend fun lookupLocation(
             }
         },
         elapsedNanos = SystemClock::elapsedRealtimeNanos,
+        precise = precise,
         trace = trace,
-    )
-    if (result != null && !manager.isLocationEnabled) {
+    ) ?: return null
+    if (!manager.isLocationEnabled) {
         trace?.invoke("location_disabled")
         return null
     }
-    return result
+    if (precise) return SearchLocation(result.point, null)
+    return result.approximateAt(SystemClock.elapsedRealtimeNanos())
 }
 
 internal suspend fun resolveLocation(
@@ -146,25 +181,31 @@ internal suspend fun resolveLocation(
     requestedAtNanos: Long,
     updates: (String) -> Flow<LocationSample>,
     elapsedNanos: () -> Long,
+    precise: Boolean = true,
     trace: ((String) -> Unit)? = null,
-): StationCoordinates? {
+): LocationSample? {
     if (providers.isEmpty()) return null
     currentCoroutineContext().ensureActive()
 
     var exhausted = false
-    val point = withTimeoutOrNull(LOCATION_TIMEOUT_MS) {
+    val result = withTimeoutOrNull(if (precise) LOCATION_TIMEOUT_MS else APPROXIMATE_TIMEOUT_MS) {
         val pending = providers.associateWith { provider ->
             async {
                 // A provider can deliver an older fix first. Keep listening for a new one.
                 updates(provider).firstOrNull { sample ->
                     val measured = sample.measuredAtNanos
+                    val now = elapsedNanos()
                     when {
-                        measured <= 0L || measured > elapsedNanos() -> {
+                        measured <= 0L || measured > now -> {
                             trace?.invoke("$provider rejected=invalid_or_future_timestamp")
                             false
                         }
-                        measured < requestedAtNanos -> {
+                        precise && measured < requestedAtNanos -> {
                             trace?.invoke("$provider rejected=before_request")
+                            false
+                        }
+                        !precise && now - measured > MAX_APPROXIMATE_AGE_NANOS -> {
+                            trace?.invoke("$provider rejected=too_old")
                             false
                         }
                         else -> true
@@ -182,7 +223,7 @@ internal suspend fun resolveLocation(
                 pending.remove(provider)
                 if (sample != null) {
                     trace?.invoke("$provider selected")
-                    return@withTimeoutOrNull sample.point
+                    return@withTimeoutOrNull sample
                 }
             }
             exhausted = true
@@ -192,6 +233,6 @@ internal suspend fun resolveLocation(
         }
     }
     currentCoroutineContext().ensureActive()
-    if (point == null) trace?.invoke(if (exhausted) "providers exhausted" else "timeout")
-    return point
+    if (result == null) trace?.invoke(if (exhausted) "providers exhausted" else "timeout")
+    return result
 }

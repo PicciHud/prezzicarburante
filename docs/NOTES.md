@@ -2,7 +2,7 @@
 
 ## Current implementation
 
-- On `feature/android-bootstrap`, each tap requests a new foreground position. With precise permission the app listens to GPS, fused and network when available. With approximate permission it listens to fused and network. The owner ruled out reuse while driving. The app accepts only fixes measured since this lookup started and stops after 30 seconds without a valid update. [Location selection and checks](DATA_SOURCES.md#nearby-area-requests)
+- On `feature/android-bootstrap`, precise access still requires a new fix from GPS, fused or network within 30 seconds. The owner approved a separate approximate path. After a short explanation, the app can use a fused or network fix up to ten minutes old. If none is available, it listens for up to six seconds. [Location selection and checks](DATA_SOURCES.md#nearby-area-requests)
 - The owner reported successful build, tests and lint for the earlier strategy at `7566400`.
 - The debug build retains temporary `PcLocation` diagnostics for the new update listeners.
 
@@ -22,9 +22,9 @@ On `f8349bb`, the owner reported faster acquisition. With precise access, networ
 
 - [DA CONFERMARE] Explicit results for build, tests, lint and `:app:checkNearbySearch` for `f8349bb`.
 - [DA CONFERMARE] Why neither provider responded in the fifth lookup and why earlier attempts ended without a usable fix.
-- The owner is considering requiring precise access for “Vicino a me”. The app currently accepts either permission level. Android controls the permission dialog.
+- [DA CONFERMARE] Build, tests, lint, `:app:checkNearbySearch` and device behaviour for the new approximate path, including the six-second trial deadline when no eligible position is available.
 
-## Reproducing the device check
+## Next device check
 
 From the repository root, run the checks and install the debug build on the connected phone.
 
@@ -33,10 +33,16 @@ From the repository root, run the checks and install the debug build on the conn
 ./gradlew --offline :app:installDebug
 ```
 
-Start the filtered Logcat stream before tapping “Vicino a me”. Choose precise access while using the app. If Android does not show the upgrade dialog, enable precise location in the app’s system permissions. Confirm `permission=precise` in the trace.
+Start the filtered Logcat stream before tapping “Vicino a me”. Use the app’s system permissions to switch precision if necessary.
 
 ```sh
 adb logcat -v raw -T 1 'PcLocation:D' '*:S'
 ```
 
-Keep the app in the foreground with Benzina · Entrambi and 10 km. Run two searches in quick succession, then change to 50 km and search again. Each tap should start a new lookup. Check for `updates requested`, any `rejected=before_request`, provider selection or timeout, and `updates stopped` for each subscription. Note separately any wait during “Ricerca in corso…”. Also check that approximate access skips GPS and that denying access leaves municipality search available. Stop the stream with Ctrl+C. Share only the new blocks from `start` to `end`, without any other device logs.
+Keep the app in the foreground with Benzina · Entrambi and 10 km.
+
+1. Choose approximate access. Check that the dialog allows returning to municipality search. Try again, choose “Continua” and repeat the search. Check that the dialog stays closed after acceptance, the trace shows `permission=approximate` and GPS is skipped. Check the displayed age when a fix is selected.
+2. Check immediate reuse with `last selected` if available. If no eligible fix exists, check that listener activity ends within about six seconds and no fix older than ten minutes is accepted.
+3. Choose precise access. Confirm `permission=precise`, a new lookup for each tap, no age notice and cancellation of all subscriptions. Denying all location access should leave municipality search available.
+
+Note separately any wait during “Ricerca in corso…”. Stop the stream with Ctrl+C. Share only the new blocks from `start` to `end`, without any other device logs.
