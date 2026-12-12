@@ -73,7 +73,9 @@ Cases to handle: missing prices, non-numeric or out-of-range values, duplicates 
 
 - Material Design 3, solid colors and opaque surfaces, rounded corners, clear visual hierarchy, and a green-based palette (final colors to be refined). Light, dark, and automatic themes.
 - Avoid: "Liquid Glass" effects, excessive transparency and blur, iOS aesthetics, and too many buttons or filters.
-- Bottom navigation bar with three sections: List, Map, Settings. No Settings button in the top app bar.
+- The bottom navigation bar shows “Lista” and “Impostazioni”. “Mappa” will appear between them when available. The selected section survives rotation.
+- Back from Settings returns to the previous list. Switching tabs preserves filters, results, sorting and scroll position. Back closes an open station dialog first, then returns from nearby search to the municipality form. Back at the main list follows Android behaviour.
+- Leaving the list interrupts pending location acquisition. Returning to the list starts no location lookup or new search.
 
 ### List (Home Screen)
 
@@ -108,7 +110,7 @@ A successful response replaces the search offers with every offer returned for t
 
 ### Settings
 
-The app currently follows the system theme. The owner approved “Impostazioni” in the bottom navigation bar with the following preferences. The storage layer is implemented separately. The settings screen, theme selection and search defaults are pending.
+“Impostazioni” groups the theme under “Aspetto” and the three search preferences under “Preferenze di ricerca”. Each row shows the saved value and opens a menu of choices.
 
 | Preference | Choices | Initial default |
 | --- | --- | --- |
@@ -117,7 +119,7 @@ The app currently follows the system theme. The owner approved “Impostazioni�
 | Nearby radius | 5, 10, 15, 20, 50 km | 10 km |
 | Service mode | Both, self-service, full-service | Both |
 
-Save changes automatically using [Preferences DataStore](DATA_SOURCES.md#preferences-datastore-review). Apply theme changes immediately. Use the other preferences as defaults for new searches. When restoring a search, keep its original criteria, results and acquisition time. Changing preferences must leave the Room snapshot intact. Nearby sorting remains a session choice.
+Changes save automatically using [Preferences DataStore](DATA_SOURCES.md#settings-storage). The theme changes as soon as the save succeeds. A read failure offers “Riprova”. A write failure keeps the confirmed value and displays an error on that row. Selecting a value again retries the write. Fuel, radius and service mode are stored. Applying them to new searches is the next step. When restoring a search, keep its original criteria, results and acquisition time. Changing preferences must leave the Room snapshot intact. Nearby sorting remains a session choice.
 
 The “Informazioni” section will show the app version, GPL-3.0-or-later license and data sources. Credit MIMIT for Osservaprezzi carburanti and the administrative registries, and ISTAT for the municipality catalogue and administrative boundaries. See the [MIMIT reuse findings](DATA_SOURCES.md#published-api-examples-and-current-portal-service) and the bundled [catalogue](../app/src/main/assets/municipalities/NOTICE.txt) and [boundary](../app/src/main/assets/nearby/NOTICE.txt) notices.
 

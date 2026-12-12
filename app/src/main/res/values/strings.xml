@@ -1,5 +1,19 @@
 <resources>
     <string name="app_name">Prezzi Carburante</string>
+    <string name="nav_list">Lista</string>
+    <string name="nav_settings">Impostazioni</string>
+    <string name="settings_appearance">Aspetto</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_system">Come il sistema</string>
+    <string name="settings_theme_light">Chiaro</string>
+    <string name="settings_theme_dark">Scuro</string>
+    <string name="settings_search">Preferenze di ricerca</string>
+    <string name="settings_fuel">Carburante preferito</string>
+    <string name="settings_radius">Raggio di ricerca nelle vicinanze</string>
+    <string name="settings_mode">Modalità di rifornimento</string>
+    <string name="settings_autosave">Le modifiche si salvano automaticamente su questo dispositivo. La ricerca salvata mantiene i filtri originali.</string>
+    <string name="settings_read_error">Impossibile leggere le impostazioni.</string>
+    <string name="settings_write_error">Modifica non salvata. Seleziona di nuovo il valore per riprovare.</string>
     <string name="search_heading">Ricerca per comune</string>
     <string name="search_town">Cerca comune</string>
     <string name="search_town_hint">Per una frazione, inserisci il comune di appartenenza.</string>

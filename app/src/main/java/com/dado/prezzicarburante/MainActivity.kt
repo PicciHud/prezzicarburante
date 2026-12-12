@@ -3,10 +3,15 @@ package com.dado.prezzicarburante
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.view.WindowInsetsController
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.luminance
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -15,12 +20,16 @@ import com.dado.prezzicarburante.data.cache.LastSearchRepository
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import com.dado.prezzicarburante.data.nearby.NearbyAreaSelector
 import com.dado.prezzicarburante.data.nearby.currentLocation
-import com.dado.prezzicarburante.feature.search.MunicipalitySearchScreen
+import com.dado.prezzicarburante.data.settings.SettingsDataStore
+import com.dado.prezzicarburante.data.settings.SettingsRepository
+import com.dado.prezzicarburante.data.settings.ThemePreference
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbySearch
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
 import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.ServiceMode
+import com.dado.prezzicarburante.feature.settings.SettingsScreen
+import com.dado.prezzicarburante.feature.settings.SettingsViewModel
 import com.dado.prezzicarburante.ui.theme.PrezziCarburanteTheme
 
 class MainActivity : ComponentActivity() {
@@ -41,12 +50,24 @@ class MainActivity : ComponentActivity() {
             initializer {
                 NearbySearchViewModel(cache, { currentLocation(app) }, { NearbySearch(NearbyAreaSelector.load(app.assets)) })
             }
+            initializer {
+                SettingsViewModel(SettingsRepository(SettingsDataStore.open(app)))
+            }
         }
-        nearby = ViewModelProvider(this, factory)[NearbySearchViewModel::class.java]
-        val search = ViewModelProvider(this, factory)[MunicipalitySearchViewModel::class.java]
+        val models = ViewModelProvider(this, factory)
+        nearby = models[NearbySearchViewModel::class.java]
+        val search = models[MunicipalitySearchViewModel::class.java]
+        val settings = models[SettingsViewModel::class.java]
         setContent {
-            PrezziCarburanteTheme {
-                Surface { MunicipalitySearchScreen(search, nearby, ::startNearby) }
+            val state by settings.state.collectAsState()
+            PrezziCarburanteTheme(state.settings?.theme ?: ThemePreference.System) {
+                val lightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+                SideEffect {
+                    val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                        WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                    window.insetsController?.setSystemBarsAppearance(if (lightSurface) mask else 0, mask)
+                }
+                AppNavigation(search, nearby, ::startNearby) { SettingsScreen(state, settings) }
             }
         }
     }

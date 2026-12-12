@@ -175,6 +175,15 @@ internal class NearbySearchViewModel(
         form.value = NearbyForm(radiusKm = form.value.radiusKm, sort = form.value.sort)
     }
 
+    fun onListHidden() {
+        // A late permission result must not start a lookup while settings are visible.
+        when (form.value.status) {
+            NearbyStatus.AwaitingPermission, NearbyStatus.ConfirmApproximate ->
+                form.value = form.value.copy(status = NearbyStatus.Interrupted)
+            else -> stopLocating()
+        }
+    }
+
     fun stopLocating() {
         if (form.value.status == NearbyStatus.Locating) {
             request?.cancel()

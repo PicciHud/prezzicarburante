@@ -29,19 +29,21 @@ The owner reported a successful installation and `Last search cache check passed
 
 ## Approved settings and next step
 
-The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The repository and ViewModel are implemented in isolation. The settings screen and app wiring are pending. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
+The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The screen is connected to the repository through the activity-scoped settings ViewModel. Theme changes apply throughout the app. Applying search defaults is pending. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
 
-1. Review the [navigation and dependency injection proposal](#proposed-settings-navigation). The [settings ViewModel](#settings-viewmodel) passed its isolated device check.
-2. Add “Impostazioni” to bottom navigation, then connect the theme and search defaults.
+1. Run the [build and instrumentation checks](#settings-repository-checks) and the [navigation checks](#settings-navigation).
+2. Apply saved search defaults to new searches while preserving the original criteria of restored searches.
 3. Add “Informazioni” with MIMIT and ISTAT credits, app license and version.
 
 [DA CONFERMARE] The app build script does not declare `versionName` or `versionCode`. Agree on the version code formula before release. MapLibre integration and map provider privacy remain open for the map phase.
 
-## Proposed settings navigation
+## Settings navigation
 
-Pending owner approval. Keep manual constructor injection through the existing activity-scoped ViewModel factory. Create `SettingsViewModel` with `SettingsRepository` and the application DataStore. Use the existing Material 3 components for bottom navigation and Compose state for the selected destination. Start with “Lista” and “Impostazioni”. Add “Mappa” between them when the map is functional. No new dependency is proposed.
+The owner approved manual constructor injection and manual Compose navigation. The existing factory creates `SettingsViewModel` with `SettingsRepository` and the application DataStore. `AppNavigation.kt` uses Material 3 bottom navigation with “Lista” and “Impostazioni”. It remembers the selected destination and uses a separate saveable state key for each section. Add “Mappa” between the two when the map is functional. No navigation or injection dependency was added.
 
-Back from settings returns to the previous list, preserving the search mode, filters, results, sort and scroll position. Keep the existing Back behaviour within search. Leaving the list stops any pending location acquisition. Returning to the list must not initiate a new lookup or resubmit a search.
+[DA CONFERMARE] On the device, use a saved nearby list offline. Sort by distance, scroll down and open settings. Change all four values, including a theme different from the system. Check the system bar icons, rotate and return using Back. Repeat using the list tab. Verify the mode, filters, results, timestamp, sort and scroll position. Check Back from a station detail and from nearby search. Repeat tab switching with an edited municipality form and the keyboard open.
+
+Check persistence after a cold start. The three search preferences are stored only at this stage. Switching sections must not submit a new search. Open settings during location acquisition and check that returning shows an interruption without a new lookup. The Room suite now also checks cancellation, late permission callbacks and preservation of partial and restored results when leaving the list.
 
 ## Settings packages
 
@@ -49,13 +51,13 @@ The owner approved the following packages under `com.dado.prezzicarburante` in t
 
 - `data.settings` in `src/main`: `AppSettings.kt` holds the four preferences and defaults. `SettingsDataStore.kt` owns one application-scoped instance in `noBackupFilesDir`. `SettingsRepository.kt` exposes a Flow and updates individual preferences, distinguishing read and write errors. Keep storage independent of Compose and the resource-backed enums in `feature.search`. Map stable fuel and service codes at the feature boundary.
 - `data.settings` in `src/androidTest`: `SettingsRepositoryCheck.kt` runs against a separate temporary file. Check defaults, individual updates, reopening the file, invalid values and read/write failures. The single instrumentation entry point delegates to this check only when requested.
-- `feature.settings` in `src/main` contains `SettingsViewModel.kt`. The screen is pending. Theme application stays in `ui.theme`. Navigation, search state and Room remain unchanged.
+- `feature.settings` in `src/main` contains `SettingsViewModel.kt`. `SettingsScreen.kt` displays the four selectors and read/write errors. Theme selection is applied in `ui.theme`.
 
 ## Settings ViewModel
 
 `SettingsViewModel` exposes a read-only StateFlow. It accepts changes once the repository has loaded the settings and serializes writes in selection order. The repository flow supplies the confirmed values. A read error preserves any previous values and allows explicit retry. Write errors are tracked per field until a successful write to that field. Unsupported radii are ignored.
 
-The `settings` suite now runs the repository check and `feature.settings.SettingsViewModelCheck.kt` through the same instrumentation entry point. The ViewModel check uses the real repository with an in-memory DataStore test double on the main dispatcher. It covers loading, read retry, queued changes, a failed write, recovery and an independent repository update. The app does not open the settings screen or apply preferences yet.
+The `settings` suite now runs the repository check and `feature.settings.SettingsViewModelCheck.kt` through the same instrumentation entry point. The ViewModel check uses the real repository with an in-memory DataStore test double on the main dispatcher. It covers loading, read retry, queued changes, a failed write, recovery and an independent repository update. This test does not exercise Compose navigation.
 
 At `d48c337` the owner reported a successful 26-second build and both APK installations. The settings repository and ViewModel checks passed together, and the original Room check passed separately. Both invocations returned `-1`. The owner confirmed the saved search was still available offline. Debug lint reported zero errors and six warnings.
 
@@ -85,7 +87,7 @@ adb shell am instrument -w -r -e suite settings com.dado.prezzicarburante.test/c
 adb shell am instrument -w -r com.dado.prezzicarburante.test/com.dado.prezzicarburante.data.cache.LastSearchCacheCheck
 ```
 
-Expect both `Settings repository check passed.` and `Settings ViewModel check passed.` in the settings result. The Room result should contain `Last search cache check passed.`. Each invocation should return code `-1`. The repository check exercises a live Flow, writes and reopening, invalid values, an injected write failure and malformed protobuf input. It never opens the production settings file. Verify that the existing saved search still opens offline after the update. The settings screen is not part of this step.
+Expect both `Settings repository check passed.` and `Settings ViewModel check passed.` in the settings result. The Room result should contain `Last search cache check passed.`. Each invocation should return code `-1`. The repository check exercises a live Flow, writes and reopening, invalid values, an injected write failure and malformed protobuf input. It never opens the production settings file. Verify that the existing saved search still opens offline after the update. Check the settings screen separately on the device.
 
 ## Checks for the current app
 
@@ -130,4 +132,4 @@ The Gradle problems report lists all five tasks below. The nearby checks reporte
 
 The [debug APK comparison](DATA_SOURCES.md#preferences-datastore-review) measured a 4.21% increase. The owner confirmed the [in-place update](#checks-for-the-current-app).
 
-[DA CONFERMARE] Once settings are implemented, check immediate theme changes, persistence across restart and in-place update, and new search defaults. Restore a saved search with different filters and verify that its criteria, results and timestamp are unchanged.
+[DA CONFERMARE] After connecting the defaults, compare a new search with a restored search that has different filters. Verify that the restored criteria, results and timestamp are unchanged.

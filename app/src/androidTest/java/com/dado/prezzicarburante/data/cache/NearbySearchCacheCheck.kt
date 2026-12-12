@@ -76,6 +76,7 @@ internal suspend fun verifyNearbySearchCache(
         check(partial.coverageWarning == R.string.nearby_partial_coverage && partial.stations?.size == 2)
         check(partial.sort == NearbySort.Price && partial.savedAt == null)
         vm.changeSort(NearbySort.Distance)
+        vm.onListHidden()
         check(vm.state.value == partial.copy(sort = NearbySort.Distance))
         check(vm.state.value.stations?.map { it.station.id } == listOf(3555L, 27031L))
         check(dao.read() == previous)
@@ -113,6 +114,7 @@ internal suspend fun verifyNearbySearchCache(
         cancelled.await()
         check(vm.state.value.status == NearbyStatus.Hidden && dao.read() == saved)
         verifyNearbyRestore(dao, catalogue, complete)
+        verifyLocationInterruption(cache)
         check(dao.read() == saved)
 
         reply = { empty }
@@ -125,6 +127,41 @@ internal suspend fun verifyNearbySearchCache(
         cache.save(municipality, emptyList())
         check(dao.read() == previous)
     }
+}
+
+private suspend fun verifyLocationInterruption(cache: LastSearchRepository) {
+    val started = CompletableDeferred<Unit>()
+    val stopped = CompletableDeferred<Unit>()
+    val nearby = NearbySearchViewModel(
+        cache,
+        locate = {
+            started.complete(Unit)
+            try {
+                awaitCancellation()
+            } finally {
+                stopped.complete(Unit)
+            }
+        },
+        loadSearch = { error("Leaving the list must not initiate an area search") },
+    )
+    nearby.prepare(SearchFuel.Diesel, ServiceMode.Self)
+    nearby.onListHidden()
+    nearby.permissionResult(preciseGranted = true, approximateGranted = true)
+    check(nearby.state.value.status == NearbyStatus.Interrupted && !started.isCompleted)
+
+    nearby.prepare(SearchFuel.Diesel, ServiceMode.Self)
+    nearby.permissionResult(preciseGranted = false, approximateGranted = true)
+    nearby.onListHidden()
+    nearby.continueWithApproximate()
+    check(nearby.state.value.status == NearbyStatus.Interrupted && !started.isCompleted)
+
+    nearby.prepare(SearchFuel.Diesel, ServiceMode.Self)
+    nearby.permissionResult(preciseGranted = true, approximateGranted = true)
+    started.await()
+    nearby.onListHidden()
+    stopped.await()
+    val form = nearby.state.value
+    check(form.status == NearbyStatus.Interrupted && form.fuel == SearchFuel.Diesel && form.mode == ServiceMode.Self)
 }
 
 private suspend fun verifyNearbyRestore(dao: LastSearchDao, catalogue: MunicipalityCatalogue, expected: NearbyForm) {
@@ -155,6 +192,7 @@ private suspend fun verifyNearbyRestore(dao: LastSearchDao, catalogue: Municipal
     val form = town.state.first { it.status != SearchStatus.Restoring }
     check(form.status == SearchStatus.Idle && form.savedAt == null && form.stations == null)
     val restored = expected.copy(status = NearbyStatus.Restored, sort = NearbySort.Price)
+    nearby.onListHidden()
     check(nearby.state.value == restored)
     check(lookups == 0 && areaRequests == 0 && detailRequests == 0)
 
@@ -162,6 +200,7 @@ private suspend fun verifyNearbyRestore(dao: LastSearchDao, catalogue: Municipal
     if (stations.isNotEmpty()) {
         check(stations.map { it.station.id } == listOf(27031L, 3555L))
         nearby.changeSort(NearbySort.Distance)
+        nearby.onListHidden()
         check(nearby.state.value == restored.copy(sort = NearbySort.Distance))
         check(nearby.state.value.stations == stations.reversed())
         check(lookups == 0 && areaRequests == 0 && detailRequests == 0)
