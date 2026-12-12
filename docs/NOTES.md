@@ -12,13 +12,15 @@ The owner tested on LineageOS 24 with microG and reported using position.xyz as 
 
 The navigation app appeared to locate the phone immediately. Returning to “Vicino a me” still gave inconsistent results. Searches felt very fast once a position was available. After closing and reopening the app, a previous position sometimes appeared to be reused. Testing indoors and just outside the window made little difference.
 
+On `2978e35`, the owner reported a slow search after switching to 50 km. All [five recorded lookups](DATA_SOURCES.md#nearby-area-requests) selected a position. In the last lookup a usable fix was already available, but the app waited 30 seconds for a newer one and then used the original fix. The trace ends before area selection.
+
 ## Outstanding checks and decisions
 
-- [DA CONFERMARE] Build, tests, lint, the extended `:app:checkNearbySearch` and device output for the diagnostic change. The separate check result for `7566400` was never reported.
-- [DA CONFERMARE] Which Android providers were enabled, how long they took to respond and whether a previous fix was missing or expired during the wait. The navigation app comparison alone does not establish a cause.
-- [DA CONFERMARE] Whether the timing observations justify a change to the location strategy. The owner has approved only the current thresholds and approximate foreground permission.
+- [DA CONFERMARE] The owner supplied device logs. Explicit results for build, tests, lint and the extended `:app:checkNearbySearch` are pending.
+- [DA CONFERMARE] Why neither provider responded in the fifth lookup and why earlier attempts ended without a usable fix.
+- Pending owner approval, consider using the newest valid last known fix immediately up to 120 seconds old, with the existing age notice from 30 seconds onward. This would avoid the fifth wait but could use an older position while travelling. Keep the current acquisition procedure when no usable fix is available.
 
-## Next device check
+## Reproducing the device check
 
 From the repository root, run the checks and install the debug build on the connected phone.
 

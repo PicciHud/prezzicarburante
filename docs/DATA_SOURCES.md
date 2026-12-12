@@ -234,6 +234,18 @@ The same task checks the strict 30-second threshold, both providers winning in t
 
 **Temporary debug diagnostics.** Each explicit lookup emits local Logcat events under `PcLocation` with elapsed milliseconds since lookup start. The events identify the enabled Android providers, last known and current fix ages, response times, cancellations, rejection reasons and the final outcome. `current timeout` indicates that the shared wait expired. `current exhausted` means all current requests finished without a fresh fix. The next events show whether the latest candidate was missing, too old or accepted after rechecking the last known fixes. The app logs no coordinates, addresses, location objects or exception text. The release variant supplies no logger.
 
+**Device trace for `2978e35`.** The owner supplied five consecutive `PcLocation` blocks. Both fused and network were enabled in every lookup. All five ended with a selected position. Times below cover location acquisition only.
+
+| Lookup | Elapsed | Observation |
+| --- | ---: | --- |
+| 1 | 5,116 ms | No last known fix. Network responded in 5,078 ms and the app cancelled fused. |
+| 2 | 9 ms | Reused a fix aged 16,537 ms. |
+| 3 | 6 ms | Reused a fix aged 22,942 ms. |
+| 4 | 167 ms | Neither provider had a last known fix initially. Both current requests returned fixes about 48 seconds old. The fallback accepted a fix aged 47,935 ms. |
+| 5 | 30,037 ms | A fix aged 54,638 ms was available at the initial freshness check. Neither current request supplied a response before the shared timeout. The fallback accepted the original fix at 84,667 ms. |
+
+The fifth wait yielded no newer position. The owner reported a slow search after switching to 50 km. The trace omits the radius and ends before area selection. The app first uses the radius for area selection after `locate()` returns. Any additional time spent searching areas remains unmeasured. These traces do not explain the earlier unavailable results.
+
 ### Offline municipality catalogue check on 10 December 2026
 
 **Inputs.** The ISTAT workbook dated 21 February 2026 contains 7,894 distinct six-digit municipality codes, including Castegnero Nanto, a merger after the January boundary edition. We read the official, Italian and other-language names, province abbreviation and region as data. The workbook SHA-256 was `83842076860450f7e482daecea6b7a769f5f93d0bf5b0d48802b44896d7a26d5`. For the 107 province abbreviations from the 20 MIMIT regional registries checked on the same day, we fetched `GET /ospzApi/registry/town?province={code}`. The resulting 7,944 distinct (region ID, province, town ID) tuples all used the same text in `id` and `description`. The ID is a town name in this API. ISTAT codes identify the proposed local selections. [ISTAT classification and workbook permalink](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/) · [MIMIT municipality registry example](https://carburanti.mise.gov.it/ospzApi/registry/town?province=MI)
