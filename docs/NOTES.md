@@ -10,7 +10,7 @@ The last device-verified app revision is `d57a52c` on `feature/android-bootstrap
 - **Map step 2A.** The strict build at `c846f9a` passed. Inspection of the [debug APK](DATA_SOURCES.md#debug-map-dependency) confirmed MapLibre Native OpenGL 13.8.0 and the approved permissions. The [planned map](SPEC.md#map) and first-use notice have no UI yet.
 - **[DA CONFERMARE] Release.** The version code formula and first release version remain open. The app build script currently declares neither `versionName` nor `versionCode`.
 
-The [release runtime check](#map-review) passed. Step 2B (local styles and notices) awaits owner approval. The earlier device checks cover the app before the SDK addition.
+The [release runtime check](#map-review) passed. Step 2B adds debug-only styles and notices. Repeat the strict build and run the [debug style checks](#debug-style-checks). The earlier device checks cover the app before the SDK addition.
 
 ## Repository privacy review
 
@@ -67,7 +67,19 @@ apkanalyzer apk file-size "$apk"
 
 Expect `ACCESS_NETWORK_STATE` and no `ACCESS_WIFI_STATE`. Check that the existing Internet and location permissions remain unchanged. Compare the packaged libraries with the four AAR ABIs (arm64-v8a, armeabi-v7a, x86 and x86_64). Record the APK size and compare lint with the [verified baseline](#lifecycle-verification). Share only anonymized summaries.
 
-**Next steps, pending approval.** Review and bundle the local styles and notices in 2B. Plan restricted HTTP and storage in 2C, an `AndroidView` rendering test at a public reference point in 2D and [device checks](DATA_SOURCES.md#map-verification-plan) including reconnection without Wi-Fi permission in 2E. Proposed debug packages are `data.map` for resource policy, styles and storage and `feature.map` for UI, state and attribution. Agree on these before adding code. Station overlays and shared search state follow the trial.
+### Debug style checks
+
+The owner approved step 2B. [Liberty, Dark and their notices](DATA_SOURCES.md#debug-style-assets) are in `app/src/debug/assets/map`. The offline checker verified the six source files. In-memory ZIP tests accepted matching assets and rejected missing, unexpected, duplicate and modified entries. The earlier step 2A APK correctly failed the check because it predates the assets.
+
+**Pending owner checks.** Repeat the [strict debug build](#map-review) with tests and lint. Then compare the new APK entries with the reviewed SHA-256 values from the project root.
+
+```sh
+python3 -B tools/check_map_assets.py --apk app/build/outputs/apk/debug/app-debug.apk
+```
+
+Expect six matches for the source directory and six for the APK. No installation or provider access is required. Rendering, on-screen attribution and runtime network restrictions remain untested.
+
+**Next steps, pending approval.** Plan restricted HTTP and storage in 2C, an `AndroidView` rendering test at a public reference point in 2D and [device checks](DATA_SOURCES.md#map-verification-plan) including reconnection without Wi-Fi permission in 2E. Proposed debug packages are `data.map` for resource policy, styles and storage and `feature.map` for UI, state and attribution. Agree on these before adding code. Station overlays and shared search state follow the trial.
 
 ## Current implementation
 

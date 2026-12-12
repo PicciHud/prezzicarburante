@@ -1,0 +1,38 @@
+Prezzi Carburante — map styles and data credits
+
+Map credits
+OpenFreeMap — https://openfreemap.org/
+© OpenMapTiles — https://openmaptiles.org/
+© OpenStreetMap contributors — https://www.openstreetmap.org/copyright
+OpenStreetMap data is available under the Open Database License (ODbL) 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Style sources
+https://github.com/hyperknot/openfreemap-styles/tree/006ea5796803ba2df4330888836cb0a8f17473b4
+The OpenFreeMap styles repository includes an MIT licence. Each style retains
+its own code and design notices. See the accompanying files in licenses/.
+
+Liberty (styles/liberty/style.json)
+Based on OSM Liberty, OSM Bright and Mapbox Open Styles.
+Mapbox Open Styles are copyright (c) 2014, Mapbox, all rights reserved.
+https://github.com/maputnik/osm-liberty
+https://github.com/mapbox/mapbox-gl-styles/blob/master/LICENSE.md
+BSD 3-Clause code. Mapbox Open Styles design under CC BY 3.0.
+OpenMapTiles design under CC BY 4.0. See licenses/liberty.txt.
+
+Dark (styles/dark/style.json)
+© MapTiler.com and OpenMapTiles contributors, © CartoDB Inc.
+Derived from CartoDB Basemaps by Stamen and Paul Norman for CartoDB Inc.
+https://github.com/CartoDB/CartoDB-basemaps
+BSD 3-Clause code. Style design under CC BY 4.0, with earlier CartoDB
+design under CC BY 3.0. See licenses/dark.txt.
+
+https://creativecommons.org/licenses/by/3.0/
+https://creativecommons.org/licenses/by/4.0/
+
+Changes by the Prezzi Carburante project
+Both styles use tiles.openfreemap.org in place of the template host.
+Dark omits the unused Natural Earth raster source. All layers are unchanged.
+Only the style definitions and notices are bundled here. Tiles, sprites and
+glyphs are separate online resources. For project-wide credits and resource
+licences see licenses/openfreemap-styles.txt.

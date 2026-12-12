@@ -104,7 +104,7 @@ A successful response replaces the search offers with every offer returned for t
 
 ### Map
 
-The current app opens an external maps app through “Indicazioni”. The [debug dependency](DATA_SOURCES.md#debug-map-dependency) adds no map screen or network requests. The following requirements describe the planned “Mappa” section.
+The current app opens an external maps app through “Indicazioni”. The [debug dependency](DATA_SOURCES.md#debug-map-dependency) and [local styles](DATA_SOURCES.md#debug-style-assets) add no map screen or network requests. The following requirements describe the planned “Mappa” section.
 
 **Approved first-use notice.** When the user first opens “Mappa”, show a brief explanation in Italian before contacting the provider. Identify OpenFreeMap and explain that it or its CDN can see the IP address and infer the displayed area and zoom from tile requests. Local styles still need online data. Let the user return to “Lista” without loading the map. Opening “Mappa” must never request location access or send the device fix to the provider.
 
@@ -115,7 +115,7 @@ The current app opens an external maps app through “Indicazioni”. The [debug
 
 **[DA CONFERMARE] Proposed behaviour with local styles.** Load online map data only when the user opens “Mappa”. Use Liberty for light mode and Dark for dark mode. The basemap still requires connectivity. Fit the view to stations with valid coordinates and keep all results available in “Lista”. If no stations have usable coordinates, explain this without choosing an arbitrary centre. Switching tabs or moving the map should never request location or repeat the fuel search.
 
-Keep the map credits visible, including when a station card is open. Make the same privacy information available in “Impostazioni”. If the basemap cannot load, explain the failure and keep the list, saved search and external directions available. [Privacy and network proposal](DATA_SOURCES.md#map-network-and-storage-proposal)
+Keep linked credits for OpenFreeMap, © OpenMapTiles and © OpenStreetMap contributors visible in a map corner, including when a station card is open. Provide offline access to the [style notices](../app/src/debug/assets/map/NOTICE.txt) from the map. Keep fuel data attribution separate. Make the same privacy information available in “Impostazioni”. If the basemap cannot load, explain the failure and keep the list, saved search and external directions available. [Privacy and network proposal](DATA_SOURCES.md#map-network-and-storage-proposal)
 
 ### Settings
 
