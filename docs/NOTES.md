@@ -65,7 +65,7 @@ At `1ca359b` the owner generated the three reports in `app/build/reports/datasto
 ./gradlew --console=plain :app:dependencyInsight --configuration debugRuntimeClasspath --dependency androidx.tracing
 ```
 
-[DA CONFERMARE] Ten binaries were absent from the Gradle cache after report generation. Allow network access for the first build. Investigate any unexpected module or checksum before changing the verification metadata.
+The owner's first strict build at `49c9b47` stopped before tests and lint. The missing checksum for `collection-ktx-1.4.2.module` was verified against Google Maven and added. [DA CONFERMARE] Retry online with strict verification. Five JARs were still absent from the local Gradle cache.
 
 ```sh
 ./gradlew --dependency-verification strict --console=plain :app:assembleDebug :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch

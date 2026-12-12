@@ -435,7 +435,9 @@ The reviewed POMs declare Apache-2.0 except for [datastore-preferences-external-
 
 **Runtime comparison at `1ca359b`.** The owner generated the debug and release reports. Both resolved identical dependency trees with 153 distinct group and artifact pairs, up from 136 at `f6961ba`. Counts include Material 3, whose version comes from the Compose BOM, and exclude constraint-only entries. The 17 additions were the 12 DataStore modules, two Okio modules, two AtomicFU modules and `tracing-android`. Six existing modules changed versions across Tracing (1.2.0 to 2.0.1), Annotation (1.9.1 to 1.10.0) and Collection (1.5.0 to 1.6.0). No module disappeared. Neither graph contained Tink or unresolved dependencies.
 
-The 23 new or updated coordinates matched the verification metadata additions exactly. All 23 cached module files and three cached JARs matched their SHA-256 values. The remaining five JARs and five AARs were absent from the local Gradle cache. [DA CONFERMARE] Run the first build online with strict verification, then check APK size and the in-place update.
+The 23 new or updated coordinates matched the verification metadata additions at `1ca359b`. All 23 cached module files and three cached JARs matched their SHA-256 values. The five AARs downloaded during the first build attempt also matched. Five JARs were still absent from the local Gradle cache.
+
+**Strict verification at `49c9b47`.** The owner's build stopped at `:app:processDebugNavigationResources` on a missing checksum for `collection-ktx-1.4.2.module`. Both runtime reports show `ui-unit-android:1.12.1` requesting 1.4.2 and Gradle selecting 1.6.0. The cached [Google Maven metadata](https://dl.google.com/dl/android/maven2/androidx/collection/collection-ktx/1.4.2/collection-ktx-1.4.2.module) matched a fresh download byte for byte and its [published SHA-256](https://dl.google.com/dl/android/maven2/androidx/collection/collection-ktx/1.4.2/collection-ktx-1.4.2.module.sha256). Only this metadata file was added to verification for 1.4.2. The selected version remains 1.6.0.
 
 ## Mapping
 
