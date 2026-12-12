@@ -35,10 +35,17 @@ internal class NearbySearchViewModel(
     private val form = MutableStateFlow(NearbyForm())
     val state = form.asStateFlow()
     private var request: Job? = null
+    private var requestedPrecision = false
 
     fun prepare(fuel: SearchFuel, mode: ServiceMode) {
         val current = form.value
         form.value = NearbyForm(current.radiusKm, fuel, mode, NearbyStatus.AwaitingPermission)
+    }
+
+    fun needsPermissionRequest(preciseGranted: Boolean, approximateGranted: Boolean): Boolean {
+        if (preciseGranted || (approximateGranted && requestedPrecision)) return false
+        requestedPrecision = true
+        return true
     }
 
     fun permissionResult(granted: Boolean) {

@@ -11,10 +11,10 @@
     <string name="nearby_action">Vicino a me</string>
     <string name="nearby_radius">Raggio: %1$s</string>
     <string name="nearby_radius_km">%1$d km</string>
-    <string name="nearby_privacy">La posizione approssimativa e il raggio restano sul telefono. MIMIT riceve le aree da consultare e i filtri. Aprendo un impianto invii il suo identificativo.</string>
-    <string name="nearby_permission_pending">In attesa del permesso per la posizione approssimativa…</string>
+    <string name="nearby_privacy">Per aggiornamenti più frequenti puoi scegliere la posizione precisa. L’app usa le coordinate e il raggio solo sul telefono. MIMIT riceve le aree da consultare e i filtri. Aprendo un impianto invii il suo identificativo.</string>
+    <string name="nearby_permission_pending">In attesa del permesso per la posizione…</string>
     <string name="nearby_permission_denied">Permesso di posizione negato. Puoi usare la ricerca per comune o consentire la posizione nelle impostazioni dell’app.</string>
-    <string name="nearby_locating">Ricerca della posizione approssimativa…</string>
+    <string name="nearby_locating">Ricerca della posizione…</string>
     <string name="nearby_location_unavailable">Posizione aggiornata non disponibile. Verifica che la posizione sia attiva e riprova con «Vicino a me».</string>
     <string name="nearby_interrupted">Localizzazione interrotta. Tocca «Vicino a me» per riprovare.</string>
     <string name="nearby_search_failed">Impossibile completare la ricerca nelle vicinanze. Tocca «Vicino a me» per riprovare.</string>

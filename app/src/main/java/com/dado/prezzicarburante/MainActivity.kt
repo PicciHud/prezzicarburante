@@ -14,7 +14,7 @@ import com.dado.prezzicarburante.data.cache.LastSearchDatabase
 import com.dado.prezzicarburante.data.cache.LastSearchRepository
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import com.dado.prezzicarburante.data.nearby.NearbyAreaSelector
-import com.dado.prezzicarburante.data.nearby.approximateLocation
+import com.dado.prezzicarburante.data.nearby.currentLocation
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchScreen
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbySearch
@@ -25,8 +25,12 @@ import com.dado.prezzicarburante.ui.theme.PrezziCarburanteTheme
 
 class MainActivity : ComponentActivity() {
     private lateinit var nearby: NearbySearchViewModel
-    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        nearby.permissionResult(granted)
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        // Declining the upgrade may leave an earlier approximate grant in place.
+        nearby.permissionResult(
+            hasLocationPermission(Manifest.permission.ACCESS_FINE_LOCATION) ||
+                hasLocationPermission(Manifest.permission.ACCESS_COARSE_LOCATION),
+        )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,7 +43,7 @@ class MainActivity : ComponentActivity() {
                 MunicipalitySearchViewModel(LastSearchRepository(dao), { MunicipalityCatalogue.load(assets) })
             }
             initializer {
-                NearbySearchViewModel({ approximateLocation(app) }, { NearbySearch(NearbyAreaSelector.load(app.assets)) })
+                NearbySearchViewModel({ currentLocation(app) }, { NearbySearch(NearbyAreaSelector.load(app.assets)) })
             }
         }
         nearby = ViewModelProvider(this, factory)[NearbySearchViewModel::class.java]
@@ -51,14 +55,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun hasLocationPermission(permission: String) =
+        checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+
     private fun startNearby(fuel: SearchFuel, mode: ServiceMode) {
         if (nearby.state.value.busy) return
         nearby.prepare(fuel, mode)
         val coarse = Manifest.permission.ACCESS_COARSE_LOCATION
-        if (checkSelfPermission(coarse) == PackageManager.PERMISSION_GRANTED) {
-            nearby.permissionResult(true)
+        val fine = Manifest.permission.ACCESS_FINE_LOCATION
+        if (nearby.needsPermissionRequest(hasLocationPermission(fine), hasLocationPermission(coarse))) {
+            permission.launch(arrayOf(fine, coarse))
         } else {
-            permission.launch(coarse)
+            nearby.permissionResult(true)
         }
     }
 

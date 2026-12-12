@@ -4,7 +4,7 @@ Product specification. Development guidelines are defined in `AGENTS.md`, while 
 
 ## Search
 
-- Approximate device location (only upon explicit user request) or city/town.
+- Precise or approximate device location (only upon explicit user request) or city/town.
 - In the first version, no search by street address or postal code: this would require an external geocoding service (see `DATA_SOURCES.md`).
 - Selectable search radius: 5, 10, 15, 20, 50 km. Default: 10 km, configurable in Settings.
 
@@ -20,11 +20,11 @@ Restore the existing last saved search on launch. Offline, matching municipality
 
 ### Nearby search
 
-Choose the radius (5, 10, 15, 20 or 50 km, initially 10 km) and tap “Vicino a me”. Only that action can request approximate foreground location permission and start a search. The initial search uses the current fuel and service mode. In the nearby list, changing a filter clears its results. Tap “Vicino a me” to search with the new filters. If permission is denied or Android cannot supply a position, the screen explains how to retry or return to municipality search.
+Choose the radius (5, 10, 15, 20 or 50 km, initially 10 km) and tap “Vicino a me”. Only that action can request foreground location permission and start a nearby search. Android lets the user choose precise or approximate access. If an earlier installation already has approximate access, the first nearby search can offer an upgrade to precise access. Keeping approximate access allows the search to continue without another upgrade request during the same session. The initial search uses the current fuel and service mode. In the nearby list, changing a filter clears its results. Tap “Vicino a me” to search with the new filters. If permission is denied or Android cannot supply a position, the screen explains how to retry or return to municipality search.
 
-Each tap on “Vicino a me” starts a new approximate location lookup once permission is granted. The app uses the first valid position measured since that lookup began. It ignores earlier positions even on consecutive searches. If location is disabled or no new fix arrives within 30 seconds, the app reports that an updated position is unavailable and invites the user to retry. Rotating the screen keeps a pending request active. Leaving the app interrupts a pending location request.
+Each tap on “Vicino a me” starts a new location lookup once permission is granted. The app uses the first valid position measured since that lookup began. It ignores earlier positions even on consecutive searches. If location is disabled or no new fix arrives within 30 seconds, the app reports that an updated position is unavailable and invites the user to retry. Rotating the screen keeps a pending request active. Leaving the app interrupts a pending location request.
 
-“Ricerca della posizione approssimativa…” indicates location acquisition. Once a position is selected, “Ricerca in corso…” covers area selection, MIMIT requests and local filtering. The [device timing check](NOTES.md) uses this transition to distinguish the two stages.
+“Ricerca della posizione…” indicates location acquisition. Once a position is selected, “Ricerca in corso…” covers area selection, MIMIT requests and local filtering. The [device timing check](NOTES.md) uses this transition to distinguish the two stages.
 
 The list shows straight-line distances from the estimated position rounded to tenths of a kilometre and orders stations by lowest matching price. Tapping a station opens its detail. A missing area displays a coverage warning alongside any available results, even when there are zero matches. The ordinary empty message requires complete area responses. Back or “Ricerca per comune” returns to the previous municipality form and results. Nearby results are held in memory. [Coverage design and validation plan](DATA_SOURCES.md#proposed-on-device-province-selection)
 

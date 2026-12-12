@@ -42,7 +42,7 @@ private fun Location.sample(provider: String, trace: ((String) -> Unit)?): Locat
 }
 
 /** The caller cancels the coroutine when the search leaves the foreground. */
-internal suspend fun approximateLocation(context: Context): StationCoordinates? {
+internal suspend fun currentLocation(context: Context): StationCoordinates? {
     val requestedAtNanos = SystemClock.elapsedRealtimeNanos()
     val trace = locationDiagnostics()
     trace?.invoke("start")
@@ -69,22 +69,33 @@ private suspend fun lookupLocation(
         trace?.invoke("location_service_unavailable")
         return null
     }
-    if (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-        throw SecurityException("Approximate location permission required")
+    val precise = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+        PackageManager.PERMISSION_GRANTED
+    if (!precise &&
+        context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED
+    ) {
+        throw SecurityException("Foreground location permission required")
     }
+    trace?.invoke(if (precise) "permission=precise" else "permission=approximate")
     if (!manager.isLocationEnabled) {
         trace?.invoke("location_disabled")
         return null
     }
-    val providers = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER)
-        .filter { provider ->
-            val present = manager.hasProvider(provider)
-            val enabled = present && manager.isProviderEnabled(provider)
-            trace?.invoke("$provider present=$present enabled=$enabled")
-            enabled
-        }
+    val providers = buildList {
+        if (precise) add(LocationManager.GPS_PROVIDER)
+        add(LocationManager.FUSED_PROVIDER)
+        add(LocationManager.NETWORK_PROVIDER)
+    }.filter { provider ->
+        val present = manager.hasProvider(provider)
+        val enabled = present && manager.isProviderEnabled(provider)
+        trace?.invoke("$provider present=$present enabled=$enabled")
+        enabled
+    }
 
-    val request = LocationRequest.Builder(0L).setDurationMillis(LOCATION_TIMEOUT_MS).build()
+    val request = LocationRequest.Builder(0L)
+        .setDurationMillis(LOCATION_TIMEOUT_MS)
+        .apply { if (precise) setQuality(LocationRequest.QUALITY_HIGH_ACCURACY) }
+        .build()
     val result = resolveLocation(
         providers,
         requestedAtNanos,
@@ -100,8 +111,10 @@ private suspend fun lookupLocation(
                         close()
                     }
                 }
-                if (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-                    throw SecurityException("Approximate location permission required")
+                if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
+                    (precise || context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED)
+                ) {
+                    throw SecurityException("Foreground location permission required")
                 }
                 try {
                     trace?.invoke("$provider updates requested")

@@ -2,7 +2,7 @@
 
 ## Current implementation
 
-- On `feature/android-bootstrap`, each tap requests a new approximate position in the foreground. The owner ruled out reuse while driving. The app accepts only fixes measured since this lookup started and stops after 30 seconds without a valid update. [Location selection and checks](DATA_SOURCES.md#nearby-area-requests)
+- On `feature/android-bootstrap`, each tap requests a new foreground position. With precise permission the app listens to GPS, fused and network when available. With approximate permission it listens to fused and network. The owner ruled out reuse while driving. The app accepts only fixes measured since this lookup started and stops after 30 seconds without a valid update. [Location selection and checks](DATA_SOURCES.md#nearby-area-requests)
 - The owner reported successful build, tests and lint for the earlier strategy at `7566400`.
 - The debug build retains temporary `PcLocation` diagnostics for the new update listeners.
 
@@ -14,11 +14,13 @@ The navigation app appeared to locate the phone immediately. Returning to “Vic
 
 On `2978e35`, the owner reported a slow search after switching to 50 km. All [five recorded lookups](DATA_SOURCES.md#nearby-area-requests) selected a position. In the last lookup a usable fix was already available, but the app waited 30 seconds for a newer one and then used the original fix. The trace ends before area selection.
 
+On `a6ba32f`, two approximate lookups received only fixes older than eight minutes from fused and network. Both timed out. The owner approved precise access to investigate repeated lookups.
+
 ## Outstanding checks and decisions
 
 - [DA CONFERMARE] Build, tests, lint, `:app:checkNearbySearch` and device results for the new lookup strategy.
 - [DA CONFERMARE] Why neither provider responded in the fifth lookup and why earlier attempts ended without a usable fix.
-- [DA CONFERMARE] Whether both providers deliver new fixes on repeated searches on the owner’s phone. The earlier trace cannot predict this.
+- [DA CONFERMARE] Whether precise access improves repeated searches and which providers supply new fixes on this device.
 
 ## Next device check
 
@@ -29,10 +31,10 @@ From the repository root, run the checks and install the debug build on the conn
 ./gradlew --offline :app:installDebug
 ```
 
-Start the filtered Logcat stream before tapping “Vicino a me”.
+Start the filtered Logcat stream before tapping “Vicino a me”. Choose precise access while using the app. If Android does not show the upgrade dialog, enable precise location in the app’s system permissions. Confirm `permission=precise` in the trace.
 
 ```sh
 adb logcat -v raw -T 1 'PcLocation:D' '*:S'
 ```
 
-Keep the app in the foreground with Benzina · Entrambi and 10 km. Run two searches in quick succession, then change to 50 km and search again. Each tap should start a new lookup. Check for `updates requested`, any `rejected=before_request`, provider selection or timeout, and `updates stopped` for each subscription. Note separately any wait during “Ricerca in corso…”. Stop the stream with Ctrl+C. Share only the new blocks from `start` to `end`, without any other device logs.
+Keep the app in the foreground with Benzina · Entrambi and 10 km. Run two searches in quick succession, then change to 50 km and search again. Each tap should start a new lookup. Check for `updates requested`, any `rejected=before_request`, provider selection or timeout, and `updates stopped` for each subscription. Note separately any wait during “Ricerca in corso…”. Also check that approximate access skips GPS and that denying access leaves municipality search available. Stop the stream with Ctrl+C. Share only the new blocks from `start` to `end`, without any other device logs.
