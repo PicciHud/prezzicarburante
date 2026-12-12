@@ -6,8 +6,11 @@ Related documents (update them at the end of each task if they change):
 
 - [Features and Interface](docs/SPEC.md)
 - [Data Sources, Persistence, and Mapping](docs/DATA_SOURCES.md)
+- [Current handoff and deferred decisions](docs/NOTES.md#current-handoff)
 
 ## Project status and handoff
+
+The verified app revision on `feature/android-bootstrap` is `d57a52c`. The owner completed both device suites and the manual checks for this work. The [three remaining lint warnings](docs/NOTES.md#owner-decisions-after-the-lint-review) reflect explicit decisions. No device retest is pending for this documentation update. [DA CONFERMARE] The proposed next phase is an in-app map feasibility review. Wait for the owner's approval before starting it.
 
 - The owner reported successful build, tests and lint for the station-title change. On the phone, Chions showed Tamoil and Bono showed BORIS SERVICE, including offline. The owner also confirmed the separate address and the municipality hint for hamlets.
 - Implemented and checked on the owner's phone: municipality search with four fuels and three service-mode filters, price list and station timestamps, station detail with per-offer validity, and directions. Room restores the last municipality search. Its offers remain visible offline in station detail and the owner confirmed that retry loads the full detail after reconnection. The owner reported successful build, tests and lint for this version.
@@ -53,7 +56,7 @@ Keep builds reproducible from source and credentials out of the repo.
 | Preferences DataStore 1.3.0 | Settings and search defaults verified on device by the owner |
 | Ktor + Kotlin Serialization | HTTP and JSON |
 | WorkManager | Excluded from the first version |
-| MapLibre Native + OpenStreetMap | Map |
+| MapLibre Native + OpenStreetMap | Planned in-app map. Integration and provider selection remain open. |
 
 Native Android app. No Flutter, React Native, or Rust without justification and approval. Use stable dependency versions, official Android APIs, and maintained libraries.
 

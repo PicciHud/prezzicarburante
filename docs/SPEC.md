@@ -104,6 +104,8 @@ A successful response replaces the search offers with every offer returned for t
 
 ### Map
 
+The current app opens an external maps app through “Indicazioni”. The following requirements describe the planned “Mappa” section. [DA CONFERMARE] Integration and [provider selection](DATA_SOURCES.md#mapping) remain open.
+
 - Price markers. Use the same search criteria, fuel type, radius, and filters as the List.
 - When a station is selected: highlight it and display an information card (price, name, address, date) with a "Directions" button. The button opens the default navigation app with the station's coordinates as the destination. No built-in navigation.
 - Clustering at low zoom levels or when markers overlap; individual markers at higher zoom levels. Choose the solution based on the capabilities of the selected MapLibre version. Do not add another library without first verifying that it is necessary.
@@ -129,5 +131,7 @@ Changes save automatically using [Preferences DataStore](DATA_SOURCES.md#setting
 “Informazioni” appears below the preferences, including when a settings read fails. It shows the app name and installed version name, or “Versione di sviluppo” when unavailable, with links to the source repository and GPL-3.0-or-later license. It credits MIMIT for Osservaprezzi carburanti and the administrative registries, and ISTAT for the municipality catalogue and administrative boundaries. The descriptions are available offline. Tapping a link opens the external handler. If Android cannot open the link, the app displays a message. See the [MIMIT reuse findings](DATA_SOURCES.md#published-api-examples-and-current-portal-service) and the bundled [catalogue](../app/src/main/assets/municipalities/NOTICE.txt) and [boundary](../app/src/main/assets/nearby/NOTICE.txt) notices.
 
 ## UI Verification
+
+The owner confirmed both themes and the [license link](NOTES.md#app-information). At `d57a52c`, the owner also confirmed offline restoration, persistent preferences, rotation, navigation and the destination opened by “Indicazioni”. The following checklist is for future UI changes.
 
 Test light and dark themes, portrait and landscape orientations, small screens, insets and edge-to-edge display, gesture navigation, keyboard handling, Back button behavior, preservation of list position and state, screen rotation, and denied location permission.

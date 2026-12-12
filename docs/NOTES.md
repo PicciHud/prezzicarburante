@@ -1,5 +1,17 @@
 # Search and settings handoff
 
+## Current handoff
+
+The last verified app revision is `d57a52c` on `feature/android-bootstrap`. Commit `07105a1` recorded the results. The settings and lint work is complete. No device checks remain for this scope.
+
+- **Implemented.** “Lista” and “Impostazioni” use manual Compose navigation. DataStore saves the theme and three search defaults. Room v3 restores the last complete search with its original filters. “Informazioni” includes the verified project license link.
+- **Verified.** The [strict debug build](#lifecycle-verification) and both nearby checks passed. The owner confirmed both instrumentation suites, offline restoration, preferences, rotation, navigation and the station destination in the external maps app. Lint reported zero errors and three warnings.
+- **Deferred.** Keep Gradle 9.8.1 and AGP 9.5.3. Keep Compose BOM 2026.09.00 with compile SDK 37.0. Revisit the BOM and SDK upgrade together. The launcher icon remains part of visual refinement before release. See the [six lint decisions](#owner-decisions-after-the-lint-review).
+- **[DA CONFERMARE] Next step.** The proposed next phase is analysis of the [planned in-app map](SPEC.md#map). The owner has yet to approve the phase, select a Compose wrapper or `AndroidView`, and agree on a provider after reviewing [terms, attribution and privacy](DATA_SOURCES.md#mapping). No in-app map is present.
+- **[DA CONFERMARE] Release.** The version code formula and first release version remain open. The app build script currently declares neither `versionName` nor `versionCode`.
+
+No commands are due for this handoff. The [build and device commands](#settings-repository-checks) and [dependency inspection commands](#lifecycle-verification) are available for repeat checks after future changes.
+
 ## Current implementation
 
 - On `feature/android-bootstrap`, precise access still requires a new fix from GPS, fused or network within 30 seconds. The owner approved a separate approximate path. After a short explanation, the app can use a fused or network fix up to ten minutes old. If none is available, it listens for up to six seconds. [Location selection and checks](DATA_SOURCES.md#nearby-area-requests)
@@ -27,13 +39,9 @@ The owner reported a successful installation and `Last search cache check passed
 - At `687a8e0` the owner confirmed that the municipality search remained unchanged after the update. The owner reported success at `4437ade` for nearby saving and all tests passed at `b92b583` for offline restoration. As approved, only a complete search, including an empty one, replaces the previous snapshot. Partial nearby results and warnings stay in memory.
 - Commit `023020e` added [nearby sorting](SPEC.md#sorting) for current, partial and restored results. Price is the initial order. Distance uses unrounded values. The choice lasts for the session. Municipality results keep price order. The owner acknowledged the change without listing individual checks.
 
-## Approved settings and next step
+## Approved settings
 
-The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The screen is connected to the repository through the activity-scoped settings ViewModel. Theme changes apply throughout the app. The owner verified the [search defaults](#search-defaults) on the device. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
-
-The owner verified the [replacement license link](#app-information). See the [lint decisions and deferred work](#owner-decisions-after-the-lint-review). The [Lifecycle verification](#lifecycle-verification) passed. The next development phase is awaiting owner approval.
-
-[DA CONFERMARE] The app build script does not declare `versionName` or `versionCode`. Agree on the version code formula before release. MapLibre integration and map provider privacy remain open for the map phase.
+The activity-scoped settings ViewModel connects the [settings screen](SPEC.md#settings) to [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0). The repository saves theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir` and handles read and write errors separately. Theme changes apply throughout the app after saving. The owner verified the [search defaults](#search-defaults) and the [replacement license link](#app-information) on the device.
 
 ## App information
 
@@ -167,13 +175,7 @@ Expect both `Settings repository check passed.` and `Settings ViewModel check pa
 
 At `b1092d4` the owner reported that Room instrumentation and all requested manual checks passed. The nearby search survived the in-place update. Offline with location disabled, the app restored the filters, prices, distances, saved time and notice without requesting location. Distance sorting, rotation, opening a detail and returning to price order worked. This covered the existing search and cache with the dependency installed, before the preferences repository was added.
 
-For future in-place updates, first save a complete nearby search with multiple stations. Keep the existing app installed and preserve its data.
-
-```sh
-./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' \
-  --dependency-verification strict --console=plain :app:installDebug :app:installDebugAndroidTest &&
-adb shell am instrument -w -r com.dado.prezzicarburante.test/com.dado.prezzicarburante.data.cache.LastSearchCacheCheck
-```
+For future in-place updates, first save a complete nearby search with multiple stations. Keep the existing app installed and preserve its data. Use the [build, installation and instrumentation commands](#settings-repository-checks) above.
 
 - Expect `Last search cache check passed.` and result code `-1`. Open the updated app offline with location disabled. Check the original nearby filters, radius, prices, distances, saved time and distance notice. There should be no permission prompt or automatic lookup. This update keeps schema v3.
 - Switch to ascending distance while offline. Check that the nearest station appears first, rotate the screen, open its detail, then switch back to price. Check that the stations, saved time and distance notice remain intact. A fresh launch starts with price. Municipality results should have no sort picker.

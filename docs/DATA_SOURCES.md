@@ -472,7 +472,14 @@ The offline [information section](SPEC.md#settings) distinguishes the [MIMIT ope
 
 ## Mapping
 
-- Station directions use the detail coordinates when available, otherwise the coordinates from the selected search result with the same station ID. Tapping “Indicazioni” passes only the station latitude and longitude to an external maps app through an Android `geo:` intent. The receiving app handles routing under its own permissions and privacy policy.
+### Current station directions
+
+Station directions use the detail coordinates when available, otherwise the coordinates from the selected search result with the same station ID. Tapping “Indicazioni” passes only the station latitude and longitude to an external maps app through an Android `geo:` intent. The receiving app handles routing under its own permissions and privacy policy. Commit `3475d29` switched URI construction to Core KTX's `toUri()`. The owner [verified the destination](NOTES.md#lifecycle-verification) on the phone at `d57a52c`.
+
+### Planned in-app map
+
+[DA CONFERMARE] The integration method and map provider are undecided. The following criteria apply to a future review.
+
 - MapLibre Native for Android, OpenStreetMap geographic data, with OpenStreetMap attribution always visible.
 - OpenFreeMap as the first provider to consider, **subject to evaluation before adoption**: coverage, availability, limits, terms of use, and privacy policy.
 - Tile, style, and font requests reveal the displayed area to the provider. Document this (including in Settings) and do not claim that no location information is communicated.
