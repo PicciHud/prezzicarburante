@@ -31,7 +31,7 @@ The owner reported a successful installation and `Last search cache check passed
 
 The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The screen is connected to the repository through the activity-scoped settings ViewModel. Theme changes apply throughout the app. The owner verified the [search defaults](#search-defaults) on the device. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
 
-The owner verified the [replacement license link](#app-information). Review the [lint findings](#debug-lint-review) before choosing the next change.
+The owner verified the [replacement license link](#app-information). See the [lint decisions and deferred work](#owner-decisions-after-the-lint-review).
 
 [DA CONFERMARE] The app build script does not declare `versionName` or `versionCode`. Agree on the version code formula before release. MapLibre integration and map provider privacy remain open for the map phase.
 
@@ -109,7 +109,16 @@ At `4f811d3` the existing debug report recorded zero errors and six warnings. Th
 - `UseKtx` suggests `String.toUri()` for the directions intent. Core KTX 1.18.0 is already on the compile classpath.
 - `MissingApplicationIcon` remains open for launcher icon design before release.
 
-These are proposed actions. No warning was suppressed and no dependency or app code was changed.
+### Owner decisions after the lint review
+
+| Lint finding | Decision and verification |
+| --- | --- |
+| `UseKtx` | Approved. `StationDetailDialog.kt` uses Core KTX's `toUri()` with the original `geo:` URI and station coordinates. Verify “Indicazioni” on the phone and check that the destination matches the selected station. |
+| `MissingApplicationIcon` | Deferred to visual refinement before release. Review the launcher artwork, adaptive layers and monochrome variant separately. The manifest stays unchanged. |
+| `GradleDependency` | Defer Compose BOM 2026.12.00 and the associated compile SDK upgrade. Keep BOM 2026.09.00 and compile SDK 37.0. |
+| `AndroidGradlePluginVersion` | Keep the verified wrapper at Gradle 9.8.1 and AGP at 9.5.3. No move to Gradle 9.9.4 is planned in this step. |
+
+Keep lint warnings visible and dependency verification strict. The launcher icon and the two available-version notices are expected to remain visible.
 
 ## Settings repository checks
 

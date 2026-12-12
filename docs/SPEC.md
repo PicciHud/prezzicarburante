@@ -72,6 +72,7 @@ Cases to handle: missing prices, non-numeric or out-of-range values, duplicates 
 ## Interface
 
 - Material Design 3, solid colors and opaque surfaces, rounded corners, clear visual hierarchy, and a green-based palette (final colors to be refined). Light, dark, and automatic themes.
+- The owner deferred the launcher icon to visual refinement before release. Review an adaptive design, including a monochrome layer for themed icons, with the owner before implementation.
 - Avoid: "Liquid Glass" effects, excessive transparency and blur, iOS aesthetics, and too many buttons or filters.
 - The bottom navigation bar shows “Lista” and “Impostazioni”. “Mappa” will appear between them when available. The selected section survives rotation.
 - Back from Settings returns to the previous list. Switching tabs preserves filters, results, sorting and scroll position. Back closes an open station dialog first, then returns from nearby search to the municipality form. Back at the main list follows Android behaviour.

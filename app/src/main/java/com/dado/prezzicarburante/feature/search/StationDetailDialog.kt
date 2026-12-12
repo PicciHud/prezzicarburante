@@ -2,7 +2,6 @@ package com.dado.prezzicarburante.feature.search
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzFuelPrice
 import com.dado.prezzicarburante.data.mimit.OspzStation
@@ -82,7 +82,7 @@ private fun DirectionsButton(location: StationCoordinates) {
     val context = LocalContext.current
     TextButton(onClick = {
         val point = "${location.latitude},${location.longitude}"
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:$point?q=$point"))
+        val intent = Intent(Intent.ACTION_VIEW, "geo:$point?q=$point".toUri())
         try {
             context.startActivity(intent)
         } catch (_: ActivityNotFoundException) {
