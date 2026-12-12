@@ -31,16 +31,25 @@ The owner reported a successful installation and `Last search cache check passed
 
 The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). The dependency is declared. The preferences repository and screen are pending. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
 
-1. Check the in-place update and saved search on the device before implementing settings.
-2. Propose the package structure before implementing the preferences repository and tests.
-3. Add “Impostazioni” to bottom navigation, then connect the theme and search defaults.
-4. Add “Informazioni” with MIMIT and ISTAT credits, app license and version.
+1. Review the [proposed packages](#proposed-settings-packages) with the owner. After approval, implement and test the preferences repository in isolation.
+2. Add “Impostazioni” to bottom navigation, then connect the theme and search defaults.
+3. Add “Informazioni” with MIMIT and ISTAT credits, app license and version.
 
 [DA CONFERMARE] Agree on dependency injection and navigation before introducing a framework. The app build script does not declare `versionName` or `versionCode`. Agree on the version code formula before release. MapLibre integration and map provider privacy remain open for the map phase.
 
+## Proposed settings packages
+
+Pending owner approval, under `com.dado.prezzicarburante` in the existing app module:
+
+- `data.settings` in `src/main`: `AppSettings.kt` holds the four preferences and defaults. `SettingsDataStore.kt` owns one application-scoped instance in `noBackupFilesDir`. `SettingsRepository.kt` exposes a Flow and updates individual preferences, distinguishing read and write errors. Keep storage independent of Compose and the resource-backed enums in `feature.search`. Map stable fuel and service codes at the feature boundary.
+- `data.settings` in `src/androidTest`: `SettingsRepositoryCheck.kt` runs against a separate temporary file. Check defaults, individual updates, reopening the file, invalid values and read/write failures. Register the check in the test manifest using the existing instrumentation pattern.
+- Later, `feature.settings` will contain `SettingsViewModel.kt` and `SettingsScreen.kt`. Theme application stays in `ui.theme`. The repository step leaves navigation, search state and Room unchanged.
+
 ## Checks for the current app
 
-[DA CONFERMARE] Confirm which checks passed at `023020e`. For an in-place update, first save a complete nearby search with multiple stations. Keep the existing app installed and preserve its data.
+At `b1092d4` the owner reported that Room instrumentation and all requested manual checks passed. The nearby search survived the in-place update. Offline with location disabled, the app restored the filters, prices, distances, saved time and notice without requesting location. Distance sorting, rotation, opening a detail and returning to price order worked. This covered the existing search and cache with the dependency installed. Preferences storage is still pending.
+
+For future in-place updates, first save a complete nearby search with multiple stations. Keep the existing app installed and preserve its data.
 
 ```sh
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' \
@@ -77,6 +86,6 @@ The Gradle problems report lists all five tasks below. The nearby checks reporte
   :app:assembleDebug :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch
 ```
 
-The [debug APK comparison](DATA_SOURCES.md#preferences-datastore-review) measured a 4.21% increase. [DA CONFERMARE] Run the in-place device checks above.
+The [debug APK comparison](DATA_SOURCES.md#preferences-datastore-review) measured a 4.21% increase. The owner confirmed the [in-place update](#checks-for-the-current-app).
 
 [DA CONFERMARE] Once settings are implemented, check immediate theme changes, persistence across restart and in-place update, and new search defaults. Restore a saved search with different filters and verify that its criteria, results and timestamp are unchanged.
