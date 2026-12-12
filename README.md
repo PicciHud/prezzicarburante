@@ -7,9 +7,11 @@ Search for petrol, diesel, LPG and methane prices by Italian municipality or tap
 
 The list orders stations by lowest matching price. Nearby results can also be ordered by distance, including offline. The app follows the system theme and restores the last complete municipality or nearby search offline. Saved results show the original search time. Nearby distances refer to that search. Opening the app does not request location or refresh prices.
 
-## Approved next steps
+## Approved settings (planned)
 
-Add settings for theme, preferred fuel, default radius and service mode, plus data sources, attribution, license and app version.
+Settings will be accessible from the bottom navigation bar. The theme will follow the system by default, with light and dark overrides that take effect immediately. New searches will default to petrol, 10 km and both service modes unless the user changes those preferences. Restored searches will retain their original filters.
+
+The owner approved [Preferences DataStore 1.3.0](docs/DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) for automatic local saving of these four preferences in the app’s private no-backup directory. Room will continue to store the last complete search. The information section will credit MIMIT and ISTAT and show the app version and GPL-3.0-or-later license.
 
 See the [product specification](docs/SPEC.md) and [handoff](docs/NOTES.md) for the scope and pending checks.
 

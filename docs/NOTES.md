@@ -6,7 +6,7 @@
 - The owner reported successful build, tests and lint for the earlier strategy at `7566400`.
 - Commit `ad1853a` removed the temporary location diagnostics from both build variants. The device timings below predate that cleanup.
 
-## Device observations
+## Earlier device observations
 
 The owner tested on LineageOS 24 with microG and reported using position.xyz as the location provider. “Ricerca della posizione approssimativa…” remained visible for about 30 seconds, followed by “Posizione non disponibile” and the two-minute recency requirement. A repeat produced the same error. The app did not reach “Ricerca in corso…” on these attempts.
 
@@ -20,20 +20,27 @@ On `f8349bb`, the owner reported faster acquisition. With precise access, networ
 
 On `9bbbefd`, the owner reported that all tests passed. After closing and reopening the app, the owner saw saved municipality results but no previous nearby results. That version kept nearby results in the search ViewModel only.
 
-## Approved work still pending
-
-Add [settings](SPEC.md#settings) for system, light or dark theme, preferred fuel, default radius and service mode. Persist those preferences in DataStore. Show sources, attribution, license and version.
-
-## Next step and open decisions
+## Last search and sorting
 
 The owner reported a successful installation and `Last search cache check passed.` with code `-1` at `cf02ca5`. The [Room v3 migration](DATA_SOURCES.md#approved-extension-to-nearby-searches) ran against disposable v1 and v2 databases. The owner had uninstalled the earlier app, so the original cache was unavailable for an upgrade check.
 
-- At `687a8e0` the owner confirmed that the municipality search remained unchanged after the update. The owner reported success at `4437ade` for nearby saving and all tests passed at `b92b583` for offline restoration. The current change adds [nearby sorting](SPEC.md#sorting). Once verified, review the DataStore dependency and propose the settings implementation before adding it.
-- [DA CONFERMARE] Before map implementation, agree on dependency injection, navigation, MapLibre integration and the map provider’s privacy implications.
+- At `687a8e0` the owner confirmed that the municipality search remained unchanged after the update. The owner reported success at `4437ade` for nearby saving and all tests passed at `b92b583` for offline restoration. As approved, only a complete search, including an empty one, replaces the previous snapshot. Partial nearby results and warnings stay in memory.
+- Commit `023020e` added [nearby sorting](SPEC.md#sorting) for current, partial and restored results. Price is the initial order. Distance uses unrounded values. The choice lasts for the session. Municipality results keep price order. The owner acknowledged the change without listing individual checks.
+
+## Approved settings and next step
+
+The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) and the [settings design](SPEC.md#settings). Neither the dependency nor the screen has been added. Automatically save theme, preferred fuel, nearby radius and service mode in `noBackupFilesDir`. Apply theme changes immediately. Use search defaults only for new searches. Preserve restored criteria and Room v3. Handle read and write errors separately. Add no permissions, sensitive data or Tink module.
+
+1. After the next “avanti”, integrate only the dependency in `gradle/libs.versions.toml`, `app/build.gradle.kts` and `gradle/verification-metadata.xml`. Compare debug and release dependency graphs before and after the change.
+2. Propose the package structure before implementing the preferences repository and tests.
+3. Add “Impostazioni” to bottom navigation, then connect the theme and search defaults.
+4. Add “Informazioni” with MIMIT and ISTAT credits, app license and version.
+
+[DA CONFERMARE] Agree on dependency injection and navigation before introducing a framework. The app build script does not declare `versionName` or `versionCode`. Agree on the version code formula before release. MapLibre integration and map provider privacy remain open for the map phase.
 
 ## Checks for the current app
 
-[DA CONFERMARE] Build, tests, lint, nearby checks, the extended cache instrumentation and the in-place update are pending. Keep a complete nearby search with multiple stations from the previous build. Install over the existing app without clearing its data.
+[DA CONFERMARE] Confirm which checks passed at `023020e`. For an in-place update, first save a complete nearby search with multiple stations. Keep the existing app installed and preserve its data.
 
 ```sh
 ./gradlew --offline --console=plain :app:assembleDebug :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch &&
@@ -45,3 +52,17 @@ adb shell am instrument -w -r com.dado.prezzicarburante.test/com.dado.prezzicarb
 - Switch to ascending distance while offline. Check that the nearest station appears first, rotate the screen, open its detail, then switch back to price. Check that the stations, saved time and distance notice remain intact. A fresh launch starts with price. Municipality results should have no sort picker.
 - With precise permission, run two consecutive nearby searches. Distinguish the wait during “Ricerca della posizione…” from “Ricerca in corso…”.
 - With approximate permission, check the explanation, the return to municipality search and the displayed position age after continuing. With location denied, check that municipality search still works.
+
+## Checks for the next step
+
+[DA CONFERMARE] The initial resolution of 1.3.0 requires network access on the reviewed machine. Run these reports before and after declaring the dependency.
+
+```sh
+./gradlew --console=plain :app:dependencies --configuration debugRuntimeClasspath
+./gradlew --console=plain :app:dependencies --configuration releaseRuntimeClasspath
+./gradlew --console=plain :app:dependencyInsight --configuration debugRuntimeClasspath --dependency androidx.tracing
+```
+
+Review the resolved versions, licenses, advisories and Tracing fixes described in the [dependency review](DATA_SOURCES.md#preferences-datastore-review). Verify new checksums independently before accepting metadata changes. Repeat the build and device checks above with strict dependency verification and compare APK sizes.
+
+[DA CONFERMARE] Once settings are implemented, check immediate theme changes, persistence across restart and in-place update, and new search defaults. Restore a saved search with different filters and verify that its criteria, results and timestamp are unchanged.

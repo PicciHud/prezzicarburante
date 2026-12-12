@@ -77,7 +77,7 @@ Cases to handle: missing prices, non-numeric or out-of-range values, duplicates 
 
 ### List (Home Screen)
 
-The current Italian-language screen searches for the selected fuel (petrol by default) by region, province abbreviation and municipality. An explicit button or keyboard search action submits the form. It shows progress, an empty result, retryable errors or stations sorted by their lowest available price for the selected fuel, with service modes and prices in EUR/litre or EUR/kg for CNG. Editing a field clears the previous result. Rotation retains the form and search state.
+The current Italian-language screen uses the single municipality field and searches for the selected fuel (petrol by default). After selecting a suggestion, the user submits the search with the search button. The keyboard’s Done action dismisses input. The screen shows progress, an empty result, retryable errors or stations sorted by their lowest available price for the selected fuel, with service modes and prices in EUR/litre or EUR/kg for CNG. Rotation retains the form and search state.
 
 Search bar for city/town, GPS button with radius selector alongside it, fuel dropdown, Self-service / Full-service filter, sorting options, and results list.
 
@@ -108,10 +108,18 @@ A successful response replaces the search offers with every offer returned for t
 
 ### Settings
 
-The owner approved these settings for a future step. The app currently follows the system theme.
+The app currently follows the system theme. The owner approved “Impostazioni” in the bottom navigation bar with the following preferences. Implementation is pending.
 
-- Persist the theme (system, light or dark), preferred fuel, default nearby radius and default service mode (both, self-service or full-service) in DataStore.
-- Show data sources and attribution, the app license and the app version.
+| Preference | Choices | Initial default |
+| --- | --- | --- |
+| Theme | System, light, dark | System |
+| Preferred fuel | Petrol, diesel, LPG, methane | Petrol |
+| Nearby radius | 5, 10, 15, 20, 50 km | 10 km |
+| Service mode | Both, self-service, full-service | Both |
+
+Save changes automatically using [Preferences DataStore](DATA_SOURCES.md#preferences-datastore-review). Apply theme changes immediately. Use the other preferences as defaults for new searches. When restoring a search, keep its original criteria, results and acquisition time. Changing preferences must leave the Room snapshot intact. Nearby sorting remains a session choice.
+
+The “Informazioni” section will show the app version, GPL-3.0-or-later license and data sources. Credit MIMIT for Osservaprezzi carburanti and the administrative registries, and ISTAT for the municipality catalogue and administrative boundaries. See the [MIMIT reuse findings](DATA_SOURCES.md#published-api-examples-and-current-portal-service) and the bundled [catalogue](../app/src/main/assets/municipalities/NOTICE.txt) and [boundary](../app/src/main/assets/nearby/NOTICE.txt) notices.
 
 ## UI Verification
 

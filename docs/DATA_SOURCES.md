@@ -412,6 +412,23 @@ The nearby ViewModel keeps the price-ordered list as the source for both display
 
 The explicit v2-to-v3 migration rebuilds the parent table with nullable municipality fields. Within the migration transaction it copies stations and offers to temporary tables before replacing the parent, then restores them in dependency order. Existing rows get null radius and distance. A desktop SQLite replay of the migration SQL passed 12 combinations of v1 or v2, absent, empty or populated snapshots, and foreign keys enabled or disabled. It checked rollback, data, schema, integrity and cascades. The owner reported that `LastSearchCacheCheck` passed on Android at `cf02ca5` using disposable v1 and v2 databases.
 
+### Preferences DataStore review
+
+The owner approved `androidx.datastore:datastore-preferences:1.3.0` for the four [settings](SPEC.md#settings). The project has not added the dependency yet. [AndroidX release notes](https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0) list the stable release dated 21 October 2026. Its [Google Maven POM](https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences/1.3.0/datastore-preferences-1.3.0.pom) declares Apache-2.0, [compatible with GPLv3](https://apache.org/licenses/GPL-compatibility.html). The [Android guide](https://developer.android.com/topic/libraries/architecture/datastore) describes asynchronous, transactional key-value storage using coroutines and Flow. This fits the small set of preferences without changing Room v3.
+
+**Approved storage boundaries.** Use one DataStore instance for the preferences file in the application’s private `noBackupFilesDir`. The [default preferences directory](https://developer.android.com/reference/kotlin/androidx/datastore/preferences/package-summary) is under `filesDir`. Android [excludes the no-backup directory from Auto Backup](https://developer.android.com/identity/data/autobackup). Store only theme, preferred fuel, default radius and service mode. Keep the last complete search in Room and device coordinates in memory. Add no permissions, sensitive data or optional Tink encryption module. Handle preference read and write errors separately from search and cache errors.
+
+**Dependency checks on 12 December 2026.** The review examined Google Maven module metadata. [OSV](https://osv.dev/) batch queries returned no matching advisories for the following 18 Maven coordinates at the versions checked.
+
+| Group | Artifacts | Version |
+| --- | --- | --- |
+| `androidx.datastore` | `datastore`, `datastore-android`, `datastore-core`, `datastore-core-android`, `datastore-core-okio`, `datastore-core-okio-jvm`, `datastore-preferences`, `datastore-preferences-android`, `datastore-preferences-core`, `datastore-preferences-core-android`, `datastore-preferences-proto`, `datastore-preferences-external-protobuf` | 1.3.0 |
+| `com.squareup.okio` | `okio`, `okio-jvm` | 3.17.0 |
+| `org.jetbrains.kotlinx` | `atomicfu`, `atomicfu-jvm` | 0.28.0 |
+| `androidx.tracing` | `tracing`, `tracing-android` | 2.0.1 |
+
+This check covers the named versions only. The [DataStore Android core metadata](https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-core-android/1.3.0/datastore-core-android-1.3.0.module) requests AndroidX Tracing 2.0.1. The [Tracing release notes](https://developer.android.com/jetpack/androidx/releases/tracing) describe later fixes for races during trace flushing. [DA CONFERMARE] Check the versions Gradle actually selects for debug and release, review the relevance of those fixes, transitive licenses and advisories, verify new checksums and measure APK size impact. The local Gradle cache contained DataStore 1.2.1 only at review time. Plan an initial online resolution.
+
 ## Mapping
 
 - Station directions use the detail coordinates when available, otherwise the coordinates from the selected search result with the same station ID. Tapping “Indicazioni” passes only the station latitude and longitude to an external maps app through an Android `geo:` intent. The receiving app handles routing under its own permissions and privacy policy.
