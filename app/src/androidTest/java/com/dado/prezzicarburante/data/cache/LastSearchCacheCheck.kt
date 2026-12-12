@@ -7,25 +7,39 @@ import android.database.sqlite.SQLiteDatabase
 import android.os.Bundle
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import com.dado.prezzicarburante.data.nearby.NearbyAreaSelector
+import com.dado.prezzicarburante.data.settings.SettingsRepositoryCheck
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 
-/** Runs against a private, disposable database using Android SQLite and the generated DAO. */
+/** The original command runs Room checks. Pass -e suite settings for the isolated DataStore check. */
 class LastSearchCacheCheck : Instrumentation() {
+    private var suite: String? = null
+
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
+        suite = arguments?.getString("suite")
         start()
     }
 
     override fun onStart() {
         val result = runCatching {
             runBlocking {
-                verifyMigrations()
-                withDatabase { verifyTransactions(it) }
+                when (suite) {
+                    null, "room" -> {
+                        verifyMigrations()
+                        withDatabase { verifyTransactions(it) }
+                        "Last search cache check passed."
+                    }
+                    "settings" -> {
+                        SettingsRepositoryCheck.run(targetContext.cacheDir)
+                        "Settings repository check passed."
+                    }
+                    else -> error("Unknown suite. Use room or settings.")
+                }
             }
         }
-        val message = result.exceptionOrNull()?.stackTraceToString() ?: "Last search cache check passed."
+        val message = result.getOrElse { it.stackTraceToString() }
         val code = if (result.isSuccess) Activity.RESULT_OK else Activity.RESULT_CANCELED
         finish(code, Bundle().apply { putString("stream", message) })
     }

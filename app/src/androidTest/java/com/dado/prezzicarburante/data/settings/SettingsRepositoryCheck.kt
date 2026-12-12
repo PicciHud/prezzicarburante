@@ -1,8 +1,5 @@
 package com.dado.prezzicarburante.data.settings
 
-import android.app.Activity
-import android.app.Instrumentation
-import android.os.Bundle
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -24,31 +21,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 /** Reopens a private test file without touching the application's settings or Room database. */
-class SettingsRepositoryCheck : Instrumentation() {
-    override fun onCreate(arguments: Bundle?) {
-        super.onCreate(arguments)
-        start()
-    }
-
-    override fun onStart() {
-        val result = runCatching { runBlocking { withTimeout(15_000) { verifySettings() } } }
-        val message = result.exceptionOrNull()?.stackTraceToString() ?: "Settings repository check passed."
-        val code = if (result.isSuccess) Activity.RESULT_OK else Activity.RESULT_CANCELED
-        finish(code, Bundle().apply { putString("stream", message) })
-    }
-
-    private suspend fun verifySettings() {
+internal object SettingsRepositoryCheck {
+    suspend fun run(cacheDir: File) = withTimeout(15_000) {
         check(PreferredFuel.entries.associate { it.name to it.portalId } ==
             SearchFuel.entries.associate { it.name to it.portalId })
         check(PreferredServiceMode.entries.associate { it.name to it.code } ==
             ServiceMode.entries.associate { it.name to it.code })
 
-        val directory = Files.createTempDirectory(targetContext.cacheDir.toPath(), "settings-").toFile()
+        val directory = Files.createTempDirectory(cacheDir.toPath(), "settings-").toFile()
         val file = directory.resolve("test.preferences_pb")
         try {
             val saved = AppSettings(ThemePreference.Dark, PreferredFuel.Methane, 50, PreferredServiceMode.Self)

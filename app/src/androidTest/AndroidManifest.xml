@@ -2,7 +2,4 @@
     <instrumentation
         android:name="com.dado.prezzicarburante.data.cache.LastSearchCacheCheck"
         android:targetPackage="com.dado.prezzicarburante" />
-    <instrumentation
-        android:name="com.dado.prezzicarburante.data.settings.SettingsRepositoryCheck"
-        android:targetPackage="com.dado.prezzicarburante" />
 </manifest>

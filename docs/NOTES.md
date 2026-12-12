@@ -42,22 +42,31 @@ The owner approved [Preferences DataStore 1.3.0](DATA_SOURCES.md#preferences-dat
 The owner approved the following packages under `com.dado.prezzicarburante` in the existing app module:
 
 - `data.settings` in `src/main`: `AppSettings.kt` holds the four preferences and defaults. `SettingsDataStore.kt` owns one application-scoped instance in `noBackupFilesDir`. `SettingsRepository.kt` exposes a Flow and updates individual preferences, distinguishing read and write errors. Keep storage independent of Compose and the resource-backed enums in `feature.search`. Map stable fuel and service codes at the feature boundary.
-- `data.settings` in `src/androidTest`: `SettingsRepositoryCheck.kt` runs against a separate temporary file. Check defaults, individual updates, reopening the file, invalid values and read/write failures. The test manifest registers it alongside the Room check.
+- `data.settings` in `src/androidTest`: `SettingsRepositoryCheck.kt` runs against a separate temporary file. Check defaults, individual updates, reopening the file, invalid values and read/write failures. The single instrumentation entry point delegates to this check only when requested.
 - Later, `feature.settings` will contain `SettingsViewModel.kt` and `SettingsScreen.kt`. Theme application stays in `ui.theme`. The repository step leaves navigation, search state and Room unchanged.
 
 ## Settings repository checks
 
-[DA CONFERMARE] The owner runs these commands with an attached device. Preserve the existing installation and saved search. The temporary heap setting matches the successful dependency build.
+At `0f0bc4e` the owner reported that the debug app installed on the FP4. Gradle reported no connected devices during `:app:installDebugAndroidTest`. Separately, the generated test manifest listed `SettingsRepositoryCheck` twice and omitted `LastSearchCacheCheck`. Both classes were in the test DEX. The owner approved using `LastSearchCacheCheck` as the sole instrumentation entry point. With no suite argument or with `-e suite room`, it runs the original Room checks. With `-e suite settings`, it runs only the settings check. Other suite names fail explicitly.
+
+[DA CONFERMARE] Rebuild the test APK and finish the interrupted checks independently of the device connection.
 
 ```sh
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' \
   --dependency-verification strict --console=plain \
-  :app:assembleDebug :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch \
-  :app:installDebug :app:installDebugAndroidTest &&
-adb shell am instrument -w -r com.dado.prezzicarburante.test/com.dado.prezzicarburante.data.settings.SettingsRepositoryCheck
+  :app:assembleDebug :app:assembleDebugAndroidTest :app:test :app:lint \
+  :app:checkNearbyStations :app:checkNearbySearch
 ```
 
-Expect `Settings repository check passed.` and result code `-1`. The check exercises a live Flow, writes and reopening, invalid values, an injected write failure and malformed protobuf input. It never opens the production settings file. Verify that the existing saved search still opens offline after the update. The settings screen is not part of this step.
+With the same debug app still installed and the FP4 listed as `device` by `adb devices -l`, install only the rebuilt test APK. Run both checks separately.
+
+```sh
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w -r -e suite settings com.dado.prezzicarburante.test/com.dado.prezzicarburante.data.cache.LastSearchCacheCheck
+adb shell am instrument -w -r com.dado.prezzicarburante.test/com.dado.prezzicarburante.data.cache.LastSearchCacheCheck
+```
+
+Expect `Settings repository check passed.` and `Last search cache check passed.`, each with result code `-1`. The settings check exercises a live Flow, writes and reopening, invalid values, an injected write failure and malformed protobuf input. It never opens the production settings file. Verify that the existing saved search still opens offline after the update. The settings screen is not part of this step.
 
 ## Checks for the current app
 
