@@ -558,6 +558,8 @@ Both JSON files parse as style version 8 with unique layer IDs, valid source ref
 
 The [credit notice](../app/src/debug/assets/map/NOTICE.txt) records the source revision, modifications, design credits, licence links and data attribution. It accompanies the full [repository](../app/src/debug/assets/map/licenses/openfreemap-styles.txt), [Liberty](../app/src/debug/assets/map/licenses/liberty.txt) and [Dark](../app/src/debug/assets/map/licenses/dark.txt) notices. Only trailing spaces in the Dark notice were removed. The six files total 115,338 bytes before compression. No tiles, glyphs, fonts or sprites are included. Visible credits and access to the notices are [requirements for the map UI](SPEC.md#map).
 
+**APK verification at `5806686`.** All six entries matched the reviewed SHA-256 values and the source files byte for byte. Their compressed payload totalled 16,298 bytes. The debug APK measured 84,747,233 bytes, an increase of 17,084 bytes over the [step 2A APK](#debug-map-dependency).
+
 Run `python3 -B tools/check_map_assets.py` offline to verify the exact file set and SHA-256 values. The [checker](../tools/check_map_assets.py) also supports [APK verification](NOTES.md#debug-style-checks). For updates, review the upstream revision, licences, resource URLs, sources, fonts and layer changes before refreshing the recorded hashes. The checker verifies reviewed bytes independently of Gradle dependency verification.
 
 #### Map network and storage proposal

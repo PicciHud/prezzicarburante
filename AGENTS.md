@@ -14,7 +14,7 @@ The last device-verified app revision is `d57a52c`. The owner completed both dev
 
 On `feature/map` the owner completed the [step 2A checks](docs/NOTES.md#map-review). At `c846f9a` the owner's strict debug build and both nearby checks passed. Lint reported the same three warning categories. The [debug APK](docs/DATA_SOURCES.md#debug-map-dependency) includes MapLibre OpenGL 13.8.0 for four ABIs, keeps `ACCESS_NETWORK_STATE` and excludes `ACCESS_WIFI_STATE`. The owner reported no MapLibre entries in the release runtime graph.
 
-The owner approved step 2B. [Liberty, Dark and their notices](docs/DATA_SOURCES.md#debug-style-assets) are in the debug source set. Offline source checks passed. The [owner's APK check](docs/NOTES.md#debug-style-checks) is pending. No map UI, runtime resource policy or provider requests are implemented. Wait for the owner's results and approval before step 2C.
+At `5806686` the owner reported a successful step 2B build and both nearby checks passed. The [APK check](docs/NOTES.md#debug-style-checks) confirmed all six [debug style and notice files](docs/DATA_SOURCES.md#debug-style-assets) in source and in the APK. No map UI, runtime resource policy or provider requests are implemented. Wait for owner approval before step 2C.
 
 The owner accepted the residual FreeType risk for the debug experiment only. **Before any public distribution of a build containing MapLibre, repeat the [native security review](docs/DATA_SOURCES.md#native-security-review) and obtain explicit owner approval.** Bundled styles reduce exposure to remote fonts without fixing native vulnerabilities. Show the [first-use privacy notice](docs/SPEC.md#map) before any map request.
 

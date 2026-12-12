@@ -10,7 +10,7 @@ The last device-verified app revision is `d57a52c` on `feature/android-bootstrap
 - **Map step 2A.** The strict build at `c846f9a` passed. Inspection of the [debug APK](DATA_SOURCES.md#debug-map-dependency) confirmed MapLibre Native OpenGL 13.8.0 and the approved permissions. The [planned map](SPEC.md#map) and first-use notice have no UI yet.
 - **[DA CONFERMARE] Release.** The version code formula and first release version remain open. The app build script currently declares neither `versionName` nor `versionCode`.
 
-The [release runtime check](#map-review) passed. Step 2B adds debug-only styles and notices. Repeat the strict build and run the [debug style checks](#debug-style-checks). The earlier device checks cover the app before the SDK addition.
+The [release runtime check](#map-review) and [step 2B debug style checks](#debug-style-checks) passed. Step 2C (HTTP and storage controls) awaits approval. The earlier device checks cover the app before the SDK addition.
 
 ## Repository privacy review
 
@@ -71,7 +71,9 @@ Expect `ACCESS_NETWORK_STATE` and no `ACCESS_WIFI_STATE`. Check that the existin
 
 The owner approved step 2B. [Liberty, Dark and their notices](DATA_SOURCES.md#debug-style-assets) are in `app/src/debug/assets/map`. The offline checker verified the six source files. In-memory ZIP tests accepted matching assets and rejected missing, unexpected, duplicate and modified entries. The earlier step 2A APK correctly failed the check because it predates the assets.
 
-**Pending owner checks.** Repeat the [strict debug build](#map-review) with tests and lint. Then compare the new APK entries with the reviewed SHA-256 values from the project root.
+**Verified at `5806686`.** The owner reported a successful build, both standalone nearby checks and six matching files in both source and APK. A local repeat of the checker confirmed the result. The debug lint XML showed zero errors and the three deferred warning categories. No device test was reported.
+
+To repeat the check after a [strict debug build](#map-review), run from the project root.
 
 ```sh
 python3 -B tools/check_map_assets.py --apk app/build/outputs/apk/debug/app-debug.apk
