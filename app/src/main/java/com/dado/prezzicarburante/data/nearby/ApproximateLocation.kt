@@ -9,13 +9,16 @@ import android.os.CancellationSignal
 import android.os.SystemClock
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import kotlin.coroutines.resume
+import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val LOCATION_TIMEOUT_MS = 30_000L
 private const val NANOS_PER_SECOND = 1_000_000_000L
+private const val FRESH_AGE_NANOS = 30L * NANOS_PER_SECOND
 private const val MAX_AGE_NANOS = 120L * NANOS_PER_SECOND
 
 internal data class LocationSample(val point: StationCoordinates, val measuredAtNanos: Long)
@@ -77,15 +80,48 @@ internal suspend fun resolveLocation(
     elapsedNanos: () -> Long,
 ): SearchLocation? {
     if (providers.isEmpty()) return null
-    for (provider in providers) {
-        val sample = withTimeoutOrNull(LOCATION_TIMEOUT_MS / providers.size) { current(provider) } ?: continue
-        if (elapsedNanos() - sample.measuredAtNanos in 0L..MAX_AGE_NANOS) return SearchLocation(sample.point)
+    currentCoroutineContext().ensureActive()
+
+    // Keep candidates only for this lookup. Recheck their age after waiting for Android.
+    var latest: LocationSample? = null
+    fun consider(sample: LocationSample?) {
+        if (sample == null || sample.measuredAtNanos !in 1L..elapsedNanos()) return
+        if (sample.measuredAtNanos > (latest?.measuredAtNanos ?: 0L)) latest = sample
     }
 
+    fun freshLocation(): SearchLocation? {
+        val sample = latest ?: return null
+        val age = elapsedNanos() - sample.measuredAtNanos
+        return if (age in 0L until FRESH_AGE_NANOS) SearchLocation(sample.point) else null
+    }
+
+    providers.forEach { consider(lastKnown(it)) }
+    freshLocation()?.let { return it }
+
+    val fresh = withTimeoutOrNull(LOCATION_TIMEOUT_MS) {
+        val pending = providers.associateWith { provider -> async { current(provider) } }.toMutableMap()
+        try {
+            while (pending.isNotEmpty()) {
+                val (provider, sample) = select<Pair<String, LocationSample?>> {
+                    for ((name, request) in pending) {
+                        request.onAwait { name to it }
+                    }
+                }
+                pending.remove(provider)
+                consider(sample)
+                freshLocation()?.let { return@withTimeoutOrNull it }
+            }
+            null
+        } finally {
+            pending.values.forEach { it.cancel() }
+        }
+    }
+    if (fresh != null) return fresh
+
     currentCoroutineContext().ensureActive()
-    val samples = providers.mapNotNull(lastKnown)
-    val now = elapsedNanos()
-    val latest = samples.filter { now - it.measuredAtNanos in 0L..MAX_AGE_NANOS }
-        .maxByOrNull { it.measuredAtNanos } ?: return null
-    return SearchLocation(latest.point, (now - latest.measuredAtNanos) / NANOS_PER_SECOND)
+    providers.forEach { consider(lastKnown(it)) }
+    val fallback = latest ?: return null
+    val age = elapsedNanos() - fallback.measuredAtNanos
+    if (age !in 0L..MAX_AGE_NANOS) return null
+    return SearchLocation(fallback.point, age / NANOS_PER_SECOND)
 }

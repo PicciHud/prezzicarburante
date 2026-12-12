@@ -12,7 +12,10 @@ import com.dado.prezzicarburante.data.nearby.SearchLocation
 import com.dado.prezzicarburante.data.nearby.resolveLocation
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -57,24 +60,55 @@ internal object NearbySearchCheck {
             }
         }
         verifySardinia(selector)
-        verifyLocationRecovery(centre)
+        withTimeout(5_000L) { verifyLocationRecovery(centre) }
     }
 
     private suspend fun verifyLocationRecovery(centre: StationCoordinates) {
         val now = 300_000_000_000L
         val providers = listOf("fused", "network")
         val fresh = LocationSample(centre, now)
-        val attempts = mutableListOf<String>()
-        val recovered = resolveLocation(
+        val immediate = resolveLocation(
             providers,
-            current = { provider ->
-                attempts.add(provider)
-                fresh.takeIf { provider == "network" }
+            current = { error("A fix younger than 30 seconds must skip acquisition") },
+            lastKnown = { provider ->
+                val age = if (provider == "network") 29_999_999_999L else 60_000_000_000L
+                LocationSample(centre, now - age)
             },
-            lastKnown = { error("Unexpected fallback after a current fix") },
             elapsedNanos = { now },
         )
-        check(attempts == providers && recovered == SearchLocation(centre))
+        check(immediate == SearchLocation(centre))
+
+        for (winner in providers) {
+            val otherStarted = CompletableDeferred<Unit>()
+            var otherCancelled = false
+            val result = resolveLocation(
+                providers,
+                current = { provider ->
+                    if (provider == winner) {
+                        otherStarted.await()
+                        fresh
+                    } else {
+                        otherStarted.complete(Unit)
+                        try {
+                            awaitCancellation()
+                        } finally {
+                            otherCancelled = true
+                        }
+                    }
+                },
+                lastKnown = { LocationSample(centre, now - 30_000_000_000L) },
+                elapsedNanos = { now },
+            )
+            check(result == SearchLocation(centre) && otherCancelled)
+        }
+
+        val recovered = resolveLocation(
+            providers,
+            current = { provider -> fresh.takeIf { provider == "network" } },
+            lastKnown = { null },
+            elapsedNanos = { now },
+        )
+        check(recovered == SearchLocation(centre))
 
         suspend fun fallback(vararg ages: Long) = resolveLocation(
             providers.take(ages.size),
@@ -85,20 +119,50 @@ internal object NearbySearchCheck {
         check(fallback(120_000_000_000L) == SearchLocation(centre, 120L))
         check(fallback(120_000_000_001L) == null)
         check(fallback(-1L) == null)
-        check(fallback(90_000_000_000L, 15_000_000_000L) == SearchLocation(centre, 15L))
+        check(fallback(90_000_000_000L, 45_000_000_000L) == SearchLocation(centre, 45L))
+        check(fallback(30_000_000_000L) == SearchLocation(centre, 30L))
         check(fallback() == null)
+
+        var clock = now
+        val expired = resolveLocation(
+            listOf("network"),
+            current = {
+                clock += 2_000_000_000L
+                null
+            },
+            lastKnown = { LocationSample(centre, now - 119_000_000_000L) },
+            elapsedNanos = { clock },
+        )
+        check(expired == null)
+
+        var known = LocationSample(centre, now - 85_000_000_000L)
+        val refreshed = resolveLocation(
+            listOf("fused"),
+            current = {
+                known = LocationSample(centre, now - 40_000_000_000L)
+                null
+            },
+            lastKnown = { known },
+            elapsedNanos = { now },
+        )
+        check(refreshed == SearchLocation(centre, 40L))
+
+        var reads = 0
         try {
             resolveLocation(
                 providers,
                 current = { throw CancellationException() },
-                lastKnown = { error("Cancelled lookup used a saved location") },
+                lastKnown = {
+                    reads++
+                    null
+                },
                 elapsedNanos = { now },
             )
             error("Location cancellation was swallowed")
         } catch (_: CancellationException) {
-            // Leaving the foreground must cancel the entire lookup.
+            check(reads == providers.size) { "Cancelled lookup tried the fallback" }
         }
-        println("Location: alternate provider, two-minute cutoff, newest sample and cancellation checked.")
+        println("Location: fast path under 30 s, parallel providers, cancellation and 120 s fallback checked.")
     }
 
     private suspend fun verifySardinia(selector: NearbyAreaSelector) {
