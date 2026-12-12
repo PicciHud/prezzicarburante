@@ -554,10 +554,34 @@ The two templates total 103,304 bytes before compression. Bundling them allows r
 5. The OpenGL manifest adds `ACCESS_NETWORK_STATE` and `ACCESS_WIFI_STATE` to the current app permissions. [MapView](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/platform/android/MapLibreAndroid/src/main/java/org/maplibre/android/maps/MapView.java) checks connectivity and [ConnectivityReceiver](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/platform/android/MapLibreAndroid/src/main/java/org/maplibre/android/net/ConnectivityReceiver.java) observes changes. Retain the former for automatic reconnection if approved. No Wi-Fi API use was identified in the static review. Test [excluding the latter](https://developer.android.com/build/manage-manifests) from the merged manifest. Neither permission change is approved.
 6. [Ambient caching](https://maplibre.org/maplibre-native/android/api/-map-libre%20-native%20-android/org.maplibre.android.offline/-offline-manager/set-maximum-ambient-cache-size.html) defaults to 50 MB. With no offline regions, setting zero disables normal resource writes. [SQLite can still initialize](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/platform/default/src/mln/storage/offline_database.cpp). The [default resource directory](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/platform/android/MapLibreAndroid/src/main/java/org/maplibre/android/storage/FileSource.java) is normally `filesDir`, eligible for [Auto Backup](https://developer.android.com/identity/data/autobackup). Propose a private `noBackupFilesDir` path and wait for successful path and cache configuration before loading a style. Check for an initial `mbgl-offline.db` in the default path. If privacy controls fail, leave the map unloaded and preserve the list.
 
+#### OpenFreeMap desktop check
+
+On 12 December 2026 the owner approved a live check from the project terminal. Python's default `urllib` client received HTTP 403 with [Cloudflare error 1010](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1010/) for the site, TileJSON and both styles. Cloudflare identifies this as a client signature rejection. Repeating the metadata requests with `User-Agent: PrezziCarburante-ProviderCheck/1.0 (+https://github.com/PicciHud/prezzicarburante)` returned HTTP 200. This identifies the desktop test only. The Android SDK's actual User-Agent remains untested.
+
+**Metadata.** Two HTTPS GETs per JSON resource, with normal TLS checks, no redirects and a 1 MiB read limit, produced matching hashes across the two reads. All three responses used `application/json`. These sizes and hashes describe the observed responses and must not be used to pin future provider data.
+
+| Resource | Body bytes | SHA-256 |
+| --- | ---: | --- |
+| [TileJSON](https://tiles.openfreemap.org/planet) | 19,254 | `d60d9c01175e10d95173a3cd379aa57e580daf95f089afe84014979d63233788` |
+| [Liberty](https://tiles.openfreemap.org/styles/liberty) | 43,311 | `408245464e76791801a64393c403433d09e8110eb9516040f8dc2b62584eee2a` |
+| [Dark](https://tiles.openfreemap.org/styles/dark) | 20,960 | `c90dbfd0e428f7ea40740c29e789167c24f79e91327761960e08c44ca8f7795e` |
+
+After replacing `__TILEJSON_DOMAIN__` with `tiles.openfreemap.org` in the [pinned templates](#bundled-style-review), both parsed JSON objects equalled their live counterparts. Neither declared `font-faces`. TileJSON 3.0.0 advertised zoom levels 0–14 and 16 vector layers covering every source layer referenced by either style. The attribution linked OpenFreeMap, OpenMapTiles and OpenStreetMap. The single observed template was `https://tiles.openfreemap.org/planet/20261122_124456_pt/{z}/{x}/{y}.pbf`. Its version segment can change.
+
+**Resource headers.** The public [Arese station 30892](#nearby-search-check-on-9-december-2026) fell within the advertised bounds. Local XYZ conversion gave `14/8604/5857` and `6/33/22`. Nine individual HTTPS HEAD requests to `tiles.openfreemap.org` with the same test identifier returned HTTP 200 without redirects. The tile paths disclosed the public reference area. No device position was used. No resource bodies were downloaded for these checks.
+
+| Sample | Requests | Content-Type | Content-Length in bytes |
+| --- | ---: | --- | --- |
+| Vector tile at zoom 14 under the observed version | 1 | `application/vnd.mapbox-vector-tile` | Absent |
+| `/natural_earth/ne2sr/6/33/22.png` | 1 | `image/png` | 325,105 |
+| `/fonts/{fontstack}/0-255.pbf` for Noto Sans Regular, Bold and Italic | 3 | `application/x-protobuf` | Absent |
+| `/sprites/ofm_f384/ofm.json` and `ofm@2x.json` | 2 | `application/json` | Absent |
+| `/sprites/ofm_f384/ofm.png` and `ofm@2x.png` | 2 | `image/png` | 49,454 and 118,872 respectively |
+
+Do not rely on Content-Length alone for size limits. HEAD cannot establish that a tile is populated, valid or usable by MapLibre. These checks cover one public area and one network environment. They do not establish national coverage or service availability on the owner's phone.
+
 #### Map verification plan
 
-The desktop client received HTTP 403 for the public Liberty style and `/planet`. The paths above come from source inspection. The live TileJSON, Android access, Italian coverage and rendering remain unverified. No tiles or user coordinates were requested in this review.
-
-- First verify the public metadata, actual resource URLs, sizes, headers and attribution using a public reference area. Check normal and high-density sprites. Avoid bulk downloads. Reconfirm licences and provider terms at adoption.
+- In an approved Android trial, check the actual client identification, resource requests, decoded sizes, normal and high-density sprites and visible attribution at the Arese reference point. Avoid bulk downloads. Reconfirm licences and provider terms at adoption.
 - After approval, verify both runtime graphs, native revisions, strict checksums, merged manifest, ABI packaging and APK size. Test rejection of unknown hosts, redirects, invalid metadata, complete fonts, malformed responses and excessive sizes with local fixtures. Confirm no requests from the list, at startup or after leaving the map.
 - On device, verify both themes, credits, rotation, Back, state across tabs, price markers, clusters, empty and partial results, missing coordinates, offline behaviour and reconnection without Wi-Fi permission. Check storage and logs for retained tile URLs and areas. Preserve the installed app, preferences and last search across updates. No device results exist for this proposal.
