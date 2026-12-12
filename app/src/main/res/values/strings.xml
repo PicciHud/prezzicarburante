@@ -15,7 +15,8 @@
     <string name="nearby_permission_pending">In attesa del permesso per la posizione approssimativa…</string>
     <string name="nearby_permission_denied">Permesso di posizione negato. Puoi usare la ricerca per comune o consentire la posizione nelle impostazioni dell’app.</string>
     <string name="nearby_locating">Ricerca della posizione approssimativa…</string>
-    <string name="nearby_location_unavailable">Posizione non disponibile. Controlla che la posizione sia attiva e tocca di nuovo «Vicino a me».</string>
+    <string name="nearby_recent_location">Uso l’ultima posizione approssimativa disponibile, rilevata %1$d s prima della ricerca.</string>
+    <string name="nearby_location_unavailable">Posizione non disponibile. Serve una posizione rilevata negli ultimi 2 minuti. Verifica che la posizione sia attiva e riprova con «Vicino a me».</string>
     <string name="nearby_interrupted">Localizzazione interrotta. Tocca «Vicino a me» per riprovare.</string>
     <string name="nearby_search_failed">Impossibile completare la ricerca nelle vicinanze. Tocca «Vicino a me» per riprovare.</string>
     <string name="nearby_empty">Nessun impianto trovato nel raggio scelto con questi filtri.</string>

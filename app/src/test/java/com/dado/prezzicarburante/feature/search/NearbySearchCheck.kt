@@ -5,9 +5,13 @@ import com.dado.prezzicarburante.data.mimit.OspzHttpResponse
 import com.dado.prezzicarburante.data.mimit.OspzTransport
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.data.mimit.checkOspzBodySize
+import com.dado.prezzicarburante.data.nearby.LocationSample
 import com.dado.prezzicarburante.data.nearby.NearbyAreaSelector
 import com.dado.prezzicarburante.data.nearby.SearchArea
+import com.dado.prezzicarburante.data.nearby.SearchLocation
+import com.dado.prezzicarburante.data.nearby.resolveLocation
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -53,6 +57,48 @@ internal object NearbySearchCheck {
             }
         }
         verifySardinia(selector)
+        verifyLocationRecovery(centre)
+    }
+
+    private suspend fun verifyLocationRecovery(centre: StationCoordinates) {
+        val now = 300_000_000_000L
+        val providers = listOf("fused", "network")
+        val fresh = LocationSample(centre, now)
+        val attempts = mutableListOf<String>()
+        val recovered = resolveLocation(
+            providers,
+            current = { provider ->
+                attempts.add(provider)
+                fresh.takeIf { provider == "network" }
+            },
+            lastKnown = { error("Unexpected fallback after a current fix") },
+            elapsedNanos = { now },
+        )
+        check(attempts == providers && recovered == SearchLocation(centre))
+
+        suspend fun fallback(vararg ages: Long) = resolveLocation(
+            providers.take(ages.size),
+            current = { null },
+            lastKnown = { LocationSample(centre, now - ages[providers.indexOf(it)]) },
+            elapsedNanos = { now },
+        )
+        check(fallback(120_000_000_000L) == SearchLocation(centre, 120L))
+        check(fallback(120_000_000_001L) == null)
+        check(fallback(-1L) == null)
+        check(fallback(90_000_000_000L, 15_000_000_000L) == SearchLocation(centre, 15L))
+        check(fallback() == null)
+        try {
+            resolveLocation(
+                providers,
+                current = { throw CancellationException() },
+                lastKnown = { error("Cancelled lookup used a saved location") },
+                elapsedNanos = { now },
+            )
+            error("Location cancellation was swallowed")
+        } catch (_: CancellationException) {
+            // Leaving the foreground must cancel the entire lookup.
+        }
+        println("Location: alternate provider, two-minute cutoff, newest sample and cancellation checked.")
     }
 
     private suspend fun verifySardinia(selector: NearbyAreaSelector) {

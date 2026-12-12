@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        nearby.stopLocating()
+        if (!isChangingConfigurations) nearby.stopLocating()
         super.onStop()
     }
 }

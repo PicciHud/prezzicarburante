@@ -58,6 +58,9 @@ internal fun NearbySearchScreen(
             FilterPicker(R.string.search_mode, form.mode, ServiceMode.entries, { stringResource(it.label) }, viewModel::changeMode)
         }
         item { NearbyControls(form, viewModel::changeRadius) { onSearch(form.fuel, form.mode) } }
+        form.fallbackAgeSeconds?.let { age ->
+            item { Text(stringResource(R.string.nearby_recent_location, age)) }
+        }
         if (form.busy) item { CircularProgressIndicator() }
         val message = when (form.status) {
             NearbyStatus.AwaitingPermission -> R.string.nearby_permission_pending

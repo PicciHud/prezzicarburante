@@ -2,7 +2,7 @@ package com.dado.prezzicarburante.feature.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.dado.prezzicarburante.data.mimit.StationCoordinates
+import com.dado.prezzicarburante.data.nearby.SearchLocation
 import com.dado.prezzicarburante.data.nearby.nearbyRadiiKm
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -22,13 +22,14 @@ internal data class NearbyForm(
     val mode: ServiceMode = ServiceMode.Both,
     val status: NearbyStatus = NearbyStatus.Hidden,
     val result: NearbySearchResult? = null,
+    val fallbackAgeSeconds: Long? = null,
 ) {
     val busy: Boolean get() = status == NearbyStatus.AwaitingPermission ||
         status == NearbyStatus.Locating || status == NearbyStatus.Searching
 }
 
 internal class NearbySearchViewModel(
-    private val locate: suspend () -> StationCoordinates?,
+    private val locate: suspend () -> SearchLocation?,
     loadSearch: () -> NearbySearch,
 ) : ViewModel() {
     private val search by lazy(loadSearch)
@@ -38,7 +39,7 @@ internal class NearbySearchViewModel(
 
     fun prepare(fuel: SearchFuel, mode: ServiceMode) {
         val current = form.value
-        form.value = current.copy(fuel = fuel, mode = mode, status = NearbyStatus.AwaitingPermission, result = null)
+        form.value = NearbyForm(current.radiusKm, fuel, mode, NearbyStatus.AwaitingPermission)
     }
 
     fun permissionResult(granted: Boolean) {
@@ -50,24 +51,25 @@ internal class NearbySearchViewModel(
         }
         form.value = query.copy(status = NearbyStatus.Locating)
         request = viewModelScope.launch {
-            val centre = try {
+            val location = try {
                 locate()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: SecurityException) {
                 form.value = query.copy(status = NearbyStatus.Denied)
                 return@launch
-            } catch (_: IllegalArgumentException) {
-                null // The selected provider may have disappeared.
             }
-            if (centre == null) {
+            if (location == null) {
                 form.value = query.copy(status = NearbyStatus.Unavailable)
                 return@launch
             }
-            form.value = query.copy(status = NearbyStatus.Searching)
+            val searching = query.copy(status = NearbyStatus.Searching, fallbackAgeSeconds = location.fallbackAgeSeconds)
+            form.value = searching
             form.value = try {
-                val result = withContext(Dispatchers.IO) { search.search(centre, query.radiusKm, query.fuel, query.mode) }
-                query.copy(status = NearbyStatus.Results, result = result)
+                val result = withContext(Dispatchers.IO) {
+                    search.search(location.point, query.radiusKm, query.fuel, query.mode)
+                }
+                searching.copy(status = NearbyStatus.Results, result = result)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -91,12 +93,12 @@ internal class NearbySearchViewModel(
     private fun edit(next: NearbyForm) {
         request?.cancel()
         val status = if (next.status == NearbyStatus.Hidden) NearbyStatus.Hidden else NearbyStatus.Idle
-        form.value = next.copy(status = status, result = null)
+        form.value = next.copy(status = status, result = null, fallbackAgeSeconds = null)
     }
 
     fun leave() {
         request?.cancel()
-        form.value = form.value.copy(status = NearbyStatus.Hidden, result = null)
+        form.value = NearbyForm(radiusKm = form.value.radiusKm)
     }
 
     fun stopLocating() {
