@@ -701,6 +701,12 @@ The [preview](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPre
 
 Camera changes during interaction do not alter the search. New bounds or a recreated view trigger a fresh fit. No camera state is saved. The pinned SDK archive exposes the required bounds, camera and update methods. See the [verification plan and limits](NOTES.md#debug-map-camera).
 
+#### Municipality framing investigation
+
+At `8bff18a` the [device report](NOTES.md#debug-map-camera) showed incorrect municipality framing. [Nearby filtering](#offline-nearby-station-filter) already excludes stations outside the selected radius. Municipality results use every projectable station position. A single remote point can change the whole extent. The [MapLibre fit](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/src/mln/map/map.cpp) uses the centre of the projected bounds with symmetric padding. A desktop calculation combining the public Arese reference and a synthetic zero latitude and longitude placed that centre in Africa. This illustrates one failure mode. There is no evidence that the phone received a zero coordinate.
+
+On 13 December 2026 a local comparison used the national MIMIT [registry](https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv) and [prices](https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv) dated 12 December. Both were processed in memory. Among ten-field registry rows with both coordinates, no zero pair was found. Joining well-formed rows by station ID to positive standard fuel prices showed that stations assigned to one municipality could span tens of kilometres. The comparison did not reproduce a cross-continent extent. Irregular rows were excluded. The daily snapshots cannot establish the exact `ospzApi` results, filters or camera state on the phone. No device data was collected.
+
 #### Map network and storage proposal
 
 **Provider.** [OpenFreeMap](https://openfreemap.org/) offers worldwide OSM coverage and free online display without registration, API keys, published view quotas or an SLA. The [terms](https://openfreemap.org/tos/) require an adult integrator, allow service changes or termination, and restrict automated collection. Offline area downloads are outside this proposal. The published limits per download are 3,000 tiles, 50 MB and four parallel requests with an app-specific User-Agent. The [mobile and custom style guide](https://openfreemap.org/quick_start/) places custom style hosting with the integrator. Packaging the JSON would keep it under app control.

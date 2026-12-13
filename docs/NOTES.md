@@ -12,7 +12,7 @@ The owner completed device verification for settings and lint at `d57a52c` on `f
 
 At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update.
 
-The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The owner reported a successful [step 3A build and check](#debug-map-search-results) at `b00eace`. [Step 3B](#debug-map-camera) now frames the active results. Build and device verification are pending.
+The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The owner reported a successful [step 3A build and check](#debug-map-search-results) at `b00eace`. At `8bff18a` the [step 3B build and offline check](#debug-map-camera) passed. Municipality framing failed on device. Step 3B remains open.
 
 ## Repository privacy review
 
@@ -207,7 +207,11 @@ An independent local calculation on the fixtures matched the reference sets of 3
 
 The extended `:app:checkMapSearchResults` covers pending searches, missing and out-of-projection locations, single and coincident points, order-independent bounds and partial coverage. An independent fixture calculation identified the northern, eastern, southern and western stations as 60037, 8741, 36375 and 63490. Without VA only the northern limit changes, to 35748. The [camera implementation](DATA_SOURCES.md#station-camera) uses the SDK for the final fit. Offline tests cannot verify native layout or rendering.
 
-**Pending owner checks.** Repeat the [strict build and standalone checks](#debug-map-search-results), including the expanded `:app:checkMapSearchResults`. Verify the six assets and update in place.
+**Owner results at `8bff18a`.** The owner reported a successful build, passing `:app:checkMapSearchResults` and six verified assets. The local APK and source hashes also matched. The available debug lint report showed zero errors and the three deferred warnings. The owner confirmed nearby framing and the empty-result message with a return to the list. A municipality search showed a different continent. Station markers are outside step 3B. Other device cases remain unconfirmed.
+
+**Open issue.** The [initial investigation](DATA_SOURCES.md#municipality-framing-investigation) cannot distinguish an anomalous station position from a camera fitting or rendering problem on that device. A proposed debug check would compare the input bounds, the fitted camera and the first rendered view using only on-screen categories. No new filtering rule has been approved. Do not advance to price markers yet.
+
+**Repeat procedure.** Repeat the [strict build and standalone checks](#debug-map-search-results), including the expanded `:app:checkMapSearchResults`. Verify the six assets and update in place.
 
 ```sh
 python3 -B tools/check_map_assets.py --apk app/build/outputs/apk/debug/app-debug.apk &&
