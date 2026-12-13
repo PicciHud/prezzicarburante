@@ -20,11 +20,13 @@ Restore the existing last saved search on launch. Offline, matching municipality
 
 ### Proposed separation of search modes
 
-**Step 3C.1, under review.** Today the municipality screen includes nearby controls. “Cerca” uses MIMIT town assignments. The [public comparison](DATA_SOURCES.md#municipality-membership-review) found stations whose coordinates disagree with the assigned town.
+**Current behaviour.** The municipality screen includes nearby controls. “Cerca” uses MIMIT town assignments. The [public comparison](DATA_SOURCES.md#municipality-membership-review) found stations whose coordinates disagree with the assigned town.
 
 The owner wants the municipality form to show only town, fuel and service criteria. Show the radius only in the nearby flow, before the explicit location request. Keep the saved nearby preference. Municipality search must continue to work without location permission.
 
-Use one set of eligible stations for the municipality list, map and minimum price. “Mostra tutti”, if still useful for a geographically dispersed municipality, should only expand the view of those eligible stations. Decide how to handle conflicting or unavailable coordinates, border points and old saved results before changing the current behaviour. [Options and limitations](DATA_SOURCES.md#candidate-policies-for-municipality-searches)
+**Approved membership rule, pending implementation.** A station must be returned for the selected municipality by MIMIT and its reported location must also fall within the corresponding ISTAT territory. Use the same eligible stations for the list, map and minimum price. “Mostra tutti” may only expand the view of eligible stations. This check can exclude an incorrectly assigned point. It cannot recover stations omitted by MIMIT. Nearby search continues to use the chosen radius across municipal borders.
+
+The [compression study](DATA_SOURCES.md#shared-municipal-boundaries) changes no app behaviour. The treatment of missing positions, edge cases, exclusion notices and previously saved results remains open. See the [options and limitations](DATA_SOURCES.md#candidate-policies-for-municipality-searches).
 
 ### Nearby search
 

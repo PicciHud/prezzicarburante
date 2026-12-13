@@ -14,6 +14,8 @@ At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#de
 
 The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The owner reported a successful [step 3A build and check](#debug-map-search-results) at `b00eace`. At `8bff18a` the [step 3B build and offline check](#debug-map-camera) passed. Municipality framing initially failed on device. [Step 3B.1](#temporary-map-diagnostics) identified a zero pair in one device case. All three initial cameras aligned with the supplied extents. The owner confirmed correct framing and “Mostra tutti” at `2ae9670` in [step 3B.2](#municipality-framing-checks). Step 3B is complete. The owner approved [step 3C](#debug-map-price-markers). At `917aa7a` the owner confirmed the build, marker checks, six assets, correct prices and a working map. See the [step 3C.1 analysis and pending decisions](#municipality-membership-handoff) before changing any search behaviour.
 
+The owner approved checking municipal results against ISTAT boundaries. The [step 3C.1b handoff](#municipal-compression-handoff) records the compression recommendation and open decisions. The app still uses the original town results.
+
 ## Repository privacy review
 
 On 12 December 2026, Gitleaks 8.30.1 reported no findings in the diffs of all 99 commits reachable from local refs through `f19a1cc`, including the merge. That revision anonymized public device reports and documented the GitHub noreply identity check. Earlier commits retain their original metadata and content.
@@ -276,11 +278,19 @@ The [extended offline check](../app/src/testDebug/java/com/dado/prezzicarburante
 
 **Step 3C.1, 13 December 2026. Documentation only.** The owner reported an outlying price after “Mostra tutti” and requested a clear separation between municipality and radius searches. The [public data review](DATA_SOURCES.md#municipality-membership-review) reproduces the discrepancy with municipal, provincial and regional requests. The current camera works on the supplied points. The existing municipality search already omits the radius. The owner also requested a [relative price colour scale](SPEC.md#map).
 
-The [comparison of policies](DATA_SOURCES.md#candidate-policies-for-municipality-searches) favours checking current town results against the detailed outline, pending the owner's decision. It cannot recover stations assigned to a different town. A wider query recovers some omissions and can also import misplaced points. The [size trial](DATA_SOURCES.md#municipal-geometry-and-size-trial) is an in-memory estimate. No new asset, dependency, endpoint, permission, storage change or production filter was introduced.
+The owner approved checking [MIMIT town membership and ISTAT containment](DATA_SOURCES.md#candidate-policies-for-municipality-searches) together. This cannot recover stations assigned to a different town. A wider query recovers some omissions and can also import misplaced points. The [initial size trial](DATA_SOURCES.md#municipal-geometry-and-size-trial) is an in-memory estimate. No new asset, dependency, endpoint, permission, storage change or production filter was introduced.
 
-1. Before step 3C.2, confirm the inclusion rule, size trade-off and treatment of unusable or conflicting positions. Separate the [two search modes](SPEC.md#proposed-separation-of-search-modes) without starting location access on mode selection. Test list, map, saved search, retry and empty results together.
+1. Before step 3C.2, confirm the geometry encoding, size trade-off and treatment of missing positions, border points and old snapshots. Separate the [two search modes](SPEC.md#proposed-separation-of-search-modes) without starting location access on mode selection. Test list, map, saved search, retry and empty results together.
 2. Keep the requested price scale for step 3C.3 after the eligible set is settled. Preserve the current temporary diagnostics until removal is approved.
 3. Station selection, cards and clustering remain pending. Wait for approval before implementation.
+
+### Municipal compression handoff
+
+**Step 3C.1b, 13 December 2026. Documentation only.** The owner approved the [dual membership rule](SPEC.md#proposed-separation-of-search-modes) and a compression comparison. The [in-memory study](DATA_SOURCES.md#shared-municipal-boundaries) compared ten encodings of the detailed ISTAT layer. It checked the source hashes, both municipal unions, reconstruction from shared arcs, block decompression and membership of 23,882 public points. The last three millimetre-grid simplification cases were rerun after an interrupted session. No raw files or test programs were added to the repository.
+
+**Proposed choice.** Keep all vertices on a 1 mm grid. Estimated storage including indexes is 17.02 MiB. All reference memberships matched. Every smaller tested variant changed at least one point. The exact coordinate representation needs 24.02 MiB. The [package comparison](DATA_SOURCES.md#shared-municipal-boundaries) uses an existing debug APK. Final release size, random access in an installed APK and device memory use remain unverified. No new Gradle build, lint run or device test was performed.
+
+**Next decision.** Confirm the representation and size before developing a generator or bundling data. Keep the existing app and ABI configuration unchanged. Agree on the treatment of missing or boundary locations, incomplete results and saved searches before activating the filter. Step 3C.2 has not started.
 
 ## Current implementation
 

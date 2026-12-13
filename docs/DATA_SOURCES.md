@@ -411,6 +411,51 @@ The generalised data leave 51 points outside all shapes versus 15 in the detaile
 
 **Simplification limits.** The 5 m trial applied Douglas–Peucker to each closed ring, retaining the original ring if fewer than four vertices survived. The trial agreed with the detailed layer for the two target towns in the regional sample. Nationally it left 14 points without a polygon and placed three points in two polygons each. Independently simplifying neighbouring rings can introduce gaps and overlaps. Do not ship this trial. A smaller alternative worth measuring is to simplify shared boundaries once, preserve their topology and validate against the detailed reference. Even a detailed polygon cannot correct an erroneous station coordinate.
 
+#### Shared municipal boundaries
+
+**Step 3C.1b, 13 December 2026. Compression study only.** The owner approved checking both MIMIT town membership and the municipal polygon. This review tests how to package the latter offline. It leaves network requests, application code, assets, permissions and the build unchanged.
+
+**Reference.** Reuse the [detailed ISTAT layer](#municipal-geometry-and-size-trial) and [12 December MIMIT registry](#public-comparison-in-friuli-venezia-giulia) after checking both SHA-256 values. Compare each of the same 23,882 public points against all candidate polygons. Use the same projection, crossing test and 10 km grid with candidate bounds padded by 25 m. Map January predecessors to their February codes before comparing sets. Keep separate components for the two members of each union and combine membership by logical OR. All 7,894 catalogue codes are covered. In the reference, 23,867 points belong to one current code and 15 to none. These are geometry comparisons, independent of price, station assignment and eligibility in the app.
+
+**Share a boundary once.** The experiment uses [TopoJSON's shared arc principle](https://github.com/topojson/topojson-specification/blob/master/README.md) with a binary trial format. No TopoJSON library or JSON geometry is required.
+
+1. Traverse all 8,872 closed rings of the 7,896 detailed records using the original projected coordinates. For each distinct point compare its unordered pair of neighbours at every occurrence. Changes identify 16,295 junctions among 3,711,801 distinct positions.
+2. In ascending January code order, split each ring at junctions. Start a junction-free cycle at its lexicographically smallest point. Keep ring order and encode the direction of each arc with the sign of a one-based reference. Retain all rings for holes and disconnected parts. Reconstruction matched all original vertex sequences up to the change of starting point.
+3. This produced 25,040 arcs. Of these, 23,794 occurred twice in opposite directions and 1,246 occurred once. Storing both endpoints of every arc requires 3,745,075 coordinate pairs, down from 6,968,899 including repeated ring closures. Neighbours now consume identical boundary geometry even when an arc is simplified.
+
+**Encoding and access.** Reset integer coordinates to zero at each arc. Encode its point count as an unsigned variable-length integer and successive x and y differences as ZigZag variable-length integers. Round to the stated grid in metres. Only the exact trial also retains the signed difference in binary64 bit patterns between each original ordinate and its reconstruction from a 0.1 mm grid. Decoding the exact trial recovered every source arc. Coordinate rounding alone can change membership.
+
+Compress the concatenated sequence in independent 32 KiB uncompressed blocks using zlib level 6. The estimates include 63,152 bytes for current code and reference offsets, 154,841 bytes for component, ring and signed arc references, four-byte offsets for each arc and compressed block with end sentinels, and a 64-byte header allowance. The experiment decoded the reference lists and arc data and verified block decompression. It measured the compressed streams and accounted for the tables without creating an Android asset. The [first trial](#municipal-geometry-and-size-trial) used different blocks and excluded indexes.
+
+**Geometry checks.** Apply Douglas–Peucker once to each shared arc, fixing its endpoints. Preserve a closed arc if it would collapse below four points. On rounded integer coordinates, group segments into 100 m horizontal strips and scan overlapping bounding boxes. Use integer orientation tests for proper crossings, collinear overlap and endpoint-to-interior contact. Allow common endpoints. Restore the original vertices of every conflicting arc at the same grid precision and rerun the scan. Verify connected arcs, closed rings, minimum length and signed area orientation. This is a screen for specific faults. It does not prove that every hole or island remains correctly nested.
+
+**National results.** Counts compare complete sets of current municipal codes per station against the original detailed coordinates. Values for simplified arcs include restoration of conflicting arcs. The grid denotes encoding precision. It says nothing about the surveying accuracy of the boundary or the reported station position.
+
+| Simplification tolerance | Grid | Stored coordinate pairs | Total bytes with index | MiB | Changed points |
+| --- | --- | ---: | ---: | ---: | ---: |
+| All vertices | Exact | 3,745,075 | 25,185,536 | 24.02 | 0 |
+| All vertices | 1 mm | 3,745,075 | 17,847,948 | 17.02 | 0 |
+| All vertices | 1 cm | 3,745,075 | 14,610,002 | 13.93 | 1 |
+| All vertices | 10 cm | 3,745,075 | 11,391,840 | 10.86 | 1 |
+| 0.1 m | 1 mm | 2,672,173 | 12,810,043 | 12.22 | 1 |
+| 0.5 m | 1 mm | 2,294,508 | 11,157,164 | 10.64 | 2 |
+| 1 m | 1 mm | 2,075,796 | 10,251,879 | 9.78 | 1 |
+| 0.5 m | 1 cm | 2,294,508 | 9,412,509 | 8.98 | 1 |
+| 1 m | 10 cm | 2,075,796 | 7,002,940 | 6.68 | 1 |
+| 5 m | 10 cm | 1,300,304 | 4,812,764 | 4.59 | 10 |
+
+At 5 m the first scan found 14 crossings and one overlap. Restoring 14 arcs increased the estimate from 4,793,672 to 4,812,764 bytes and cleared these conflicts. At each smaller tested tolerance one overlap required restoring two arcs. No further segment conflict was detected after restoration. Five rings with repeated interior or starting vertices already existed in the original data. The count stayed at five. The unsimplified 1 mm and 1 cm scans also found no segment conflict. The 10 cm grid without simplification was tested for membership only.
+
+No measured variant assigned a sample point to two current codes. The 5 m trial left 14 points outside all codes, compared with 15 in the reference. The other variants retained the total of 15, yet several moved points between municipalities. None changed the five public examples from the [Friuli comparison](#public-comparison-in-friuli-venezia-giulia). A finer tolerance does not guarantee fewer changed points when the retained segments and rounding differ.
+
+**Recommendation for a prototype, subject to approval.** Keep every vertex on a 1 mm grid and share the arcs. This is the smallest tested representation with no membership change in this sample. Its 17,847,948 bytes include 17,527,299 compressed bytes and 320,649 bytes of index and header. It saves 7,337,588 bytes relative to the exact trial. Only the exact case preserves every original coordinate. Even the 1 mm result needs independent tests at borders, on other snapshots and against a separate geometry implementation. No threshold was tuned to individual stations.
+
+The 606 independently compressed blocks allow a lookup by code. Across 7,894 lookups the median required three distinct blocks, the 95th percentile six and the maximum twelve. These imply 96, 192 and 384 KiB of uncompressed block data at most for those counts. The counts exclude index reads, object overhead and repeated reads. They assume direct access to the payload with no additional whole-file compression. Android packaging, latency and peak memory remain untested.
+
+**Size budget.** Keeping all entries in the available 85,577,015-byte debug APK and adding the proposed payload gives 103,424,963 bytes before other changes. Subtracting only the three non-ARM64 MapLibre binaries in that APK leaves 54,824,795 bytes before the payload or 72,672,743 bytes with it. This illustrates the difference between multi-ABI and single-ABI packaging. No ABI change was approved. A release below 80,000,000 bytes remains unverified.
+
+**Implementation checks if approved.** Reproduce the input hashes and counts offline. Check all arc directions and ring nesting independently, especially islands, holes, shared edges and mergers. Use checked 64-bit arithmetic for accumulated millimetres because absolute northings exceed signed 32-bit range. Guard intermediate products separately. Validate versions, offsets, references, block lengths, decompression bounds and checksums before use. Reject malformed geometry without overwriting the saved search. Keep generation independent of MIMIT price changes and avoid runtime geometry downloads. Retain the [ISTAT attribution and change notices](#municipal-geometry-and-size-trial). No new runtime library was tested or selected.
+
 #### Candidate policies for municipality searches
 
 | Candidate source | Effect in this sample | Trade-off |
@@ -419,7 +464,9 @@ The generalised data leave 51 points outside all shapes versus 15 in the detaile
 | Province plus detailed containment | Udine 36, Cervignano 4 | Recovers candidates filed under other towns. Can import bad coordinates and misses cross-province assignments. MIMIT and ISTAT province mappings diverge in Sardinia. |
 | Region plus detailed containment | Udine 37, Cervignano 4 | Reveals a broader administrative scope to MIMIT and retrieves more records. Includes the disputed Pordenone point. This one regional response fits the current 4 MiB limit. Other regions and fuels need checks. |
 
-**Recommendation pending owner approval.** Start conservatively with the existing municipality requests and a local check against the detailed municipal polygon. Only include points supported by both sources. Explain that this favours excluding unrelated results over complete discovery. Keep disputed stations out of the selected list, markers and price comparison. Never silently relocate them or key production logic to a station ID. A wider source would change the approved request policy and requires a separate coverage and data-quality decision.
+**Owner decision after step 3C.1.** Keep the existing municipality requests and require a local ISTAT containment check. Only include points supported by both sources. The owner approved this rule and the [compression study](#shared-municipal-boundaries). Geometry encoding and implementation remain open. Explain that this favours excluding unrelated results over complete discovery. Keep disputed stations out of the selected list, markers and price comparison. Never silently relocate them or key production logic to a station ID. A wider source would change the approved request policy and requires a separate coverage and data-quality decision.
+
+**Proposals still under review**
 
 - Apply a shared rule after merging predecessor responses and filtering offers, before displaying and saving. Include points on a confirmed boundary when the selected town also returned them. Distinguish invalid or missing locations from outside points. Show aggregate exclusions and distinguish an unverified result from a genuinely empty search. Keep nearby radius filtering independent.
 - For a missing polygon, invalid index, failed transformation or incomplete source, preserve the last complete snapshot and offer retry. A successful response with no verifiable points needs an explicit cache policy. Recheck restored municipality rows offline by ISTAT code before displaying them. Older snapshots may lack a resolvable key. Do not silently erase or redate them. Preserve nearby restoration and test both old and new snapshots.
