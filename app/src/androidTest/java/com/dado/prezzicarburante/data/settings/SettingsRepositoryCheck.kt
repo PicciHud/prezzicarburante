@@ -114,6 +114,26 @@ internal object SettingsRepositoryCheck {
                 repository.expect(AppSettings(mode = PreferredServiceMode.Served))
             }
 
+            // Older installations have only the general mode. Saving an LPG override must not change it.
+            val general = AppSettings(mode = PreferredServiceMode.Served)
+            val independent = general.copy(lpgMode = PreferredServiceMode.Both)
+            withStore(file) { store ->
+                val repository = SettingsRepository(store)
+                repository.expect(general)
+                check(repository.setLpgMode(PreferredServiceMode.Both) == SettingsWrite.Saved)
+                repository.expect(independent)
+            }
+            withStore(file) { store ->
+                val repository = SettingsRepository(store)
+                repository.expect(independent)
+                check(repository.setMode(PreferredServiceMode.Self) == SettingsWrite.Saved)
+                repository.expect(independent.copy(mode = PreferredServiceMode.Self))
+                store.edit { it[stringPreferencesKey("lpg_service_mode")] = "unknown" }
+                repository.expect(AppSettings(mode = PreferredServiceMode.Self))
+                store.edit { it[intPreferencesKey("lpg_service_mode")] = 1 }
+                repository.expect(AppSettings(mode = PreferredServiceMode.Self))
+            }
+
             // An invalid protobuf tag must surface a read error without resetting the file.
             val malformed = byteArrayOf(0)
             file.writeBytes(malformed)

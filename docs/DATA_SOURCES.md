@@ -91,7 +91,7 @@ On 13 December 2026 the [MIMIT daily prices](https://www.mimit.gov.it/images/exp
 
 The counts describe price reports for one day. They do not establish current availability or access conditions. [GNP](https://www.nordpetroli.it/servizi/gpl-card) describes an LPG self-service programme and [Federmetano](https://www.federmetano.it/distributori-metano/distributori-metano-self-service/) lists methane self-service stations.
 
-The owner chose attended service as the editable LPG preset (`4-0`). Self (`4-1`) and both (`4-x`) stay selectable. Show the same preset in Settings and both forms. Request construction, local filtering, Room restoration and retries continue to use the displayed mode. The general DataStore preference stays unchanged.
+The owner chose attended service as the editable LPG preset (`4-0`). Self (`4-1`) and both (`4-x`) stay selectable. Settings saves an independent LPG mode for both forms. Request construction, local filtering, Room restoration and retries continue to use the displayed mode. The general DataStore preference stays unchanged.
 
 ### Price dates shown by the portal
 
@@ -585,7 +585,7 @@ SHA-256 digests of 21 module files, 11 AARs and two JARs matched the published G
 
 ### Preferences DataStore review
 
-The owner approved `androidx.datastore:datastore-preferences:1.3.0` for the four [settings](SPEC.md#settings). The activity creates the settings ViewModel with a repository backed by this dependency. [AndroidX release notes](https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0) list the stable release dated 21 October 2026. Its [Google Maven POM](https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences/1.3.0/datastore-preferences-1.3.0.pom) declares Apache-2.0, [compatible with GPLv3](https://apache.org/licenses/GPL-compatibility.html). The [Android guide](https://developer.android.com/topic/libraries/architecture/datastore) describes asynchronous, transactional key-value storage using coroutines and Flow. This fits the small set of preferences without changing Room v3.
+The owner approved `androidx.datastore:datastore-preferences:1.3.0` for the original four [settings](SPEC.md#settings). The activity creates the settings ViewModel with a repository backed by this dependency. [AndroidX release notes](https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0) list the stable release dated 21 October 2026. Its [Google Maven POM](https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences/1.3.0/datastore-preferences-1.3.0.pom) declares Apache-2.0, [compatible with GPLv3](https://apache.org/licenses/GPL-compatibility.html). The [Android guide](https://developer.android.com/topic/libraries/architecture/datastore) describes asynchronous, transactional key-value storage using coroutines and Flow. This fits the small set of preferences without changing Room v3.
 
 **Approved storage boundaries.** Use one DataStore instance for the preferences file in the application’s private `noBackupFilesDir`. The [default preferences directory](https://developer.android.com/reference/kotlin/androidx/datastore/preferences/package-summary) is under `filesDir`. Android [excludes the no-backup directory from Auto Backup](https://developer.android.com/identity/data/autobackup). Store only theme, preferred fuel, default radius and service mode. Keep the last complete search in Room and device coordinates in memory. Add no permissions, sensitive data or optional Tink encryption module. Handle preference read and write errors separately from search and cache errors.
 
@@ -623,10 +623,11 @@ The 23 new or updated coordinates matched the verification metadata additions at
 | `theme` | String | `system`, `light`, `dark` | `system` |
 | `fuel_id` | Long | Petrol 1, diesel 2, LPG 4, methane 3 | 1 |
 | `radius_km` | Int | 5, 10, 15, 20, 50 | 10 |
-| `service_mode` | String | Both `x`, self-service `1`, attended `0` | `x` |
+| `service_mode` | String | Petrol, diesel and methane. Both `x`, self-service `1`, attended `0` | `x` |
+| `lpg_service_mode` | String | LPG only. Both `x`, self-service `1`, attended `0` | `0` |
 | `openfreemap_notice_v1` (debug) | Boolean | Explicit [remembered map choice](#map-notice-preference) | Absent |
 
-The [LPG preset](#lpg-and-methane-service-modes) is derived in memory by `SearchDefaults.initialMode`. When LPG is the preferred fuel, Settings previously displayed the general `service_mode` even though fresh searches selected “Servito”. The read-only LPG row uses the same initial value as a fresh nearby form. Municipality defaults apply the same fuel rule. Selecting LPG never writes the preset back to `service_mode`, so switching away restores the general preference without a migration.
+The owner requested a separate [LPG preset](#lpg-and-methane-service-modes). Older installations have no LPG key. They start with attended service even if the existing general preference is self-service. Selecting a preferred fuel only changes `fuel_id`. The mode dropdown reads and writes the key for the displayed fuel group. Each mode has its own write error and retry. Both modes are part of `SearchDefaults`, so switching to LPG in a search also uses its saved choice when another fuel is preferred. Changes to an open nearby form, retries and restored filters retain their existing rules. No Room migration or extra permission is needed.
 
 Missing, unknown or incorrectly typed values use the corresponding default in memory. Other fields are preserved. Reads never write defaults back. The radius setter rejects unsupported input before writing. A read I/O failure, including a corrupt file, emits `SettingsRead.ReadError` and ends that collection. Collect again to retry. A write I/O failure returns `SettingsWrite.WriteError`. Neither path resets the file. Coroutine cancellation propagates.
 

@@ -62,7 +62,7 @@ On launch, a saved nearby search opens “Vicino a me” with the original fuel,
 
 ## Fueling Mode
 
-A compact dropdown offers Both, Self-service and Full-service. Both is the general default. In either search form, starting with LPG or switching to LPG preselects “Servito”. The [MIMIT snapshot](DATA_SOURCES.md#lpg-and-methane-service-modes) includes self-service prices for both LPG and methane, so all three choices remain available. Manually changing the LPG mode, choosing the same fuel again or editing the radius keeps the chosen mode. Switching away from LPG returns to the general service preference. Methane follows the same rules as petrol and diesel. Changing the mode clears previous results and preserves the municipality and fuel. Submitting the search lists stations with matching offers and orders them by the lowest matching price.
+A compact dropdown offers Both, Self-service and Full-service. Both is the general default. In either search form, starting with LPG or switching to LPG uses its own preferred mode, initially “Servito”. The [MIMIT snapshot](DATA_SOURCES.md#lpg-and-methane-service-modes) includes self-service prices for both LPG and methane, so all three choices remain available. Manually changing the LPG mode, choosing the same fuel again or editing the radius keeps the chosen mode. Switching away from LPG returns to the general service preference. Methane follows the same rules as petrol and diesel. Changing the mode clears previous results and preserves the municipality and fuel. Submitting the search lists stations with matching offers and orders them by the lowest matching price.
 
 ## Sorting
 
@@ -165,7 +165,7 @@ Keep compact [linked credits](DATA_SOURCES.md#map-attribution) for © OpenMapTil
 | Nearby radius | 5, 10, 15, 20, 50 km | 10 km |
 | Service mode | Both, self-service, full-service | Both, except “Servito” for LPG |
 
-When the preferred fuel is LPG, display the effective “Servito” preset and a short explanation in place of the general service dropdown. Both search forms still allow a different mode for the current search. Switching preferences back to petrol, diesel or methane shows the previous general choice again. This also applies to existing installations with LPG already selected.
+The service dropdown edits the LPG preference when the preferred fuel is LPG. It starts at “Servito”, including on existing installations. Selecting “Self-service” or “Entrambi” here saves that choice for future LPG searches. Switching back to petrol, diesel or methane shows the separate general preference. A manual override in either search form affects only the search.
 
 Changes save automatically using [Preferences DataStore](DATA_SOURCES.md#settings-storage). The theme changes as soon as the save succeeds. A read failure offers “Riprova”. A write failure keeps the confirmed value and displays an error on that row. Selecting a value again retries the write. The app waits for the first settings read before offering a search. On a read error the initial defaults remain available and the user can retry in Settings.
 

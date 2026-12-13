@@ -93,7 +93,7 @@ internal class NearbySearchViewModel(
         form.value = current.copy(
             status = NearbyStatus.Idle,
             fuel = fuel,
-            mode = if (town.modeEdited) town.mode else fuel.initialMode(defaults.mode),
+            mode = if (town.modeEdited) town.mode else defaults.modeFor(fuel),
         )
     }
 
@@ -201,7 +201,7 @@ internal class NearbySearchViewModel(
     fun changeFuel(value: SearchFuel) {
         val current = form.value
         if (value == current.fuel) return
-        edit(current.copy(fuel = value, mode = value.modeAfterSwitch(current.fuel, current.mode, defaults.mode)))
+        edit(current.copy(fuel = value, mode = defaults.modeAfterSwitch(current.fuel, value, current.mode)))
     }
 
     fun changeMode(value: ServiceMode) {

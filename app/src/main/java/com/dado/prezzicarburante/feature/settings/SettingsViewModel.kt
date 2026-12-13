@@ -19,7 +19,7 @@ import kotlinx.coroutines.sync.withLock
 
 internal enum class SettingsStatus { Loading, Ready, ReadError }
 
-internal enum class SettingsField { Theme, Fuel, Radius, Mode }
+internal enum class SettingsField { Theme, Fuel, Radius, Mode, LpgMode }
 
 internal data class SettingsState(
     val status: SettingsStatus = SettingsStatus.Loading,
@@ -64,6 +64,8 @@ internal class SettingsViewModel(private val repository: SettingsRepository) : V
     }
 
     fun changeMode(mode: PreferredServiceMode) = save(SettingsField.Mode) { repository.setMode(mode) }
+
+    fun changeLpgMode(mode: PreferredServiceMode) = save(SettingsField.LpgMode) { repository.setLpgMode(mode) }
 
     private fun save(field: SettingsField, write: suspend () -> SettingsWrite) {
         if (current.value.status != SettingsStatus.Ready) return

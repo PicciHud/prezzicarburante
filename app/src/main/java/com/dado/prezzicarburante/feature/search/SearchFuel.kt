@@ -4,14 +4,25 @@ import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.settings.AppSettings
 
-internal data class SearchDefaults(val fuel: SearchFuel, val mode: ServiceMode, val radiusKm: Int) {
-    val initialMode: ServiceMode get() = fuel.initialMode(mode)
+internal data class SearchDefaults(
+    val fuel: SearchFuel,
+    val mode: ServiceMode,
+    val radiusKm: Int,
+    val lpgMode: ServiceMode,
+) {
+    val initialMode: ServiceMode get() = modeFor(fuel)
+
+    fun modeFor(selected: SearchFuel): ServiceMode = if (selected == SearchFuel.Lpg) lpgMode else mode
+
+    fun modeAfterSwitch(from: SearchFuel, to: SearchFuel, current: ServiceMode): ServiceMode =
+        if (from == SearchFuel.Lpg || to == SearchFuel.Lpg) modeFor(to) else current
 }
 
 internal fun AppSettings.searchDefaults() = SearchDefaults(
     fuel = SearchFuel.entries.single { it.portalId == fuel.portalId },
     mode = ServiceMode.entries.single { it.code == mode.code },
     radiusKm = radiusKm,
+    lpgMode = ServiceMode.entries.single { it.code == lpgMode.code },
 )
 
 internal enum class SearchFuel(val portalId: Long, val label: Int, val priceFormat: Int) {
@@ -19,12 +30,6 @@ internal enum class SearchFuel(val portalId: Long, val label: Int, val priceForm
     Diesel(2, R.string.fuel_diesel, R.string.price_per_litre),
     Lpg(4, R.string.fuel_lpg, R.string.price_per_litre),
     Methane(3, R.string.fuel_methane, R.string.price_per_kg);
-
-    // A starting choice only. Queries and restored results always use the selected mode.
-    fun initialMode(preferred: ServiceMode): ServiceMode = if (this == Lpg) ServiceMode.Served else preferred
-
-    fun modeAfterSwitch(from: SearchFuel, current: ServiceMode, preferred: ServiceMode): ServiceMode =
-        if (from == Lpg || this == Lpg) initialMode(preferred) else current
 
     fun queryCode(mode: ServiceMode): String = "${portalId}-${mode.code}"
 

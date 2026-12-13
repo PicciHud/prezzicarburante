@@ -23,6 +23,7 @@ private val themeKey = stringPreferencesKey("theme")
 private val fuelKey = longPreferencesKey("fuel_id")
 private val radiusKey = intPreferencesKey("radius_km")
 private val modeKey = stringPreferencesKey("service_mode")
+private val lpgModeKey = stringPreferencesKey("lpg_service_mode")
 private val defaults = AppSettings()
 
 private fun Preferences.decode(): AppSettings {
@@ -31,11 +32,13 @@ private fun Preferences.decode(): AppSettings {
     val themeCode = values[themeKey] as? String
     val fuelId = values[fuelKey] as? Long
     val modeCode = values[modeKey] as? String
+    val lpgModeCode = values[lpgModeKey] as? String
     return AppSettings(
         theme = ThemePreference.entries.firstOrNull { it.code == themeCode } ?: defaults.theme,
         fuel = PreferredFuel.entries.firstOrNull { it.portalId == fuelId } ?: defaults.fuel,
         radiusKm = (values[radiusKey] as? Int)?.takeIf { it in nearbyRadiiKm } ?: defaults.radiusKm,
         mode = PreferredServiceMode.entries.firstOrNull { it.code == modeCode } ?: defaults.mode,
+        lpgMode = PreferredServiceMode.entries.firstOrNull { it.code == lpgModeCode } ?: defaults.lpgMode,
     )
 }
 
@@ -57,6 +60,8 @@ internal class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     suspend fun setMode(mode: PreferredServiceMode) = save(modeKey, mode.code)
+
+    suspend fun setLpgMode(mode: PreferredServiceMode) = save(lpgModeKey, mode.code)
 
     private suspend fun <T> save(key: Preferences.Key<T>, value: T): SettingsWrite = try {
         store.edit { it[key] = value }

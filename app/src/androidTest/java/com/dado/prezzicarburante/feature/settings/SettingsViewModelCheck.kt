@@ -84,6 +84,22 @@ internal suspend fun verifySettingsViewModel() = withContext(Dispatchers.Main) {
             check(external == initial.copy(settings = recovered.copy(fuel = PreferredFuel.Methane)))
             check(checkNotNull(external.settings).searchDefaults().initialMode == ServiceMode.Self)
             check(store.writes == writesBefore + 1)
+
+            model.changeFuel(PreferredFuel.Lpg)
+            model.state.first { it.settings == recovered }
+            store.failNextWrite = true
+            model.changeLpgMode(PreferredServiceMode.Both)
+            val lpgError = model.state.first { SettingsField.LpgMode in it.writeErrors }
+            check(lpgError.settings == recovered && SettingsField.Mode !in lpgError.writeErrors)
+            model.changeLpgMode(PreferredServiceMode.Both)
+            val custom = recovered.copy(lpgMode = PreferredServiceMode.Both)
+            model.state.first { it.settings == custom && it.writeErrors.isEmpty() }
+            check(custom.searchDefaults().initialMode == ServiceMode.Both)
+            model.changeFuel(PreferredFuel.Petrol)
+            val petrol = model.state.first { it.settings == custom.copy(fuel = PreferredFuel.Petrol) }
+            check(checkNotNull(petrol.settings).searchDefaults().initialMode == ServiceMode.Self)
+            model.changeFuel(PreferredFuel.Lpg)
+            model.state.first { it.settings == custom }
         }
     } finally {
         model.viewModelScope.cancel()

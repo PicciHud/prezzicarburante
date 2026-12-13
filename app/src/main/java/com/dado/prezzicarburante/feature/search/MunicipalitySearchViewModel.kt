@@ -60,7 +60,7 @@ internal data class SearchForm(
 
     fun withDefaults(defaults: SearchDefaults): SearchForm {
         val nextFuel = if (fuelEdited) fuel else defaults.fuel
-        return copy(fuel = nextFuel, mode = if (modeEdited) mode else nextFuel.initialMode(defaults.mode))
+        return copy(fuel = nextFuel, mode = if (modeEdited) mode else defaults.modeFor(nextFuel))
     }
 }
 
@@ -127,7 +127,7 @@ internal class MunicipalitySearchViewModel(
     }
 
     fun updateDefaults(value: SearchDefaults) {
-        if (defaults.fuel == value.fuel && defaults.mode == value.mode) return
+        if (defaults.fuel == value.fuel && defaults.mode == value.mode && defaults.lpgMode == value.lpgMode) return
         defaults = value
         val current = form.value
         val editable = current.status == SearchStatus.Idle || current.status == SearchStatus.CacheReadError
@@ -200,7 +200,7 @@ internal class MunicipalitySearchViewModel(
         edit(current.copy(
             fuel = value,
             fuelEdited = true,
-            mode = value.modeAfterSwitch(current.fuel, current.mode, defaults.mode),
+            mode = defaults.modeAfterSwitch(current.fuel, value, current.mode),
             modeEdited = current.modeEdited && current.fuel != SearchFuel.Lpg && value != SearchFuel.Lpg,
         ))
     }
