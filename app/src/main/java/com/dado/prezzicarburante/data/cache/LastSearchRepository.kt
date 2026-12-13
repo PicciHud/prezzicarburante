@@ -24,7 +24,12 @@ internal class LastSearchRepository(private val dao: LastSearchDao) {
         val offers = snapshot.offers.groupBy { it.stationId }
         val stations = snapshot.stations.map { row ->
             val location = if (row.latitude != null && row.longitude != null) {
-                StationCoordinates(row.latitude, row.longitude)
+                try {
+                    StationCoordinates(row.latitude, row.longitude)
+                } catch (invalid: IllegalArgumentException) {
+                    if (snapshot.search.radiusKm != null) throw invalid
+                    null
+                }
             } else null
             OspzStation(
                 id = row.stationId, name = row.name, address = row.address, brand = row.brand,

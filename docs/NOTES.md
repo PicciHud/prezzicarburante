@@ -12,9 +12,9 @@ The owner completed device verification for settings and lint at `d57a52c` on `f
 
 At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update.
 
-The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The owner reported a successful [step 3A build and check](#debug-map-search-results) at `b00eace`. At `8bff18a` the [step 3B build and offline check](#debug-map-camera) passed. Municipality framing initially failed on device. [Step 3B.1](#temporary-map-diagnostics) identified a zero pair in one device case. All three initial cameras aligned with the supplied extents. The owner confirmed correct framing and “Mostra tutti” at `2ae9670` in [step 3B.2](#municipality-framing-checks). Step 3B is complete. The owner approved [step 3C](#debug-map-price-markers). At `917aa7a` the owner confirmed the build, marker checks, six assets, correct prices and a working map. See the [step 3C.1 analysis and pending decisions](#municipality-membership-handoff) before changing any search behaviour.
+The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The owner reported a successful [step 3A build and check](#debug-map-search-results) at `b00eace`. At `8bff18a` the [step 3B build and offline check](#debug-map-camera) passed. Municipality framing initially failed on device. [Step 3B.1](#temporary-map-diagnostics) identified a zero pair in one device case. All three initial cameras aligned with the supplied extents. The owner confirmed correct framing and “Mostra tutti” at `2ae9670` in [step 3B.2](#municipality-framing-checks). Step 3B is complete. The owner approved [step 3C](#debug-map-price-markers). At `917aa7a` the owner confirmed the build, marker checks, six assets, correct prices and a working map. The [step 3C.1 analysis](#municipality-membership-handoff) explains the original outlier.
 
-The owner approved checking municipal results against ISTAT boundaries. The owner verified [step 3C.2 packaging](#municipal-asset-handoff) at `4b9870e`. See the [Kotlin reader handoff](#municipal-reader-handoff) for the next checks. The app still uses the original town results.
+The owner approved checking municipal results against ISTAT boundaries. The owner verified [step 3C.2 packaging](#municipal-asset-handoff) at `4b9870e`. The owner reported a successful build, passing [Kotlin reader check](#municipal-reader-handoff) and verified assets at `f1711ea`. The [step 3C.2a municipal filter](#municipal-filter-handoff) now covers live and restored results. Build and device verification for this integration are pending.
 
 ## Repository privacy review
 
@@ -256,7 +256,7 @@ The [extended check](../app/src/testDebug/java/com/dado/prezzicarburante/feature
 2. When the notice about a distant station appears, check the first view and diagnostic categories. Tap “Mostra tutti” and wait for the full view. Check the refreshed diagnostic, the disappearing notice and the original list. A changed response or different filter may no longer trigger the rule.
 3. Switch searches and reopen the tab. Check that the temporary expansion resets. Confirm nearby results never show the isolated-station action. Use only locations you are comfortable disclosing to the map provider. Report anonymous outcomes only.
 
-Step 3B is complete. Retire the diagnostics only with approval.
+Step 3B is complete. Removal is now approved for step 3C.2c.
 
 ### Debug map price markers
 
@@ -280,8 +280,8 @@ The [extended offline check](../app/src/testDebug/java/com/dado/prezzicarburante
 
 The owner approved checking [MIMIT town membership and ISTAT containment](DATA_SOURCES.md#candidate-policies-for-municipality-searches) together. This cannot recover stations assigned to a different town. A wider query recovers some omissions and can also import misplaced points. The [initial size trial](DATA_SOURCES.md#municipal-geometry-and-size-trial) is an in-memory estimate. No new asset, dependency, endpoint, permission, storage change or production filter was introduced.
 
-1. Before activating the filter, confirm the treatment of missing positions, border points and old snapshots. Separate the [two search modes](SPEC.md#proposed-separation-of-search-modes) without starting location access on mode selection. Test list, map, saved search, retry and empty results together.
-2. Keep the requested price scale for step 3C.3 after the eligible set is settled. Preserve the current temporary diagnostics until removal is approved.
+1. The owner confirmed the [municipal filter rules](#municipal-filter-handoff) for missing positions, border points and old snapshots. Separate the [two search modes](SPEC.md#proposed-separation-of-search-modes) without starting location access on mode selection. Test list, map, saved search, retry and empty results together.
+2. Keep the requested price scale for step 3C.3 after the eligible set is settled. Preserve the temporary diagnostics until step 3C.2c.
 3. Station selection, cards and clustering remain pending. Wait for approval before implementation.
 
 ### Municipal compression handoff
@@ -324,14 +324,53 @@ No installation or device data is needed for the packaging check. The final rele
 
 **Local evidence.** An independent desktop decoder calculated the expected geometry digest for all 7,894 codes. A second replay rounded station positions to millimetres and compared the resulting memberships against the original detailed source. All 23,882 sets agreed in the [public comparison sample](DATA_SOURCES.md#shared-municipal-boundaries). The Python replay uses the same series as the Kotlin projection and does not execute Kotlin. The existing eight Python tests passed again.
 
-**Owner checks pending.** Run the [strict build and APK checks](#municipal-asset-handoff) with `:app:checkMunicipalityBoundaryReader` added to the Gradle invocation. Compare lint findings with the four known categories. For a targeted repeat use the following command.
+**Owner results at `f1711ea`.** The owner reported a successful build, a passing `:app:checkMunicipalityBoundaryReader` and all assets verified. The available debug lint report contained only the previous four warning categories. For a targeted repeat use the following command.
 
 ```sh
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
   --dependency-verification strict --console=plain --warning-mode all :app:checkMunicipalityBoundaryReader
 ```
 
-This task reads a local file. It cannot verify Android descriptor offsets, on-device performance or lifecycle handling. There is no new phone interaction to test yet. Wait for owner results and approval before the next step. Define how to handle unavailable points, shared edges, legacy snapshots and a fully excluded response before connecting the reader to municipality searches. Preserve the existing nearby flow.
+This task reads a local file. It cannot verify Android descriptor offsets, on-device performance or lifecycle handling.
+
+### Municipal filter handoff
+
+**Step 3C.2a, 13 December 2026.** The owner approved the [selection and persistence rules](DATA_SOURCES.md#municipal-result-filter). The same offline check now runs after offer matching and before a restored municipality result becomes visible. The [list and debug map](SPEC.md#proposed-separation-of-search-modes) share checked rows and transient exclusion counts. Total exclusion preserves the previous snapshot. Room v3, nearby searches, map consent, assets, permissions and dependencies remain unchanged.
+
+**Checks added.** The standalone [filter check](../app/src/test/java/com/dado/prezzicarburante/feature/search/MunicipalityFilterCheck.kt) covers real fixture order, one boundary load, a synthetic edge through the projected Arese reference, a point one millimetre outside, unavailable positions, total exclusion, an empty response, read failure and cancellation. The [map check](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) checks counts, markers, empty and error states and isolation from nearby results. These tasks run separately from the ordinary test task.
+
+The [Room suite](../app/src/androidTest/java/com/dado/prezzicarburante/data/cache/MunicipalitySearchCacheCheck.kt) uses the installed asset with a disposable database and offline transport. It covers mixed results, total exclusion, read failure, original timestamps, legacy lookup, invalid stored coordinates, fallback and unresolved snapshots. The [paired test](../app/src/androidTest/java/com/dado/prezzicarburante/data/cache/PairedMunicipalitySearchCheck.kt) uses the reader's two interior chord probes converted to WGS84 for the synthetic records. The nearby tests guard against municipal reads during restoration.
+
+**Local evidence.** The eight Python tests passed. Rechecking the existing APK confirmed the uncompressed boundary asset, catalogue, notice and six map assets. With a separate Python replay of the projection and decoded rings, the MI fixture had three points inside Arese (12065, 30892 and 37165). Both predecessor probes fell inside the combined territory. The two public outside points in the [Udine comparison](DATA_SOURCES.md#public-comparison-in-friuli-venezia-giulia) were outside and both provincial control points were inside. These checks use the existing data and do not exercise the new Kotlin code. The available APK and lint report predate this integration.
+
+**Owner checks pending.** Run from the repository root. Compare lint with the previous four categories.
+
+```sh
+./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
+  --dependency-verification strict --console=plain --warning-mode all \
+  :app:assembleDebug :app:assembleDebugAndroidTest :app:compileReleaseKotlin :app:test :app:lint \
+  :app:checkMunicipalityCatalogue :app:checkMunicipalityBoundaries \
+  :app:checkMunicipalityBoundaryReader :app:checkMunicipalityFilter \
+  :app:checkNearbyAreas :app:checkNearbyStations :app:checkNearbySearch \
+  :app:checkMapResourcePolicy :app:checkMapHttpClient :app:checkMapPrivacy \
+  :app:checkMapSession :app:checkMapSearchResults &&
+python3 -B tools/check_municipality_boundaries.py --apk app/build/outputs/apk/debug/app-debug.apk &&
+python3 -B tools/check_map_assets.py --apk app/build/outputs/apk/debug/app-debug.apk
+```
+
+Update in place and run the offline device suites. Keep the installation and its data.
+
+```sh
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk &&
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk &&
+python3 -B tools/check_map_device.py suites
+```
+
+1. If a municipality search was saved before the update, launch offline first. Verify filters, original time, eligible rows or the specific explanation. A saved nearby search should reopen unchanged. No location prompt should appear on startup.
+2. With location access disabled, search Udine for standard petrol and self-service. Compare the list, prices and map counts after consent. If the public response is unchanged, 34 of 36 stations qualify and the Cervignano and Pozzuolo points are absent even after expanding the view. Counts can change with MIMIT data. Recheck a paired municipality and an empty search.
+3. Reopen offline after a mixed result. The eligible rows and acquisition time should survive. Counts from the earlier live response should be gone. A failed refresh should retain matching checked rows. Change filters and confirm that stale rows and warnings clear. Report only anonymous outcomes. Do not send locations, logs or screenshots.
+
+Wait for owner results and “avanti” before step 3C.2b, which separates the radius controls. The owner also approved removing the reduced camera fit, “Mostra tutti” and diagnostics in step 3C.2c. These are still present in step 3C.2a. Price colours and station selection remain separate steps.
 
 ## Current implementation
 

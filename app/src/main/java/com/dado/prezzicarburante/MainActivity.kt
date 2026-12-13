@@ -27,6 +27,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.dado.prezzicarburante.data.cache.LastSearchDatabase
 import com.dado.prezzicarburante.data.cache.LastSearchRepository
+import com.dado.prezzicarburante.data.municipality.MunicipalityBoundaryReader
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import com.dado.prezzicarburante.data.nearby.NearbyAreaSelector
 import com.dado.prezzicarburante.data.nearby.currentLocation
@@ -60,7 +61,11 @@ class MainActivity : ComponentActivity() {
         val factory = viewModelFactory {
             addMapModel()
             initializer {
-                MunicipalitySearchViewModel(cache, { MunicipalityCatalogue.load(app.assets) }, restoreNearby = nearby::restore)
+                MunicipalitySearchViewModel(
+                    cache, { MunicipalityCatalogue.load(app.assets) },
+                    loadBoundary = { MunicipalityBoundaryReader.load(app.assets, it) },
+                    restoreNearby = nearby::restore,
+                )
             }
             initializer {
                 NearbySearchViewModel(cache, { currentLocation(app) }, { NearbySearch(NearbyAreaSelector.load(app.assets)) })

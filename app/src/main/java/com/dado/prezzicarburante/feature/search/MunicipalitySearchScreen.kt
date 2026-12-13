@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -116,7 +117,8 @@ internal fun MunicipalitySearchScreen(
         item {
             Text(stringResource(R.string.search_privacy), style = MaterialTheme.typography.bodySmall)
             Button(onClick = submit, enabled = form.canSearch && form.status != SearchStatus.Loading) {
-                val retry = form.status == SearchStatus.NetworkError || form.status == SearchStatus.InvalidResponse
+                val retry = form.status == SearchStatus.NetworkError || form.status == SearchStatus.InvalidResponse ||
+                    form.status == SearchStatus.BoundaryError
                 Text(stringResource(if (retry) R.string.search_retry else R.string.search_submit))
             }
         }
@@ -148,20 +150,41 @@ internal fun MunicipalitySearchScreen(
                     else -> R.string.search_data_error
                 })
             }
+            SearchStatus.BoundaryError -> item { StatusText(R.string.search_boundary_error) }
+            SearchStatus.UnresolvedSnapshot -> item { StatusText(R.string.search_unresolved_snapshot) }
             SearchStatus.CacheReadError -> item { StatusText(R.string.search_cache_read_error) }
             SearchStatus.CacheWriteError -> item { StatusText(R.string.search_cache_write_error) }
         }
         form.savedAt?.let { time ->
             item { Text(stringResource(R.string.search_saved_at, italianDateTimeFormat.format(time))) }
         }
+        form.exclusions?.let { item { MunicipalityWarnings(it) } }
         form.stations?.let { stations ->
             if (stations.isEmpty()) {
-                item { StatusText(R.string.search_empty) }
+                item { StatusText(if (form.allExcluded) R.string.search_all_excluded else R.string.search_empty) }
             } else {
                 items(stations) { station ->
                     StationCard(station, form.fuel) { viewModel.openStation(station) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun MunicipalityWarnings(counts: MunicipalityExclusions, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        if (counts.outside > 0) {
+            Text(
+                pluralStringResource(R.plurals.search_outside, counts.outside, counts.outside),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        if (counts.unavailable > 0) {
+            Text(
+                pluralStringResource(R.plurals.search_unavailable, counts.unavailable, counts.unavailable),
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }

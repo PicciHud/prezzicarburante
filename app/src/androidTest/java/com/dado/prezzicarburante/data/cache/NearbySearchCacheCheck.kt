@@ -43,7 +43,7 @@ internal suspend fun verifyNearbySearchCache(
         val municipality = LastSearch(19, "MI", "Arese", 1, "x", 1000, istatCode = "015009")
         cache.save(municipality, emptyList())
         val previous = checkNotNull(dao.read())
-        val town = MunicipalitySearchViewModel(cache, { catalogue })
+        val town = MunicipalitySearchViewModel(cache, { catalogue }, { error("Empty result needs no boundary") })
         check(town.state.first { it.status != SearchStatus.Restoring }.savedAt?.toEpochMilli() == 1000L)
 
         // Two public rows from the Arese MI fixture, in reverse price order.
@@ -190,6 +190,7 @@ private suspend fun verifyNearbyRestore(dao: LastSearchDao, catalogue: Municipal
     )
     val town = MunicipalitySearchViewModel(
         cache, { catalogue },
+        loadBoundary = { error("Nearby restoration must skip municipal boundaries") },
         source = OspzMunicipalitySearch { _, _ ->
             areaRequests++
             OspzHttpResponse(503, "")

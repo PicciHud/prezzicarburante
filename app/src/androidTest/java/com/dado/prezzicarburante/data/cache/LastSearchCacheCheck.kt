@@ -5,6 +5,7 @@ import android.app.Instrumentation
 import android.database.sqlite.SQLiteConstraintException
 import android.database.sqlite.SQLiteDatabase
 import android.os.Bundle
+import com.dado.prezzicarburante.data.municipality.MunicipalityBoundaryReader
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import com.dado.prezzicarburante.data.nearby.NearbyAreaSelector
 import com.dado.prezzicarburante.data.settings.SettingsRepositoryCheck
@@ -170,8 +171,9 @@ class LastSearchCacheCheck : Instrumentation() {
             dao.replace(empty)
             check(dao.read() == empty)
             val catalogue = MunicipalityCatalogue.load(targetContext.assets)
-            verifySearchCache(dao, catalogue)
-            verifyPairedSearch(dao, catalogue)
+            val loadBoundary = { code: String -> MunicipalityBoundaryReader.load(targetContext.assets, code) }
+            verifySearchCache(dao, catalogue, loadBoundary)
+            verifyPairedSearch(dao, catalogue, loadBoundary)
             verifyNearbySearchCache(dao, catalogue, NearbyAreaSelector.load(targetContext.assets))
         } finally {
             reopened.close()

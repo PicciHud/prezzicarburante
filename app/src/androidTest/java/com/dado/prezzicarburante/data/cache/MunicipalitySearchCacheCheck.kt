@@ -3,10 +3,12 @@ package com.dado.prezzicarburante.data.cache
 import com.dado.prezzicarburante.data.mimit.OspzHttpResponse
 import com.dado.prezzicarburante.data.mimit.OspzMunicipalitySearch
 import com.dado.prezzicarburante.data.mimit.OspzStationDetail
+import com.dado.prezzicarburante.data.municipality.MunicipalityBoundary
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import com.dado.prezzicarburante.data.settings.AppSettings
 import com.dado.prezzicarburante.data.settings.PreferredFuel
 import com.dado.prezzicarburante.data.settings.PreferredServiceMode
+import com.dado.prezzicarburante.feature.search.MunicipalityExclusions
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.SearchStatus
@@ -23,14 +25,21 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-internal suspend fun verifySearchCache(dao: LastSearchDao, catalogue: MunicipalityCatalogue) = withContext(Dispatchers.Main) {
+internal suspend fun verifySearchCache(
+    dao: LastSearchDao,
+    catalogue: MunicipalityCatalogue,
+    loadBoundary: (String) -> MunicipalityBoundary,
+) = withContext(Dispatchers.Main) {
     withTimeout(15_000) {
         val repository = LastSearchRepository(dao)
-        var response = OspzHttpResponse(200, """
-            {"success":true,"results":[{"id":30892,"name":"Iper Station Arese",
+        fun success(vararg rows: String) = OspzHttpResponse(200, """{"success":true,"results":[${rows.joinToString(",")}]}""")
+        val offer = """{"fuelId":3,"name":"Metano","isSelf":true,"price":2.065}"""
+        val local = """
+            {"id":30892,"name":"Iper Station Arese",
               "insertDate":"2026-12-07T23:43:14+01:00","location":{"lat":45.56176087890731,"lng":9.053292274475098},
-              "fuels":[{"fuelId":3,"name":"Metano","isSelf":true,"price":2.065}]}]}
-        """.trimIndent())
+              "fuels":[$offer]}
+        """.trimIndent()
+        var response = success(local)
         var requests = 0
         var requestedFuel = ""
         val source = OspzMunicipalitySearch { _, body ->
@@ -47,8 +56,8 @@ internal suspend fun verifySearchCache(dao: LastSearchDao, catalogue: Municipali
             check(id == 30892L)
             detailResponse
         }
-        suspend fun reopen(): MunicipalitySearchViewModel {
-            val vm = MunicipalitySearchViewModel(repository, { catalogue }, source, stationSource)
+        suspend fun reopen(boundary: (String) -> MunicipalityBoundary = loadBoundary): MunicipalitySearchViewModel {
+            val vm = MunicipalitySearchViewModel(repository, { catalogue }, boundary, source, stationSource)
             vm.state.first { it.status != SearchStatus.Restoring }
             return vm
         }
@@ -133,5 +142,72 @@ internal suspend fun verifySearchCache(dao: LastSearchDao, catalogue: Municipali
         offline.selectMunicipality("025075")
         check(offline.state.value.fuel == SearchFuel.Lpg && offline.state.value.mode == ServiceMode.Self)
         check(reopen().state.value == empty && requests == 4)
+
+        // The live and restored paths must use the installed asset, including its APK offset.
+        offline.changeTown("Arese")
+        offline.selectMunicipality("015009")
+        offline.changeFuel(SearchFuel.Methane)
+        offline.changeMode(ServiceMode.Self)
+        val missing = """{"id":101,"fuels":[$offer]}"""
+        val outside = """{"id":102,"location":{"lat":45.82927,"lng":13.331759},"fuels":[$offer]}"""
+        response = success(local, missing, outside)
+        offline.search()
+        val mixed = offline.state.first { it.status == SearchStatus.Idle }
+        val counts = MunicipalityExclusions(outside = 1, unavailable = 1, zeroPair = false)
+        check(mixed.stations == saved.stations && mixed.exclusions == counts && mixed.savedAt != null)
+        val snapshot = checkNotNull(dao.read())
+        check(snapshot.stations.single().stationId == selection.id && snapshot.offers.size == 1)
+        check(reopen().state.value == mixed.copy(exclusions = null))
+
+        response = success(missing, outside)
+        offline.search()
+        val excluded = offline.state.first { it.status == SearchStatus.Idle }
+        check(excluded.allExcluded && excluded.exclusions == counts && excluded.savedAt == null)
+        check(dao.read() == snapshot)
+        offline.changeMode(ServiceMode.Served)
+        check(offline.state.value.stations == null && offline.state.value.exclusions == null)
+
+        val broken = reopen { throw java.io.IOException() }
+        check(broken.state.value.status == SearchStatus.BoundaryError && broken.state.value.stations == null)
+        response = success(local)
+        broken.search()
+        val failure = broken.state.first { it.status != SearchStatus.Loading }
+        check(failure.status == SearchStatus.BoundaryError && failure.stations == null && dao.read() == snapshot)
+
+        val beforeRestore = requests
+        val row = snapshot.stations.single()
+        val storedOffer = snapshot.offers.single()
+        val legacy = snapshot.copy(
+            search = snapshot.search.copy(istatCode = null),
+            stations = listOf(
+                row,
+                row.copy(stationId = 101, position = 1, latitude = 91.0),
+                row.copy(stationId = 102, position = 2, latitude = 45.82927, longitude = 13.331759),
+            ),
+            offers = listOf(storedOffer, storedOffer.copy(stationId = 101), storedOffer.copy(stationId = 102)),
+        )
+        dao.replace(legacy)
+        val restored = reopen()
+        check(restored.state.value == mixed && dao.read() == legacy && requests == beforeRestore)
+        response = OspzHttpResponse(503, "")
+        restored.search()
+        check(restored.state.first { it.status == SearchStatus.NetworkError } == mixed.copy(status = SearchStatus.NetworkError))
+        check(dao.read() == legacy)
+        val rejected = legacy.copy(stations = legacy.stations.drop(1), offers = legacy.offers.drop(1))
+        dao.replace(rejected)
+        val hidden = reopen().state.value
+        check(hidden.allExcluded && hidden.exclusions == counts && hidden.savedAt == mixed.savedAt)
+        check(dao.read() == rejected)
+        for (criteria in listOf(
+            snapshot.search.copy(istatCode = "000000"),
+            LastSearch(17, "VI", "Nanto", 3, "1", 1000),
+        )) {
+            val unknown = snapshot.copy(search = criteria)
+            dao.replace(unknown)
+            val unresolved = reopen().state.value
+            check(unresolved.status == SearchStatus.UnresolvedSnapshot && !unresolved.canSearch)
+            check(unresolved.stations == null && dao.read() == unknown && requests == beforeRestore + 1)
+        }
+        dao.replace(snapshot)
     }
 }

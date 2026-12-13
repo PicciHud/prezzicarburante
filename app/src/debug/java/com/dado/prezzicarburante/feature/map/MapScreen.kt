@@ -17,6 +17,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.map.MapStyle
+import com.dado.prezzicarburante.feature.search.MunicipalityWarnings
 import com.dado.prezzicarburante.feature.search.ServiceMode
 import com.dado.prezzicarburante.feature.settings.AboutLink
 import java.io.IOException
@@ -55,22 +56,28 @@ internal fun MapScreen(
             val message = when {
                 pending -> R.string.search_loading
                 results == null -> R.string.map_start_search
+                results.municipalityMessage != null -> results.municipalityMessage
                 results.missingLocationCount > 0 -> R.string.map_no_locations
                 results.coverageWarning != null -> R.string.map_incomplete
                 results.radiusKm != null -> R.string.nearby_empty
                 else -> R.string.search_empty
             }
             MapMessage(R.string.map_search_area, message, onExit = onExit) {
-                if (!pending) results?.coverageWarning?.let { Text(stringResource(it)) }
+                if (!pending) {
+                    results?.coverageWarning?.let { Text(stringResource(it)) }
+                    results?.exclusions?.let { MunicipalityWarnings(it) }
+                }
             }
         } else if (!accepted) {
             MapMessage(R.string.map_notice_title, R.string.map_notice, onExit, R.string.map_continue, onAccept) {
+                results.exclusions?.let { MunicipalityWarnings(it) }
                 Text(stringResource(R.string.map_trial))
                 Text(stringResource(R.string.map_decision), style = MaterialTheme.typography.bodyMedium)
                 MapDiagnosticsButton(locations, framing.initial.checkExtent())
             }
         } else {
             val area = framing.area(showAll)
+            results.exclusions?.let { MunicipalityWarnings(it, Modifier.padding(horizontal = 16.dp)) }
             results.coverageWarning?.let { Text(stringResource(it), Modifier.padding(horizontal = 16.dp)) }
             if (results.missingLocationCount > 0) {
                 Text(stringResource(R.string.map_some_missing), Modifier.padding(horizontal = 16.dp))

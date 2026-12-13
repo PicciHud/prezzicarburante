@@ -4,6 +4,7 @@ import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzJsonReader
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
+import com.dado.prezzicarburante.feature.search.MunicipalityExclusions
 import com.dado.prezzicarburante.feature.search.NearbyForm
 import com.dado.prezzicarburante.feature.search.NearbySort
 import com.dado.prezzicarburante.feature.search.NearbyStatus
@@ -174,11 +175,26 @@ object MapSearchResultsCheck {
         val empty = checkNotNull(mapSearchResults(SearchForm(fuel = SearchFuel.Diesel, stations = emptyList()), hidden))
         check(empty.fuel == SearchFuel.Diesel)
         check(empty.stations.isEmpty() && empty.missingLocationCount == 0 && empty.coverageWarning == null)
-        check(empty.mapFraming() == null)
+        check(empty.mapFraming() == null && empty.municipalityMessage == null)
+        val exclusions = MunicipalityExclusions(outside = 2, unavailable = 1, zeroPair = true)
+        val excluded = SearchForm(stations = emptyList(), exclusions = exclusions)
+        val rejected = checkNotNull(mapSearchResults(excluded, hidden))
+        check(rejected.mapFraming() == null && rejected.priceMarkers().isEmpty())
+        check(rejected.exclusions == exclusions && rejected.municipalityMessage == R.string.search_all_excluded)
+        for ((status, message) in listOf(
+            SearchStatus.BoundaryError to R.string.search_boundary_error,
+            SearchStatus.UnresolvedSnapshot to R.string.search_unresolved_snapshot,
+        )) {
+            val result = checkNotNull(mapSearchResults(SearchForm(status = status), hidden))
+            check(result.municipalityMessage == message && result.mapFraming() == null)
+        }
 
         val fuel = SearchFuel.Petrol
         val offers = fuel.matchingStations(sample, ServiceMode.Self).filter { it.location != null }.take(3)
         check(offers.size == 3)
+        val filtered = checkNotNull(mapSearchResults(excluded.copy(stations = offers), hidden))
+        check(filtered.exclusions == exclusions && filtered.municipalityMessage == null && filtered.excludedZeroPair)
+        check(filtered.stations == offers && filtered.priceMarkers().map { it.id }.toSet() == offers.map { it.id }.toSet())
         val missing = offers[1].copy(location = null)
         val rows = listOf(offers.first(), missing, offers.last())
         val town = SearchForm(fuel = fuel, mode = ServiceMode.Self, stations = rows)
@@ -221,6 +237,7 @@ object MapSearchResultsCheck {
         check(mapSearchPending(town, NearbyForm(status = NearbyStatus.Searching)))
         check(!mapSearchPending(town.copy(status = SearchStatus.Restoring), restored))
         val byPrice = checkNotNull(mapSearchResults(town.copy(status = SearchStatus.Restoring), restored))
+        check(mapSearchResults(town.copy(exclusions = MunicipalityExclusions(1, 2, true)), restored) == byPrice)
         check(byPrice.stations.size == 39 && byPrice.stations == complete.map { it.station })
         check(byPrice.mode == ServiceMode.Both && byPrice.fuel == SearchFuel.Petrol && byPrice.radiusKm == 5)
         check(byPrice.missingLocationCount == 0 && byPrice.coverageWarning == null)

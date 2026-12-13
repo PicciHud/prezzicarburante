@@ -1,6 +1,8 @@
 package com.dado.prezzicarburante.feature.map
 
+import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzStation
+import com.dado.prezzicarburante.feature.search.MunicipalityExclusions
 import com.dado.prezzicarburante.feature.search.NearbyForm
 import com.dado.prezzicarburante.feature.search.NearbyStatus
 import com.dado.prezzicarburante.feature.search.SearchForm
@@ -18,6 +20,8 @@ internal data class MapSearchResults(
     val missingLocationCount: Int,
     val excludedZeroPair: Boolean,
     val coverageWarning: Int?,
+    val exclusions: MunicipalityExclusions? = null,
+    val municipalityMessage: Int? = null,
 )
 
 private fun OspzStation.hasZeroPair(): Boolean = location?.let {
@@ -54,7 +58,14 @@ internal fun mapSearchResults(town: SearchForm, nearby: NearbyForm): MapSearchRe
     }
 
     if (town.status == SearchStatus.Restoring) return null
-    val rows = town.stations ?: return null
+    val message = when {
+        town.status == SearchStatus.BoundaryError -> R.string.search_boundary_error
+        town.status == SearchStatus.UnresolvedSnapshot -> R.string.search_unresolved_snapshot
+        town.allExcluded -> R.string.search_all_excluded
+        else -> null
+    }
+    if (town.stations == null && message == null) return null
+    val rows = town.stations.orEmpty()
     val stations = rows.filter { it.hasMapLocation() }
     return MapSearchResults(
         fuel = town.fuel,
@@ -62,7 +73,9 @@ internal fun mapSearchResults(town: SearchForm, nearby: NearbyForm): MapSearchRe
         radiusKm = null,
         stations = stations,
         missingLocationCount = rows.size - stations.size,
-        excludedZeroPair = rows.any { it.hasZeroPair() },
+        excludedZeroPair = town.exclusions?.zeroPair == true || rows.any { it.hasZeroPair() },
+        exclusions = town.exclusions,
+        municipalityMessage = message,
         coverageWarning = null,
     )
 }

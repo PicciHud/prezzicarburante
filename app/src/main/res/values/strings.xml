@@ -52,6 +52,17 @@
     <string name="search_cache_read_error">Impossibile leggere la ricerca salvata. Puoi avviare una nuova ricerca.</string>
     <string name="search_cache_write_error">Ricerca completata, ma il salvataggio sul dispositivo non è riuscito.</string>
     <string name="search_empty">Nessun impianto trovato in questo comune con i filtri selezionati.</string>
+    <string name="search_boundary_error">Impossibile verificare i confini del comune. Riprova dalla lista.</string>
+    <string name="search_unresolved_snapshot">Impossibile identificare il comune della ricerca salvata. Seleziona un comune e avvia una nuova ricerca.</string>
+    <string name="search_all_excluded">Nessun impianto verificabile nel comune selezionato.</string>
+    <plurals name="search_outside">
+        <item quantity="one">%1$d impianto escluso perché fuori dal comune.</item>
+        <item quantity="other">%1$d impianti esclusi perché fuori dal comune.</item>
+    </plurals>
+    <plurals name="search_unavailable">
+        <item quantity="one">%1$d impianto escluso per coordinate mancanti o non valide.</item>
+        <item quantity="other">%1$d impianti esclusi per coordinate mancanti o non valide.</item>
+    </plurals>
     <string name="search_network_error">Impossibile completare la ricerca. Controlla la connessione e riprova.</string>
     <string name="search_data_error">Risposta del servizio non valida. Riprova più tardi.</string>
     <string name="station_fallback">Impianto %1$d</string>

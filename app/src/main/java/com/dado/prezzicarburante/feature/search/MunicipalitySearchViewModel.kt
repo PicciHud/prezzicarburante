@@ -10,6 +10,7 @@ import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.OspzStationDetail
 import com.dado.prezzicarburante.data.municipality.MimitTown
 import com.dado.prezzicarburante.data.municipality.Municipality
+import com.dado.prezzicarburante.data.municipality.MunicipalityBoundary
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import com.dado.prezzicarburante.data.settings.AppSettings
 import java.io.IOException
@@ -24,6 +25,7 @@ import kotlinx.coroutines.withContext
 
 internal enum class SearchStatus {
     Restoring, Idle, Loading, NetworkError, InvalidResponse, CacheReadError, CacheWriteError,
+    BoundaryError, UnresolvedSnapshot,
 }
 
 internal sealed interface StationDetailState {
@@ -43,10 +45,14 @@ internal data class SearchForm(
     val mode: ServiceMode = ServiceMode.Both,
     val status: SearchStatus = SearchStatus.Idle,
     val stations: List<OspzStation>? = null,
+    val exclusions: MunicipalityExclusions? = null,
     val savedAt: Instant? = null,
     val fuelEdited: Boolean = false,
     val modeEdited: Boolean = false,
 ) {
+    val allExcluded: Boolean
+        get() = stations?.isEmpty() == true && exclusions != null
+
     val canSearch: Boolean
         get() = selected != null
 
@@ -59,6 +65,7 @@ internal data class SearchForm(
 internal class MunicipalitySearchViewModel(
     private val cache: LastSearchRepository,
     loadCatalogue: () -> MunicipalityCatalogue,
+    private val loadBoundary: (String) -> MunicipalityBoundary,
     private val source: OspzMunicipalitySearch = OspzMunicipalitySearch(),
     private val stationSource: OspzStationDetail = OspzStationDetail(),
     restoreNearby: (SavedSearch) -> Unit = {},
@@ -92,7 +99,9 @@ internal class MunicipalitySearchViewModel(
                         restoreNearby(saved)
                         SearchForm()
                     }
-                    else -> withContext(Dispatchers.IO) { saved.toForm() }.also { lastSaved = it }
+                    else -> withContext(Dispatchers.IO) { saved.toForm() }.also {
+                        if (it.savedAt != null) lastSaved = it
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -100,7 +109,9 @@ internal class MunicipalitySearchViewModel(
                 SearchForm(status = SearchStatus.CacheReadError)
             }
             // Room and DataStore can finish in either order. An empty saved list is still a result.
-            val initial = if (restored.stations == null) restored.withDefaults(defaults) else restored
+            val initial = if (restored.selected == null && restored.legacyTown == null) {
+                restored.withDefaults(defaults)
+            } else restored
             form.value = initial.copy(catalogueUnavailable = catalogue == null)
             cache.savedCriteria.collect { criteria ->
                 if (criteria?.radiusKm != null) {
@@ -122,7 +133,7 @@ internal class MunicipalitySearchViewModel(
         }
     }
 
-    private fun SavedSearch.toForm(): SearchForm {
+    private suspend fun SavedSearch.toForm(): SearchForm {
         val regionId = requireNotNull(criteria.regionId)
         val province = requireNotNull(criteria.province)
         val town = requireNotNull(criteria.town)
@@ -131,14 +142,16 @@ internal class MunicipalitySearchViewModel(
         } else {
             catalogue?.singleTownForSnapshot(regionId, province, town)
         }
-        return SearchForm(
+        val query = SearchForm(
             town = selected?.officialName ?: town,
             selected = selected,
             legacyTown = if (selected == null) MimitTown(regionId, province, town) else null,
             fuel = SearchFuel.entries.single { it.portalId == criteria.fuelId },
             mode = ServiceMode.entries.single { it.code == criteria.modeCode },
-            stations = stations, savedAt = Instant.ofEpochMilli(criteria.fetchedAt),
         )
+        if (selected == null) return query.copy(status = SearchStatus.UnresolvedSnapshot)
+        val checked = query.withCheckedStations(stations, loadBoundary)
+        return if (checked.stations == null) checked else checked.copy(savedAt = Instant.ofEpochMilli(criteria.fetchedAt))
     }
 
     fun openStation(selection: OspzStation) {
@@ -190,7 +203,10 @@ internal class MunicipalitySearchViewModel(
     private fun edit(next: SearchForm) {
         request?.cancel()
         val saved = lastSaved?.takeIf { it.matchesSelection(next) }
-        form.value = next.copy(status = SearchStatus.Idle, stations = saved?.stations, savedAt = saved?.savedAt)
+        form.value = next.copy(
+            status = SearchStatus.Idle, stations = saved?.stations,
+            exclusions = saved?.exclusions, savedAt = saved?.savedAt,
+        )
     }
 
     fun search() {
@@ -200,10 +216,11 @@ internal class MunicipalitySearchViewModel(
         if (query.status == SearchStatus.Loading) return
         form.value = query.copy(status = SearchStatus.Loading)
         request = viewModelScope.launch {
-            val stations = try {
+            val result = try {
                 withContext(Dispatchers.IO) {
                     val response = source.search(municipality, query.fuel.queryCode(query.mode))
-                    query.fuel.matchingStations(response, query.mode)
+                    val candidates = query.fuel.matchingStations(response, query.mode)
+                    query.withCheckedStations(candidates, loadBoundary)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -215,6 +232,11 @@ internal class MunicipalitySearchViewModel(
                 return@launch
             }
 
+            val stations = result.stations
+            if (stations == null || result.allExcluded) {
+                form.value = result
+                return@launch
+            }
             val criteria = LastSearch(
                 regionId = municipality.requestTowns.first().regionId,
                 province = municipality.displayProvince, town = municipality.officialName,
@@ -223,12 +245,12 @@ internal class MunicipalitySearchViewModel(
             )
             form.value = try {
                 withContext(Dispatchers.IO) { cache.save(criteria, stations) }
-                query.copy(status = SearchStatus.Idle, stations = stations, savedAt = Instant.ofEpochMilli(criteria.fetchedAt))
-                    .also { lastSaved = it }
+                result.copy(savedAt = Instant.ofEpochMilli(criteria.fetchedAt))
+                    .also { lastSaved = it.copy(exclusions = null) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                query.copy(status = SearchStatus.CacheWriteError, stations = stations, savedAt = null)
+                result.copy(status = SearchStatus.CacheWriteError)
             }
         }
     }
@@ -241,10 +263,12 @@ internal class MunicipalitySearchViewModel(
         } catch (_: Exception) {
             null
         }
-        form.value = if (saved != null && saved.matchesSelection(query)) {
-            query.copy(status = status, stations = saved.stations, savedAt = saved.savedAt)
-        } else {
-            query.copy(status = status)
+        form.value = when {
+            saved == null || !saved.matchesSelection(query) -> query.copy(status = status)
+            saved.status == SearchStatus.BoundaryError -> saved
+            else -> query.copy(
+                status = status, stations = saved.stations, exclusions = saved.exclusions, savedAt = saved.savedAt,
+            )
         }
     }
 }

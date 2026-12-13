@@ -2,6 +2,7 @@ package com.dado.prezzicarburante.data.cache
 
 import com.dado.prezzicarburante.data.mimit.OspzHttpResponse
 import com.dado.prezzicarburante.data.mimit.OspzMunicipalitySearch
+import com.dado.prezzicarburante.data.municipality.MunicipalityBoundary
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.SearchFuel
@@ -17,12 +18,19 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-internal suspend fun verifyPairedSearch(dao: LastSearchDao, catalogue: MunicipalityCatalogue) = withContext(Dispatchers.Main) {
+internal suspend fun verifyPairedSearch(
+    dao: LastSearchDao,
+    catalogue: MunicipalityCatalogue,
+    loadBoundary: (String) -> MunicipalityBoundary,
+) = withContext(Dispatchers.Main) {
     withTimeout(15_000) {
         val repository = LastSearchRepository(dao)
         fun response(vararg ids: Int, self: Boolean = true): OspzHttpResponse {
             val rows = ids.joinToString(",") { id ->
-                """{"id":$id,"fuels":[{"fuelId":1,"name":"Benzina","isSelf":$self,"price":1.8}]}"""
+                // Interior chord midpoints from the two predecessor probes in MunicipalityBoundaryReaderCheck.
+                val point = if (id == 103) """{"lat":45.426906171,"lng":11.587127846}"""
+                    else """{"lat":45.436297396,"lng":11.608754487}"""
+                """{"id":$id,"location":$point,"fuels":[{"fuelId":1,"name":"Benzina","isSelf":$self,"price":1.8}]}"""
             }
             return OspzHttpResponse(200, """{"success":true,"results":[$rows]}""")
         }
@@ -47,7 +55,7 @@ internal suspend fun verifyPairedSearch(dao: LastSearchDao, catalogue: Municipal
             }
         }
         suspend fun reopen(): MunicipalitySearchViewModel {
-            val vm = MunicipalitySearchViewModel(repository, { catalogue }, source)
+            val vm = MunicipalitySearchViewModel(repository, { catalogue }, loadBoundary, source)
             vm.state.first { it.status != SearchStatus.Restoring }
             return vm
         }
