@@ -12,7 +12,7 @@ The owner completed device verification for settings and lint at `d57a52c` on `f
 
 At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update.
 
-The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. [Step 2E](#debug-map-device-checks) is approved and awaiting owner device results. No rendering result has been reported.
+The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. [Step 2E](#debug-map-device-checks) is in progress. Both device suites passed and the update preserved the saved search and preferences. Map results are pending.
 
 ## Repository privacy review
 
@@ -155,7 +155,9 @@ Repeat the [APK asset check](#debug-style-checks) after the build. Do not infer 
 
 ### Debug map device checks
 
-**Step 2E approved on 13 December 2026. Device results pending.** Use the two debug APKs from `63d7b12`. The [owner-run helper](../tools/check_map_device.py) needs Python 3 and one authorized ADB target. The helper is independent of the APKs. No rebuild is needed for the helper alone. Keep raw logs, screenshots, paths and device details private.
+**Step 2E approved on 13 December 2026.** The owner reported that the Settings and Room suites passed and confirmed that the saved search and preferences survived the in-place update. The `before` and `after` summaries and manual map results are pending.
+
+**Repeat procedure.** Use the two debug APKs from `63d7b12`. The [owner-run helper](../tools/check_map_device.py) needs Python 3 and one authorized ADB target. The helper is independent of the APKs. No rebuild is needed for the helper alone. Keep raw logs, screenshots, paths and device details private.
 
 1. Keep the existing app installed. Save a complete municipality search for a public reference such as Arese and note the preferences privately. Disable connectivity and location. Update both APKs [in place](https://developer.android.com/tools/adb) and run the existing Settings and Room suites. Stop if installation or either suite fails. Do not uninstall, grant permissions or clear app data to work around an error.
 

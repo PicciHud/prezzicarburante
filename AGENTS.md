@@ -28,7 +28,7 @@ At `bd4999f` the owner reported a successful step 2C.5 build and passing [integr
 
 At `63d7b12` the owner reported a successful step 2D build, a passing [expanded session check](docs/NOTES.md#debug-map-preview) and six matching assets in source and APK. The [debug-only AndroidView preview](docs/SPEC.md#map) starts at a public Arese reference point. Keep release navigation free of map UI and SDK dependencies.
 
-The owner approved [step 2E device verification](docs/NOTES.md#debug-map-device-checks). Local APK and lint inspection passed. The owner performs the in-place update and device checks. Wait for anonymized results before claiming rendering, storage or privacy verification. Station overlays and shared search state remain deferred.
+During [step 2E device verification](docs/NOTES.md#debug-map-device-checks), the owner reported that the Settings and Room suites passed and the saved search and preferences survived the in-place update. The `before` and `after` summaries and manual map results are pending. Station overlays and shared search state remain deferred.
 
 The owner accepted the residual FreeType risk for the debug experiment only. **Before any public distribution of a build containing MapLibre, repeat the [native security review](docs/DATA_SOURCES.md#native-security-review) and obtain explicit owner approval.** Bundled styles reduce exposure to remote fonts without fixing native vulnerabilities. Show the [first-use privacy notice](docs/SPEC.md#map) before any map request.
 
