@@ -12,7 +12,9 @@ Related documents (update them at the end of each task if they change):
 
 The owner merged `feature/android-bootstrap` into `main` at `7ce4e44` and created `feature/map`. At `ae553df` the owner confirmed the build, Settings and Room suites, phone behaviour and persistence of the map notice choice. See the [current handoff](docs/NOTES.md#current-handoff) for pending work and the [verification commands](docs/NOTES.md#verification-commands).
 
-At `16a0d24` the owner reported a passing build, both device suites and correct phone behaviour for the [separate search controls](docs/SPEC.md#separation-of-search-modes). At `b0dc46e` the owner reported passing tests for the full map fit and removal of temporary controls. Keep the invisible municipal centre and blue nearby reference. Step 3C.3 implements [price colours](docs/DATA_SOURCES.md#local-station-prices) across the entire mapped result. Preserve ties and the non-colour cue. Wait for verification and the owner's “avanti” before station selection.
+At `16a0d24` the owner reported a passing build, both device suites and correct phone behaviour for the [separate search controls](docs/SPEC.md#separation-of-search-modes). At `b0dc46e` the owner reported passing tests for the full map fit and removal of temporary controls. Keep the invisible municipal centre and blue nearby reference. At `fe9a5f6` the owner confirmed the build, both device suites and correct [price colours](docs/DATA_SOURCES.md#local-station-prices) and amounts on the phone. Preserve ties and the non-colour cue.
+
+Step 3D adds [map selection](docs/DATA_SOURCES.md#map-station-selection) in debug only. Keep taps local to the current overlay. Retain the price scale, camera gestures and blue reference. Wait for verification and the owner's “avanti” before step 3E (station card).
 
 ### Decisions to preserve
 

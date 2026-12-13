@@ -31,8 +31,9 @@ object MapSearchResultsCheck {
         checkFraming(milan.take(7))
         checkPrices(milan)
         checkLayout()
+        checkSelection()
         checkCentre(town)
-        println("Offline map results passed for active lists, coverage, reference points, full bounds, prices, colours, contrast and label placement.")
+        println("Offline map results passed for active lists, coverage, reference points, full bounds, prices, colours, contrast, label placement and selection.")
     }
 
     private fun checkCentre(town: SearchForm) {
@@ -161,6 +162,70 @@ object MapSearchResultsCheck {
         check(place(199f, 3f) && layout.left == 135f && layout.top == 8f)
         check(place(1f, 99f) && layout.left == 5f)
         check(!place(100f, 50f, width = 199f))
+        layout.reset()
+        check(layout.place(50f, 60f, 60f, 20f, 6f, 200f, 100f, anchorGap = 16f))
+        check(layout.top == 24f)
+        layout.reset()
+        check(layout.place(50f, 5f, 60f, 20f, 6f, 200f, 100f, anchorGap = 16f))
+        check(layout.top == 21f)
+    }
+
+    private fun checkSelection() {
+        val selection = MarkerSelection(4)
+        fun tap(x: Float, y: Float, expected: Int) {
+            val changed = selection.selected != expected
+            check(selection.tap(x, y, 24f) == changed && selection.selected == expected)
+            val order = (0..3).map(selection::indexAt)
+            check(order.sorted() == (0..3).toList())
+            if (expected >= 0) check(order.first() == expected)
+            check(order.filter { it != expected } == (0..3).filter { it != expected })
+        }
+
+        tap(10f, 10f, -1)
+        selection.dot(0, 40f, 60f)
+        selection.dot(1, 80f, 60f)
+        selection.dot(2, 40f, 45f)
+        selection.label(0, 10f, 34f, 70f, 54f)
+        tap(40f, 45f, 0) // The visible label covers the third dot.
+        tap(10f, 34f, -1) // Tap the same price again.
+        tap(40f, 25f, -1) // The covered dot cannot win just outside that label.
+        tap(60f, 60f, 0) // Equal distance follows price order.
+        tap(61f, 60f, 1)
+        tap(104f, 60f, -1)
+        tap(104.1f, 60f, -1)
+        tap(104f, 60f, 1)
+        tap(Float.NaN, 60f, 1)
+        tap(150f, 60f, -1)
+
+        // Only a price that survived collision handling gets a label target.
+        selection.beginFrame()
+        val layout = MarkerLayout(2)
+        for (i in 0..1) {
+            val x = 70f + 25f * i
+            selection.dot(i, x, 80f)
+            if (layout.place(x, 80f, 60f, 20f, 6f, 200f, 120f)) {
+                selection.label(i, layout.left, layout.top, layout.left + 60f, layout.top + 20f)
+            }
+        }
+        tap(120f, 55f, -1)
+        tap(95f, 80f, 1) // The second dot is still visible and can take priority.
+        selection.beginFrame()
+        check(selection.selected == 1)
+        selection.dot(1, 150f, 100f)
+        tap(95f, 80f, -1) // Previous frame coordinates are gone.
+        tap(150f, 100f, 1)
+        selection.dot(0, 150f, 100f)
+        tap(150f, 100f, -1) // Selected dot was on top.
+        tap(150f, 100f, 0)
+
+        selection.beginFrame()
+        selection.reference(90f, 90f, 15f)
+        selection.dot(3, 90f, 90f)
+        selection.label(3, 60f, 45f, 120f, 65f)
+        tap(90f, 90f, -1)
+        tap(90f, 110f, -1)
+        tap(90f, 55f, 3)
+        check(MarkerSelection(4).selected == -1)
     }
 
     private fun checkFraming(sample: List<OspzStation>) {

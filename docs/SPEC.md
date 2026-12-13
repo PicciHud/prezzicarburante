@@ -124,7 +124,7 @@ A successful response replaces the search offers with every offer returned for t
 
 **Remaining station features.**
 
-- When a station is selected: highlight it and display an information card (price, name, address, date) with a "Directions" button. The button opens the default navigation app with the station's coordinates as the destination. No built-in navigation.
+- Step 3E will add a station card with price, name, address, date and “Indicazioni”. Directions open an external maps app.
 - Clustering at low zoom levels or when markers overlap; individual markers at higher zoom levels. Choose the solution based on the capabilities of the selected MapLibre version. Do not add another library without first verifying that it is necessary.
 - Consistent selection between Map and List. Proper handling of zoom, visible area, and search results.
 
@@ -143,7 +143,9 @@ Both searches use [one set of bounds](DATA_SOURCES.md#station-camera). A distant
 
 **Price markers, step 3C.** The heading identifies the fuel and service choice. Each usable station has a dot. Its [price label](DATA_SOURCES.md#local-station-prices) shows the lowest available price for the selected fuel and service filter. With “Entrambi”, “Minimo per impianto” means the lowest matching offer at each station. Use three decimal places and €/kg for methane or €/l for the other fuels. A white dash on grey indicates a missing price. Prices belong to the displayed search, including restored results. Check dates and individual offers in “Lista”.
 
-When space is limited, give the lowest prices priority. Pan or zoom in to separate nearby labels. Dots can overlap or sit underneath labels. Stations with identical coordinates can remain indistinguishable. The initial view can contain more stations than there is room for price labels. The overlay leaves gestures to the map. Individual markers have no tap action yet. See the [original price checks](NOTES.md#debug-map-price-markers) and [current device checks](NOTES.md#verification-commands).
+When space is limited, give the selected label priority, then prefer lower prices. Pan or zoom in to separate nearby labels. Dots can overlap or sit underneath labels. Stations with identical coordinates can remain indistinguishable. The initial view can contain more stations than there is room for price labels. See the [original price checks](NOTES.md#debug-map-price-markers) and [current device checks](NOTES.md#verification-commands).
+
+**Station selection, step 3D.** Tap a visible price or a station dot to select it. A navy and white outline highlights the label and a ring marks the point. The price, colour and any minimum star stay unchanged. Tap another station to switch, or tap the selection again or empty space to clear it. A visible price takes precedence over dots beneath it. The blue position reference is never a station target. [Selection](DATA_SOURCES.md#map-station-selection) stays with the marker during pan and zoom and resets on replacement of the results or recreation of the preview. Back still returns to “Lista”. Station details and directions are available from the list.
 
 Keep linked credits for OpenFreeMap, © OpenMapTiles and © OpenStreetMap contributors centred in a full-width footer below the map, with the navigation surface colour in either theme, including when a station card is open. Provide offline access to the [style notices](../app/src/debug/assets/map/NOTICE.txt) from the map. Keep fuel data attribution separate. Make the same privacy information available in “Impostazioni”. If the basemap cannot load, explain the failure and keep the list, saved search and external directions available. [Privacy and network proposal](DATA_SOURCES.md#map-network-and-storage-proposal)
 

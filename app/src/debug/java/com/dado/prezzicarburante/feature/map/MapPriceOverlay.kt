@@ -9,11 +9,12 @@ import android.util.TypedValue
 import android.view.View
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.feature.search.SearchFuel
+import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 
-/** A non-interactive sibling of the MapView. All text is drawn with Android's local font. */
+/** MapLibre handles gestures. This sibling draws prices and resolves confirmed taps on the last frame. */
 internal class MapPriceOverlay(context: Context, private val onFailure: () -> Unit) :
-    View(context), MapLibreMap.OnCameraMoveListener, MapLibreMap.OnCameraIdleListener {
+    View(context), MapLibreMap.OnCameraMoveListener, MapLibreMap.OnCameraIdleListener, MapLibreMap.OnMapClickListener {
     private class Label(val text: String, val width: Float, val style: MarkerStyle)
 
     private val dp = resources.displayMetrics.density
@@ -34,6 +35,8 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
     private var coordinates = DoubleArray(0)
     private var pixels = DoubleArray(0)
     private var layout = MarkerLayout(0)
+    private var selection = MarkerSelection(0)
+    private var frameReady = false
 
     init {
         visibility = INVISIBLE
@@ -45,16 +48,38 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
         map = ready
         ready.addOnCameraMoveListener(this)
         ready.addOnCameraIdleListener(this)
+        ready.addOnMapClickListener(this)
     }
 
     fun release() {
         val previous = map ?: return
         map = null
+        frameReady = false
+        previous.removeOnMapClickListener(this)
         previous.removeOnCameraMoveListener(this)
         previous.removeOnCameraIdleListener(this)
     }
 
-    override fun onCameraMove() = postInvalidateOnAnimation()
+    override fun onMapClick(point: LatLng): Boolean {
+        val ready = map ?: return false
+        if (!frameReady || !isShown) return false
+        val tap = try {
+            ready.projection.toScreenLocation(point)
+        } catch (_: RuntimeException) {
+            return false
+        } catch (_: LinkageError) {
+            return false
+        }
+        if (!selection.tap(tap.x, tap.y, 24 * dp)) return false
+        invalidate()
+        return true
+    }
+
+    override fun onCameraMove() {
+        frameReady = false
+        postInvalidateOnAnimation()
+    }
+
     override fun onCameraIdle() = postInvalidateOnAnimation()
 
     fun submit(items: List<MapPriceMarker>, selected: SearchFuel, anchor: MapReference?) {
@@ -69,6 +94,8 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
             coordinates[2 * items.size + 1] = anchor.point.longitude
         }
         pixels = DoubleArray(coordinates.size)
+        frameReady = false
+        selection = MarkerSelection(items.size)
         layout = MarkerLayout(count)
         val styles = items.priceStyles()
         labels = items.mapIndexed { i, marker ->
@@ -87,6 +114,14 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
         invalidate()
     }
 
+    private fun drawBadge(
+        canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, inset: Float, color: Int,
+    ) {
+        fill.color = color
+        val radius = 8 * dp + inset
+        canvas.drawRoundRect(left - inset, top - inset, right + inset, bottom + inset, radius, radius, fill)
+    }
+
     private fun drawReference(canvas: Canvas, x: Float, y: Float, kind: ReferenceKind) {
         fill.color = Color.argb(55, 0, 98, 235)
         canvas.drawCircle(x, y, 15 * dp, fill)
@@ -101,6 +136,7 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
     }
 
     override fun onDraw(canvas: Canvas) {
+        frameReady = false
         val ready = map ?: return
         if (labels.isEmpty()) return
         try {
@@ -114,11 +150,20 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
         val h = height.toFloat()
         val gap = 6 * dp
         layout.reset()
+        selection.beginFrame()
         // Draw dots first so that a lower-priority station never obscures a price.
-        for (i in labels.lastIndex downTo 0) {
+        for (rank in labels.lastIndex downTo 0) {
+            val i = selection.indexAt(rank)
             val x = pixels[2 * i].toFloat()
             val y = pixels[2 * i + 1].toFloat()
             if (x !in 0f..w || y !in 0f..h) continue
+            selection.dot(i, x, y)
+            if (i == selection.selected) {
+                fill.color = Color.WHITE
+                canvas.drawCircle(x, y, 11 * dp, fill)
+                fill.color = SELECTION_COLOR
+                canvas.drawCircle(x, y, 9 * dp, fill)
+            }
             val style = labels[i].style
             val radius = if (style.isMinimum) 4.5f * dp else 3.5f * dp
             fill.color = style.foreground
@@ -130,12 +175,18 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
         val refX = if (anchor == null) Float.NaN else pixels[2 * labels.size].toFloat()
         val refY = if (anchor == null) Float.NaN else pixels[2 * labels.size + 1].toFloat()
         val visible = refX in 0f..w && refY in 0f..h
-        if (visible) layout.reservePoint(refX, refY, 15 * dp)
-        for (i in labels.indices) {
+        if (visible) {
+            layout.reservePoint(refX, refY, 15 * dp)
+            selection.reference(refX, refY, 15 * dp)
+        }
+        for (rank in labels.indices) {
+            val i = selection.indexAt(rank)
             val x = pixels[2 * i].toFloat()
             val y = pixels[2 * i + 1].toFloat()
             val label = labels[i]
-            if (!layout.place(x, y, label.width, heightPx, gap, w, h)) continue
+            val selected = i == selection.selected
+            val anchorGap = if (selected) 16 * dp else gap
+            if (!layout.place(x, y, label.width, heightPx, gap, w, h, anchorGap)) continue
             val left = layout.left
             val top = layout.top
             val right = left + label.width
@@ -143,13 +194,20 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
             val edge = x.coerceIn(left + gap, right - gap)
             fill.color = label.style.background
             canvas.drawLine(x, y, edge, if (y < top) top else bottom, fill)
-            fill.color = label.style.foreground
-            canvas.drawRoundRect(left - dp, top - dp, right + dp, bottom + dp, 9 * dp, 9 * dp, fill)
-            fill.color = label.style.background
-            canvas.drawRoundRect(left, top, right, bottom, 8 * dp, 8 * dp, fill)
+            val border = if (selected) 4 * dp else dp
+            selection.label(i, left - border, top - border, right + border, bottom + border)
+            if (selected) {
+                drawBadge(canvas, left, top, right, bottom, border, SELECTION_COLOR)
+                drawBadge(canvas, left, top, right, bottom, 2 * dp, Color.WHITE)
+            }
+            drawBadge(canvas, left, top, right, bottom, dp, label.style.foreground)
+            drawBadge(canvas, left, top, right, bottom, 0f, label.style.background)
             textPaint.color = label.style.foreground
             canvas.drawText(label.text, left + label.width / 2, top + baseline, textPaint)
         }
         if (visible && anchor != null) drawReference(canvas, refX, refY, anchor.kind)
+        frameReady = true
     }
 }
+
+private val SELECTION_COLOR = 0xFF14213D.toInt()

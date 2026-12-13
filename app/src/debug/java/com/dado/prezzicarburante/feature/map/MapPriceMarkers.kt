@@ -66,7 +66,7 @@ internal class MarkerPriceFormat {
     fun amount(thousandths: Long): String = format.format(BigDecimal.valueOf(thousandths, 3))
 }
 
-// Reserve the label and its anchor in price order. Reuse the rectangles across frames.
+// Reserve the selected price first, then the remaining labels in price order. Reuse the rectangles across frames.
 internal class MarkerLayout(capacity: Int) {
     private val boxes = FloatArray(capacity * 4)
     private var used = 0
@@ -91,14 +91,14 @@ internal class MarkerLayout(capacity: Int) {
 
     fun place(
         x: Float, y: Float, width: Float, height: Float, gap: Float,
-        screenWidth: Float, screenHeight: Float,
+        screenWidth: Float, screenHeight: Float, anchorGap: Float = gap,
     ): Boolean {
         val maxLeft = screenWidth - width - gap
         if (x !in 0f..screenWidth || y !in 0f..screenHeight || maxLeft < gap) return false
         left = (x - width / 2).coerceIn(gap, maxLeft)
         val right = left + width
-        var above = y - gap - height
-        var below = y + gap
+        var above = y - anchorGap - height
+        var below = y + anchorGap
         // Allow a station at the reference itself. Move its price clear of the icon.
         if (hasReference && left < boxes[2] + gap && right + gap > boxes[0]) {
             if (above < boxes[3] + gap && above + height + gap > boxes[1]) above = boxes[1] - gap - height
