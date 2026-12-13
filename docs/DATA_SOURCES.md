@@ -703,7 +703,7 @@ Camera changes during interaction do not alter the search. New bounds or a recre
 
 #### Municipality framing investigation
 
-At `8bff18a` the [device report](NOTES.md#debug-map-camera) showed incorrect municipality framing. [Nearby filtering](#offline-nearby-station-filter) already excludes stations outside the selected radius. Municipality results use every projectable station position. A single remote point can change the whole extent. The [MapLibre fit](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/src/mln/map/map.cpp) uses the centre of the projected bounds with symmetric padding. A desktop calculation combining the public Arese reference and a synthetic zero latitude and longitude placed that centre in Africa. This illustrates one failure mode. There is no evidence that the phone received a zero coordinate.
+At `8bff18a` the [device report](NOTES.md#debug-map-camera) showed incorrect municipality framing. [Nearby filtering](#offline-nearby-station-filter) already excludes stations outside the selected radius. Municipality results use every projectable station position. A single remote point can change the whole extent. The [MapLibre fit](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/src/mln/map/map.cpp) uses the centre of the projected bounds with symmetric padding. A desktop calculation combining the public Arese reference and a synthetic zero latitude and longitude placed that centre in Africa. This illustrates one failure mode. At this stage there was no device evidence of a zero pair. The [subsequent check](#municipality-framing-observations) confirmed one in the active results.
 
 On 13 December 2026 a local comparison used the national MIMIT [registry](https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv) and [prices](https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv) dated 12 December. Both were processed in memory. Among ten-field registry rows with both coordinates, no zero pair was found. Joining well-formed rows by station ID to positive standard fuel prices showed that stations assigned to one municipality could span tens of kilometres. The comparison did not reproduce a cross-continent extent. Irregular rows were excluded. The daily snapshots cannot establish the exact `ospzApi` results, filters or camera state on the phone. No device data was collected.
 
@@ -724,6 +724,22 @@ The expected longitude is the midpoint of the ordinary longitude interval. For l
 The [preview](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPreview.kt) samples on the UI thread after a [fully rendered callback](https://maplibre.org/maplibre-native/android/api/-map-libre%20-native%20-android/org.maplibre.android.maps/-map-view/-on-did-finish-rendering-map-listener/index.html) with the style available and positive view dimensions. It ignores stale views and releases the sampling callback after the first observation. Only categories remain in diagnostic state. The SDK projection cannot verify the rendered pixels. Early interaction can affect the observation. No diagnostic logs, files, location lookups or additional network requests are introduced.
 
 If the extent is extreme and both centres align, inspect the input before blaming the fit. A misaligned request suggests a fitting problem. An aligned request followed by a displaced view suggests checking application of the camera or layout timing. None of these signals proves the root cause. See the [owner-run procedure](NOTES.md#temporary-map-diagnostics).
+
+#### Municipality framing observations
+
+**Step 3B.1 device results at `8a1e4e5`.** The requested and displayed centres both aligned with the projected bounds in all three cases. The initial views contained the bounds. These checks do not compare the centre to a municipality boundary or town centre.
+
+| Case | Active station input | Extent | Interpretation |
+| --- | --- | --- | --- |
+| A | At least one exact zero pair | Very wide | The zero pair expanded the bounds to the equator and prime meridian, explaining the view over Africa. Its origin in the data flow is unknown. |
+| B | Within the broad rectangle | Local | The town appeared off centre. An isolated station can still affect a local extent. |
+| C | Within the broad rectangle | Wide | The town appeared off centre. The broad rectangle cannot establish municipality membership. |
+
+**Independent sensitivity check.** The same [national files](#municipality-framing-investigation) dated 12 December were analysed in memory, without sending search terms. For each of standard petrol and diesel, match a positive price in either service mode by station ID, require a ten-field registry row with both coordinates and group by province and normalized town name. Measure the larger Web Mercator span of the two axes. Recompute after omitting each unique extreme station in turn, retaining the largest relative reduction. This compares projected extents independently of view dimensions.
+
+For B and C the maximum reductions were approximately 67% and 82% respectively for both fuels. A had no zero pair in this separate sample. The daily records do not reproduce the exact app responses or filters. A reduction above 60% was possible in 102 of 1,028 petrol groups and 105 of 1,029 diesel groups with at least five stations. These are sensitivity counts. They do not measure error rates.
+
+**Proposed step 3B.2, pending approval.** Treat an exact zero pair as unmappable, keeping the station in the list. For municipality results with at least five usable stations, consider omitting one isolated point only from the initial fit if doing so reduces the larger projected span by more than 60%. Show a notice and offer “Mostra tutti” to fit all usable locations. Keep the full set available for future markers. Preserve nearby framing. Test sparse groups, ties, duplicate coordinates, empty results and the exact threshold before adoption.
 
 #### Map network and storage proposal
 
