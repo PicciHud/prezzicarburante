@@ -105,7 +105,7 @@ internal class MapPreview(
         items: List<MapPriceMarker>,
         fuel: SearchFuel,
         reference: MapReference?,
-        onPick: (MapPick?) -> Unit,
+        onPick: (MapPriceMarker?) -> Unit,
     ) {
         if (content === data) prices?.submit(items, fuel, reference, onPick)
     }

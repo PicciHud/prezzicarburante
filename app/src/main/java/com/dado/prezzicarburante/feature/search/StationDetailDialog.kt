@@ -1,6 +1,7 @@
 package com.dado.prezzicarburante.feature.search
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -78,15 +79,17 @@ private fun StationOffer(offer: OspzFuelPrice, showValidity: Boolean) {
 }
 
 @Composable
-internal fun DirectionsButton(location: StationCoordinates) {
+private fun DirectionsButton(location: StationCoordinates) {
     val context = LocalContext.current
-    TextButton(onClick = {
-        val point = "${location.latitude},${location.longitude}"
-        val intent = Intent(Intent.ACTION_VIEW, "geo:$point?q=$point".toUri())
-        try {
-            context.startActivity(intent)
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, R.string.detail_maps_unavailable, Toast.LENGTH_LONG).show()
-        }
-    }) { Text(stringResource(R.string.detail_directions)) }
+    TextButton(onClick = { openDirections(context, location) }) { Text(stringResource(R.string.detail_directions)) }
+}
+
+internal fun openDirections(context: Context, location: StationCoordinates) {
+    val point = "${location.latitude},${location.longitude}"
+    val intent = Intent(Intent.ACTION_VIEW, "geo:$point?q=$point".toUri())
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, R.string.detail_maps_unavailable, Toast.LENGTH_LONG).show()
+    }
 }

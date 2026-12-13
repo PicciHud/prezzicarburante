@@ -957,11 +957,15 @@ Selection is an index scoped to one price-ordered marker list. It changes draw p
 
 #### Map station card
 
-**Step 3E, debug only.** A confirmed selection passes the marker and its vertical half to the [map screen](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt). The marker index cannot identify a list row because the list can use distance order. The [lookup](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPriceMarkers.kt) requires one station with the same ID and coordinates. It applies the marker fuel and service filter, sorts a copy of the offers by price with missing values last and checks the first price against the marker. An ambiguous ID, missing station, changed coordinates, empty offer set or price mismatch yields no card.
+**Step 3E, debug only.** A confirmed selection passes the marker to the [map screen](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt). The marker index cannot identify a list row because the list can use distance order. The [lookup](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPriceMarkers.kt) requires one station with the same ID and coordinates. It applies the marker fuel and service filter, sorts a copy of the offers by price with missing values last and checks the first price against the marker. An ambiguous ID, missing station, changed coordinates, empty offer set or price mismatch yields no card.
+
+The [bottom sheet](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapStationSheet.kt) replaces the original top-or-bottom card. Its height is limited to 62% of the map viewport. It scrolls independently and leaves the linked footer outside the overlay. A downward drag of at least 48 dp on the handle clears selection. The sheet does not pan the camera or change the initial bounds.
+
+The sheet shares the [marker scale](#local-station-prices). The lowest matching offer must have the same style as its marker. A second offer can exceed the highest station minimum, including when there is only one marker. In that case the badge uses the orange endpoint. Extra offers never change the scale or the map. Only an explicit true and false pair in the filtered `isSelf` values qualifies for “Entrambi”.
 
 The card uses the active results, including restored and partial rows. It reuses the list’s title, price formatting and station `insertDate` in Europe/Rome. The retrieval time and individual offer validity dates are separate. No extra MIMIT request, Room read, location lookup or camera movement occurs. Compose keeps the selection only for this preview and result set. The overlay releases the callback when closed.
 
-Only a tap on “Indicazioni” invokes the [existing directions button](../app/src/main/java/com/dado/prezzicarburante/feature/search/StationDetailDialog.kt) with the selected search result’s coordinates. The [external app](#current-station-directions) receives no search origin, station ID or prices. Returning after a lifecycle stop recreates the map under the existing session rules.
+Only a tap on “Indicazioni” invokes the [shared directions action](../app/src/main/java/com/dado/prezzicarburante/feature/search/StationDetailDialog.kt) with the selected search result’s coordinates. The [external app](#current-station-directions) receives no search origin, station ID or prices. Returning after a lifecycle stop recreates the map under the existing session rules.
 
 #### Map network and storage proposal
 

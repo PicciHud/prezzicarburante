@@ -10,8 +10,6 @@ import kotlin.math.roundToInt
 
 internal data class MapPriceMarker(val id: Long, val point: StationCoordinates, val thousandths: Long?)
 
-internal data class MapPick(val marker: MapPriceMarker, val cardAtTop: Boolean)
-
 private fun MapSearchResults.matchingOffers(station: OspzStation) =
     station.fuels.filter { it.fuelId == fuel.portalId && mode.matches(it.isSelf) }
 
@@ -43,28 +41,38 @@ private const val GREEN = 0x84D68A
 private const val YELLOW = 0xFFDC52
 private const val ORANGE = 0xFF923D
 
-// Compare the entire result once, before projection and label collision checks.
-internal fun List<MapPriceMarker>.priceStyles(): List<MarkerStyle> {
-    val amounts = mapNotNull { it.thousandths }
-    val low = amounts.minOrNull() ?: return List(size) { missingPrice }
-    val high = amounts.max()
-    return map { marker ->
-        when (val price = marker.thousandths) {
-            null -> missingPrice
-            low -> lowestPrice
-            else -> {
-                // Subtract in integer thousandths before converting close prices to Double.
-                val fraction = (price - low).toDouble() / (high - low)
-                val color = if (fraction <= 0.5) {
-                    blend(GREEN, YELLOW, fraction * 2)
-                } else {
-                    blend(YELLOW, ORANGE, fraction * 2 - 1)
-                }
-                MarkerStyle(color, 0xFF17231E.toInt())
-            }
+// All offers on a sheet use the marker range. Additional offers must not change the map colours.
+internal class MarkerPriceScale(markers: List<MapPriceMarker>) {
+    private val low: Long?
+    private val high: Long?
+
+    init {
+        val amounts = markers.mapNotNull { it.thousandths }
+        low = amounts.minOrNull()
+        high = amounts.maxOrNull()
+    }
+
+    fun style(price: Long?): MarkerStyle {
+        if (price == null || low == null || high == null || price < low) return missingPrice
+        if (price == low) return lowestPrice
+        // A second offer can exceed every per-station minimum, even with just one marker.
+        val fraction = if (price >= high) 1.0 else (price - low).toDouble() / (high - low)
+        val color = if (fraction <= 0.5) {
+            blend(GREEN, YELLOW, fraction * 2)
+        } else {
+            blend(YELLOW, ORANGE, fraction * 2 - 1)
         }
+        return MarkerStyle(color, 0xFF17231E.toInt())
     }
 }
+
+internal fun List<MapPriceMarker>.priceStyles(): List<MarkerStyle> {
+    val scale = MarkerPriceScale(this)
+    return map { scale.style(it.thousandths) }
+}
+
+internal fun OspzStation.hasBothModes(): Boolean =
+    fuels.any { it.isSelf == true } && fuels.any { it.isSelf == false }
 
 private fun blend(start: Int, end: Int, fraction: Double): Int {
     fun channel(shift: Int): Int {

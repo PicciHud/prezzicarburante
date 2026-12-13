@@ -13,7 +13,7 @@ An open-source Android app to find and compare fuel prices across Italy, using p
 
 A star on dark green marks the lowest price in the mapped results, including ties. Higher prices progress from light green through yellow to orange. A dash on grey means the price is missing. The colours stay fixed as you move or zoom the map.
 
-Tap a price or dot to see the station, address when available, matching prices and last communication time from the search. With “Entrambi”, the lowest offer comes first. Tap “Chiudi”, the same station or empty space to clear the selection. Only “Indicazioni” sends the station coordinates to an external maps app. Open “Lista” for full details and offer validity dates.
+Tap a price or dot to open the bottom sheet with the station, available address and last communication time. It pairs each price with its service mode, cheapest first, using the map colours. “Entrambi” indicates that both modes are present. Drag the handle down or tap the close icon, the same station or empty space to clear the selection. Only “Indicazioni” sends the station coordinates to an external maps app. Open “Lista” for full details and offer validity dates.
 
 The initial view fits all stations with usable positions, including isolated ones. Zoom in to separate overlapping prices. Municipality views include the geographic centre when available without marking it. A blue dot or ring marks the precise or approximate position used for a nearby search. That position is absent from restored searches. Release builds have no map tab.
 

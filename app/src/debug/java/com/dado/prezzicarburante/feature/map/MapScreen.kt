@@ -10,24 +10,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.map.MapStyle
-import com.dado.prezzicarburante.data.mimit.OspzStation
-import com.dado.prezzicarburante.feature.search.DirectionsButton
 import com.dado.prezzicarburante.feature.search.MunicipalityWarnings
-import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.ServiceMode
-import com.dado.prezzicarburante.feature.search.modeLabel
-import com.dado.prezzicarburante.feature.search.priceText
-import com.dado.prezzicarburante.feature.search.stationCommunication
-import com.dado.prezzicarburante.feature.search.stationTitle
 import com.dado.prezzicarburante.feature.settings.AboutLink
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -181,7 +172,7 @@ private fun ColumnScope.MapPanel(
     Box(Modifier.fillMaxWidth().weight(1f)) {
         preview.content?.let { data ->
             key(data) {
-                var picked by remember(results) { mutableStateOf<MapPick?>(null) }
+                var picked by remember(results) { mutableStateOf<MapPriceMarker?>(null) }
                 AndroidView(
                     factory = { preview.mount(it, data) },
                     update = {
@@ -191,11 +182,12 @@ private fun ColumnScope.MapPanel(
                     onReset = null,
                     onRelease = { if (preview.content === data) preview.close() },
                 )
-                picked?.let { pick ->
-                    val station = remember(results, pick.marker) { results.stationFor(pick.marker) }
+                picked?.let { marker ->
+                    val station = remember(results, marker) { results.stationFor(marker) }
                     if (station != null) {
-                        key(pick.marker.id) {
-                            MapStationCard(station, results.fuel, pick.cardAtTop) { preview.clearSelection(data) }
+                        val scale = remember(markers) { MarkerPriceScale(markers) }
+                        key(marker.id) {
+                            MapStationSheet(station, results.fuel, scale) { preview.clearSelection(data) }
                         }
                     }
                 }
@@ -220,44 +212,6 @@ private fun ColumnScope.MapPanel(
             AboutLink(R.string.map_provider, R.string.map_provider_url)
             AboutLink(R.string.map_tiles, R.string.map_tiles_url)
             AboutLink(R.string.map_osm, R.string.map_osm_url)
-        }
-    }
-}
-
-@Composable
-private fun MapStationCard(station: OspzStation, fuel: SearchFuel, atTop: Boolean, onClose: () -> Unit) {
-    // Keep the map size fixed and leave the opposite half available for gestures.
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val alignment = if (atTop) Alignment.TopCenter else Alignment.BottomCenter
-        ElevatedCard(
-            modifier = Modifier.align(alignment).widthIn(max = 420.dp).fillMaxWidth()
-                .heightIn(max = maxHeight / 2).padding(8.dp)
-                .semantics { liveRegion = LiveRegionMode.Polite },
-        ) {
-            Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(stationTitle(station), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-                station.address?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium)
-                }
-                for (offer in station.fuels) {
-                    Text(
-                        stringResource(
-                            R.string.detail_offer,
-                            stringResource(modeLabel(offer.isSelf)),
-                            priceText(offer.price, fuel.priceFormat),
-                        ),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-                Text(stationCommunication(station), style = MaterialTheme.typography.bodySmall)
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onClose) { Text(stringResource(R.string.detail_close)) }
-                    station.location?.let { DirectionsButton(it) }
-                }
-            }
         }
     }
 }
