@@ -108,7 +108,7 @@ A successful response replaces the search offers with every offer returned for t
 
 **First use.** Before contacting OpenFreeMap, explain that the provider and its CDN can see the IP address and infer the viewed area and zoom. “Torna alla lista” or Back leaves without loading. “Continua e carica” authorizes loading for the current activity session, including reopening the tab and rotating the device. Acceptance stays in memory and expires with the activity's ViewModel. “Impostazioni” repeats the explanation, links to the provider policy and offers a reset for the next opening. No decision is saved to DataStore, Room or the instance state.
 
-“Licenze” opens the bundled notices without needing a connection or acceptance. The preview displays linked credits for OpenFreeMap, © OpenMapTiles and © OpenStreetMap contributors. If the preview cannot start, offer “Riprova” and “Torna alla lista”. The list and external directions remain available. The [build and device checks](NOTES.md#debug-map-preview) are pending.
+“Licenze” opens the bundled notices without needing a connection or acceptance. The preview displays linked credits for OpenFreeMap, © OpenMapTiles and © OpenStreetMap contributors. If the preview cannot start, offer “Riprova” and “Torna alla lista”. The list and external directions remain available. The [build](NOTES.md#debug-map-preview) passed. [Device verification](NOTES.md#debug-map-device-checks) is pending.
 
 **Planned station integration after the trial.**
 

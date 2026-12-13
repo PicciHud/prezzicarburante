@@ -12,7 +12,7 @@ The owner completed device verification for settings and lint at `d57a52c` on `f
 
 At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update.
 
-The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks) and [privacy](#debug-map-storage-review) checks passed through `e50cc77`. The owner reported a successful build and passing [session check](#debug-map-session-checks) at `bd4999f`. Step 2D adds the [debug map preview](#debug-map-preview). The new build and expanded offline checks are pending. Wait for results and approval before step 2E.
+The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. [Step 2E](#debug-map-device-checks) is approved and awaiting owner device results. No rendering result has been reported.
 
 ## Repository privacy review
 
@@ -138,7 +138,7 @@ At `bd4999f` the owner reported a successful build and passing `:app:checkMapSes
 
 The owner approved step 2D on 13 December 2026. The [debug preview](DATA_SOURCES.md#debug-map-preview) uses `feature.map` with AndroidView, the public Arese test point and the two local styles. The [notice](SPEC.md#map) is per activity session and can be reset in Settings. No change was made to permissions, dependencies, Room or DataStore.
 
-Static checks covered variant resource references, the MapLibre methods in the pinned Android archive, the six source asset hashes, setup and teardown order, and the absence of map SDK imports from main and release. The build, lint and expanded session check are pending. Include release Kotlin compilation to check the release entry point without signing or publishing.
+The owner reported a successful build, a passing `:app:checkMapSession` and six matching files in both source and APK at `63d7b12`. Local checks confirmed the [debug package and lint results](DATA_SOURCES.md#debug-map-package-verification). Release Kotlin compilation is included in the repeat command below. A fresh release APK was not verified.
 
 Run all six standalone tasks explicitly. Gradle can report `NO-SOURCE` for `:app:testDebugUnitTest` because these checks have their own entry points. No installation, location or provider connection is required.
 
@@ -153,7 +153,33 @@ Run all six standalone tasks explicitly. Gradle can report `NO-SOURCE` for `:app
 
 Repeat the [APK asset check](#debug-style-checks) after the build. Do not infer successful Android rendering from a passing JVM check.
 
-**Step 2E, pending approval.** Keep the app installed to check saved data across the update. Verify that opening the list, viewing notices and declining the map do not contact the provider. Accept only for the public test area. Check both styles, links and licences, loading failure and retry, rotation, Back, tab switching, backgrounding and resetting the decision. Verify that leaving cancels requests, that no location prompt appears, and that the [storage and logging checks](#debug-map-storage-review) hold on the device. Share anonymized summaries only. Station overlays and shared search state follow the trial.
+### Debug map device checks
+
+**Step 2E approved on 13 December 2026. Device results pending.** Use the two debug APKs from `63d7b12`. The [owner-run helper](../tools/check_map_device.py) needs Python 3 and one authorized ADB target. The helper is independent of the APKs. No rebuild is needed for the helper alone. Keep raw logs, screenshots, paths and device details private.
+
+1. Keep the existing app installed. Save a complete municipality search for a public reference such as Arese and note the preferences privately. Disable connectivity and location. Update both APKs [in place](https://developer.android.com/tools/adb) and run the existing Settings and Room suites. Stop if installation or either suite fails. Do not uninstall, grant permissions or clear app data to work around an error.
+
+```sh
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk &&
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk &&
+python3 -B tools/check_map_device.py suites
+```
+
+2. Open the updated app offline. Confirm that settings, the previous list and its filters are restored. Open “Mappa”, read “Licenze” offline and choose “Torna alla lista”. Check that the list is unchanged and there was no location prompt. With the app still open, run the following check before the first acceptance on this installation.
+
+```sh
+python3 -B tools/check_map_device.py before
+```
+
+3. Expect no map directory or database on this first run. Stop on a storage conflict or log match. If already accepted on this installation, report that the baseline is unavailable. Resetting consent does not remove a database. Do not delete anything to recreate the baseline.
+4. Keep location disabled. Accept the notice while offline, check the failure and return path, then reconnect and retry at the public Arese reference point. Loading reveals the IP address and viewed area to OpenFreeMap or its CDN. Avoid personal areas. Confirm that roads and labels render in both light and dark themes. Check zoom, rotation, Back, settings, tab switches, background and return. Check the three credits and the offline notices. Opening external links is optional and contacts their respective sites. Verify that losing and restoring connectivity does not require Wi-Fi state permission.
+5. In “Impostazioni”, reset the map decision. Reopen “Mappa” and confirm that the notice appears again. Return to the list and run the following check before closing or restarting the process.
+
+```sh
+python3 -B tools/check_map_device.py after
+```
+
+6. Report only the fixed summaries and which manual checks passed or failed. Review unexpected files, retained rows or log matches before proceeding. An unavailable check remains unverified. Read the [limits of these observations](DATA_SOURCES.md#debug-map-package-verification). Station overlays and shared search state follow the trial and require a separate decision.
 
 ## Current implementation
 
