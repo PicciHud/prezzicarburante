@@ -12,7 +12,7 @@ The owner completed device verification for settings and lint at `d57a52c` on `f
 
 At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update.
 
-The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The owner reported a successful [step 3A build and check](#debug-map-search-results) at `b00eace`. At `8bff18a` the [step 3B build and offline check](#debug-map-camera) passed. Municipality framing failed on device. Step 3B remains open. [Step 3B.1](#temporary-map-diagnostics) identified a zero pair in one device case. All three initial cameras aligned with the supplied extents. The owner approved [step 3B.2](#municipality-framing-checks). The revised framing awaits build and device checks.
+The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The owner reported a successful [step 3A build and check](#debug-map-search-results) at `b00eace`. At `8bff18a` the [step 3B build and offline check](#debug-map-camera) passed. Municipality framing initially failed on device. [Step 3B.1](#temporary-map-diagnostics) identified a zero pair in one device case. All three initial cameras aligned with the supplied extents. The owner confirmed correct framing and “Mostra tutti” at `2ae9670` in [step 3B.2](#municipality-framing-checks). Step 3B is complete. Step 3C awaits approval.
 
 ## Repository privacy review
 
@@ -209,7 +209,7 @@ The extended `:app:checkMapSearchResults` covers pending searches, missing and o
 
 **Owner results at `8bff18a`.** The owner reported a successful build, passing `:app:checkMapSearchResults` and six verified assets. The local APK and source hashes also matched. The available debug lint report showed zero errors and the three deferred warnings. The owner confirmed nearby framing and the empty-result message with a return to the list. A municipality search showed a different continent. Station markers are outside step 3B. Other device cases remain unconfirmed.
 
-**Open issue.** The [initial investigation](DATA_SOURCES.md#municipality-framing-investigation) could not isolate the cause. The owner approved a [temporary diagnostic](#temporary-map-diagnostics) to compare the input, requested centre and initial view. The [follow-up](#municipality-framing-checks) changes the debug map only. Price markers remain pending.
+**Original issue.** The [initial investigation](DATA_SOURCES.md#municipality-framing-investigation) could not isolate the cause. The owner approved a [temporary diagnostic](#temporary-map-diagnostics) to compare the input, requested centre and initial view. The [follow-up](#municipality-framing-checks) changes the debug map only. Price markers remain pending.
 
 **Repeat procedure.** Repeat the [strict build and standalone checks](#debug-map-search-results), including the expanded `:app:checkMapSearchResults`. Verify the six assets and update in place.
 
@@ -242,17 +242,19 @@ The expanded [offline check](../app/src/testDebug/java/com/dado/prezzicarburante
 
 **Step 3B.2 approved on 13 December 2026.** The owner approved [map-only zero-pair exclusion and a narrower initial fit](DATA_SOURCES.md#initial-municipality-fit). The [screen](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) offers “Mostra tutti” when one point is left outside the initial bounds. The diagnostic remains available. No change to the list, station directions, persistence, search requests, permissions, dependencies or release code.
 
-**Offline evidence.** A separate Python comparison evaluated the four-extreme strategy against trying every individual omission. Both agreed in both input orders on 11,220 small grid combinations with repeated positions, 3,000 seeded random sets and three public province fixture sets. The comparison also checked both sides of the 60% threshold and equality. This validates the decision rule independently. Kotlin compilation and execution remain pending.
+**Offline evidence.** A separate Python comparison evaluated the four-extreme strategy against trying every individual omission. Both agreed in both input orders on 11,220 small grid combinations with repeated positions, 3,000 seeded random sets and three public province fixture sets. The comparison also checked both sides of the 60% threshold and equality. This validates the decision rule independently.
 
 The [extended check](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) covers zero pairs mixed with valid points, an unusable result, a single zero axis, four versus five eligible stations, exact and near thresholds, projected latitude, tied extrema, coincident points, order independence, a second possible omission, full-view restoration and nearby bypass.
 
-**Pending owner checks.** Repeat the [strict build and standalone tasks](#debug-map-search-results), including `:app:checkMapSearchResults`. Follow the [asset check and in-place update](#debug-map-camera). Keep the existing app data.
+**Results at `2ae9670`.** The owner reported a successful build, passing `:app:checkMapSearchResults` and six verified assets. On the device the maps were correctly centred and “Mostra tutti” worked. Local inspection also matched the six source and APK assets. The available debug lint report showed only the three deferred warning categories. See the [distinction between search radius and map framing](SPEC.md#map).
+
+**Repeat procedure.** Repeat the [strict build and standalone tasks](#debug-map-search-results), including `:app:checkMapSearchResults`. Follow the [asset check and in-place update](#debug-map-camera). Keep the existing app data.
 
 1. Repeat the affected public municipality searches. Where an exact zero pair is still present, expect “Coppia di zeri esclusa” and no expansion towards the origin. Check that the list is unchanged. With no usable points, expect the existing return-to-list message.
 2. When the notice about a distant station appears, check the first view and diagnostic categories. Tap “Mostra tutti” and wait for the full view. Check the refreshed diagnostic, the disappearing notice and the original list. A changed response or different filter may no longer trigger the rule.
 3. Switch searches and reopen the tab. Check that the temporary expansion resets. Confirm nearby results never show the isolated-station action. Use only locations you are comfortable disclosing to the map provider. Report anonymous outcomes only.
 
-Wait for the owner's results before closing step 3B. Retire the diagnostics only with approval. Price markers remain deferred.
+Step 3B is complete. Retire the diagnostics only with approval. Price markers remain deferred.
 
 ## Current implementation
 

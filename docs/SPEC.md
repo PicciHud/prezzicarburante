@@ -6,7 +6,7 @@ Product specification. Development guidelines are defined in `AGENTS.md`, while 
 
 - Precise or approximate device location (only upon explicit user request) or city/town.
 - In the first version, no search by street address or postal code: this would require an external geocoding service (see `DATA_SOURCES.md`).
-- Selectable search radius: 5, 10, 15, 20, 50 km. The initial radius is 10 km and can be changed in [Settings](#settings).
+- Selectable radius for “Vicino a me” only: 5, 10, 15, 20, 50 km. The initial radius is 10 km and can be changed in [Settings](#settings).
 
 ### Single municipality field
 
@@ -119,6 +119,8 @@ A successful response replaces the search offers with every offer returned for t
 
 **Shared results, step 3A.** The [debug results function](NOTES.md#debug-map-search-results) follows the active list, including its filtered offers, order and partial coverage warning. Stations without usable coordinates stay in the list and are counted separately for the map.
 
+**Search radius and map centre.** “Cerca” requests the stations assigned to the selected municipality by MIMIT and applies the fuel and service filters. The radius selector only affects “Vicino a me”. That search measures straight-line distances from the device position used for the lookup, including across municipal boundaries. Both maps fit the resulting stations. The device position can lie outside the viewport, and the map need not show the entire search circle. Opening a saved search does not update the position.
+
 **Camera integration, step 3B.** While a search is pending, wait before loading the map. With no search, an empty result or no usable coordinates, explain the situation and offer a return to “Lista” without loading map resources. Preserve coverage warnings, including on an empty partial response. Indicate when some stations are visible only in the list.
 
 After acceptance, fit the station area once per new view or changed bounds. Use initial zoom 14 for a single point or coincident stations. Panning and zooming remain free after the initial fit. Switching tabs or moving the map never requests location or repeats the fuel search. The preview does not yet draw price markers. The [device check](NOTES.md#debug-map-camera) found incorrect framing for municipality results. Nearby framing and the empty state worked in the reported cases.
@@ -127,7 +129,7 @@ After acceptance, fit the station area once per new view or changed bounds. Use 
 
 **Municipality framing, step 3B.2.** An exact zero latitude and longitude pair is unusable on the map. The list retains the station. With at least five usable municipality results, the [initial fit](DATA_SOURCES.md#initial-municipality-fit) may leave one distant station outside the bounds if its omission reduces the larger projected span by more than 60%. This changes only the initial view. Nearby searches always fit all usable locations.
 
-A notice and “Mostra tutti” appear only for a reduced view. Tapping the button fits every usable station, hides the notice and refreshes the diagnostic. Changing results or reopening the tab restores the initial framing policy. The choice is transient. [Verification](NOTES.md#municipality-framing-checks) is pending.
+A notice and “Mostra tutti” appear only for a reduced view. Tapping the button fits every usable station, hides the notice and refreshes the diagnostic. Changing results or reopening the tab restores the initial framing policy. The choice is transient. The owner [verified the corrected framing and “Mostra tutti”](NOTES.md#municipality-framing-checks) on the device.
 
 Keep linked credits for OpenFreeMap, © OpenMapTiles and © OpenStreetMap contributors visible in a map corner, including when a station card is open. Provide offline access to the [style notices](../app/src/debug/assets/map/NOTICE.txt) from the map. Keep fuel data attribution separate. Make the same privacy information available in “Impostazioni”. If the basemap cannot load, explain the failure and keep the list, saved search and external directions available. [Privacy and network proposal](DATA_SOURCES.md#map-network-and-storage-proposal)
 

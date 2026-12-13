@@ -359,7 +359,7 @@ The initial Kotlin model for `ospzApi` keeps the source fuel ID and label, the o
 
 ## Search by City/Town
 
-The search center for a city/town is derived from the coordinates of the stations in that municipality found in the data, without external geocoding services (otherwise, the search query would leave the device). Decide how to handle duplicate city/town names and municipalities with no stations. Address and postal code searches are excluded from the first version.
+The [municipality search](../app/src/main/java/com/dado/prezzicarburante/data/mimit/OspzMunicipalitySearch.kt) uses administrative keys and a fuel and service code. It has no search centre or radius. The [map camera](#initial-municipality-fit) derives a display centre from the station bounds after the search, without external geocoding. The [nearby filter](#offline-nearby-station-filter) uses the device fix for distance calculations. The map receives only the resulting bounds for framing. Decide how to handle duplicate city/town names and municipalities with no stations. Address and postal code searches are excluded from the first version.
 
 Do not invent a geographical center. If the available data does not allow a reference point to be identified for a municipality, the app must display a message asking the user to choose another municipality or use GPS.
 
