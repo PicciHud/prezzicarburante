@@ -363,6 +363,68 @@ The [municipality search](../app/src/main/java/com/dado/prezzicarburante/data/mi
 
 Do not invent a geographical center. If the available data does not allow a reference point to be identified for a municipality, the app must display a message asking the user to choose another municipality or use GPS.
 
+### Municipality membership review
+
+**Step 3C.1, 13 December 2026. Analysis only.** The owner reported a distant price marker after expanding a municipality view. The following comparison uses fresh public searches and public station IDs. No device position, screenshot, saved search, operator information or response body is included. This is a reproducible example of the symptom. The screenshot alone cannot identify the original station or establish the location of a physical pump.
+
+#### Request and display path
+
+The [municipality form](../app/src/main/java/com/dado/prezzicarburante/feature/search/MunicipalitySearchScreen.kt) also displays nearby controls. The visible radius belongs to “Vicino a me”. The [municipality source](../app/src/main/java/com/dado/prezzicarburante/data/mimit/OspzMunicipalitySearch.kt) uses the catalogue keys, including the [five predecessor pairs](#approved-search-policy-for-the-five-predecessor-pairs). The [area request](../app/src/main/java/com/dado/prezzicarburante/data/mimit/OspzAreaSearch.kt) has no centre, radius or boundary. The [ViewModel](../app/src/main/java/com/dado/prezzicarburante/feature/search/MunicipalitySearchViewModel.kt) filters offers and saves the ordered results. There is no municipal point-in-polygon test. The bundled nearby asset has province outlines only. The municipality catalogue has names and keys but no shapes.
+
+The [map](#active-list-results-for-the-map) uses that list and excludes unusable locations. The [initial fit](#initial-municipality-fit) can leave one distant station outside the view. “Mostra tutti” changes the camera bounds and can load a wider basemap area. It adds no station and makes no new fuel search. Hiding the radius or removing this button alone cannot correct municipality membership.
+
+#### Public comparison in Friuli Venezia Giulia
+
+Repeat the app's HTTPS POST to `https://carburanti.mise.gov.it/ospzApi/search/area` with integer `region=15`, `fuelType="1-1"` and `priceOrder="desc"`. For town queries include the exact town and province below. Omit town for the province control and both town and province for the region control. Require success, retain distinct station IDs with standard petrol (fuel ID 1) and self-service, and compare the reported locations against the detailed January polygons. These were independent requests during the review. Prices and membership can change between requests.
+
+| Scope | Matching IDs | Response bytes | Inside Udine 030129 | Inside Cervignano del Friuli 030023 |
+| --- | ---: | ---: | ---: | ---: |
+| UD, Udine | 36 | 20,419 | 34 | 1 |
+| UD, Cervignano del Friuli | 3 | 1,526 | 0 | 3 |
+| PN, Pordenone | 24 | 13,212 | At least 1 | Unchecked |
+| UD province | 217 | 123,686 | 36 | 4 |
+| Region 15 | 411 | 229,692 | 37 | 4 |
+
+- **Udine to Cervignano.** Public station [55979](https://carburanti.mise.gov.it/ospzApi/registry/servicearea/55979) appeared in the Udine response and was absent from the Cervignano response. The daily registry names Udine in its municipality field and mentions Cervignano in the station name. The town and registry coordinates agree. Both ISTAT editions put that point inside Cervignano. With the detailed layer it lies about 19.8 km from the nearest Udine boundary and 1.1 km inside Cervignano. The other Udine result outside the polygon, 35355, plots in Pozzuolo del Friuli (030079), around 190 m beyond the Udine boundary.
+- **The same count can hide different stations.** Starting with UD province and selecting points inside Udine removes those two IDs but adds 7293 and 54414. Their registry municipalities are Pradamano and Remanzacco. The first is only about 5 m inside the detailed outline. The generalised layer replaces 7293 with 23443 in this comparison. Both layers yield 36 provincial candidates inside Udine. Comparing counts alone misses the difference.
+- **A wider search can import errors.** The Pordenone query and the regional control both return 7261. The registry and portal address indicate Pordenone. The supplied point lies about 2.8 km inside Udine. A provincial query in UD misses it. The regional query includes it even though the address conflicts. No test establishes which field is physically correct for every station.
+
+The [MIMIT daily publication](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) is a cross-check from the same provider. Both files were labelled 12 December 2026. The station file SHA-256 was `4d6ed61146e37a03687f6aced8f63194cbb506c931f2e03c89c25ce02c13caa1` and the price file SHA-256 was `3cec30c9bd1be3738f102bdfb1dfa93028658f747775387277707649b05a0480`. Split each data line on pipes and accept only ten registry fields and five price fields. For price comparisons join by ID with exact “Benzina”, self flag 1 and positive price. The daily declared ID sets for both UD towns matched their respective town responses. Of 411 regional candidates, 410 matched the daily reference IDs for the four regional provinces and their coordinates agreed to within 0.0000001 degrees per axis. The other candidate was outside that daily selection. The [MIMIT metadata](https://www.mimit.gov.it/images/stories/documenti/Metadati_prezzi_carburanti_20260128.pdf) describe voluntary coordinates that may be unverified. Keep the existing IODL 2.0 attribution for the daily files and the [separate portal reuse caveats](#published-api-examples-and-current-portal-service).
+
+#### Municipal geometry and size trial
+
+[ISTAT publishes statistical boundaries](https://www.istat.it/notizia/confini-delle-unita-amministrative-a-fini-statistici-al-1-gennaio-2018-2/) in two resolutions. The 1 January 2026 [detailed archive](https://www.istat.it/storage/cartografia/confini_amministrativi/non_generalizzati/2026/Limiti01012026.zip) matched the [province input checksum](#offline-boundary-check-on-10-december-2026). The [generalised archive](https://www.istat.it/storage/cartografia/confini_amministrativi/generalizzati/2026/Limiti01012026_g.zip) had SHA-256 `b011a590656c3a3ebc297fba80726a376aa843b6f164641cf6a4a990021a81d6`. Both municipal layers use WGS 84 / UTM zone 32N. [ISTAT's default CC BY 4.0 terms](https://www.istat.it/note-legali/) call for attribution, a licence link and identification of changes. Credit the edition, conversions, mergers and any simplification if distributed. No boundary asset is added in this review.
+
+Both layers have 7,896 municipal records. The [bundled catalogue](#packaged-offline-municipality-catalogue) has 7,894 places. Comparing code sets and the [ISTAT changes](https://www.istat.it/wp-content/uploads/2026/02/Novita-2026-2017-26febbraio2026.pdf) identifies two required unions. Include Lirio (018082) in Montalto Pavese (018094) from 31 January. Combine Castegnero (024027) and Nanto (024071) for Castegnero Nanto (024129) from 21 February. These geometry mappings are separate from MIMIT request aliases. Verify every catalogue code and preserve disconnected parts, islands and holes.
+
+**Method.** Read the municipal SHP and DBF in archive order. Convert public station positions to the source projection using a fourth-order transverse Mercator series. Shortlist shapes with 10 km grid cells and bounding boxes. Test membership by even-odd ring crossings. Distances quoted above are approximate planar point-to-segment minima. The test does not decide exact edge ownership. The national comparison retained 23,882 unique registry IDs from 24,002 data lines. Of these lines, 116 failed the ten-field check and four more lacked a usable point in the broad test window of 35–48° N and 6–19° E. Compare each point's complete set of January codes with the detailed layer, independently of fuel, offer and declared municipality.
+
+**Payload estimate.** For each shape, write a four-byte code and unsigned variable-length ring and vertex counts. Round projected coordinates to decimetres and encode successive signed differences from zero per ring with ZigZag variable-length integers. Measure level 6 zlib output separately per municipality so individual shapes can be read on demand. The first two membership tests use the original geometry before encoding. The third uses the rounded simplified rings.
+
+| Geometry | Vertices | Encoded bytes | Compressed bytes | Points with different membership |
+| --- | ---: | ---: | ---: | ---: |
+| Detailed | 6,968,899 | 23,887,316 | 20,958,794 (19.99 MiB) | Reference |
+| Generalised | 767,757 | 3,095,184 | 3,172,691 (3.03 MiB) | 347 |
+| Detailed, simplified independently at 5 m | 2,374,198 | 9,265,064 | 8,626,272 (8.23 MiB) | 11 |
+
+The generalised data leave 51 points outside all shapes versus 15 in the detailed data. A change in membership shows sensitivity to geometry. It cannot establish the true station address. Small independent compressed blocks can cost more than the encoded stream. Whole-stream raw DEFLATE at level 6 measured 19.51 MiB detailed and 2.77 MiB generalised. The figures exclude indexes, integrity metadata, package alignment and code. The available debug APK already measures 85,577,015 bytes (81.61 MiB) with multiple ABIs. The trial does not predict final release size or guarantee the 80 MB goal.
+
+**Simplification limits.** The 5 m trial applied Douglas–Peucker to each closed ring, retaining the original ring if fewer than four vertices survived. The trial agreed with the detailed layer for the two target towns in the regional sample. Nationally it left 14 points without a polygon and placed three points in two polygons each. Independently simplifying neighbouring rings can introduce gaps and overlaps. Do not ship this trial. A smaller alternative worth measuring is to simplify shared boundaries once, preserve their topology and validate against the detailed reference. Even a detailed polygon cannot correct an erroneous station coordinate.
+
+#### Candidate policies for municipality searches
+
+| Candidate source | Effect in this sample | Trade-off |
+| --- | --- | --- |
+| Current town keys plus detailed containment | Udine 34, Cervignano 3 | Removes both external Udine points. Cannot recover 55979 for Cervignano or an omitted local station. Preserves request scope and predecessor handling. |
+| Province plus detailed containment | Udine 36, Cervignano 4 | Recovers candidates filed under other towns. Can import bad coordinates and misses cross-province assignments. MIMIT and ISTAT province mappings diverge in Sardinia. |
+| Region plus detailed containment | Udine 37, Cervignano 4 | Reveals a broader administrative scope to MIMIT and retrieves more records. Includes the disputed Pordenone point. This one regional response fits the current 4 MiB limit. Other regions and fuels need checks. |
+
+**Recommendation pending owner approval.** Start conservatively with the existing municipality requests and a local check against the detailed municipal polygon. Only include points supported by both sources. Explain that this favours excluding unrelated results over complete discovery. Keep disputed stations out of the selected list, markers and price comparison. Never silently relocate them or key production logic to a station ID. A wider source would change the approved request policy and requires a separate coverage and data-quality decision.
+
+- Apply a shared rule after merging predecessor responses and filtering offers, before displaying and saving. Include points on a confirmed boundary when the selected town also returned them. Distinguish invalid or missing locations from outside points. Show aggregate exclusions and distinguish an unverified result from a genuinely empty search. Keep nearby radius filtering independent.
+- For a missing polygon, invalid index, failed transformation or incomplete source, preserve the last complete snapshot and offer retry. A successful response with no verifiable points needs an explicit cache policy. Recheck restored municipality rows offline by ISTAT code before displaying them. Older snapshots may lack a resolvable key. Do not silently erase or redate them. Preserve nearby restoration and test both old and new snapshots.
+- Before implementation, agree on the size budget and edge cases. Validate any generated geometry offline against pinned sources and an independent projection and polygon implementation. Compare station ID sets, cover border points, holes, disconnected parts, both unions and corrupt input. Bound index offsets, decoded sizes and counts, and read only the selected shape off the UI thread. Avoid runtime boundary downloads and external geocoding. Keep the existing map consent and area disclosure.
+
 ## Persistence and Updates
 
 The last search cache uses Room 2.8.5 (runtime and build-time compiler) and KSP 2.3.15 (build plugin), both Apache-2.0. Schemas v1 through v3 are versioned in `app/schemas/`. The automatic v1-to-v2 migration adds a nullable ISTAT code to the existing search row. New municipality snapshots store that code and the current display name and province. Existing snapshots retain their original MIMIT criteria. Only an unambiguous single-town match can restore a catalogue selection for a legacy snapshot. The search screen reads the last saved snapshot through a repository at startup, including when offline. The database is stored in the application’s private no-backup directory.

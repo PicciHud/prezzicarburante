@@ -18,6 +18,14 @@ For the five municipalities represented by two former municipalities in MIMIT, s
 
 Restore the existing last saved search on launch. Offline, matching municipality and filters can display that snapshot and its acquisition time, including a saved empty result. For any other combination, explain that prices are unavailable offline and preserve the previous snapshot. A catalogue suggestion indicates a municipality can be found locally, independently of local price availability.
 
+### Proposed separation of search modes
+
+**Step 3C.1, under review.** Today the municipality screen includes nearby controls. “Cerca” uses MIMIT town assignments. The [public comparison](DATA_SOURCES.md#municipality-membership-review) found stations whose coordinates disagree with the assigned town.
+
+The owner wants the municipality form to show only town, fuel and service criteria. Show the radius only in the nearby flow, before the explicit location request. Keep the saved nearby preference. Municipality search must continue to work without location permission.
+
+Use one set of eligible stations for the municipality list, map and minimum price. “Mostra tutti”, if still useful for a geographically dispersed municipality, should only expand the view of those eligible stations. Decide how to handle conflicting or unavailable coordinates, border points and old saved results before changing the current behaviour. [Options and limitations](DATA_SOURCES.md#candidate-policies-for-municipality-searches)
+
 ### Nearby search
 
 Choose the radius (5, 10, 15, 20 or 50 km, initially 10 km) and tap “Vicino a me”. Only that action can request foreground location permission and start a nearby search. Android lets the user choose precise or approximate access. If an earlier installation already has approximate access, the first nearby search can offer an upgrade to precise access. A new nearby search from the municipality screen uses the preferred fuel, service mode and radius, with explicit selections taking priority for each field. If the nearby filters differ from those displayed for a municipality result, a summary shows the fuel and service mode before submission. In the nearby list, changing a filter clears its results. Tap “Vicino a me” to search with the new filters. If permission is denied or Android cannot supply a position, the screen explains how to retry or return to municipality search.
@@ -109,6 +117,8 @@ A successful response replaces the search offers with every offer returned for t
 **First use.** Before contacting OpenFreeMap, explain that the provider and its CDN can see the IP address and infer the viewed area and zoom. With “Vicino a me”, that area may reveal the user’s vicinity. “Torna alla lista” or Back leaves without loading. “Continua e carica” authorizes loading for the current activity session, including reopening the tab and rotating the device. Acceptance stays in memory and expires with the activity's ViewModel. “Impostazioni” repeats the explanation, links to the provider policy and offers a reset for the next opening. No decision is saved to DataStore, Room or the instance state.
 
 “Licenze” opens the bundled notices without needing a connection or acceptance. The preview displays linked credits for OpenFreeMap, © OpenMapTiles and © OpenStreetMap contributors. If the preview cannot start, offer “Riprova” and “Torna alla lista”. The list and external directions remain available. The original [build](NOTES.md#debug-map-preview) and [device checks](NOTES.md#debug-map-device-checks) passed. At `26cc538` the owner confirmed that the map stays light with light, dark and system themes.
+
+**Requested colour scale, deferred.** Highlight all equal minima in green with a second visual cue. Progress toward yellow and orange as prices rise. Compare the same eligible results across the entire search so colours stay stable while panning and zooming. Keep missing prices neutral and out of the range. Check text contrast and handle a single price level. The current debug version uses one green for all known prices.
 
 **Remaining station features.**
 
