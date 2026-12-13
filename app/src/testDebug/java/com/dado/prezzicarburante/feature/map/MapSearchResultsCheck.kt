@@ -3,6 +3,7 @@ package com.dado.prezzicarburante.feature.map
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzJsonReader
 import com.dado.prezzicarburante.data.mimit.OspzStation
+import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.feature.search.NearbyForm
 import com.dado.prezzicarburante.feature.search.NearbySort
 import com.dado.prezzicarburante.feature.search.NearbyStatus
@@ -22,7 +23,7 @@ object MapSearchResultsCheck {
         val partial = milan + read("MB")
         val town = checkMunicipality(milan)
         checkNearby(town, partial, partial + read("VA"))
-        println("Offline map results passed for active lists, filters, ordering, coverage and missing coordinates.")
+        println("Offline map results passed for active lists, filters, ordering, coverage and station bounds.")
     }
 
     private fun checkMunicipality(sample: List<OspzStation>): SearchForm {
@@ -31,6 +32,7 @@ object MapSearchResultsCheck {
         val empty = checkNotNull(mapSearchResults(SearchForm(fuel = SearchFuel.Diesel, stations = emptyList()), hidden))
         check(empty.fuel == SearchFuel.Diesel)
         check(empty.stations.isEmpty() && empty.missingLocationCount == 0 && empty.coverageWarning == null)
+        check(empty.mapArea() == null)
 
         val fuel = SearchFuel.Petrol
         val offers = fuel.matchingStations(sample, ServiceMode.Self).filter { it.location != null }.take(3)
@@ -44,9 +46,22 @@ object MapSearchResultsCheck {
         check(visible.coverageWarning == null && town.stations == rows && rows.size == 3)
         val unavailable = checkNotNull(mapSearchResults(town.copy(stations = listOf(missing)), hidden))
         check(unavailable.stations.isEmpty() && unavailable.missingLocationCount == 1)
+        check(unavailable.mapArea() == null)
+        val polar = offers.first().copy(location = StationCoordinates(90.0, 0.0))
+        val first = offers.first()
+        val point = checkNotNull(first.location)
+        val one = checkNotNull(mapSearchResults(town.copy(stations = listOf(first, polar)), hidden))
+        val single = checkNotNull(one.mapArea())
+        check(single.singlePoint && single.north == point.latitude && single.east == point.longitude)
+        check(one.missingLocationCount == 1)
+        val same = listOf(first, offers.last().copy(location = point))
+        check(checkNotNull(mapSearchResults(town.copy(stations = same), hidden)).mapArea() == single)
 
         // A refresh may leave the current list visible. Editing filters can clear it.
         check(mapSearchResults(town.copy(status = SearchStatus.Restoring), hidden) == null)
+        check(mapSearchPending(town.copy(status = SearchStatus.Restoring), hidden))
+        check(mapSearchPending(town.copy(status = SearchStatus.Loading), hidden))
+        check(!mapSearchPending(town.copy(status = SearchStatus.NetworkError), hidden))
         for (status in listOf(SearchStatus.Loading, SearchStatus.NetworkError, SearchStatus.CacheWriteError)) {
             check(mapSearchResults(town.copy(status = status), hidden) == visible)
         }
@@ -61,6 +76,8 @@ object MapSearchResultsCheck {
 
         val complete = nearbyRows(candidates)
         val restored = NearbyForm(radiusKm = 5, status = NearbyStatus.Restored, stationsByPrice = complete)
+        check(mapSearchPending(town, NearbyForm(status = NearbyStatus.Searching)))
+        check(!mapSearchPending(town.copy(status = SearchStatus.Restoring), restored))
         val byPrice = checkNotNull(mapSearchResults(town.copy(status = SearchStatus.Restoring), restored))
         check(byPrice.stations.size == 39 && byPrice.stations == complete.map { it.station })
         check(byPrice.mode == ServiceMode.Both && byPrice.fuel == SearchFuel.Petrol && byPrice.radiusKm == 5)
@@ -69,6 +86,13 @@ object MapSearchResultsCheck {
         val byDistance = checkNotNull(mapSearchResults(town, sorted))
         check(byDistance.stations == complete.sortedBy { it.distanceKm }.map { it.station })
         check(byDistance.stations != byPrice.stations)
+        // Independently identified extrema of the public 5 km reference set.
+        fun location(id: Long) = checkNotNull(candidates.single { it.id == id }.location)
+        val bounds = MapArea(
+            north = location(60037).latitude, east = location(8741).longitude,
+            south = location(36375).latitude, west = location(63490).longitude,
+        )
+        check(!bounds.singlePoint && byPrice.mapArea() == bounds && byDistance.mapArea() == bounds)
         check(mapSearchResults(town, sorted.copy(status = NearbyStatus.CacheWriteError)) == byDistance)
 
         val first = complete.first()
@@ -85,10 +109,12 @@ object MapSearchResultsCheck {
         val limited = checkNotNull(mapSearchResults(town, partial))
         check(limited.stations.size == 34 && limited.stations == checkNotNull(partial.stations).map { it.station })
         check(limited.coverageWarning == R.string.nearby_partial_coverage)
+        check(limited.mapArea() == bounds.copy(north = location(35748).latitude))
         val empty = partial.copy(stationsByPrice = emptyList())
         for (warning in listOf(null, R.string.nearby_partial_coverage, R.string.nearby_sardinia_unavailable)) {
             val result = checkNotNull(mapSearchResults(town, empty.copy(coverageWarning = warning)))
             check(result.stations.isEmpty() && result.missingLocationCount == 0 && result.coverageWarning == warning)
+            check(result.mapArea() == null)
         }
 
         // Hidden is the only nearby state in which the municipality list can be used.

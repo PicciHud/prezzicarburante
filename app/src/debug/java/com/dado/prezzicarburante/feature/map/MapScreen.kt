@@ -23,9 +23,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun MapScreen(accepted: Boolean, onAccept: () -> Unit, onExit: () -> Unit) {
+internal fun MapScreen(
+    results: MapSearchResults?,
+    pending: Boolean,
+    accepted: Boolean,
+    onAccept: () -> Unit,
+    onExit: () -> Unit,
+) {
     var notices by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
+    val area = remember(results) { results?.mapArea() }
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -38,14 +45,30 @@ internal fun MapScreen(accepted: Boolean, onAccept: () -> Unit, onExit: () -> Un
             )
             TextButton(onClick = { notices = true }) { Text(stringResource(R.string.map_notices)) }
         }
-        if (!accepted) {
-            MapMessage(R.string.map_notice_title, R.string.map_notice, R.string.map_continue, onAccept, onExit) {
+        if (pending || area == null) {
+            val message = when {
+                pending -> R.string.search_loading
+                results == null -> R.string.map_start_search
+                results.missingLocationCount > 0 -> R.string.map_no_locations
+                results.coverageWarning != null -> R.string.map_incomplete
+                results.radiusKm != null -> R.string.nearby_empty
+                else -> R.string.search_empty
+            }
+            MapMessage(R.string.map_search_area, message, onExit = onExit) {
+                if (!pending) results?.coverageWarning?.let { Text(stringResource(it)) }
+            }
+        } else if (!accepted) {
+            MapMessage(R.string.map_notice_title, R.string.map_notice, onExit, R.string.map_continue, onAccept) {
                 Text(stringResource(R.string.map_trial))
                 Text(stringResource(R.string.map_decision), style = MaterialTheme.typography.bodyMedium)
             }
         } else {
-            key(attempt) {
-                MapPanel(accepted, onRetry = { attempt++ }, onExit = onExit)
+            results?.coverageWarning?.let { Text(stringResource(it), Modifier.padding(horizontal = 16.dp)) }
+            if (results != null && results.missingLocationCount > 0) {
+                Text(stringResource(R.string.map_some_missing), Modifier.padding(horizontal = 16.dp))
+            }
+            key(attempt, area) {
+                MapPanel(area, accepted, onRetry = { attempt++ }, onExit = onExit)
             }
         }
     }
@@ -56,9 +79,9 @@ internal fun MapScreen(accepted: Boolean, onAccept: () -> Unit, onExit: () -> Un
 private fun MapMessage(
     title: Int,
     body: Int,
-    action: Int,
-    onAction: () -> Unit,
     onExit: () -> Unit,
+    action: Int? = null,
+    onAction: () -> Unit = {},
     details: @Composable () -> Unit = {},
 ) {
     Column(
@@ -68,7 +91,9 @@ private fun MapMessage(
         Text(stringResource(title), style = MaterialTheme.typography.headlineSmall)
         Text(stringResource(body))
         details()
-        Button(onClick = onAction, modifier = Modifier.fillMaxWidth()) { Text(stringResource(action)) }
+        if (action != null) {
+            Button(onClick = onAction, modifier = Modifier.fillMaxWidth()) { Text(stringResource(action)) }
+        }
         OutlinedButton(onClick = onExit, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.map_back))
         }
@@ -76,12 +101,12 @@ private fun MapMessage(
 }
 
 @Composable
-private fun MapPanel(accepted: Boolean, onRetry: () -> Unit, onExit: () -> Unit) {
+private fun ColumnScope.MapPanel(area: MapArea, accepted: Boolean, onRetry: () -> Unit, onExit: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
-    val preview = remember(owner, context) {
-        MapPreview(context.applicationContext, scope, MapStyle.Liberty, accepted)
+    val preview = remember(owner, context, area) {
+        MapPreview(context.applicationContext, scope, MapStyle.Liberty, accepted, area)
     }
     DisposableEffect(preview) {
         owner.lifecycle.addObserver(preview)
@@ -91,10 +116,10 @@ private fun MapPanel(accepted: Boolean, onRetry: () -> Unit, onExit: () -> Unit)
         }
     }
     if (preview.failed) {
-        MapMessage(R.string.map_failed, R.string.map_failure_detail, R.string.search_retry, onRetry, onExit)
+        MapMessage(R.string.map_failed, R.string.map_failure_detail, onExit, R.string.search_retry, onRetry)
         return
     }
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxWidth().weight(1f)) {
         preview.content?.let { data ->
             key(data) {
                 AndroidView(
@@ -118,12 +143,12 @@ private fun MapPanel(accepted: Boolean, onRetry: () -> Unit, onExit: () -> Unit)
                 }
             }
         }
-        Surface(modifier = Modifier.align(Alignment.BottomEnd), tonalElevation = 2.dp) {
-            FlowRow(horizontalArrangement = Arrangement.End) {
-                AboutLink(R.string.map_provider, R.string.map_provider_url)
-                AboutLink(R.string.map_tiles, R.string.map_tiles_url)
-                AboutLink(R.string.map_osm, R.string.map_osm_url)
-            }
+    }
+    Surface(modifier = Modifier.align(Alignment.End), tonalElevation = 2.dp) {
+        FlowRow(horizontalArrangement = Arrangement.End) {
+            AboutLink(R.string.map_provider, R.string.map_provider_url)
+            AboutLink(R.string.map_tiles, R.string.map_tiles_url)
+            AboutLink(R.string.map_osm, R.string.map_osm_url)
         }
     }
 }

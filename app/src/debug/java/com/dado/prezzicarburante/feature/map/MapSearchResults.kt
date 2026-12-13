@@ -7,6 +7,8 @@ import com.dado.prezzicarburante.feature.search.SearchForm
 import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.SearchStatus
 import com.dado.prezzicarburante.feature.search.ServiceMode
+import org.maplibre.android.constants.GeometryConstants.MAX_MERCATOR_LATITUDE
+import org.maplibre.android.constants.GeometryConstants.MIN_MERCATOR_LATITUDE
 
 internal data class MapSearchResults(
     val fuel: SearchFuel,
@@ -17,12 +19,24 @@ internal data class MapSearchResults(
     val coverageWarning: Int?,
 )
 
+// The station model also accepts polar latitudes outside the basemap's projection.
+private fun OspzStation.hasMapLocation(): Boolean {
+    val point = location ?: return false
+    return point.latitude in MIN_MERCATOR_LATITUDE..MAX_MERCATOR_LATITUDE
+}
+
+// A refresh can retain old rows. Wait for the active search before loading that area.
+internal fun mapSearchPending(town: SearchForm, nearby: NearbyForm): Boolean {
+    if (nearby.status != NearbyStatus.Hidden) return nearby.busy
+    return town.status == SearchStatus.Restoring || town.status == SearchStatus.Loading
+}
+
 /** Null means the list has no result to show. An empty search is still a result. */
 internal fun mapSearchResults(town: SearchForm, nearby: NearbyForm): MapSearchResults? {
     // Match MunicipalitySearchScreen even while a nearby search is waiting or has failed.
     if (nearby.status != NearbyStatus.Hidden) {
         val rows = nearby.stations ?: return null
-        val stations = rows.mapNotNull { row -> row.station.takeIf { it.location != null } }
+        val stations = rows.mapNotNull { row -> row.station.takeIf { it.hasMapLocation() } }
         return MapSearchResults(
             fuel = nearby.fuel,
             mode = nearby.mode,
@@ -35,7 +49,7 @@ internal fun mapSearchResults(town: SearchForm, nearby: NearbyForm): MapSearchRe
 
     if (town.status == SearchStatus.Restoring) return null
     val rows = town.stations ?: return null
-    val stations = rows.filter { it.location != null }
+    val stations = rows.filter { it.hasMapLocation() }
     return MapSearchResults(
         fuel = town.fuel,
         mode = town.mode,

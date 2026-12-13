@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -15,6 +16,8 @@ import androidx.lifecycle.viewmodel.InitializerViewModelFactoryBuilder
 import androidx.lifecycle.viewmodel.initializer
 import com.dado.prezzicarburante.MapTab
 import com.dado.prezzicarburante.R
+import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
+import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
 import com.dado.prezzicarburante.feature.settings.AboutEntry
 import com.dado.prezzicarburante.feature.settings.AboutLink
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,7 +42,13 @@ internal fun createMapTab(models: ViewModelProvider): MapTab? {
         icon = R.drawable.ic_map,
         screen = { onExit ->
             val accepted by notice.accepted.collectAsState()
-            MapScreen(accepted, notice::accept, onExit)
+            // The activity initializes both search models before composing the tabs.
+            val search = remember(models) { models[MunicipalitySearchViewModel::class.java] }
+            val nearby = remember(models) { models[NearbySearchViewModel::class.java] }
+            val townForm by search.state.collectAsState()
+            val nearbyForm by nearby.state.collectAsState()
+            val results = remember(townForm, nearbyForm) { mapSearchResults(townForm, nearbyForm) }
+            MapScreen(results, mapSearchPending(townForm, nearbyForm), accepted, notice::accept, onExit)
         },
         information = {
             val accepted by notice.accepted.collectAsState()

@@ -12,7 +12,7 @@ The owner completed device verification for settings and lint at `d57a52c` on `f
 
 At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update.
 
-The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The owner approved [step 3A](#debug-map-search-results). The debug results function and offline check are implemented. The build and check are pending. The preview still opens at Arese.
+The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The owner reported a successful [step 3A build and check](#debug-map-search-results) at `b00eace`. [Step 3B](#debug-map-camera) now frames the active results. Build and device verification are pending.
 
 ## Repository privacy review
 
@@ -191,7 +191,7 @@ python3 -B tools/check_map_device.py after
 
 The [offline check](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) uses the existing Arese fixtures. It covers restored nearby results during municipality initialization, visible results during refresh or failure, edited filters, both orderings, incomplete coverage, empty responses, missing coordinates and return to the municipality list. It constructs form values directly and does not exercise Android lifecycle or Room restoration.
 
-An independent local calculation on the fixtures matched the reference sets of 39 IDs with full coverage and 34 without VA. Ordering by price differed from ordering by distance in both cases. This only checks the input data and expectations. The strict build, lint and Kotlin checks are pending. Run the standalone tasks explicitly, including the new `:app:checkMapSearchResults` registered in the [app build script](../app/build.gradle.kts).
+An independent local calculation on the fixtures matched the reference sets of 39 IDs with full coverage and 34 without VA. Ordering by price differed from ordering by distance in both cases. This only checks the input data and expectations. At `b00eace` the owner reported a successful build and passing `:app:checkMapSearchResults`. The available debug lint report showed zero errors and the three deferred warnings. Run the standalone tasks explicitly, including `:app:checkMapSearchResults` registered in the [app build script](../app/build.gradle.kts).
 
 ```sh
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
@@ -201,7 +201,23 @@ An independent local calculation on the fixtures matched the reference sets of 3
   :app:checkMapHttpClient :app:checkMapPrivacy :app:checkMapSession :app:checkMapSearchResults
 ```
 
-No installation is needed for this step. Wait for the owner's results and approval before step 3B. Review [camera behaviour](SPEC.md#map) and how to explain that fitting nearby stations can disclose the search area. Price markers, selection and clustering follow separately.
+### Debug map camera
+
+**Step 3B, 13 December 2026.** The owner requested automatic framing. The [debug tab](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapTab.kt) observes the existing activity search models while “Mappa” is open. The [screen](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) waits for results and session acceptance before starting the [preview](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPreview.kt). The [notice](../app/src/debug/res/values/map.xml) in the map and Settings explains the nearby area disclosure. No changes were made to release, dependencies, permissions, storage or HTTP policy.
+
+The extended `:app:checkMapSearchResults` covers pending searches, missing and out-of-projection locations, single and coincident points, order-independent bounds and partial coverage. An independent fixture calculation identified the northern, eastern, southern and western stations as 60037, 8741, 36375 and 63490. Without VA only the northern limit changes, to 35748. The [camera implementation](DATA_SOURCES.md#station-camera) uses the SDK for the final fit. Offline tests cannot verify native layout or rendering.
+
+**Pending owner checks.** Repeat the [strict build and standalone checks](#debug-map-search-results), including the expanded `:app:checkMapSearchResults`. Verify the six assets and update in place.
+
+```sh
+python3 -B tools/check_map_assets.py --apk app/build/outputs/apk/debug/app-debug.apk &&
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+```
+
+1. Use public municipality searches. Verify that changing filters with no matching saved results offers a return to the list. Empty results should also leave the map unloaded. Check “Licenze” offline.
+2. With location disabled and usable results, read the updated notice. Decline and check the same list. Accept and verify that two distant municipalities open in their respective areas. Check a single station if available. Price markers are outside this step.
+3. Pan, zoom, rotate and switch tabs. Check the linked credits, light basemap, return to the same list, offline failure and retry after reconnection. Reset acceptance in Settings and confirm the notice reappears with usable results.
+4. Only use nearby results if comfortable disclosing that area. Keep locations, distances, screenshots and logs private. Report which cases were verified. Wait for confirmation before price markers in step 3C.
 
 ## Current implementation
 

@@ -5,6 +5,7 @@ import android.widget.FrameLayout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.view.doOnLayout
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.dado.prezzicarburante.data.map.MapHttpSession
@@ -24,7 +25,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.maplibre.android.camera.CameraPosition
-import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
@@ -35,6 +37,7 @@ internal class MapPreview(
     private val scope: CoroutineScope,
     private val style: MapStyle,
     private val accepted: Boolean,
+    private val area: MapArea,
 ) : DefaultLifecycleObserver {
     class Content(val session: MapHttpSession<MapLibreMapOptions>, val json: String)
 
@@ -99,8 +102,8 @@ internal class MapPreview(
         frame.isSaveFromParentEnabled = false
         if (data !== content) return frame
         try {
-            // Fixed public test point, Arese station 30892. Never read a device fix or search state.
-            val camera = CameraPosition.Builder().target(LatLng(45.56176088, 9.05329227)).zoom(14.0).build()
+            val bounds = LatLngBounds.from(area.north, area.east, area.south, area.west)
+            val camera = CameraPosition.Builder().target(bounds.center).zoom(INITIAL_ZOOM_LIMIT).build()
             val options = data.session.options.camera(camera).textureMode(true)
                 .attributionEnabled(false).logoEnabled(false)
             var tileReceived = false
@@ -139,10 +142,24 @@ internal class MapPreview(
             startedView = true
             resumeView()
             map.getMapAsync { ready ->
-                if (view === map) {
+                if (view !== map) return@getMapAsync
+                map.doOnLayout {
+                    if (view !== map || content !== data) return@doOnLayout
                     try {
+                        // Fit once before the local style can request any tiles.
+                        check(map.width > 0 && map.height > 0)
+                        if (!area.singlePoint) {
+                            val inset = minOf(map.width, map.height) / 10
+                            val fit = checkNotNull(ready.getCameraForLatLngBounds(bounds, IntArray(4) { inset }))
+                            check(fit.target != null && fit.zoom.isFinite() && fit.zoom >= 0.0)
+                            val position = CameraPosition.Builder(fit)
+                                .zoom(minOf(fit.zoom, INITIAL_ZOOM_LIMIT)).build()
+                            ready.moveCamera(CameraUpdateFactory.newCameraPosition(position))
+                        }
                         ready.setStyle(Style.Builder().fromJson(data.json))
                     } catch (_: RuntimeException) {
+                        frame.post { if (view === map) fail() }
+                    } catch (_: LinkageError) {
                         frame.post { if (view === map) fail() }
                     }
                 }
@@ -188,3 +205,5 @@ internal class MapPreview(
         previous?.onDestroy()
     }
 }
+
+private const val INITIAL_ZOOM_LIMIT = 14.0
