@@ -3,19 +3,21 @@ An open-source Android app to find and compare fuel prices across Italy, using p
 
 ## Current features
 
-Search for petrol, diesel, LPG and methane prices by Italian municipality or tap “Vicino a me” to search within 5–50 km. Only an explicit nearby search requests foreground location. With precise access, the app waits for a new position. With approximate access, you can accept a position up to ten minutes old. The app shows its age. The phone calculates distances locally. MIMIT receives the requested areas and filters, which can reveal the area of interest. The app does not send the phone’s coordinates or search radius to MIMIT.
+- **Municipality.** Search for petrol, diesel, LPG or methane. The list and debug map show stations returned by MIMIT with a position inside or on the selected [ISTAT boundary](docs/DATA_SOURCES.md#municipal-result-filter). The app reports excluded stations. No location permission is needed.
+- **Nearby.** “Vicino a me” uses a 5–50 km radius across municipal borders. Only an explicit nearby search requests foreground location. Precise access requires a new fix. With approximate access the app can use a fix up to ten minutes old and shows its age. Distances are calculated locally. MIMIT receives areas and filters, which can reveal the vicinity. The phone’s coordinates and radius stay on the device.
+- **Results.** Sort by lowest matching price or, for nearby searches, by distance. Tap a station for details or open its coordinates in an external maps app using “Indicazioni”. Room restores the last complete search offline with its original time and filters. Opening the app does not refresh prices or request location.
 
-The list orders stations by lowest matching price. Nearby results can also be ordered by distance, including offline. The app restores the last complete municipality or nearby search offline. Saved results show the original search time. Nearby distances refer to that search. Opening the app does not request location or refresh prices.
+## Debug map
 
-Tap a station for details. If coordinates are available, “Indicazioni” opens the station in an external maps app. Only the station coordinates are included in the directions request. The in-app map is planned.
+“Mappa” shows the active results and prices on a light [MapLibre map](docs/SPEC.md#map). OpenFreeMap and its network see the IP address and can infer the viewed area and zoom. This may reveal the vicinity of a nearby search. Open the map for one session or choose “Apri e non mostrare più” to remember the choice on this installation. Reset it in “Impostazioni”.
+
+A blue dot or ring marks the precise or approximate position used for a nearby search. That position is absent from restored searches. Release builds have no map tab.
 
 ## Settings
 
-Open “Impostazioni” in the bottom bar to choose the system, light or dark theme. New searches default to petrol, 10 km and both service modes unless you change those preferences. A manual selection takes priority for that field. Returning to “Lista” preserves the open search and scroll position. Changing preferences leaves saved results, filters and timestamps intact.
+“Impostazioni” controls theme, fuel, service mode and nearby radius. Explicit selections take priority over defaults. [Preferences DataStore](docs/DATA_SOURCES.md#settings-storage) saves choices in private storage excluded from backup. “Informazioni” includes version information, the GPL-3.0-or-later license and data credits.
 
-[Preferences DataStore 1.3.0](docs/DATA_SOURCES.md#preferences-datastore-review) (Apache-2.0) saves the four preferences in the app’s private no-backup directory. Room stores the last complete search. “Informazioni” shows the installed version or a development label, the GPL-3.0-or-later license and credits for MIMIT and ISTAT. External links open only when tapped.
-
-See the [product specification](docs/SPEC.md) and [verified build and deferred work](docs/NOTES.md#current-handoff).
+See the [current handoff and planned changes](docs/NOTES.md#current-handoff).
 
 ## Android build
 
@@ -31,24 +33,12 @@ Activity Compose hosts the screen, and Material 3 supplies its theme and text.
 The Compose BOM aligns the Compose library versions. Gradle, the Android Gradle
 plugin, Kotlin and these AndroidX libraries use the Apache License 2.0.
 
-The [verified debug build](docs/NOTES.md#lifecycle-verification) used Gradle 9.8.1, Android Gradle plugin 9.5.3 and Compose BOM 2026.09.00. The APK includes Lifecycle 2.11.1 and SavedState 1.4.0. To repeat the checks from the repository root, use the following command. The 2 GiB heap override applies to this invocation.
-
-```sh
-./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' \
-  --dependency-verification strict --console=plain --warning-mode all \
-  :app:assembleDebug :app:assembleDebugAndroidTest :app:test :app:lint \
-  :app:checkNearbyStations :app:checkNearbySearch
-```
-
-The standard debug unit test task reported `NO-SOURCE` in that build. The two nearby checks run separately. The [device checks](#device-checks) exercise Room and settings.
+Use the [strict build and verification commands](docs/NOTES.md#verification-commands) for both debug APKs, release Kotlin compilation, tests, lint, standalone checks and asset inspection. The standalone checks run separately from the standard unit test task.
 
 ## Offline area selection check
 
-Run `./gradlew :app:checkNearbyAreas` to check the packaged ISTAT boundaries using public reference points, including Arese and a disk crossing several Sardinian provinces. The check runs on the JVM and requires no location or device connection.
-
-For the separate municipal boundary asset, run `./gradlew :app:checkMunicipalityBoundaries` to verify its SHA-256 and `python3 -B tools/check_municipality_boundaries.py` to reconstruct the layer offline. See [generation and APK checks](docs/DATA_SOURCES.md#packaged-municipal-boundaries). Run `./gradlew :app:checkMunicipalityBoundaryReader` to exercise the [Kotlin reader](docs/DATA_SOURCES.md#kotlin-municipal-boundary-reader) offline against all catalogue codes and public reference points. The search still uses MIMIT town assignments without polygon filtering.
-
-Run `./gradlew --offline --console=plain :app:checkNearbySearch` to replay nearby searches and check location selection with simulated providers. Actual acquisition times require a phone.
+- `:app:checkNearbyAreas`, `:app:checkNearbyStations` and `:app:checkNearbySearch` exercise province selection, distance filtering and simulated location providers.
+- `:app:checkMunicipalityBoundaries`, `:app:checkMunicipalityBoundaryReader` and `:app:checkMunicipalityFilter` verify the [packaged geometry](docs/DATA_SOURCES.md#packaged-municipal-boundaries), decoding and station eligibility. Run `python3 -B tools/check_municipality_boundaries.py` for a separate offline reconstruction.
 
 ## Offline ospzApi reader check
 
@@ -75,14 +65,4 @@ perform this search.
 
 The settings suite checks the repository and ViewModel using isolated test storage. The default Room suite uses disposable databases to check v1 and v2 migrations to v3, transaction rollback, empty results, failed refreshes and offline restoration. It also exercises search defaults and location cancellation with simulated inputs.
 
-After building both debug APKs, connect one device or emulator and update in place to preserve the saved search.
-
-```sh
-adb install -r -t app/build/outputs/apk/debug/app-debug.apk &&
-adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-runner=com.dado.prezzicarburante.test/com.dado.prezzicarburante.data.cache.LastSearchCacheCheck
-adb shell am instrument -w -r -e suite settings "$runner"
-adb shell am instrument -w -r "$runner"
-```
-
-The first run should report `Settings repository check passed.` and `Settings ViewModel check passed.` The second should report `Last search cache check passed.` Both should return code `-1`.
+Follow the [in-place update and device commands](docs/NOTES.md#verification-commands) to preserve existing data. The helper reports only the outcome of each suite.

@@ -2,19 +2,20 @@
 
 ## Current handoff
 
-The owner completed device verification for settings and lint at `d57a52c` on `feature/android-bootstrap`. Commit `07105a1` recorded the results. The owner merged the branch into `main` at `7ce4e44` and created `feature/map` from that merge.
+**13 December 2026 · `feature/map` · last code change `ae553df`.** The owner confirmed the build, both device suites (Settings and Room), normal operation on the phone and persistence of the map notice choice. [DA CONFERMARE] The latest report did not list individual Gradle checks, lint findings or APK asset results.
 
-- **Implemented.** “Lista” and “Impostazioni” use manual Compose navigation. DataStore saves the theme and three search defaults. Room v3 restores the last complete search with its original filters. “Informazioni” includes the verified project license link.
-- **Verified.** The [strict debug build](#lifecycle-verification) and both nearby checks passed. The owner confirmed both instrumentation suites, offline restoration, preferences, rotation, navigation and the station destination in the external maps app. Lint reported zero errors and three warnings.
-- **Deferred.** Keep Gradle 9.8.1 and AGP 9.5.3. Keep Compose BOM 2026.09.00 with compile SDK 37.0. Revisit the BOM and SDK upgrade together. The launcher icon remains part of visual refinement before release. See the [six lint decisions](#owner-decisions-after-the-lint-review).
-- **Map step 2A.** The strict build at `c846f9a` passed. Inspection of the [debug APK](DATA_SOURCES.md#debug-map-dependency) confirmed MapLibre Native OpenGL 13.8.0 and the approved permissions.
-- **[DA CONFERMARE] Release.** The version code formula and first release version remain open. The app build script currently declares neither `versionName` nor `versionCode`.
+| Status | Work |
+| --- | --- |
+| Implemented | [Municipal filtering](#municipal-filter-handoff) at `7874e88` uses MIMIT and ISTAT for live and restored results. [Map updates](#map-usability-handoff) at `ae553df` added full-width credits, reference markers and optional remembered access. |
+| Next · 3C.2b | The owner approved [separate search controls](SPEC.md#proposed-separation-of-search-modes). The radius is still visible on the municipality form. Show it only in the nearby flow, before the explicit location request. Preserve defaults, manual selections, offline restoration and Back navigation. |
+| Requested removal | Remove the purple municipal diamond and legend. Keep the precise and approximate nearby symbols, municipal eligibility checks, prices, credits and notice choice. This handoff changes documentation only. |
+| Later · 3C.2c | The owner approved removing the reduced camera fit, “Mostra tutti” and “Diagnostica”. All remain in the code. Price colours and station selection are separate work. |
 
-At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update.
+**Open decisions [DA CONFERMARE].** Should the municipal centre still influence camera bounds after its symbol disappears? The [overlay](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPriceOverlay.kt) draws a symbol with no tap action. No additional button was identified for immediate removal. The first release version and version code formula are also open.
 
-The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The owner reported a successful [step 3A build and check](#debug-map-search-results) at `b00eace`. At `8bff18a` the [step 3B build and offline check](#debug-map-camera) passed. Municipality framing initially failed on device. [Step 3B.1](#temporary-map-diagnostics) identified a zero pair in one device case. All three initial cameras aligned with the supplied extents. The owner confirmed correct framing and “Mostra tutti” at `2ae9670` in [step 3B.2](#municipality-framing-checks). Step 3B is complete. The owner approved [step 3C](#debug-map-price-markers). At `917aa7a` the owner confirmed the build, marker checks, six assets, correct prices and a working map. The [step 3C.1 analysis](#municipality-membership-handoff) explains the original outlier.
+**Next implementation check.** Review [the municipality form](../app/src/main/java/com/dado/prezzicarburante/feature/search/MunicipalitySearchScreen.kt) and [nearby controls](../app/src/main/java/com/dado/prezzicarburante/feature/search/NearbySearchScreen.kt). After the code change, run the [build and device commands](#verification-commands). No new installation is needed for this documentation update.
 
-The owner approved checking municipal results against ISTAT boundaries. The owner verified [step 3C.2 packaging](#municipal-asset-handoff) at `4b9870e`. The owner reported a successful build, passing [Kotlin reader check](#municipal-reader-handoff) and verified assets at `f1711ea`. The [step 3C.2a municipal filter](#municipal-filter-handoff) now covers live and restored results. The owner reported a working map including nearby radius behaviour. Full build and suite results for that revision remain unconfirmed. Verify the [map usability changes](#map-usability-handoff) before the next phase.
+**Device checks after implementation · [DA CONFERMARE].** Verify municipality search without location permission, no radius or purple diamond on that path, and the same eligible stations in the list and map. Switching modes alone must not request location. Verify the preferred radius, explicit nearby submission, blue reference, Back navigation, offline restoration and retained notice choice after an in-place update. Report only anonymous outcomes.
 
 ## Repository privacy review
 
@@ -341,9 +342,13 @@ This task reads a local file. It cannot verify Android descriptor offsets, on-de
 
 The [Room suite](../app/src/androidTest/java/com/dado/prezzicarburante/data/cache/MunicipalitySearchCacheCheck.kt) uses the installed asset with a disposable database and offline transport. It covers mixed results, total exclusion, read failure, original timestamps, legacy lookup, invalid stored coordinates, fallback and unresolved snapshots. The [paired test](../app/src/androidTest/java/com/dado/prezzicarburante/data/cache/PairedMunicipalitySearchCheck.kt) uses the reader's two interior chord probes converted to WGS84 for the synthetic records. The nearby tests guard against municipal reads during restoration.
 
-**Local evidence.** The eight Python tests passed. Rechecking the existing APK confirmed the uncompressed boundary asset, catalogue, notice and six map assets. With a separate Python replay of the projection and decoded rings, the MI fixture had three points inside Arese (12065, 30892 and 37165). Both predecessor probes fell inside the combined territory. The two public outside points in the [Udine comparison](DATA_SOURCES.md#public-comparison-in-friuli-venezia-giulia) were outside and both provincial control points were inside. These checks use the existing data and do not exercise the new Kotlin code. The available APK and lint report predate this integration.
+**Local evidence.** The eight Python tests passed. Rechecking the existing APK confirmed the uncompressed boundary asset, catalogue, notice and six map assets. With a separate Python replay of the projection and decoded rings, the MI fixture had three points inside Arese (12065, 30892 and 37165). Both predecessor probes fell inside the combined territory. The two public outside points in the [Udine comparison](DATA_SOURCES.md#public-comparison-in-friuli-venezia-giulia) were outside and both provincial control points were inside. These checks use the existing data and do not exercise the new Kotlin code. The APK and lint report inspected during that step predated the integration.
 
-**Owner checks pending.** Run from the repository root. Compare lint with the previous four categories.
+**Owner report at `7874e88`.** The map and nearby radius worked on the phone. [DA CONFERMARE] Separate results for the full check list at that revision.
+
+### Verification commands
+
+Run from the repository root after code changes. Compare lint with the [previous four categories](#debug-map-price-markers).
 
 ```sh
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
@@ -370,29 +375,15 @@ python3 -B tools/check_map_device.py suites
 2. With location access disabled, search Udine for standard petrol and self-service. Compare the list, prices and map counts after consent. If the public response is unchanged, 34 of 36 stations qualify and the Cervignano and Pozzuolo points are absent even after expanding the view. Counts can change with MIMIT data. Recheck a paired municipality and an empty search.
 3. Reopen offline after a mixed result. The eligible rows and acquisition time should survive. Counts from the earlier live response should be gone. A failed refresh should retain matching checked rows. Change filters and confirm that stale rows and warnings clear. Report only anonymous outcomes. Do not send locations, logs or screenshots.
 
-Wait for owner results and “avanti” before step 3C.2b, which separates the radius controls. The owner also approved removing the reduced camera fit, “Mostra tutti” and diagnostics in step 3C.2c. These are still present in step 3C.2a. Price colours and station selection remain separate steps.
-
 ### Map usability handoff
 
-**13 December 2026, following `7874e88`.** The owner reported that the map worked, including the nearby radius, and requested three adjustments before step 3C.2b. The list and radius logic are unchanged. No raw device results or images are stored. The owner explicitly approved an indicative interior point from ISTAT for municipality searches.
+At `ae553df` the owner reported a successful build, both device suites passing and correct phone behaviour, including [notice persistence](DATA_SOURCES.md#map-notice-preference). The debug map centres the three attribution links in a full-width footer. Settings retains help and reset. The nearby origin stays in memory only. See [current decisions](#current-handoff) before changing any marker or control.
 
-- The credit surface now spans the full width and follows the navigation surface in both themes. The previous end-aligned, elevated surface wrapped its content and left an uneven margin. All three attribution links remain visible. The debug diagnostics remain available below the map until the scheduled removal.
-- A [local reference](DATA_SOURCES.md#map-reference-points) distinguishes a precise or approximate nearby origin from the indicative municipal centre. The map legend explains the symbol. No new location request or tracking is involved.
-- The [short notice](SPEC.md#map) separates one-session access from remembered access. Settings retains help and reset. The [preference](DATA_SOURCES.md#map-notice-preference) survives an in-place update with retained app data. A fresh installation starts without acceptance.
-
-**Local evidence.** A Python replay of the centre algorithm decoded the current asset and projected the resulting reference points back onto the millimetre grid. All 7,894 territories returned an interior point. The signed centroid worked for 7,731 and the interior span fallback for 163. This checks the geometry approach independently of Kotlin. The six map source assets still match their pins.
-
-**Owner verification pending.** Use the [strict build, APK checks and in-place update commands](#municipal-filter-handoff). The expanded `:app:checkMapSearchResults` covers an interior centre, a hole, a coincident price, framing and the absence of a restored origin. The Room suite checks that the origin stays transient. The Settings suite checks session access, opt-in, reopening, reset, preservation of other keys and simulated failures using a disposable store.
-
-1. With an eligible public municipality result, open the tab and return without accepting. Verify the short notice, then choose session access. Check the purple diamond and price labels on zoom and rotation. Confirm the full-width credits and working links in both themes. Opening attribution links visits external sites.
-2. Reset in Settings. Choose “Apri e non mostrare più”, reopen after process restart and repeat the in-place app update. Verify direct map access with results, then reset and check that the notice returns. Do not uninstall or clear data for this check.
-3. Only if comfortable with the area disclosure, check the blue point for a new precise search or hollow ring for approximate access. After process restart a saved nearby result has no position icon. Verify no location prompt on map entry. Share only anonymized pass or failure summaries.
-
-Wait for the owner’s verification and “avanti” before separating radius controls. The approved step 3C.2c cleanup and price colours remain separate.
+**Historical centre check.** A Python replay of the [reference algorithm](DATA_SOURCES.md#map-reference-points) found an interior point for every municipality. The signed centroid worked for 7,731 and the fallback for 163. This tested the geometry independently of Kotlin. The six map source assets matched their pins.
 
 ## Current implementation
 
-- On `feature/android-bootstrap`, precise access still requires a new fix from GPS, fused or network within 30 seconds. The owner approved a separate approximate path. After a short explanation, the app can use a fused or network fix up to ten minutes old. If none is available, it listens for up to six seconds. [Location selection and checks](DATA_SOURCES.md#nearby-area-requests)
+- As implemented on `feature/android-bootstrap`, precise access requires a new fix from GPS, fused or network within 30 seconds. The owner approved a separate approximate path. After a short explanation, the app can use a fused or network fix up to ten minutes old. If none is available, it listens for up to six seconds. [Location selection and checks](DATA_SOURCES.md#nearby-area-requests)
 - The owner reported successful build, tests and lint for the earlier strategy at `7566400`.
 - Commit `ad1853a` removed the temporary location diagnostics from both build variants. The device timings below predate that cleanup.
 
