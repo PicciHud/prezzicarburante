@@ -1,3 +1,6 @@
+import java.security.MessageDigest
+import java.util.HexFormat
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
@@ -19,6 +22,11 @@ android {
     }
 
     sourceSets.getByName("androidTest").assets.directories.add("schemas")
+
+    // The municipal boundary index addresses individually compressed blocks.
+    androidResources {
+        noCompress.add("mcb")
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -115,6 +123,33 @@ tasks.register<JavaExec>("checkMapResourcePolicy") {
     val styles = layout.projectDirectory.dir("src/debug/assets/map")
     inputs.files(styles.file("liberty.json"), styles.file("dark.json"))
     args(styles.asFile.absolutePath)
+}
+
+val checkMunicipalityBoundaries = tasks.register("checkMunicipalityBoundaries") {
+    group = "verification"
+    description = "Verify the reviewed offline ISTAT municipal boundary asset."
+    val asset = layout.projectDirectory.file("src/main/assets/municipalities/boundaries.mcb").asFile
+    inputs.file(asset)
+    doLast {
+        val digest = MessageDigest.getInstance("SHA-256")
+        asset.inputStream().buffered().use { stream ->
+            val buffer = ByteArray(32768)
+            while (true) {
+                val count = stream.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        val expected = "ebede1f3ba54fa99307cdd8a6b6a3e901491cf0199de1f44f1564a16e4614bf7"
+        check(HexFormat.of().formatHex(digest.digest()) == expected) {
+            "Unexpected municipal boundary asset. See docs/DATA_SOURCES.md."
+        }
+        logger.lifecycle("ISTAT municipal boundary asset checksum verified.")
+    }
+}
+
+tasks.named("check") {
+    dependsOn(checkMunicipalityBoundaries)
 }
 
 tasks.register<JavaExec>("checkMunicipalityCatalogue") {

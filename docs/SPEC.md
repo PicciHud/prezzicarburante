@@ -26,7 +26,7 @@ The owner wants the municipality form to show only town, fuel and service criter
 
 **Approved membership rule, pending implementation.** A station must be returned for the selected municipality by MIMIT and its reported location must also fall within the corresponding ISTAT territory. Use the same eligible stations for the list, map and minimum price. “Mostra tutti” may only expand the view of eligible stations. This check can exclude an incorrectly assigned point. It cannot recover stations omitted by MIMIT. Nearby search continues to use the chosen radius across municipal borders.
 
-The [compression study](DATA_SOURCES.md#shared-municipal-boundaries) changes no app behaviour. The treatment of missing positions, edge cases, exclusion notices and previously saved results remains open. See the [options and limitations](DATA_SOURCES.md#candidate-policies-for-municipality-searches).
+Step 3C.2 adds the [offline municipal boundaries](DATA_SOURCES.md#packaged-municipal-boundaries) to the app assets. The search does not read them yet. The treatment of missing positions, edge cases, exclusion notices and previously saved results remains open. See the [options and limitations](DATA_SOURCES.md#candidate-policies-for-municipality-searches).
 
 ### Nearby search
 

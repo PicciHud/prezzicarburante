@@ -14,7 +14,7 @@ At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#de
 
 The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The owner reported a successful [step 3A build and check](#debug-map-search-results) at `b00eace`. At `8bff18a` the [step 3B build and offline check](#debug-map-camera) passed. Municipality framing initially failed on device. [Step 3B.1](#temporary-map-diagnostics) identified a zero pair in one device case. All three initial cameras aligned with the supplied extents. The owner confirmed correct framing and “Mostra tutti” at `2ae9670` in [step 3B.2](#municipality-framing-checks). Step 3B is complete. The owner approved [step 3C](#debug-map-price-markers). At `917aa7a` the owner confirmed the build, marker checks, six assets, correct prices and a working map. See the [step 3C.1 analysis and pending decisions](#municipality-membership-handoff) before changing any search behaviour.
 
-The owner approved checking municipal results against ISTAT boundaries. The [step 3C.1b handoff](#municipal-compression-handoff) records the compression recommendation and open decisions. The app still uses the original town results.
+The owner approved checking municipal results against ISTAT boundaries. The [step 3C.2 handoff](#municipal-asset-handoff) records the approved data format, desktop results and pending APK verification. The app still uses the original town results.
 
 ## Repository privacy review
 
@@ -280,7 +280,7 @@ The [extended offline check](../app/src/testDebug/java/com/dado/prezzicarburante
 
 The owner approved checking [MIMIT town membership and ISTAT containment](DATA_SOURCES.md#candidate-policies-for-municipality-searches) together. This cannot recover stations assigned to a different town. A wider query recovers some omissions and can also import misplaced points. The [initial size trial](DATA_SOURCES.md#municipal-geometry-and-size-trial) is an in-memory estimate. No new asset, dependency, endpoint, permission, storage change or production filter was introduced.
 
-1. Before step 3C.2, confirm the geometry encoding, size trade-off and treatment of missing positions, border points and old snapshots. Separate the [two search modes](SPEC.md#proposed-separation-of-search-modes) without starting location access on mode selection. Test list, map, saved search, retry and empty results together.
+1. Before activating the filter, confirm the treatment of missing positions, border points and old snapshots. Separate the [two search modes](SPEC.md#proposed-separation-of-search-modes) without starting location access on mode selection. Test list, map, saved search, retry and empty results together.
 2. Keep the requested price scale for step 3C.3 after the eligible set is settled. Preserve the current temporary diagnostics until removal is approved.
 3. Station selection, cards and clustering remain pending. Wait for approval before implementation.
 
@@ -290,7 +290,31 @@ The owner approved checking [MIMIT town membership and ISTAT containment](DATA_S
 
 **Proposed choice.** Keep all vertices on a 1 mm grid. Estimated storage including indexes is 17.02 MiB. All reference memberships matched. Every smaller tested variant changed at least one point. The exact coordinate representation needs 24.02 MiB. The [package comparison](DATA_SOURCES.md#shared-municipal-boundaries) uses an existing debug APK. Final release size, random access in an installed APK and device memory use remain unverified. No new Gradle build, lint run or device test was performed.
 
-**Next decision.** Confirm the representation and size before developing a generator or bundling data. Keep the existing app and ABI configuration unchanged. Agree on the treatment of missing or boundary locations, incomplete results and saved searches before activating the filter. Step 3C.2 has not started.
+**Decision.** The owner approved the 17.02 MiB representation with all vertices rounded to millimetres. Step 3C.2 covers generation and verification only.
+
+### Municipal asset handoff
+
+**Step 3C.2, 13 December 2026.** The [generator and binary format](DATA_SOURCES.md#packaged-municipal-boundaries) use only the detailed ISTAT archive and the existing catalogue. The main asset and [notice](../app/src/main/assets/municipalities/NOTICE.txt) apply to debug and release. Gradle keeps the individually compressed blocks seekable by requesting uncompressed packaging for the dedicated extension. No new dependency, permission, HTTP request, ABI change, runtime reader, UI change or cache migration was introduced.
+
+**Desktop results.** Two generations produced the same 17,847,948 bytes. The offline verifier decoded the 606 blocks and checked 25,040 arcs, 8,872 closed rings and all 7,894 catalogue codes. All 6,968,899 reconstructed vertices matched the rounded source in order, including holes, islands and both unions. Eight tests passed for metadata and corruption, invalid offsets, decompression bounds, integer decoding, ring direction and connectivity, nesting and simulated APK entries with and without outer compression.
+
+A separate in-memory replay read only the indexed blocks for each current municipality. Using the [same public registry and projection](DATA_SOURCES.md#shared-municipal-boundaries), all 23,882 membership sets matched the detailed source. This includes 23,867 points in one municipality and 15 outside all polygons. The three public cases 55979, 35355 and 7261 matched the [Friuli observations](DATA_SOURCES.md#public-comparison-in-friuli-venezia-giulia). Block counts per municipality were three at the median, six at the 95th percentile and twelve at most. This is a desktop comparison on a single snapshot. The registry was not stored or used as a generation input.
+
+**Owner verification pending.** From the root, run the following with the installed Android SDK. The Gradle task checks the pinned asset digest. The Python verifier checks the geometry and inspects the actual APK entries. The upstream ZIP is only needed for [regeneration or a full source comparison](DATA_SOURCES.md#packaged-municipal-boundaries).
+
+```sh
+./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
+  --dependency-verification strict --console=plain --warning-mode all \
+  :app:assembleDebug :app:assembleDebugAndroidTest :app:compileReleaseKotlin :app:test :app:lint \
+  :app:checkMunicipalityCatalogue :app:checkMunicipalityBoundaries :app:checkNearbyAreas \
+  :app:checkNearbyStations :app:checkNearbySearch :app:checkMapResourcePolicy \
+  :app:checkMapHttpClient :app:checkMapPrivacy :app:checkMapSession :app:checkMapSearchResults &&
+python3 -B tools/test_municipality_boundaries.py &&
+python3 -B tools/check_municipality_boundaries.py --apk app/build/outputs/apk/debug/app-debug.apk &&
+python3 -B tools/check_map_assets.py --apk app/build/outputs/apk/debug/app-debug.apk
+```
+
+Check for new lint findings against the [four previous warnings](#debug-map-price-markers). No installation or device data is needed for the packaging check. The final release size and on-device lookup costs remain unknown. Wait for results and explicit approval before a runtime reader. Agree on exclusions, incomplete results, boundary points and saved searches before enabling any filter.
 
 ## Current implementation
 
