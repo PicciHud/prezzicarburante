@@ -17,6 +17,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.map.MapStyle
+import com.dado.prezzicarburante.feature.search.ServiceMode
 import com.dado.prezzicarburante.feature.settings.AboutLink
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -41,13 +42,16 @@ internal fun MapScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                stringResource(R.string.map_preview),
+                if (results != null && framing != null && !pending && accepted) {
+                    val mode = if (results.mode == ServiceMode.Both) R.string.map_minimum else results.mode.label
+                    stringResource(R.string.map_price_title, stringResource(results.fuel.label), stringResource(mode))
+                } else stringResource(R.string.map_preview),
                 Modifier.weight(1f).semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
             )
             TextButton(onClick = { notices = true }) { Text(stringResource(R.string.map_notices)) }
         }
-        if (pending || framing == null) {
+        if (pending || framing == null || results == null) {
             val message = when {
                 pending -> R.string.search_loading
                 results == null -> R.string.map_start_search
@@ -67,8 +71,8 @@ internal fun MapScreen(
             }
         } else {
             val area = framing.area(showAll)
-            results?.coverageWarning?.let { Text(stringResource(it), Modifier.padding(horizontal = 16.dp)) }
-            if (results != null && results.missingLocationCount > 0) {
+            results.coverageWarning?.let { Text(stringResource(it), Modifier.padding(horizontal = 16.dp)) }
+            if (results.missingLocationCount > 0) {
                 Text(stringResource(R.string.map_some_missing), Modifier.padding(horizontal = 16.dp))
             }
             if (area != framing.full) {
@@ -85,7 +89,7 @@ internal fun MapScreen(
                 }
             }
             key(attempt, area) {
-                MapPanel(area, locations, accepted, onRetry = { attempt++ }, onExit = onExit)
+                MapPanel(area, locations, accepted, results, onRetry = { attempt++ }, onExit = onExit)
             }
         }
     }
@@ -122,12 +126,14 @@ private fun ColumnScope.MapPanel(
     area: MapArea,
     locations: MapFinding,
     accepted: Boolean,
+    results: MapSearchResults,
     onRetry: () -> Unit,
     onExit: () -> Unit,
 ) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
+    val markers = remember(results) { results.priceMarkers() }
     val preview = remember(owner, context, area) {
         MapPreview(context.applicationContext, scope, MapStyle.Liberty, accepted, area)
     }
@@ -149,6 +155,7 @@ private fun ColumnScope.MapPanel(
             key(data) {
                 AndroidView(
                     factory = { preview.mount(it, data) },
+                    update = { preview.updatePrices(data, markers, results.fuel) },
                     modifier = Modifier.fillMaxSize(),
                     onReset = null,
                     onRelease = { if (preview.content === data) preview.close() },
@@ -168,12 +175,10 @@ private fun ColumnScope.MapPanel(
                 }
             }
         }
-        Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
-            MapDiagnosticsButton(locations, area.checkExtent(), preview.cameraChecks)
-        }
     }
     Surface(modifier = Modifier.align(Alignment.End), tonalElevation = 2.dp) {
         FlowRow(horizontalArrangement = Arrangement.End) {
+            MapDiagnosticsButton(locations, area.checkExtent(), preview.cameraChecks)
             AboutLink(R.string.map_provider, R.string.map_provider_url)
             AboutLink(R.string.map_tiles, R.string.map_tiles_url)
             AboutLink(R.string.map_osm, R.string.map_osm_url)

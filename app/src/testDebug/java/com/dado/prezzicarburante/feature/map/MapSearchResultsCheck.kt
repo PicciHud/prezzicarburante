@@ -25,7 +25,62 @@ object MapSearchResultsCheck {
         checkNearby(town, partial, partial + read("VA"))
         checkDiagnostics(milan.first())
         checkFraming(milan.take(7))
-        println("Offline map results passed for active lists, coverage, zero pairs, initial and full views, and diagnostics.")
+        checkPrices(milan)
+        checkLayout()
+        println("Offline map results passed for active lists, coverage, framing, diagnostics, prices and label placement.")
+    }
+
+    private fun checkPrices(sample: List<OspzStation>) {
+        val station = sample.first()
+        val self = station.fuels.single { it.isSelf == true }
+        val served = station.fuels.single { it.isSelf == false }
+        val selfPrice = checkNotNull(self.price).value
+        val servedPrice = checkNotNull(served.price).value
+        check(selfPrice != servedPrice)
+        fun markers(
+            mode: ServiceMode, rows: List<OspzStation> = listOf(station), fuel: SearchFuel = SearchFuel.Petrol,
+        ) = checkNotNull(mapSearchResults(SearchForm(fuel = fuel, mode = mode, stations = rows), NearbyForm()))
+            .priceMarkers()
+
+        check(markers(ServiceMode.Both).single().thousandths == minOf(selfPrice, servedPrice))
+        check(markers(ServiceMode.Self).single().thousandths == selfPrice)
+        check(markers(ServiceMode.Served).single().thousandths == servedPrice)
+        check(markers(ServiceMode.Both, fuel = SearchFuel.Diesel).isEmpty())
+        val unknown = station.copy(fuels = listOf(self.copy(isSelf = null)))
+        check(markers(ServiceMode.Both, listOf(unknown)).single().thousandths == selfPrice)
+        check(markers(ServiceMode.Self, listOf(unknown)).isEmpty())
+        val noSelf = station.copy(fuels = listOf(self.copy(price = null), served))
+        check(markers(ServiceMode.Both, listOf(noSelf)).single().thousandths == servedPrice)
+        check(markers(ServiceMode.Self, listOf(noSelf)).single().thousandths == null)
+        val unavailable = sample[1].copy(fuels = listOf(self.copy(price = null)))
+        val tied = sample[2].copy(fuels = station.fuels)
+        val rows = listOf(unavailable, station, tied)
+        val sorted = markers(ServiceMode.Both, rows)
+        check(sorted == markers(ServiceMode.Both, rows.reversed()))
+        check(sorted.map { it.id } == listOf(station.id, tied.id).sorted() + unavailable.id)
+        val format = MarkerPriceFormat()
+        for (price in listOf(selfPrice, servedPrice)) {
+            check(format.amount(price) == "${price / 1000},${(price % 1000).toString().padStart(3, '0')}")
+        }
+        for (fuel in SearchFuel.entries) {
+            val unit = if (fuel == SearchFuel.Methane) R.string.price_per_kg else R.string.price_per_litre
+            check(fuel.priceFormat == unit)
+        }
+    }
+
+    private fun checkLayout() {
+        val layout = MarkerLayout(4)
+        fun place(x: Float, y: Float, width: Float = 60f) =
+            layout.place(x, y, width, 20f, 5f, 200f, 100f)
+        check(place(50f, 60f) && layout.left == 20f && layout.top == 35f)
+        check(!place(50f, 60f) && !place(110f, 60f))
+        check(place(115f, 60f))
+        check(!place(-1f, 50f) && !place(100f, Float.NaN) && !place(100f, 101f))
+        layout.reset()
+        check(place(50f, 60f))
+        check(place(199f, 3f) && layout.left == 135f && layout.top == 8f)
+        check(place(1f, 99f) && layout.left == 5f)
+        check(!place(100f, 50f, width = 199f))
     }
 
     private fun checkFraming(sample: List<OspzStation>) {
@@ -40,6 +95,7 @@ object MapSearchResultsCheck {
         val origin = StationCoordinates(0.0, 0.0)
         val zeroOnly = town(listOf(origin, origin, null))
         check(zeroOnly.mapFraming() == null && zeroOnly.missingLocationCount == 3)
+        check(zeroOnly.priceMarkers().isEmpty())
         check(town(listOf(east(0.0), StationCoordinates(0.0, 9.0))).stations.size == 2)
 
         val group = listOf(east(9.0), east(9.05), east(9.1), east(9.2))
@@ -51,6 +107,7 @@ object MapSearchResultsCheck {
         check(framing.area(false) == all.copy(east = 9.2))
         check(framing.area(true) == all)
         check(mixed.stations.map { it.location } == points && mixed.missingLocationCount == 2)
+        check(mixed.priceMarkers().map { it.point }.toSet() == points.toSet())
         check(mixed.checkLocations() == MapFinding.Origin)
         check(town(points.reversed()).mapFraming() == framing)
         check(mixed.copy(radiusKm = 5).mapFraming() == MapFraming(all))
@@ -171,6 +228,11 @@ object MapSearchResultsCheck {
         val byDistance = checkNotNull(mapSearchResults(town, sorted))
         check(byDistance.stations == complete.sortedBy { it.distanceKm }.map { it.station })
         check(byDistance.stations != byPrice.stations)
+        val markers = byPrice.priceMarkers()
+        check(markers.size == 39 && markers == byDistance.priceMarkers())
+        check(markers.map { it.thousandths } == complete.map { row ->
+            row.station.fuels.mapNotNull { it.price?.value }.minOrNull()
+        })
         // Independently identified extrema of the public 5 km reference set.
         fun location(id: Long) = checkNotNull(candidates.single { it.id == id }.location)
         val bounds = MapArea(
@@ -198,6 +260,7 @@ object MapSearchResultsCheck {
         val limited = checkNotNull(mapSearchResults(town, partial))
         check(limited.stations.size == 34 && limited.stations == checkNotNull(partial.stations).map { it.station })
         check(limited.coverageWarning == R.string.nearby_partial_coverage)
+        check(limited.priceMarkers().size == 34)
         check(limited.mapFraming() == MapFraming(bounds.copy(north = location(35748).latitude)))
         val empty = partial.copy(stationsByPrice = emptyList())
         for (warning in listOf(null, R.string.nearby_partial_coverage, R.string.nearby_sardinia_unavailable)) {

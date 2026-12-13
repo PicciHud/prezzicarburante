@@ -12,7 +12,7 @@ The owner completed device verification for settings and lint at `d57a52c` on `f
 
 At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update.
 
-The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The owner reported a successful [step 3A build and check](#debug-map-search-results) at `b00eace`. At `8bff18a` the [step 3B build and offline check](#debug-map-camera) passed. Municipality framing initially failed on device. [Step 3B.1](#temporary-map-diagnostics) identified a zero pair in one device case. All three initial cameras aligned with the supplied extents. The owner confirmed correct framing and “Mostra tutti” at `2ae9670` in [step 3B.2](#municipality-framing-checks). Step 3B is complete. Step 3C awaits approval.
+The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The owner reported a successful [step 3A build and check](#debug-map-search-results) at `b00eace`. At `8bff18a` the [step 3B build and offline check](#debug-map-camera) passed. Municipality framing initially failed on device. [Step 3B.1](#temporary-map-diagnostics) identified a zero pair in one device case. All three initial cameras aligned with the supplied extents. The owner confirmed correct framing and “Mostra tutti” at `2ae9670` in [step 3B.2](#municipality-framing-checks). Step 3B is complete. The owner approved [step 3C](#debug-map-price-markers). The price overlay is in the debug sources. Build and device results are pending.
 
 ## Repository privacy review
 
@@ -221,7 +221,7 @@ adb install -r -t app/build/outputs/apk/debug/app-debug.apk
 1. Use public municipality searches. Verify that changing filters with no matching saved results offers a return to the list. Empty results should also leave the map unloaded. Check “Licenze” offline.
 2. With location disabled and usable results, read the updated notice. Decline and check the same list. Accept and verify that two distant municipalities open in their respective areas. Check a single station if available. Price markers are outside this step.
 3. Pan, zoom, rotate and switch tabs. Check the linked credits, light basemap, return to the same list, offline failure and retry after reconnection. Reset acceptance in Settings and confirm the notice reappears with usable results.
-4. Only use nearby results if comfortable disclosing that area. Keep locations, distances, screenshots and logs private. Report which cases were verified. Wait for confirmation before price markers in step 3C.
+4. Only use nearby results if comfortable disclosing that area. Keep locations, distances, screenshots and logs private. Report which cases were verified. See [step 3C](#debug-map-price-markers) for the later marker checks.
 
 ### Temporary map diagnostics
 
@@ -254,7 +254,23 @@ The [extended check](../app/src/testDebug/java/com/dado/prezzicarburante/feature
 2. When the notice about a distant station appears, check the first view and diagnostic categories. Tap “Mostra tutti” and wait for the full view. Check the refreshed diagnostic, the disappearing notice and the original list. A changed response or different filter may no longer trigger the rule.
 3. Switch searches and reopen the tab. Check that the temporary expansion resets. Confirm nearby results never show the isolated-station action. Use only locations you are comfortable disclosing to the map provider. Report anonymous outcomes only.
 
-Step 3B is complete. Retire the diagnostics only with approval. Price markers remain deferred.
+Step 3B is complete. Retire the diagnostics only with approval.
+
+### Debug map price markers
+
+**Step 3C approved on 13 December 2026.** The owner retained the existing distinction between municipality and nearby searches. The [debug screen](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) now identifies the fuel and price criterion and moves “Diagnostica” next to the credits to keep it clear of station labels. The [first-use explanation](../app/src/debug/res/values/map.xml) covers the minimum, missing prices and the list as the source for dates and full offers. See the [display rules](SPEC.md#map) and [implementation and privacy review](DATA_SOURCES.md#local-station-prices). The search, camera calculation, release code, permissions, dependencies, HTTP policy and six assets are unchanged.
+
+**Local evidence.** Static checks covered resource references in both variants, all six source hashes, MapLibre projection and listener signatures in the cached Android library, setup order and listener removal. An independent Python calculation on the public fixtures verified the minima and thousandth precision for 39 stations with full coverage and 34 without VA. A separate simulation checked placement bounds and spacing for 40,000 candidate labels across four viewport sizes. These checks do not execute the Kotlin or exercise the Android renderer.
+
+The [extended offline check](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) covers both service offers, individual filters, unknown service, a different fuel, missing prices, ties, formatting and unit selection. It also checks both nearby orderings, partial coverage, excluded coordinates, a distant station and label collisions, edges and resets.
+
+**Pending owner checks.** Run the [strict build, lint and standalone checks](#debug-map-search-results) including `:app:checkMapSearchResults`, then the [APK asset check and in-place update](#debug-map-camera). Keep the installed app and its saved data.
+
+1. With location disabled, search a public municipality. Decline the notice, then reopen and accept. Compare prices with the list for “Self-service”, “Servito” and “Entrambi”. Check the minimum per station, decimal comma and units, including methane if available. Check a restored search and any missing-price or missing-location cases available.
+2. Compare a dense and a sparse result. Pan, zoom, rotate and return from the background. Check alignment after gestures stop, smoothness during movement, readable labels, the distant point after “Mostra tutti”, diagnostics and all three credits. Check light and dark app themes. Labels may overlap dots and coincident stations may need the list.
+3. Switch results, verify the empty state and retry after a network failure. If comfortable disclosing the area, compare nearby results in both orders and any partial warning. Report only anonymous outcomes. Keep private locations, distances, screenshots and logs off the repository.
+
+Wait for the owner's results and explicit approval before step 3D. Station cards, selection and clustering remain pending.
 
 ## Current implementation
 

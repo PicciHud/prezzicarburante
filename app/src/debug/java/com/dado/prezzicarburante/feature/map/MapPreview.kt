@@ -2,6 +2,7 @@ package com.dado.prezzicarburante.feature.map
 
 import android.content.Context
 import android.graphics.PointF
+import android.view.View
 import android.widget.FrameLayout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +18,7 @@ import com.dado.prezzicarburante.data.map.fileName
 import com.dado.prezzicarburante.data.map.openMapSession
 import com.dado.prezzicarburante.data.map.renderMapStyle
 import com.dado.prezzicarburante.data.map.reviewedMapStyle
+import com.dado.prezzicarburante.feature.search.SearchFuel
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -56,6 +58,7 @@ internal class MapPreview(
     private var opening: Job? = null
     private var deadline: Job? = null
     private var view: MapView? = null
+    private var prices: MapPriceOverlay? = null
     private var calls: MapRenderCalls? = null
     private var resumed = false
     private var startedView = false
@@ -102,6 +105,10 @@ internal class MapPreview(
     override fun onStop(owner: LifecycleOwner) = close()
     override fun onDestroy(owner: LifecycleOwner) = close()
 
+    fun updatePrices(data: Content, items: List<MapPriceMarker>, fuel: SearchFuel) {
+        if (content === data) prices?.submit(items, fuel)
+    }
+
     fun mount(context: Context, data: Content): FrameLayout {
         val frame = FrameLayout(context)
         frame.isSaveFromParentEnabled = false
@@ -111,11 +118,16 @@ internal class MapPreview(
             val camera = CameraPosition.Builder().target(bounds.center).zoom(INITIAL_ZOOM_LIMIT).build()
             val options = data.session.options.camera(camera).textureMode(true)
                 .attributionEnabled(false).logoEnabled(false)
+            val overlay = MapPriceOverlay(context) {
+                frame.post { if (content === data) fail() }
+            }
+            prices = overlay
             var tileReceived = false
             var rendered = false
             fun checkReady() {
                 if (content === data && tileReceived && rendered) {
                     deadline?.cancel()
+                    overlay.visibility = View.VISIBLE
                     loading = false
                 }
             }
@@ -131,6 +143,9 @@ internal class MapPreview(
             map.isSaveFromParentEnabled = false
             view = map
             frame.addView(map, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT,
+            ))
+            frame.addView(overlay, FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT,
             ))
             map.onCreate(null)
@@ -181,6 +196,7 @@ internal class MapPreview(
                         )
                         cameraChecks = initial
                         sample = { observeCamera(ready, map, initial) }
+                        overlay.attach(ready)
                         ready.setStyle(Style.Builder().fromJson(data.json))
                     } catch (_: RuntimeException) {
                         frame.post { if (view === map) fail() }
@@ -237,6 +253,8 @@ internal class MapPreview(
         calls = null
         content = null
         cameraChecks = MapCameraChecks()
+        prices?.release()
+        prices = null
         pauseView()
         val previous = view
         view = null
