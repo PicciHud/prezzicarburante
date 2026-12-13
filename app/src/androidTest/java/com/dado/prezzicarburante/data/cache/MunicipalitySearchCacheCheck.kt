@@ -153,7 +153,7 @@ internal suspend fun verifySearchCache(
         response = success(local, missing, outside)
         offline.search()
         val mixed = offline.state.first { it.status == SearchStatus.Idle }
-        val counts = MunicipalityExclusions(outside = 1, unavailable = 1, zeroPair = false)
+        val counts = MunicipalityExclusions(outside = 1, unavailable = 1)
         check(mixed.stations == saved.stations && mixed.exclusions == counts && mixed.savedAt != null)
         val snapshot = checkNotNull(dao.read())
         check(snapshot.stations.single().stationId == selection.id && snapshot.offers.size == 1)

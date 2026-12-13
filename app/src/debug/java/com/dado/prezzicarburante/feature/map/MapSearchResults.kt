@@ -28,7 +28,6 @@ internal data class MapSearchResults(
     val radiusKm: Int?,
     val stations: List<OspzStation>,
     val missingLocationCount: Int,
-    val excludedZeroPair: Boolean,
     val coverageWarning: Int?,
     val exclusions: MunicipalityExclusions? = null,
     val municipalityMessage: Int? = null,
@@ -65,7 +64,6 @@ internal fun mapSearchResults(town: SearchForm, nearby: NearbyForm): MapSearchRe
             radiusKm = nearby.radiusKm,
             stations = stations,
             missingLocationCount = rows.size - stations.size,
-            excludedZeroPair = rows.any { it.station.hasZeroPair() },
             coverageWarning = nearby.coverageWarning,
             reference = nearby.origin?.takeIf {
                 stations.isNotEmpty() && nearby.status != NearbyStatus.Restored &&
@@ -93,7 +91,6 @@ internal fun mapSearchResults(town: SearchForm, nearby: NearbyForm): MapSearchRe
         radiusKm = null,
         stations = stations,
         missingLocationCount = rows.size - stations.size,
-        excludedZeroPair = town.exclusions?.zeroPair == true || rows.any { it.hasZeroPair() },
         exclusions = town.exclusions,
         municipalityMessage = message,
         municipalityCentre = town.municipalityCentre?.takeIf { stations.isNotEmpty() },

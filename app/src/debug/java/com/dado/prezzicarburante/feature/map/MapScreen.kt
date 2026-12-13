@@ -37,16 +37,14 @@ internal fun MapScreen(
     val accepted = decision.accepted
     var notices by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
-    val framing = remember(results) { results?.mapFraming() }
-    var showAll by remember(results, pending, accepted) { mutableStateOf(false) }
-    val locations = remember(results) { results?.checkLocations() ?: MapFinding.Unknown }
+    val area = remember(results) { results?.mapArea() }
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                if (results != null && framing != null && !pending && accepted) {
+                if (results != null && area != null && !pending && accepted) {
                     val mode = if (results.mode == ServiceMode.Both) R.string.map_minimum else results.mode.label
                     stringResource(R.string.map_price_title, stringResource(results.fuel.label), stringResource(mode))
                 } else stringResource(R.string.map_preview),
@@ -55,7 +53,7 @@ internal fun MapScreen(
             )
             TextButton(onClick = { notices = true }) { Text(stringResource(R.string.map_notices)) }
         }
-        if (pending || framing == null || results == null) {
+        if (pending || area == null || results == null) {
             val message = when {
                 pending -> R.string.search_loading
                 results == null -> R.string.map_start_search
@@ -99,7 +97,6 @@ internal fun MapScreen(
                 }
             }
         } else {
-            val area = framing.area(showAll)
             val referenceLabel = results.reference?.kind?.label
                 ?: if (results.radiusKm != null) R.string.map_restored_position else null
             if (referenceLabel != null) {
@@ -113,21 +110,8 @@ internal fun MapScreen(
             if (results.missingLocationCount > 0) {
                 Text(stringResource(R.string.map_some_missing), Modifier.padding(horizontal = 16.dp))
             }
-            if (area != framing.full) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(R.string.map_isolated_station),
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    TextButton(onClick = { showAll = true }) { Text(stringResource(R.string.map_show_all)) }
-                }
-            }
             key(attempt, area) {
-                MapPanel(area, locations, accepted, results, onRetry = { attempt++ }, onExit = onExit)
+                MapPanel(area, accepted, results, onRetry = { attempt++ }, onExit = onExit)
             }
         }
     }
@@ -162,7 +146,6 @@ private fun MapMessage(
 @Composable
 private fun ColumnScope.MapPanel(
     area: MapArea,
-    locations: MapFinding,
     accepted: Boolean,
     results: MapSearchResults,
     onRetry: () -> Unit,
@@ -183,9 +166,7 @@ private fun ColumnScope.MapPanel(
         }
     }
     if (preview.failed) {
-        MapMessage(R.string.map_failed, R.string.map_failure_detail, onExit, R.string.search_retry, onRetry) {
-            MapDiagnosticsButton(locations, area.checkExtent())
-        }
+        MapMessage(R.string.map_failed, R.string.map_failure_detail, onExit, R.string.search_retry, onRetry)
         return
     }
     Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -219,37 +200,8 @@ private fun ColumnScope.MapPanel(
             AboutLink(R.string.map_provider, R.string.map_provider_url)
             AboutLink(R.string.map_tiles, R.string.map_tiles_url)
             AboutLink(R.string.map_osm, R.string.map_osm_url)
-            MapDiagnosticsButton(locations, area.checkExtent(), preview.cameraChecks)
         }
     }
-}
-
-@Composable
-private fun MapDiagnosticsButton(
-    locations: MapFinding,
-    extent: MapFinding,
-    camera: MapCameraChecks = MapCameraChecks(),
-) {
-    var open by remember { mutableStateOf(false) }
-    TextButton(onClick = { open = true }) { Text(stringResource(R.string.map_diagnostics)) }
-    if (!open) return
-    AlertDialog(
-        onDismissRequest = { open = false },
-        title = { Text(stringResource(R.string.map_diagnostics)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.map_check_locations, stringResource(locations.label)))
-                Text(stringResource(R.string.map_check_extent, stringResource(extent.label)))
-                Text(stringResource(R.string.map_check_requested, stringResource(camera.requested.label)))
-                Text(stringResource(R.string.map_check_displayed, stringResource(camera.displayed.label)))
-                Text(stringResource(R.string.map_check_coverage, stringResource(camera.coverage.label)))
-                Text(stringResource(R.string.map_check_hint), style = MaterialTheme.typography.bodySmall)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { open = false }) { Text(stringResource(R.string.detail_close)) }
-        },
-    )
 }
 
 @Composable

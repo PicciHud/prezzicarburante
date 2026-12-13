@@ -2,15 +2,13 @@
 
 ## Current handoff
 
-**13 December 2026 · `feature/map` · step 3C.2b implemented, checks pending.** At `ae553df` the owner confirmed the previous build, both device suites, normal phone operation and persistence of the map notice choice. [DA CONFERMARE] Individual Gradle, lint and APK asset results for that revision.
+**13 December 2026 · `feature/map` · step 3C.2c implemented, checks pending.** At `16a0d24` the owner reported a successful step 3C.2b build, passing Settings and Room suites and correct phone behaviour. Individual lint, Gradle task and APK asset results were not reported separately.
 
-- [Search controls](SPEC.md#separation-of-search-modes). The municipality form keeps its filters and results. “Vicino a me” opens fuel, service mode and radius without requesting location. Only “Cerca vicino a me” submits. The [Room suite](../app/src/androidTest/java/com/dado/prezzicarburante/data/cache/NearbySearchCacheCheck.kt) now covers opening, manual choices, hidden and duplicate submissions, denial, interruption and restoration.
-- [Map references](DATA_SOURCES.md#map-reference-points). The owner chose to retain the invisible municipal centre in both camera fits. The diamond, legend and reserved label space are gone. The blue dot and approximate ring remain. The [offline check](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) covers both fits, prices, empty results and switching modes.
-- The [municipal filter](#municipal-filter-handoff), Room schema, notice choice, credits, permissions, assets and dependencies are unchanged.
+- **3C.2b.** [Separate search controls](SPEC.md#separation-of-search-modes) keep the radius in the nearby form. Only “Cerca vicino a me” submits a location search. The municipal centre remains invisible. The precise dot and approximate ring remain blue.
+- **3C.2c.** The [map](SPEC.md#map) now fits every eligible station with a usable position and the optional reference. The [municipal filter](#municipal-filter-handoff) already checks membership, so a valid isolated station remains in the first view. Removed the reduced fit, “Mostra tutti”, its warning and the temporary diagnostic panel, camera sampling, resources and zero-pair flag. The owner explicitly approved deleting `MapDiagnostics.kt`. Zero pairs still count as unavailable. The consent flow, credits, permissions, assets and Room schema are unchanged.
+- **Tests.** The [offline map check](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) expects full bounds for isolated points in all four directions, ties, reversed order and the invisible centre. The municipal and Room checks still verify both exclusion counts. An independent Python replay confirmed the four extrema for the 39- and 34-station public fixtures in both input orders. Source resource checks and all six map asset hashes passed.
 
-**Static checks.** Source string references resolve in debug and release. The six map assets match the reviewed hashes. Internal documentation links and shell syntax passed. No Gradle, APK or device checks were run for this step.
-
-**Next [DA CONFERMARE].** Run the [verification commands and device checks](#verification-commands) for this revision. Wait for the owner's “avanti” before step 3C.2c removes the reduced fit, “Mostra tutti” and diagnostics. Price colours and station selection remain separate work. The first release version and version code formula are still open.
+**Next [DA CONFERMARE].** Run the [verification commands and device checks](#verification-commands). Gradle, lint, APK checks and phone behaviour remain unverified for step 3C.2c. Wait for the owner's “avanti” before step 3C.3, the [price colour scale](SPEC.md#map). Selection, cards and clustering remain separate. The first release version and version code formula are still open.
 
 ## Repository privacy review
 
@@ -223,40 +221,19 @@ adb install -r -t app/build/outputs/apk/debug/app-debug.apk
 
 ### Temporary map diagnostics
 
-**Step 3B.1, 13 December 2026.** The owner approved a temporary “Diagnostica” button in debug. The [screen](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) displays only [fixed Italian labels](../app/src/debug/res/values/map.xml). The [checks](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapDiagnostics.kt) and [preview](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPreview.kt) do not change the search, station selection, camera commands, consent or HTTP policy. See the [thresholds and interpretation](DATA_SOURCES.md#temporary-camera-observations).
-
-The expanded [offline check](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) covers an empty sample, a zero pair, broad geographic limits, extent categories, single points, projected versus arithmetic centres, an offset, an outside centre, clipped and undersized areas, and invalid projections. Static checks confirmed SDK method signatures and fixed resource labels. An independent calculation verified the synthetic Mercator midpoint and the range check on all 1,106 public fixture rows. The available local debug lint report shows the three deferred warning categories. The owner has not explicitly confirmed the strict build or expanded offline check for this revision.
-
-**Device observations at `8a1e4e5`.** One municipality search included a zero pair and had an extreme extent. The other two had local and wide extents within the broad geographic check. Both centres aligned and the area fit the screen in all three cases. The owner found all three initial views poorly centred on the intended locality. See the [anonymized analysis](DATA_SOURCES.md#municipality-framing-observations). The diagnostic revision kept the original framing behaviour.
-
-**Repeat procedure.**
-
-1. Repeat the [strict build and standalone checks](#debug-map-search-results), including `:app:checkMapSearchResults`. Use the [asset check and in-place update](#debug-map-camera). No data reset is needed.
-2. Use a public municipality with results. Open “Mappa”. Where the notice is shown, “Diagnostica” already reports the first two categories. Close the dialog. Only continue if comfortable revealing that area to the provider.
-3. Wait until loading finishes without moving the map. Open “Diagnostica” and note the five categories. Pan or zoom afterwards and confirm the values stay fixed for that view. Repeat with a different public municipality, ideally one that reproduces the problem and one that frames correctly.
-4. Report only anonymous case labels, whether the view looked correct and the five categories. Omit place names, coordinates, distances, screenshots and logs. A missing observation is inconclusive. Retry, rotation or reopening the tab can start another observation.
+**Historical, step 3B.1.** At `8a1e4e5` the owner reported one extreme extent with a zero pair and two less pronounced offsets. Both centres aligned and the area fit the screen in all three cases. See the [anonymized analysis](DATA_SOURCES.md#municipality-framing-observations). Step 3C.2c removed these observations from the app.
 
 ### Municipality framing checks
 
-**Step 3B.2 approved on 13 December 2026.** The owner approved [map-only zero-pair exclusion and a narrower initial fit](DATA_SOURCES.md#initial-municipality-fit). The [screen](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) offers “Mostra tutti” when one point is left outside the initial bounds. The diagnostic remains available. No change to the list, station directions, persistence, search requests, permissions, dependencies or release code.
+**Historical, step 3B.2.** The owner approved [zero-pair exclusion and a narrower initial fit](DATA_SOURCES.md#initial-municipality-fit). Step 3C.2c keeps the exclusion and always uses the complete bounds.
 
 **Offline evidence.** A separate Python comparison evaluated the four-extreme strategy against trying every individual omission. Both agreed in both input orders on 11,220 small grid combinations with repeated positions, 3,000 seeded random sets and three public province fixture sets. The comparison also checked both sides of the 60% threshold and equality. This validates the decision rule independently.
 
-The [extended check](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) covers zero pairs mixed with valid points, an unusable result, a single zero axis, four versus five eligible stations, exact and near thresholds, projected latitude, tied extrema, coincident points, order independence, a second possible omission, full-view restoration and nearby bypass.
-
 **Results at `2ae9670`.** The owner reported a successful build, passing `:app:checkMapSearchResults` and six verified assets. On the device the maps were correctly centred and “Mostra tutti” worked. Local inspection also matched the six source and APK assets. The available debug lint report showed only the three deferred warning categories. See the [distinction between search radius and map framing](SPEC.md#map).
-
-**Repeat procedure.** Repeat the [strict build and standalone tasks](#debug-map-search-results), including `:app:checkMapSearchResults`. Follow the [asset check and in-place update](#debug-map-camera). Keep the existing app data.
-
-1. Repeat the affected public municipality searches. Where an exact zero pair is still present, expect “Coppia di zeri esclusa” and no expansion towards the origin. Check that the list is unchanged. With no usable points, expect the existing return-to-list message.
-2. When the notice about a distant station appears, check the first view and diagnostic categories. Tap “Mostra tutti” and wait for the full view. Check the refreshed diagnostic, the disappearing notice and the original list. A changed response or different filter may no longer trigger the rule.
-3. Switch searches and reopen the tab. Check that the temporary expansion resets. Confirm nearby results never show the isolated-station action. Use only locations you are comfortable disclosing to the map provider. Report anonymous outcomes only.
-
-Step 3B is complete. Removal is now approved for step 3C.2c.
 
 ### Debug map price markers
 
-**Step 3C approved on 13 December 2026.** The owner retained the existing distinction between municipality and nearby searches. The [debug screen](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) now identifies the fuel and price criterion and moves “Diagnostica” next to the credits to keep it clear of station labels. The [first-use explanation](../app/src/debug/res/values/map.xml) covers the minimum, missing prices and the list as the source for dates and full offers. See the [display rules](SPEC.md#map) and [implementation and privacy review](DATA_SOURCES.md#local-station-prices). The search, camera calculation, release code, permissions, dependencies, HTTP policy and six assets are unchanged.
+**Step 3C approved on 13 December 2026.** The [debug screen](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) identifies the fuel and price criterion. See the [display rules](SPEC.md#map) and [implementation and privacy review](DATA_SOURCES.md#local-station-prices).
 
 **Local evidence.** Static checks covered resource references in both variants, all six source hashes, MapLibre projection and listener signatures in the cached Android library, setup order and listener removal. An independent Python calculation on the public fixtures verified the minima and thousandth precision for 39 stations with full coverage and 34 without VA. A separate simulation checked placement bounds and spacing for 40,000 candidate labels across four viewport sizes. These checks do not execute the Kotlin or exercise the Android renderer.
 
@@ -267,7 +244,7 @@ The [extended offline check](../app/src/testDebug/java/com/dado/prezzicarburante
 **Repeat procedure.** Run the [strict build, lint and standalone checks](#debug-map-search-results) including `:app:checkMapSearchResults`, then the [APK asset check and in-place update](#debug-map-camera). Keep the installed app and its saved data.
 
 1. With location disabled, search a public municipality. Decline the notice, then reopen and accept. Compare prices with the list for “Self-service”, “Servito” and “Entrambi”. Check the minimum per station, decimal comma and units, including methane if available. Check a restored search and any missing-price or missing-location cases available.
-2. Compare a dense and a sparse result. Pan, zoom, rotate and return from the background. Check alignment after gestures stop, smoothness during movement, readable labels, the distant point after “Mostra tutti”, diagnostics and all three credits. Check light and dark app themes. Labels may overlap dots and coincident stations may need the list.
+2. Compare a dense and a sparse result. Pan, zoom, rotate and return from the background. Check alignment after gestures stop, smoothness during movement, readable labels, distant stations in the initial view and all three credits. Check light and dark app themes. Labels may overlap dots and coincident stations may need the list.
 3. Switch results, verify the empty state and retry after a network failure. If comfortable disclosing the area, compare nearby results in both orders and any partial warning. Report only anonymous outcomes. Keep private locations, distances, screenshots and logs off the repository.
 
 ### Municipality membership handoff
@@ -277,7 +254,7 @@ The [extended offline check](../app/src/testDebug/java/com/dado/prezzicarburante
 The owner approved checking [MIMIT town membership and ISTAT containment](DATA_SOURCES.md#candidate-policies-for-municipality-searches) together. This cannot recover stations assigned to a different town. A wider query recovers some omissions and can also import misplaced points. The [initial size trial](DATA_SOURCES.md#municipal-geometry-and-size-trial) is an in-memory estimate. No new asset, dependency, endpoint, permission, storage change or production filter was introduced.
 
 1. The owner confirmed the [municipal filter rules](#municipal-filter-handoff) for missing positions, border points and old snapshots. Separate the [two search modes](SPEC.md#separation-of-search-modes) without starting location access on mode selection. Test list, map, saved search, retry and empty results together.
-2. Keep the requested price scale for step 3C.3 after the eligible set is settled. Preserve the temporary diagnostics until step 3C.2c.
+2. Keep the requested price scale for step 3C.3 after the eligible set is settled.
 3. Station selection, cards and clustering remain pending. Wait for approval before implementation.
 
 ### Municipal compression handoff
@@ -367,10 +344,11 @@ python3 -B tools/check_map_device.py suites
 ```
 
 1. If a municipality search was saved before the update, launch offline first. Verify filters, original time, eligible rows or the specific explanation. A saved nearby search should reopen unchanged. No location prompt should appear on startup.
-2. With location access disabled, search Udine for standard petrol and self-service. Compare the list, prices and map counts after consent. If the public response is unchanged, 34 of 36 stations qualify and the Cervignano and Pozzuolo points are absent even after expanding the view. Counts can change with MIMIT data. Recheck a paired municipality and an empty search.
+2. With location access disabled, search Udine for standard petrol and self-service. Compare the list, prices and map counts after consent. If the public response is unchanged, 34 of 36 stations qualify and the Cervignano and Pozzuolo points are absent from the list and the map. Counts can change with MIMIT data. Recheck a paired municipality and an empty search.
 3. Reopen offline after a mixed result. The eligible rows and acquisition time should survive. Counts from the earlier live response should be gone. A failed refresh should retain matching checked rows. Change filters and confirm that stale rows and warnings clear.
-4. Confirm no radius in municipality search, unchanged framing, no diamond or municipal legend and retained notice choice. Open “Vicino a me” and check [defaults and overrides](#search-defaults). Check Back without submitting, then reopen. No location access or previous municipal markers should appear in nearby mode before submission.
-5. Submit with “Cerca vicino a me”. Verify denial and retry. In an area suitable for sharing with the provider, check the precise blue dot or approximate ring. A restored search must show no position marker. Report only anonymous outcomes. Do not send locations, logs or screenshots.
+4. Check a municipality with geographically separated stations. Verify all eligible dots fit on opening, including isolated stations. Zoom in to compare overlapping prices. Check rotation, tab switches, all three credits, offline failure and retry. Confirm “Mostra tutti”, its warning and “Diagnostica” are absent, including on failure.
+5. Confirm no radius in municipality search, no diamond or municipal legend and retained notice choice. Open “Vicino a me” and check [defaults and overrides](#search-defaults). Check Back without submitting, then reopen. No location access or previous municipal markers should appear in nearby mode before submission.
+6. Submit with “Cerca vicino a me”. Verify denial and retry. In an area suitable for sharing with the provider, check the precise blue dot or approximate ring. A restored search must show no position marker. Report only anonymous outcomes. Do not send locations, logs or screenshots.
 
 ### Map usability handoff
 
