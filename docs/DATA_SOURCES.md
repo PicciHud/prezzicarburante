@@ -693,7 +693,7 @@ The [offline check](NOTES.md#debug-map-search-results) uses public station fixtu
 
 #### Station camera
 
-**Step 3B.** The [search selection](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapSearchResults.kt) also excludes latitudes outside MapLibre's Web Mercator limits. This avoids silently moving an invalid point to the map edge. The [bounds calculation](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapArea.kt) takes the latitude and longitude extrema of the remaining stations. Sorting cannot change the extent. It assumes an ordinary longitude interval for Italian searches. It cannot detect inaccurate coordinates within the supported range.
+**Step 3B.** The [search selection](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapSearchResults.kt) also excludes latitudes outside MapLibre's Web Mercator limits. This avoids silently moving an invalid point to the map edge. The [bounds calculation](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapArea.kt) takes the latitude and longitude extrema of the remaining stations. Sorting cannot change the extent. [Step 3B.2](#initial-municipality-fit) distinguishes the complete bounds from the initial municipality view. It assumes an ordinary longitude interval for Italian searches. It cannot detect inaccurate coordinates within the supported range.
 
 The map waits during active searches, including a municipality refresh with older results still visible. No area means no preview session, no SDK setup and no provider requests from this tab. The [first-use notice](SPEC.md#map) and existing session decision apply before the metadata request. The camera receives only the bounds. Station IDs, offers, distances and the device position are not included in map requests. The local style has no camera fields.
 
@@ -703,7 +703,7 @@ Camera changes during interaction do not alter the search. New bounds or a recre
 
 #### Municipality framing investigation
 
-At `8bff18a` the [device report](NOTES.md#debug-map-camera) showed incorrect municipality framing. [Nearby filtering](#offline-nearby-station-filter) already excludes stations outside the selected radius. Municipality results use every projectable station position. A single remote point can change the whole extent. The [MapLibre fit](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/src/mln/map/map.cpp) uses the centre of the projected bounds with symmetric padding. A desktop calculation combining the public Arese reference and a synthetic zero latitude and longitude placed that centre in Africa. This illustrates one failure mode. At this stage there was no device evidence of a zero pair. The [subsequent check](#municipality-framing-observations) confirmed one in the active results.
+At `8bff18a` the [device report](NOTES.md#debug-map-camera) showed incorrect municipality framing. [Nearby filtering](#offline-nearby-station-filter) already excludes stations outside the selected radius. The original municipality fit used every projectable station position. A single remote point can change the whole extent. The [MapLibre fit](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/src/mln/map/map.cpp) uses the centre of the projected bounds with symmetric padding. A desktop calculation combining the public Arese reference and a synthetic zero latitude and longitude placed that centre in Africa. This illustrates one failure mode. At this stage there was no device evidence of a zero pair. The [subsequent check](#municipality-framing-observations) confirmed one in the active results.
 
 On 13 December 2026 a local comparison used the national MIMIT [registry](https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv) and [prices](https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv) dated 12 December. Both were processed in memory. Among ten-field registry rows with both coordinates, no zero pair was found. Joining well-formed rows by station ID to positive standard fuel prices showed that stations assigned to one municipality could span tens of kilometres. The comparison did not reproduce a cross-continent extent. Irregular rows were excluded. The daily snapshots cannot establish the exact `ospzApi` results, filters or camera state on the phone. No device data was collected.
 
@@ -713,7 +713,7 @@ On 13 December 2026 a local comparison used the national MIMIT [registry](https:
 
 | On-screen field | Interpretation |
 | --- | --- |
-| Coordinate impianti | Flag an exact zero pair first, otherwise any point outside the broad rectangle of 35–48 degrees north and 6–19 degrees east. An ordinary result can still contain an inaccurate position. Missing and unprojectable coordinates were already omitted by step 3B. |
+| Coordinate impianti | From step 3B.2, flag a rejected zero pair first, otherwise any point outside the broad rectangle of 35–48 degrees north and 6–19 degrees east. An ordinary result can still contain an inaccurate position. Missing and unprojectable coordinates were already omitted by step 3B. |
 | Estensione | A single point includes coincident stations. For other cases use the larger latitude or longitude span. Up to 0.5 degrees is local, above 0.5 through 2 is wide, above 2 is very wide. This measures angular spread without using device location. |
 | Centro richiesto | Compare the requested target after fitting, or the initial target for coincident points, against the independently calculated centre of the station bounds. |
 | Centro a video | Make the same comparison using [MapLibre screen projection](https://maplibre.org/maplibre-native/android/api/-map-libre%20-native%20-android/org.maplibre.android.maps/-projection/from-screen-location.html) at the middle of the measured view. |
@@ -739,7 +739,17 @@ If the extent is extreme and both centres align, inspect the input before blamin
 
 For B and C the maximum reductions were approximately 67% and 82% respectively for both fuels. A had no zero pair in this separate sample. The daily records do not reproduce the exact app responses or filters. A reduction above 60% was possible in 102 of 1,028 petrol groups and 105 of 1,029 diesel groups with at least five stations. These are sensitivity counts. They do not measure error rates.
 
-**Proposed step 3B.2, pending approval.** Treat an exact zero pair as unmappable, keeping the station in the list. For municipality results with at least five usable stations, consider omitting one isolated point only from the initial fit if doing so reduces the larger projected span by more than 60%. Show a notice and offer “Mostra tutti” to fit all usable locations. Keep the full set available for future markers. Preserve nearby framing. Test sparse groups, ties, duplicate coordinates, empty results and the exact threshold before adoption.
+#### Initial municipality fit
+
+**Step 3B.2, debug only.** The [map selection](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapSearchResults.kt) counts an exact zero pair as an unusable location in either search mode. A single zero axis does not trigger this rule. The original rows stay in the list and cache. The temporary diagnostic retains a boolean indicating whether any zero pair was rejected. Its extent and camera checks follow the bounds currently in use.
+
+The [framing function](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapArea.kt) always computes the full bounds of all usable positions first. Return those bounds for nearby results, fewer than five usable stations or a single distinct position. With no usable station return no bounds and leave the map unloaded.
+
+For municipality searches, measure the greater of longitude span in radians and the difference between the north and south Web Mercator ordinates, using `asinh(tan(latitude))` with latitude in radians. A point can reduce a span only if it is the sole extreme on an axis. Test at most four distinct row indices, one per extreme. A tied extreme stays in the set when one row is omitted. Each test starts from the complete set, keeping the algorithm linear in the number of stations.
+
+Use a smaller initial area only when exactly one candidate leaves less than 40% of the original span. A margin of `1e-14` in projected units protects equality against rounding. Never repeat the omission. This heuristic can leave a correctly located station outside the initial view. It does not validate addresses or municipal boundaries, and multiple isolated stations can still produce a wide view.
+
+The [UI](SPEC.md#map) retains all usable records and offers “Mostra tutti” for a reduced fit. The button changes the bounds and reuses the existing preview lifecycle. This can request fresh map metadata and tiles and reveal the wider area to the provider under the existing session decision. It does not repeat the fuel search, access device location or write a preference. See the [checks and limits](NOTES.md#municipality-framing-checks).
 
 #### Map network and storage proposal
 

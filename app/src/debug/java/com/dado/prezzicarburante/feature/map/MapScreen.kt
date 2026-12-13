@@ -32,7 +32,8 @@ internal fun MapScreen(
 ) {
     var notices by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
-    val area = remember(results) { results?.mapArea() }
+    val framing = remember(results) { results?.mapFraming() }
+    var showAll by remember(results, pending, accepted) { mutableStateOf(false) }
     val locations = remember(results) { results?.checkLocations() ?: MapFinding.Unknown }
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -46,7 +47,7 @@ internal fun MapScreen(
             )
             TextButton(onClick = { notices = true }) { Text(stringResource(R.string.map_notices)) }
         }
-        if (pending || area == null) {
+        if (pending || framing == null) {
             val message = when {
                 pending -> R.string.search_loading
                 results == null -> R.string.map_start_search
@@ -62,12 +63,26 @@ internal fun MapScreen(
             MapMessage(R.string.map_notice_title, R.string.map_notice, onExit, R.string.map_continue, onAccept) {
                 Text(stringResource(R.string.map_trial))
                 Text(stringResource(R.string.map_decision), style = MaterialTheme.typography.bodyMedium)
-                MapDiagnosticsButton(locations, area.checkExtent())
+                MapDiagnosticsButton(locations, framing.initial.checkExtent())
             }
         } else {
+            val area = framing.area(showAll)
             results?.coverageWarning?.let { Text(stringResource(it), Modifier.padding(horizontal = 16.dp)) }
             if (results != null && results.missingLocationCount > 0) {
                 Text(stringResource(R.string.map_some_missing), Modifier.padding(horizontal = 16.dp))
+            }
+            if (area != framing.full) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.map_isolated_station),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    TextButton(onClick = { showAll = true }) { Text(stringResource(R.string.map_show_all)) }
+                }
             }
             key(attempt, area) {
                 MapPanel(area, locations, accepted, onRetry = { attempt++ }, onExit = onExit)

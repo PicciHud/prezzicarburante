@@ -16,13 +16,18 @@ internal data class MapSearchResults(
     val radiusKm: Int?,
     val stations: List<OspzStation>,
     val missingLocationCount: Int,
+    val excludedZeroPair: Boolean,
     val coverageWarning: Int?,
 )
+
+private fun OspzStation.hasZeroPair(): Boolean = location?.let {
+    it.latitude == 0.0 && it.longitude == 0.0
+} == true
 
 // The station model also accepts polar latitudes outside the basemap's projection.
 private fun OspzStation.hasMapLocation(): Boolean {
     val point = location ?: return false
-    return point.latitude in MIN_MERCATOR_LATITUDE..MAX_MERCATOR_LATITUDE
+    return !hasZeroPair() && point.latitude in MIN_MERCATOR_LATITUDE..MAX_MERCATOR_LATITUDE
 }
 
 // A refresh can retain old rows. Wait for the active search before loading that area.
@@ -43,6 +48,7 @@ internal fun mapSearchResults(town: SearchForm, nearby: NearbyForm): MapSearchRe
             radiusKm = nearby.radiusKm,
             stations = stations,
             missingLocationCount = rows.size - stations.size,
+            excludedZeroPair = rows.any { it.station.hasZeroPair() },
             coverageWarning = nearby.coverageWarning,
         )
     }
@@ -56,6 +62,7 @@ internal fun mapSearchResults(town: SearchForm, nearby: NearbyForm): MapSearchRe
         radiusKm = null,
         stations = stations,
         missingLocationCount = rows.size - stations.size,
+        excludedZeroPair = rows.any { it.hasZeroPair() },
         coverageWarning = null,
     )
 }

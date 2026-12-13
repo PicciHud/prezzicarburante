@@ -7,9 +7,9 @@
     <string name="map_check_requested">Centro richiesto · %1$s</string>
     <string name="map_check_displayed">Centro a video · %1$s</string>
     <string name="map_check_coverage">Area a video · %1$s</string>
-    <string name="map_check_hint">I centri sono confrontati con il centro dell’area dei risultati. Le ultime due voci riguardano la prima vista completa e non cambiano spostando la mappa.</string>
+    <string name="map_check_hint">I centri sono confrontati con il centro dell’area scelta per questa vista. Le ultime due voci non cambiano spostando la mappa. Quando disponibile, «Mostra tutti» avvia una nuova verifica.</string>
     <string name="map_check_unknown">Non rilevato</string>
-    <string name="map_check_origin">Presente una coppia di zeri</string>
+    <string name="map_check_origin">Coppia di zeri esclusa</string>
     <string name="map_check_region">Fuori dai limiti indicativi dell’Italia</string>
     <string name="map_check_ordinary">Entro i limiti indicativi dell’Italia</string>
     <string name="map_check_point">Punto unico</string>
@@ -26,6 +26,8 @@
     <string name="map_start_search">Per vedere la zona degli impianti, esegui una ricerca in Lista.</string>
     <string name="map_no_locations">Nessun impianto nei risultati ha coordinate utilizzabili sulla mappa. Puoi consultarli in Lista.</string>
     <string name="map_some_missing">Alcuni impianti sono visibili solo in Lista perché mancano coordinate utilizzabili.</string>
+    <string name="map_isolated_station">Un impianto distante è escluso dall’inquadratura iniziale.</string>
+    <string name="map_show_all">Mostra tutti</string>
     <string name="map_incomplete">Nessun impianto da inquadrare nei dati ricevuti.</string>
     <string name="map_notice_title">Mappa online</string>
     <string name="map_notice">Per mostrare la mappa, l’app scarica dati da OpenFreeMap. Il fornitore e la sua rete di distribuzione possono vedere il tuo indirizzo IP e dedurre l’area visualizzata e il livello di zoom. Con «Vicino a me» quest’area può rivelare la zona in cui ti trovi. La mappa non richiede né invia le tue coordinate GPS.</string>

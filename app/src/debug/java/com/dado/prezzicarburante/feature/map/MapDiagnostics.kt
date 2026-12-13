@@ -31,12 +31,12 @@ internal data class MapCameraChecks(
     val coverage: MapFinding = MapFinding.Unknown,
 )
 
-// The broad rectangle only flags unusual positions. All stations remain eligible.
+// The rectangle is diagnostic only. Report a rejected zero pair even after map filtering.
 internal fun MapSearchResults.checkLocations(): MapFinding {
+    if (excludedZeroPair) return MapFinding.Origin
     var status = MapFinding.Unknown
     for (station in stations) {
         val point = station.location ?: continue
-        if (point.latitude == 0.0 && point.longitude == 0.0) return MapFinding.Origin
         if (point.latitude !in 35.0..48.0 || point.longitude !in 6.0..19.0) {
             status = MapFinding.OutsideRegion
         } else if (status == MapFinding.Unknown) {

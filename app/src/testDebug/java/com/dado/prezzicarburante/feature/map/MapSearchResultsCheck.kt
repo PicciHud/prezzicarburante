@@ -24,14 +24,61 @@ object MapSearchResultsCheck {
         val town = checkMunicipality(milan)
         checkNearby(town, partial, partial + read("VA"))
         checkDiagnostics(milan.first())
-        println("Offline map results passed for active lists, filters, ordering, coverage, bounds and diagnostics.")
+        checkFraming(milan.take(7))
+        println("Offline map results passed for active lists, coverage, zero pairs, initial and full views, and diagnostics.")
+    }
+
+    private fun checkFraming(sample: List<OspzStation>) {
+        fun town(points: List<StationCoordinates?>): MapSearchResults {
+            val rows = points.mapIndexed { i, point -> sample[i].copy(location = point) }
+            val form = SearchForm(stations = rows)
+            val results = checkNotNull(mapSearchResults(form, NearbyForm()))
+            check(form.stations == rows && rows.map { it.location } == points)
+            return results
+        }
+        fun east(longitude: Double) = StationCoordinates(45.0, longitude)
+        val origin = StationCoordinates(0.0, 0.0)
+        val zeroOnly = town(listOf(origin, origin, null))
+        check(zeroOnly.mapFraming() == null && zeroOnly.missingLocationCount == 3)
+        check(town(listOf(east(0.0), StationCoordinates(0.0, 9.0))).stations.size == 2)
+
+        val group = listOf(east(9.0), east(9.05), east(9.1), east(9.2))
+        val isolated = east(10.0)
+        val points = group + isolated
+        val mixed = town(points + listOf(origin, null))
+        val framing = checkNotNull(mixed.mapFraming())
+        val all = MapArea(45.0, 10.0, 45.0, 9.0)
+        check(framing.area(false) == all.copy(east = 9.2))
+        check(framing.area(true) == all)
+        check(mixed.stations.map { it.location } == points && mixed.missingLocationCount == 2)
+        check(mixed.checkLocations() == MapFinding.Origin)
+        check(town(points.reversed()).mapFraming() == framing)
+        check(mixed.copy(radiusKm = 5).mapFraming() == MapFraming(all))
+
+        // Count only usable rows, and do not trim a second point or split a tied extreme.
+        check(town(points.drop(1) + origin).mapFraming() == MapFraming(all.copy(west = 9.05)))
+        check(town(points + isolated).mapFraming() == MapFraming(all))
+        check(town(List(5) { group.first() }).mapFraming() == MapFraming(all.copy(east = 9.0)))
+        check(town(List(4) { group.first() } + isolated).mapFraming() == MapFraming(all, all.copy(east = 9.0)))
+        val nested = group.take(3) + east(9.01) + east(9.3) + isolated
+        check(town(nested).mapFraming() == MapFraming(all, all.copy(east = 9.3)))
+
+        // The exact 60% reduction keeps the full view. The projected north-south span matters too.
+        fun edge(lon: Double) = town(group.take(3) + east(lon) + isolated).mapFraming()
+        check(edge(9.4) == MapFraming(all))
+        check(edge(9.401) == MapFraming(all))
+        check(edge(9.399) == MapFraming(all, all.copy(east = 9.399)))
+        val tall = group.take(3) + StationCoordinates(45.3, 9.1) + isolated
+        check(town(tall).mapFraming() == MapFraming(all.copy(north = 45.3)))
+        val north = group + StationCoordinates(46.0, 9.1)
+        check(town(north).mapFraming() == MapFraming(all.copy(north = 46.0, east = 9.2), all.copy(east = 9.2)))
     }
 
     private fun checkDiagnostics(station: OspzStation) {
         fun classify(vararg points: StationCoordinates): MapFinding {
             val town = SearchForm(stations = points.map { station.copy(location = it) })
             val input = checkNotNull(mapSearchResults(town, NearbyForm()))
-            check(input.stations.size == points.size)
+            check(input.stations.size == points.count { it.latitude != 0.0 || it.longitude != 0.0 })
             return input.checkLocations()
         }
         val reference = checkNotNull(station.location)
@@ -70,7 +117,7 @@ object MapSearchResultsCheck {
         val empty = checkNotNull(mapSearchResults(SearchForm(fuel = SearchFuel.Diesel, stations = emptyList()), hidden))
         check(empty.fuel == SearchFuel.Diesel)
         check(empty.stations.isEmpty() && empty.missingLocationCount == 0 && empty.coverageWarning == null)
-        check(empty.mapArea() == null)
+        check(empty.mapFraming() == null)
 
         val fuel = SearchFuel.Petrol
         val offers = fuel.matchingStations(sample, ServiceMode.Self).filter { it.location != null }.take(3)
@@ -84,16 +131,16 @@ object MapSearchResultsCheck {
         check(visible.coverageWarning == null && town.stations == rows && rows.size == 3)
         val unavailable = checkNotNull(mapSearchResults(town.copy(stations = listOf(missing)), hidden))
         check(unavailable.stations.isEmpty() && unavailable.missingLocationCount == 1)
-        check(unavailable.mapArea() == null)
+        check(unavailable.mapFraming() == null)
         val polar = offers.first().copy(location = StationCoordinates(90.0, 0.0))
         val first = offers.first()
         val point = checkNotNull(first.location)
         val one = checkNotNull(mapSearchResults(town.copy(stations = listOf(first, polar)), hidden))
-        val single = checkNotNull(one.mapArea())
+        val single = checkNotNull(one.mapFraming()).initial
         check(single.singlePoint && single.north == point.latitude && single.east == point.longitude)
         check(one.missingLocationCount == 1)
         val same = listOf(first, offers.last().copy(location = point))
-        check(checkNotNull(mapSearchResults(town.copy(stations = same), hidden)).mapArea() == single)
+        check(checkNotNull(mapSearchResults(town.copy(stations = same), hidden)).mapFraming() == MapFraming(single))
 
         // A refresh may leave the current list visible. Editing filters can clear it.
         check(mapSearchResults(town.copy(status = SearchStatus.Restoring), hidden) == null)
@@ -130,7 +177,8 @@ object MapSearchResultsCheck {
             north = location(60037).latitude, east = location(8741).longitude,
             south = location(36375).latitude, west = location(63490).longitude,
         )
-        check(!bounds.singlePoint && byPrice.mapArea() == bounds && byDistance.mapArea() == bounds)
+        check(!bounds.singlePoint && byPrice.mapFraming() == MapFraming(bounds))
+        check(byDistance.mapFraming() == byPrice.mapFraming())
         check(mapSearchResults(town, sorted.copy(status = NearbyStatus.CacheWriteError)) == byDistance)
 
         val first = complete.first()
@@ -138,6 +186,9 @@ object MapSearchResultsCheck {
         val mixed = restored.copy(stationsByPrice = listOf(missing, complete.last()))
         val mapped = checkNotNull(mapSearchResults(town, mixed))
         check(mapped.stations == listOf(complete.last().station) && mapped.missingLocationCount == 1)
+        val origin = first.copy(station = first.station.copy(location = StationCoordinates(0.0, 0.0)))
+        val zero = checkNotNull(mapSearchResults(town, restored.copy(stationsByPrice = listOf(origin))))
+        check(zero.mapFraming() == null && zero.missingLocationCount == 1 && zero.excludedZeroPair)
 
         val partial = sorted.copy(
             status = NearbyStatus.Results,
@@ -147,12 +198,12 @@ object MapSearchResultsCheck {
         val limited = checkNotNull(mapSearchResults(town, partial))
         check(limited.stations.size == 34 && limited.stations == checkNotNull(partial.stations).map { it.station })
         check(limited.coverageWarning == R.string.nearby_partial_coverage)
-        check(limited.mapArea() == bounds.copy(north = location(35748).latitude))
+        check(limited.mapFraming() == MapFraming(bounds.copy(north = location(35748).latitude)))
         val empty = partial.copy(stationsByPrice = emptyList())
         for (warning in listOf(null, R.string.nearby_partial_coverage, R.string.nearby_sardinia_unavailable)) {
             val result = checkNotNull(mapSearchResults(town, empty.copy(coverageWarning = warning)))
             check(result.stations.isEmpty() && result.missingLocationCount == 0 && result.coverageWarning == warning)
-            check(result.mapArea() == null)
+            check(result.mapFraming() == null)
         }
 
         // Hidden is the only nearby state in which the municipality list can be used.
