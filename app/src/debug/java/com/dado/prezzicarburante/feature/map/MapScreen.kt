@@ -8,7 +8,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -45,9 +44,8 @@ internal fun MapScreen(accepted: Boolean, onAccept: () -> Unit, onExit: () -> Un
                 Text(stringResource(R.string.map_decision), style = MaterialTheme.typography.bodyMedium)
             }
         } else {
-            val style = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) MapStyle.Liberty else MapStyle.Dark
-            key(attempt, style) {
-                MapPanel(style, accepted, onRetry = { attempt++ }, onExit = onExit)
+            key(attempt) {
+                MapPanel(accepted, onRetry = { attempt++ }, onExit = onExit)
             }
         }
     }
@@ -78,12 +76,12 @@ private fun MapMessage(
 }
 
 @Composable
-private fun MapPanel(style: MapStyle, accepted: Boolean, onRetry: () -> Unit, onExit: () -> Unit) {
+private fun MapPanel(accepted: Boolean, onRetry: () -> Unit, onExit: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val preview = remember(owner, context) {
-        MapPreview(context.applicationContext, scope, style, accepted)
+        MapPreview(context.applicationContext, scope, MapStyle.Liberty, accepted)
     }
     DisposableEffect(preview) {
         owner.lifecycle.addObserver(preview)

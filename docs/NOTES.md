@@ -12,7 +12,7 @@ The owner completed device verification for settings and lint at `d57a52c` on `f
 
 At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update.
 
-The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. [Step 2E](#debug-map-device-checks) is in progress. Both device suites passed and the update preserved the saved search and preferences. Map results are pending.
+The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. The change to keep the map light in all themes awaits a build and visual check.
 
 ## Repository privacy review
 
@@ -30,7 +30,7 @@ This scan excludes uncommitted changes and cannot detect every secret or persona
 
 On 12 December 2026 the owner approved evaluating MapLibre Native with `AndroidView`, OpenGL ES and OpenFreeMap, then examining seven native security advisories and the feasibility of packaging Liberty and Dark. The [technical record](DATA_SOURCES.md#planned-in-app-map) covers alternatives, evidence and limits. The review changed documentation only. No Gradle tasks, APK installation or device checks were performed.
 
-The subsequent desktop check reproduced HTTP 403 with Cloudflare error 1010 using Python's default client identification. A descriptive test User-Agent yielded HTTP 200 for TileJSON and both styles. Liberty and Dark matched the reviewed templates after host substitution. Nine resource URLs returned HTTP 200 to HEAD requests. This establishes desktop reachability for the sample. Android access, decoding and rendering remain untested.
+The subsequent desktop check reproduced HTTP 403 with Cloudflare error 1010 using Python's default client identification. A descriptive test User-Agent yielded HTTP 200 for TileJSON and both styles. Liberty and Dark matched the reviewed templates after host substitution. Nine resource URLs returned HTTP 200 to HEAD requests. This establishes desktop reachability for the sample. Android access, decoding and rendering were untested at that stage.
 
 **Approved on 12 December 2026.** The owner chose a debug-only experiment in the existing app on `feature/map`. Step 2A adds the [dependency, checksums and manifest rules](DATA_SOURCES.md#debug-map-dependency). The owner accepted residual FreeType risk for this experiment only. **Repeat the [security review](DATA_SOURCES.md#native-security-review) before public distribution of any build containing MapLibre.** The owner also approved a [first-use notice](SPEC.md#map) before contacting OpenFreeMap. No map SDK initialization, provider requests or UI changes are part of step 2A.
 
@@ -155,9 +155,11 @@ Repeat the [APK asset check](#debug-style-checks) after the build. Do not infer 
 
 ### Debug map device checks
 
-**Step 2E approved on 13 December 2026.** The owner reported that the Settings and Room suites passed and confirmed that the saved search and preferences survived the in-place update. The `before` and `after` summaries and manual map results are pending.
+**Step 2E approved on 13 December 2026.** The owner reported that the Settings and Room suites passed and confirmed that the saved search and preferences survived the in-place update. The owner also reported that the manual map checks passed. The [storage and log observations](DATA_SOURCES.md#debug-map-package-verification) matched expectations at both checkpoints.
 
-**Repeat procedure.** Use the two debug APKs from `63d7b12`. The [owner-run helper](../tools/check_map_device.py) needs Python 3 and one authorized ADB target. The helper is independent of the APKs. No rebuild is needed for the helper alone. Keep raw logs, screenshots, paths and device details private.
+**Readability follow-up.** The owner found the Dark style difficult to read and requested a light map even in dark mode. The [debug preview](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) now always selects Liberty. After a strict build and in-place update, verify that the map stays light and legible with light, dark and system themes, while the app controls follow the theme. Keep existing data and skip the first-use baseline on this installation.
+
+**Original step 2E procedure.** The following checks apply to the two debug APKs from `63d7b12`. The [owner-run helper](../tools/check_map_device.py) needs Python 3 and one authorized ADB target. The helper is independent of the APKs. No rebuild is needed for the helper alone. Keep raw logs, screenshots, paths and device details private.
 
 1. Keep the existing app installed. Save a complete municipality search for a public reference such as Arese and note the preferences privately. Disable connectivity and location. Update both APKs [in place](https://developer.android.com/tools/adb) and run the existing Settings and Room suites. Stop if installation or either suite fails. Do not uninstall, grant permissions or clear app data to work around an error.
 

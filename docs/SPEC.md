@@ -104,11 +104,11 @@ A successful response replaces the search offers with every offer returned for t
 
 ### Map
 
-**Debug trial, step 2D.** “Mappa” opens a [MapLibre preview](DATA_SOURCES.md#debug-map-preview) centred on the public Arese station 30892 at zoom 14. It uses Liberty for the light theme and Dark for the dark theme. The preview does not use station results or access location. Reopening or recreating it resets the camera to Arese. “Indicazioni” continues to open an external maps app. Release builds have no map tab.
+**Debug trial, step 2D.** “Mappa” opens a [MapLibre preview](DATA_SOURCES.md#debug-map-preview) centred on the public Arese station 30892 at zoom 14. The basemap uses the light Liberty style in every theme. The surrounding controls and the rest of the app follow the selected theme. The preview does not use station results or access location. Reopening or recreating it resets the camera to Arese. “Indicazioni” continues to open an external maps app. Release builds have no map tab.
 
 **First use.** Before contacting OpenFreeMap, explain that the provider and its CDN can see the IP address and infer the viewed area and zoom. “Torna alla lista” or Back leaves without loading. “Continua e carica” authorizes loading for the current activity session, including reopening the tab and rotating the device. Acceptance stays in memory and expires with the activity's ViewModel. “Impostazioni” repeats the explanation, links to the provider policy and offers a reset for the next opening. No decision is saved to DataStore, Room or the instance state.
 
-“Licenze” opens the bundled notices without needing a connection or acceptance. The preview displays linked credits for OpenFreeMap, © OpenMapTiles and © OpenStreetMap contributors. If the preview cannot start, offer “Riprova” and “Torna alla lista”. The list and external directions remain available. The [build](NOTES.md#debug-map-preview) passed. [Device verification](NOTES.md#debug-map-device-checks) is pending.
+“Licenze” opens the bundled notices without needing a connection or acceptance. The preview displays linked credits for OpenFreeMap, © OpenMapTiles and © OpenStreetMap contributors. If the preview cannot start, offer “Riprova” and “Torna alla lista”. The list and external directions remain available. The original [build](NOTES.md#debug-map-preview) and [device checks](NOTES.md#debug-map-device-checks) passed. The updated style selection awaits verification.
 
 **Planned station integration after the trial.**
 
