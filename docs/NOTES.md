@@ -12,7 +12,7 @@ The owner completed device verification for settings and lint at `d57a52c` on `f
 
 At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update.
 
-The owner reported a successful build and [offline policy check](#debug-map-resource-checks) at `13b125a`. At `028f477` the [step 2C.3 build and all four standalone checks](#debug-map-http-checks) passed. No map traffic or UI is enabled. The owner approved step 2C.4 for storage and logging controls. The [initial storage path and legacy cache guard](#debug-map-storage-review) await a decision.
+The owner reported a successful build and [offline policy check](#debug-map-resource-checks) at `13b125a`. At `028f477` the [step 2C.3 build and all four standalone checks](#debug-map-http-checks) passed. Step 2C.4 adds the approved storage and logging controls. The [strict build and offline privacy checks](#debug-map-storage-review) await owner results. No map traffic or UI is enabled. Wait for approval before step 2C.5.
 
 ## Repository privacy review
 
@@ -119,16 +119,20 @@ Static checks confirmed the six source asset hashes, the standalone task entry p
 ```sh
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
   --dependency-verification strict --console=plain --warning-mode all \
-  :app:checkMapResourcePolicy :app:checkMapHttpClient \
+  :app:checkMapResourcePolicy :app:checkMapHttpClient :app:checkMapPrivacy \
   :app:assembleDebug :app:assembleDebugAndroidTest \
   :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch
 ```
 
 ### Debug map storage review
 
-The [step 2C.4 review](DATA_SOURCES.md#debug-map-storage-and-logging-review) found that the SDK can open its database before the path setter runs and that obtaining the offline manager triggers legacy cache cleanup. No map code has changed since `028f477`.
+The [step 2C.4 review](DATA_SOURCES.md#debug-map-storage-and-logging-review) at `f3f8d9a` identified early database initialization and automatic legacy cache cleanup. The owner approved the [scoped directory lookup and privacy controls](DATA_SOURCES.md#debug-map-privacy-controls) on 13 December 2026. They apply only to debug. The app has no entry point that invokes them yet.
 
-**Proposed safeguard, pending approval.** Before first SDK initialization, pass a scoped Android `ContextWrapper` only to `FileSource.getResourcesCachePath` so its default files directory is a dedicated child of `noBackupFilesDir`. Verify the selected directory before and after initialization. This depends on the path caching behaviour of 13.8.0 and requires a fresh check when upgrading. Leave the map unloaded on a mismatch, a pre-existing legacy or misplaced database, a failed callback or an unexpected offline region. Do not remove or migrate files. Keep provider access disabled until all checks pass and the user has accepted the notice.
+Static inspection confirmed the 20 method and callback signatures used from the pinned MapLibre archive, the order of the checks before TileJSON and the six reviewed asset hashes. The dependency declarations and manifests are unchanged.
+
+Run the [strict build and all five standalone tasks](#debug-map-http-checks) above. The new [JVM check](../app/src/testDebug/java/com/dado/prezzicarburante/data/map/MapPrivacyCheck.kt) uses isolated files in the Gradle task's temporary directory and a simulated SDK. It checks misplaced databases and sidecars, directory mismatches, refusal of the notice, setup order, repeated entry, initialization outside the guard, error paths, pending callbacks, cancellation and concurrent callers. It never uses the phone, MapLibre native libraries or a provider connection. Build, lint and Kotlin checks are pending.
+
+**Future device checks.** Verify cold and warm starts, declined and accepted notices, the actual database path, zero ambient caching, no offline regions, and no files in the default locations. Check journal and log output for sensitive values after success and failure. Report anonymized results only. Confirm that the list remains available on failure. Keep the current installation for the [offline restoration check](#debug-okhttp-checks).
 
 **Later steps, pending approval.** Run combined checks in 2C.5. Plan an `AndroidView` rendering test at a public reference point in 2D and [device checks](DATA_SOURCES.md#map-verification-plan) including reconnection without Wi-Fi permission in 2E. The proposed debug package for UI, state and attribution is `feature.map`. Agree on it before adding UI code. Station overlays and shared search state follow the trial.
 

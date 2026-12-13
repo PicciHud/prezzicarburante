@@ -1,5 +1,6 @@
 package com.dado.prezzicarburante.data.map
 
+import android.content.Context
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
@@ -13,8 +14,13 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import org.maplibre.android.maps.MapLibreMapOptions
 
-internal class MapHttpSession(val source: MapTileSource, val resources: Call.Factory)
+internal class MapHttpSession(
+    val source: MapTileSource,
+    val resources: Call.Factory,
+    val options: MapLibreMapOptions,
+)
 
 private val transport by lazy {
     OkHttpClient.Builder()
@@ -43,8 +49,9 @@ private val transport by lazy {
         .build()
 }
 
-// Called only after the future notice and storage checks. No registration or I/O at app startup.
-internal suspend fun openMapSession(style: MapStyle): MapHttpSession {
+// The future map screen must pass the user's explicit first-use decision.
+internal suspend fun openMapSession(context: Context, style: MapStyle, noticeAccepted: Boolean): MapHttpSession {
+    val options = prepareMapPrivacy(context, noticeAccepted)
     val request = Request.Builder().url(MapResourcePolicy.TILE_JSON_URL).build()
     val call = mapClient(policy = null).newCall(request)
     val source = suspendCancellableCoroutine<MapTileSource> { continuation ->
@@ -64,7 +71,7 @@ internal suspend fun openMapSession(style: MapStyle): MapHttpSession {
             }
         })
     }
-    return MapHttpSession(source, mapClient(source.policy))
+    return MapHttpSession(source, mapClient(source.policy), options)
 }
 
 private fun mapClient(policy: MapResourcePolicy?): Call.Factory = transport.newBuilder()

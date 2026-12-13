@@ -20,9 +20,9 @@ At `2684bc1` the owner reported a successful [step 2C.1 build and clean installa
 
 At `13b125a` the owner reported a successful step 2C.2 build and passing [offline resource policy checks](docs/NOTES.md#debug-map-resource-checks).
 
-At `028f477` the owner reported a successful step 2C.3 build for the [debug HTTP client](docs/DATA_SOURCES.md#debug-map-http-client). Both [offline map checks](docs/NOTES.md#debug-map-http-checks) and both nearby checks passed. The local lint report showed only the three deferred warnings. The app does not open a map session or install the factory in MapLibre. No provider requests or map UI are enabled.
+At `028f477` the owner reported a successful step 2C.3 build for the [debug HTTP client](docs/DATA_SOURCES.md#debug-map-http-client). Both [offline map checks](docs/NOTES.md#debug-map-http-checks) and both nearby checks passed. The local lint report showed only the three deferred warnings.
 
-The owner approved step 2C.4. The [storage and logging review](docs/DATA_SOURCES.md#debug-map-storage-and-logging-review) identified an early database path selection and automatic legacy cache cleanup. The [proposed safeguards](docs/NOTES.md#debug-map-storage-review) await owner approval before implementation.
+Step 2C.4 adds the approved [storage and logging controls](docs/DATA_SOURCES.md#debug-map-privacy-controls) before the metadata request. Keep the scoped directory lookup before SDK initialization and reject legacy cache conflicts without removing files. No UI opens a session or enables provider requests. The [strict build and offline privacy check](docs/NOTES.md#debug-map-storage-review) are pending. Wait for results and owner approval before step 2C.5.
 
 The owner accepted the residual FreeType risk for the debug experiment only. **Before any public distribution of a build containing MapLibre, repeat the [native security review](docs/DATA_SOURCES.md#native-security-review) and obtain explicit owner approval.** Bundled styles reduce exposure to remote fonts without fixing native vulnerabilities. Show the [first-use privacy notice](docs/SPEC.md#map) before any map request.
 

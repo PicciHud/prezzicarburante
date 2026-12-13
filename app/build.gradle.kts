@@ -62,6 +62,16 @@ tasks.withType<Test>().configureEach {
     exclude("**/MunicipalityCatalogueCheckKt*.class")
     exclude("**/MapResourcePolicyCheckKt*.class")
     exclude("**/MapHttpClientCheck*.class")
+    exclude("**/MapPrivacyCheck*.class")
+}
+
+tasks.register<JavaExec>("checkMapPrivacy") {
+    group = "verification"
+    description = "Check map storage and privacy setup offline using isolated fixtures and a simulated SDK."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.data.map.MapPrivacyCheck")
+    args(temporaryDir.absolutePath)
 }
 
 tasks.register<JavaExec>("checkMapHttpClient") {
