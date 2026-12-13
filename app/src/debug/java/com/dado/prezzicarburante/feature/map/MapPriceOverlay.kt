@@ -14,11 +14,10 @@ import org.maplibre.android.maps.MapLibreMap
 /** A non-interactive sibling of the MapView. All text is drawn with Android's local font. */
 internal class MapPriceOverlay(context: Context, private val onFailure: () -> Unit) :
     View(context), MapLibreMap.OnCameraMoveListener, MapLibreMap.OnCameraIdleListener {
-    private class Label(val text: String, val width: Float, val color: Int)
+    private class Label(val text: String, val width: Float, val style: MarkerStyle)
 
     private val dp = resources.displayMetrics.density
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
         textAlign = Paint.Align.CENTER
         typeface = Typeface.DEFAULT_BOLD
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13f, resources.displayMetrics)
@@ -71,17 +70,19 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
         }
         pixels = DoubleArray(coordinates.size)
         layout = MarkerLayout(count)
+        val styles = items.priceStyles()
         labels = items.mapIndexed { i, marker ->
             coordinates[2 * i] = marker.point.latitude
             coordinates[2 * i + 1] = marker.point.longitude
             val amount = marker.thousandths
+            val style = styles[i]
             val text = if (amount == null) {
                 context.getString(R.string.map_price_missing)
             } else {
-                context.getString(selected.priceFormat, priceFormat.amount(amount))
+                val price = context.getString(selected.priceFormat, priceFormat.amount(amount))
+                if (style.isMinimum) context.getString(R.string.map_lowest_price, price) else price
             }
-            val color = if (amount == null) Color.rgb(69, 76, 82) else Color.rgb(0, 87, 58)
-            Label(text, textPaint.measureText(text) + 14 * dp, color)
+            Label(text, textPaint.measureText(text) + 14 * dp, style)
         }
         invalidate()
     }
@@ -118,10 +119,12 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
             val x = pixels[2 * i].toFloat()
             val y = pixels[2 * i + 1].toFloat()
             if (x !in 0f..w || y !in 0f..h) continue
-            fill.color = Color.WHITE
-            canvas.drawCircle(x, y, 5 * dp, fill)
-            fill.color = labels[i].color
-            canvas.drawCircle(x, y, 3.5f * dp, fill)
+            val style = labels[i].style
+            val radius = if (style.isMinimum) 4.5f * dp else 3.5f * dp
+            fill.color = style.foreground
+            canvas.drawCircle(x, y, radius + 1.5f * dp, fill)
+            fill.color = style.background
+            canvas.drawCircle(x, y, radius, fill)
         }
         val anchor = reference
         val refX = if (anchor == null) Float.NaN else pixels[2 * labels.size].toFloat()
@@ -138,12 +141,13 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
             val right = left + label.width
             val bottom = top + heightPx
             val edge = x.coerceIn(left + gap, right - gap)
-            fill.color = label.color
+            fill.color = label.style.background
             canvas.drawLine(x, y, edge, if (y < top) top else bottom, fill)
-            fill.color = Color.WHITE
+            fill.color = label.style.foreground
             canvas.drawRoundRect(left - dp, top - dp, right + dp, bottom + dp, 9 * dp, 9 * dp, fill)
-            fill.color = label.color
+            fill.color = label.style.background
             canvas.drawRoundRect(left, top, right, bottom, 8 * dp, 8 * dp, fill)
+            textPaint.color = label.style.foreground
             canvas.drawText(label.text, left + label.width / 2, top + baseline, textPaint)
         }
         if (visible && anchor != null) drawReference(canvas, refX, refY, anchor.kind)

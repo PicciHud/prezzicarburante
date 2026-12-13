@@ -17,6 +17,7 @@ import com.dado.prezzicarburante.feature.search.SearchStatus
 import com.dado.prezzicarburante.feature.search.ServiceMode
 import com.dado.prezzicarburante.feature.search.filterNearbyStations
 import java.io.File
+import kotlin.math.pow
 
 object MapSearchResultsCheck {
     @JvmStatic
@@ -31,7 +32,7 @@ object MapSearchResultsCheck {
         checkPrices(milan)
         checkLayout()
         checkCentre(town)
-        println("Offline map results passed for active lists, coverage, reference points, full bounds, prices and label placement.")
+        println("Offline map results passed for active lists, coverage, reference points, full bounds, prices, colours, contrast and label placement.")
     }
 
     private fun checkCentre(town: SearchForm) {
@@ -92,6 +93,10 @@ object MapSearchResultsCheck {
         val sorted = markers(ServiceMode.Both, rows)
         check(sorted == markers(ServiceMode.Both, rows.reversed()))
         check(sorted.map { it.id } == listOf(station.id, tied.id).sorted() + unavailable.id)
+        val styles = sorted.priceStyles()
+        check(styles[0].isMinimum && styles[0] == styles[1])
+        check(!styles[2].isMinimum && styles[2].background == 0xFF454C52.toInt())
+        checkPriceScale(sorted.first(), styles[2])
         val format = MarkerPriceFormat()
         for (price in listOf(selfPrice, servedPrice)) {
             check(format.amount(price) == "${price / 1000},${(price % 1000).toString().padStart(3, '0')}")
@@ -99,6 +104,44 @@ object MapSearchResultsCheck {
         for (fuel in SearchFuel.entries) {
             val unit = if (fuel == SearchFuel.Methane) R.string.price_per_kg else R.string.price_per_litre
             check(fuel.priceFormat == unit)
+        }
+    }
+
+    private fun checkPriceScale(marker: MapPriceMarker, missing: MarkerStyle) {
+        fun at(value: Long?) = marker.copy(thousandths = value)
+        check(emptyList<MapPriceMarker>().priceStyles().isEmpty())
+        check(listOf(at(null), at(null)).priceStyles() == listOf(missing, missing))
+        val minimum = listOf(marker).priceStyles().single()
+        check(minimum.isMinimum && minimum.background == 0xFF00643E.toInt())
+
+        // Synthetic offsets exercise the entire scale and integer precision near the price limit.
+        val base = Long.MAX_VALUE - 1000L
+        val samples = (0..1000).map { at(base + it) }
+        val scale = samples.priceStyles()
+        check(scale.first() == minimum && scale.drop(1).none { it.isMinimum })
+        check(scale[1].background == 0xFF84D68A.toInt())
+        check(scale[250].background == 0xFFC2D96E.toInt())
+        check(scale[500].background == 0xFFFFDC52.toInt())
+        check(scale[750].background == 0xFFFFB748.toInt())
+        check(scale.last().background == 0xFFFF923D.toInt())
+        val mixed = listOf(samples.last(), samples[250], samples.first(), at(null), samples.first(), samples[750])
+        val expected = listOf(scale.last(), scale[250], minimum, missing, minimum, scale[750])
+        check(mixed.priceStyles() == expected)
+        check(mixed.reversed().priceStyles() == expected.reversed())
+        check(samples.takeLast(2).priceStyles() == listOf(minimum, scale.last()))
+
+        fun luminance(color: Int): Double {
+            check((color ushr 24) == 255)
+            fun linear(shift: Int): Double {
+                val channel = ((color ushr shift) and 255) / 255.0
+                return if (channel <= 0.04045) channel / 12.92 else ((channel + 0.055) / 1.055).pow(2.4)
+            }
+            return 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
+        }
+        for (style in scale + missing) {
+            val text = luminance(style.foreground)
+            val fill = luminance(style.background)
+            check((maxOf(text, fill) + 0.05) / (minOf(text, fill) + 0.05) >= 4.5)
         }
     }
 
@@ -242,6 +285,9 @@ object MapSearchResultsCheck {
         check(byDistance.stations != byPrice.stations)
         val markers = byPrice.priceMarkers()
         check(markers.size == 39 && markers == byDistance.priceMarkers())
+        val styles = markers.priceStyles()
+        check(styles == byDistance.priceMarkers().priceStyles())
+        check(markers.indices.all { styles[it].isMinimum == (markers[it].thousandths == markers.first().thousandths) })
         check(markers.map { it.thousandths } == complete.map { row ->
             row.station.fuels.mapNotNull { it.price?.value }.minOrNull()
         })

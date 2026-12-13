@@ -2,13 +2,15 @@
 
 ## Current handoff
 
-**13 December 2026 · `feature/map` · step 3C.2c implemented, checks pending.** At `16a0d24` the owner reported a successful step 3C.2b build, passing Settings and Room suites and correct phone behaviour. Individual lint, Gradle task and APK asset results were not reported separately.
+**13 December 2026 · `feature/map` · step 3C.3 implemented, verification pending.** The owner reported passing tests at `b0dc46e` for step 3C.2c. Individual tasks, suites and manual cases were not listed separately. At `16a0d24` the owner confirmed the step 3C.2b build, both device suites and phone behaviour.
 
 - **3C.2b.** [Separate search controls](SPEC.md#separation-of-search-modes) keep the radius in the nearby form. Only “Cerca vicino a me” submits a location search. The municipal centre remains invisible. The precise dot and approximate ring remain blue.
 - **3C.2c.** The [map](SPEC.md#map) now fits every eligible station with a usable position and the optional reference. The [municipal filter](#municipal-filter-handoff) already checks membership, so a valid isolated station remains in the first view. Removed the reduced fit, “Mostra tutti”, its warning and the temporary diagnostic panel, camera sampling, resources and zero-pair flag. The owner explicitly approved deleting `MapDiagnostics.kt`. Zero pairs still count as unavailable. The consent flow, credits, permissions, assets and Room schema are unchanged.
-- **Tests.** The [offline map check](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) expects full bounds for isolated points in all four directions, ties, reversed order and the invisible centre. The municipal and Room checks still verify both exclusion counts. An independent Python replay confirmed the four extrema for the 39- and 34-station public fixtures in both input orders. Source resource checks and all six map asset hashes passed.
+- **3C.3.** The [price scale](DATA_SOURCES.md#local-station-prices) compares all known prices across the mapped results. Every minimum gets a dark green label with a star and a larger dot. Higher prices progress through light green, yellow and orange. Missing prices remain grey. The settings guide describes the scale. Search, storage, permissions, dependencies and release behaviour are unchanged.
 
-**Next [DA CONFERMARE].** Run the [verification commands and device checks](#verification-commands). Gradle, lint, APK checks and phone behaviour remain unverified for step 3C.2c. Wait for the owner's “avanti” before step 3C.3, the [price colour scale](SPEC.md#map). Selection, cards and clustering remain separate. The first release version and version code formula are still open.
+**Checks.** The [offline map check](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) now covers ties, a single price, empty and missing amounts, interpolation, large integer amounts, ordering and text contrast. A separate Python replay found the same fills in both orders for the 39- and 34-station public fixtures. The lowest calculated text contrast across 1,001 samples plus grey was 7.26 to 1. Static string checks and all six source map asset hashes passed. These checks do not exercise Kotlin, actual fonts or Android rendering.
+
+**Next [DA CONFERMARE].** Run the [verification commands and device checks](#verification-commands), especially `:app:checkMapSearchResults`. Build, lint, APK and phone results remain open for step 3C.3. Wait for the owner's “avanti” before station selection. Cards and clustering remain separate. The first release version and version code formula are still open.
 
 ## Repository privacy review
 
@@ -254,7 +256,7 @@ The [extended offline check](../app/src/testDebug/java/com/dado/prezzicarburante
 The owner approved checking [MIMIT town membership and ISTAT containment](DATA_SOURCES.md#candidate-policies-for-municipality-searches) together. This cannot recover stations assigned to a different town. A wider query recovers some omissions and can also import misplaced points. The [initial size trial](DATA_SOURCES.md#municipal-geometry-and-size-trial) is an in-memory estimate. No new asset, dependency, endpoint, permission, storage change or production filter was introduced.
 
 1. The owner confirmed the [municipal filter rules](#municipal-filter-handoff) for missing positions, border points and old snapshots. Separate the [two search modes](SPEC.md#separation-of-search-modes) without starting location access on mode selection. Test list, map, saved search, retry and empty results together.
-2. Keep the requested price scale for step 3C.3 after the eligible set is settled.
+2. Step 3C.3 implements the price scale over the eligible map results.
 3. Station selection, cards and clustering remain pending. Wait for approval before implementation.
 
 ### Municipal compression handoff
@@ -348,7 +350,8 @@ python3 -B tools/check_map_device.py suites
 3. Reopen offline after a mixed result. The eligible rows and acquisition time should survive. Counts from the earlier live response should be gone. A failed refresh should retain matching checked rows. Change filters and confirm that stale rows and warnings clear.
 4. Check a municipality with geographically separated stations. Verify all eligible dots fit on opening, including isolated stations. Zoom in to compare overlapping prices. Check rotation, tab switches, all three credits, offline failure and retry. Confirm “Mostra tutti”, its warning and “Diagnostica” are absent, including on failure.
 5. Confirm no radius in municipality search, no diamond or municipal legend and retained notice choice. Open “Vicino a me” and check [defaults and overrides](#search-defaults). Check Back without submitting, then reopen. No location access or previous municipal markers should appear in nearby mode before submission.
-6. Submit with “Cerca vicino a me”. Verify denial and retry. In an area suitable for sharing with the provider, check the precise blue dot or approximate ring. A restored search must show no position marker. Report only anonymous outcomes. Do not send locations, logs or screenshots.
+6. Submit with “Cerca vicino a me”. Verify denial and retry. In an area suitable for sharing with the provider, check the precise blue dot or approximate ring. A restored search must show no position marker.
+7. Compare prices against the list for all service filters. Check stars for all tied minima, larger minimum dots, the colour progression, grey missing prices and the settings guide. Check a single price level where available. Pan the cheapest station off screen, zoom and change nearby sort order. Remaining markers must retain their colours. Verify contrast and label spacing in light and dark themes. Report only anonymous outcomes. Do not send locations, logs or screenshots.
 
 ### Map usability handoff
 

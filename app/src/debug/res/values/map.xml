@@ -3,6 +3,7 @@
     <string name="map_preview">Anteprima mappa</string>
     <string name="map_price_title">%1$s · %2$s</string>
     <string name="map_minimum">Minimo per impianto</string>
+    <string name="map_lowest_price">★ %1$s</string>
     <string name="map_price_missing">—</string>
     <string name="map_search_area">Area della ricerca</string>
     <string name="map_start_search">Per vedere la zona degli impianti, esegui una ricerca in Lista.</string>
@@ -11,7 +12,7 @@
     <string name="map_incomplete">Nessun impianto da inquadrare nei dati ricevuti.</string>
     <string name="map_notice_title">Mappa online</string>
     <string name="map_notice">OpenFreeMap e la sua rete vedono il tuo indirizzo IP e possono dedurre zona e zoom. Con «Vicino a me» la zona può rivelare dove ti trovi. Le coordinate GPS restano sul dispositivo.</string>
-    <string name="map_trial">I prezzi sono quelli della Lista. Con «Entrambi» vedi il minimo per impianto. Un trattino indica un prezzo mancante. Ingrandisci la mappa per distinguere i punti vicini.</string>
+    <string name="map_trial">La stella su verde scuro indica il prezzo più basso della ricerca, anche a pari merito. Salendo di prezzo si passa dal verde chiaro al giallo e poi all’arancione. Il trattino su sfondo grigio indica un prezzo mancante. Con «Entrambi» vedi il minimo per impianto. Ingrandisci la mappa per distinguere i punti vicini.</string>
     <string name="map_decision">Puoi cambiare scelta in Impostazioni.</string>
     <string name="map_continue">Apri per questa sessione</string>
     <string name="map_remember">Apri e non mostrare più</string>

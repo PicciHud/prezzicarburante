@@ -4,10 +4,11 @@ import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.roundToInt
 
 internal data class MapPriceMarker(val id: Long, val point: StationCoordinates, val thousandths: Long?)
 
-// Use the full result even when the initial municipality camera omits a distant point.
+// Price order also determines which labels get space first.
 internal fun MapSearchResults.priceMarkers(): List<MapPriceMarker> =
     stations.mapNotNull { station ->
         val point = station.location ?: return@mapNotNull null
@@ -15,6 +16,46 @@ internal fun MapSearchResults.priceMarkers(): List<MapPriceMarker> =
         if (offers.isEmpty()) return@mapNotNull null
         MapPriceMarker(station.id, point, offers.mapNotNull { it.price?.value }.minOrNull())
     }.sortedWith(compareBy(nullsLast()) { marker: MapPriceMarker -> marker.thousandths }.thenBy { it.id })
+
+internal data class MarkerStyle(val background: Int, val foreground: Int, val isMinimum: Boolean = false)
+
+private val lowestPrice = MarkerStyle(0xFF00643E.toInt(), 0xFFFFFFFF.toInt(), isMinimum = true)
+private val missingPrice = MarkerStyle(0xFF454C52.toInt(), 0xFFFFFFFF.toInt())
+private const val GREEN = 0x84D68A
+private const val YELLOW = 0xFFDC52
+private const val ORANGE = 0xFF923D
+
+// Compare the entire result once, before projection and label collision checks.
+internal fun List<MapPriceMarker>.priceStyles(): List<MarkerStyle> {
+    val amounts = mapNotNull { it.thousandths }
+    val low = amounts.minOrNull() ?: return List(size) { missingPrice }
+    val high = amounts.max()
+    return map { marker ->
+        when (val price = marker.thousandths) {
+            null -> missingPrice
+            low -> lowestPrice
+            else -> {
+                // Subtract in integer thousandths before converting close prices to Double.
+                val fraction = (price - low).toDouble() / (high - low)
+                val color = if (fraction <= 0.5) {
+                    blend(GREEN, YELLOW, fraction * 2)
+                } else {
+                    blend(YELLOW, ORANGE, fraction * 2 - 1)
+                }
+                MarkerStyle(color, 0xFF17231E.toInt())
+            }
+        }
+    }
+}
+
+private fun blend(start: Int, end: Int, fraction: Double): Int {
+    fun channel(shift: Int): Int {
+        val from = (start shr shift) and 255
+        val to = (end shr shift) and 255
+        return (from + (to - from) * fraction).roundToInt()
+    }
+    return 0xFF000000.toInt() or (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
+}
 
 internal class MarkerPriceFormat {
     private val format = NumberFormat.getNumberInstance(Locale.ITALY).apply {
