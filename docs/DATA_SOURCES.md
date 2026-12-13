@@ -677,6 +677,20 @@ Synthetic local checks covered missing and private databases, empty and populate
 
 **Owner-reported device results.** Both the Settings and Room suites passed. The owner also confirmed retention of the saved search and preferences across the update. The owner reported passing manual map checks on the original preview and poor readability with Dark. Before first acceptance the helper detected no map directory or database. Afterwards it found a private database with no rows in `tiles`, `resources` or `regions`. Neither log sample contained the selected markers. These observations apply only to the sampled moments and markers.
 
+#### Active list results for the map
+
+**Step 3A, debug only.** The [pure Kotlin function](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapSearchResults.kt) follows [the list screen](../app/src/main/java/com/dado/prezzicarburante/feature/search/MunicipalitySearchScreen.kt). Any nearby status other than `Hidden` selects `NearbyForm.stations`, which already applies the chosen order. Otherwise use `SearchForm.stations` once municipality restoration finishes. An active nearby form without rows never exposes an earlier municipality search. A refresh or error can leave previously visible rows available.
+
+| Active list | Map result |
+| --- | --- |
+| No result available | `null` |
+| Empty result | Empty station list and zero missing locations. Preserve any coverage warning even when empty. |
+| Some or all locations missing | Keep only located stations in list order and count the omissions. An entirely unlocated result has a positive omission count. |
+
+The result retains the selected fuel, service mode, nearby radius when applicable, and existing station records with their filtered offers. Location validity follows the existing [MIMIT decoder](../app/src/main/java/com/dado/prezzicarburante/data/mimit/OspzJsonReader.kt) and [station model](../app/src/main/java/com/dado/prezzicarburante/data/mimit/OspzStation.kt). Only station coordinates are present. The function drops the nearby distance wrapper and keeps no device position, search centre or independent cache. It reads no storage and initiates no location or network operation.
+
+The [offline check](NOTES.md#debug-map-search-results) uses public station fixtures. The preview has no connection to this function yet. Future map requests covering nearby results can reveal the search area to the provider and its CDN even without sending device coordinates.
+
 #### Map network and storage proposal
 
 **Provider.** [OpenFreeMap](https://openfreemap.org/) offers worldwide OSM coverage and free online display without registration, API keys, published view quotas or an SLA. The [terms](https://openfreemap.org/tos/) require an adult integrator, allow service changes or termination, and restrict automated collection. Offline area downloads are outside this proposal. The published limits per download are 3,000 tiles, 50 MB and four parallel requests with an app-specific User-Agent. The [mobile and custom style guide](https://openfreemap.org/quick_start/) places custom style hosting with the integrator. Packaging the JSON would keep it under app control.

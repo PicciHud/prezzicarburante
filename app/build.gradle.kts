@@ -64,6 +64,18 @@ tasks.withType<Test>().configureEach {
     exclude("**/MapHttpClientCheck*.class")
     exclude("**/MapPrivacyCheck*.class")
     exclude("**/MapSessionCheck*.class")
+    exclude("**/MapSearchResultsCheck*.class")
+}
+
+tasks.register<JavaExec>("checkMapSearchResults") {
+    group = "verification"
+    description = "Check map results against the active list using offline station fixtures."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.feature.map.MapSearchResultsCheck")
+    val samples = layout.projectDirectory.dir("src/test/fixtures/nearby/arese")
+    inputs.dir(samples)
+    args(samples.asFile.absolutePath)
 }
 
 tasks.register<JavaExec>("checkMapSession") {

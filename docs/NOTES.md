@@ -12,7 +12,7 @@ The owner completed device verification for settings and lint at `d57a52c` on `f
 
 At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update.
 
-The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The [next proposal](#map-search-proposal) concerns the results shared by the list and the map.
+The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The owner approved [step 3A](#debug-map-search-results). The debug results function and offline check are implemented. The build and check are pending. The preview still opens at Arese.
 
 ## Repository privacy review
 
@@ -140,7 +140,7 @@ The owner approved step 2D on 13 December 2026. The [debug preview](DATA_SOURCES
 
 The owner reported a successful build, a passing `:app:checkMapSession` and six matching files in both source and APK at `63d7b12`. Local checks confirmed the [debug package and lint results](DATA_SOURCES.md#debug-map-package-verification). Release Kotlin compilation is included in the repeat command below. A fresh release APK was not verified.
 
-Run all six standalone tasks explicitly. Gradle can report `NO-SOURCE` for `:app:testDebugUnitTest` because these checks have their own entry points. No installation, location or provider connection is required.
+For step 2D, run all six standalone tasks explicitly. Gradle can report `NO-SOURCE` for `:app:testDebugUnitTest` because these checks have their own entry points. No installation, location or provider connection is required.
 
 ```sh
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
@@ -183,15 +183,25 @@ python3 -B tools/check_map_device.py before
 python3 -B tools/check_map_device.py after
 ```
 
-6. Report only the fixed summaries and which manual checks passed or failed. Review unexpected files, retained rows or log matches before proceeding. An unavailable check remains unverified. Read the [limits of these observations](DATA_SOURCES.md#debug-map-package-verification). Station overlays and shared search state follow the trial and require a separate decision.
+6. Report only the fixed summaries and which manual checks passed or failed. Review unexpected files, retained rows or log matches before proceeding. An unavailable check remains unverified. Read the [limits of these observations](DATA_SOURCES.md#debug-map-package-verification). The subsequent approval covers the offline results function only.
 
-### Map search proposal
+### Debug map search results
 
-**Proposed step 3A, pending owner decision.** Use the results currently displayed in “Lista” as the only input to the debug map. The [list](../app/src/main/java/com/dado/prezzicarburante/feature/search/MunicipalitySearchScreen.kt) shows nearby results whenever `NearbyStatus` is not `Hidden`. Otherwise it shows municipality results. A separate Room read could show an older search because [partial nearby results](../app/src/main/java/com/dado/prezzicarburante/feature/search/NearbySearchViewModel.kt) remain in memory. An active nearby search without results must never fall back to a hidden municipality list.
+**Step 3A approved on 13 December 2026.** The [debug function](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapSearchResults.kt) reads the active search forms. A separate Room read could show an older search because partial nearby results remain in memory. See the [selection and privacy rules](DATA_SOURCES.md#active-list-results-for-the-map). No UI, release code, dependency, permission or schema changed.
 
-- First add a pure Kotlin function in `src/debug` under `feature.map` and an offline check in `src/testDebug` in the same package. Derive map data from the existing `SearchForm` and `NearbyForm`. Keep the selected fuel, service mode, visible station order, filtered offers and coverage warning. Omit user coordinates and distances. No new state store, location lookup, MIMIT request or map request is needed for this step.
-- Check restored results, filter changes, active nearby searches, partial coverage, missing coordinates and return to municipality results. Distinguish no search, a completed empty search and results without usable station coordinates. Count omitted stations without removing any from the list.
-- Keep the preview unchanged during the offline step. Before connecting the camera to search results, review the [proposed behaviour](SPEC.md#map) and explain that showing nearby results can reveal the search area to the provider. Price markers, selection and clustering follow separately.
+The [offline check](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) uses the existing Arese fixtures. It covers restored nearby results during municipality initialization, visible results during refresh or failure, edited filters, both orderings, incomplete coverage, empty responses, missing coordinates and return to the municipality list. It constructs form values directly and does not exercise Android lifecycle or Room restoration.
+
+An independent local calculation on the fixtures matched the reference sets of 39 IDs with full coverage and 34 without VA. Ordering by price differed from ordering by distance in both cases. This only checks the input data and expectations. The strict build, lint and Kotlin checks are pending. Run the standalone tasks explicitly, including the new `:app:checkMapSearchResults` registered in the [app build script](../app/build.gradle.kts).
+
+```sh
+./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
+  --dependency-verification strict --console=plain --warning-mode all \
+  :app:assembleDebug :app:assembleDebugAndroidTest :app:compileReleaseKotlin :app:test :app:lint \
+  :app:checkNearbyStations :app:checkNearbySearch :app:checkMapResourcePolicy \
+  :app:checkMapHttpClient :app:checkMapPrivacy :app:checkMapSession :app:checkMapSearchResults
+```
+
+No installation is needed for this step. Wait for the owner's results and approval before step 3B. Review [camera behaviour](SPEC.md#map) and how to explain that fitting nearby stations can disclose the search area. Price markers, selection and clustering follow separately.
 
 ## Current implementation
 

@@ -28,7 +28,9 @@ At `bd4999f` the owner reported a successful step 2C.5 build and passing [integr
 
 At `63d7b12` the owner reported a successful step 2D build, a passing [expanded session check](docs/NOTES.md#debug-map-preview) and six matching assets in source and APK. The [debug-only AndroidView preview](docs/SPEC.md#map) starts at a public Arese reference point. Keep release navigation free of map UI and SDK dependencies.
 
-During [step 2E device verification](docs/NOTES.md#debug-map-device-checks), the owner reported that the Settings and Room suites passed and the saved search and preferences survived the in-place update. The manual checks passed, but the owner found Dark hard to read. At `26cc538` the owner confirmed the build, all six assets and a light Liberty map in all three themes. Step 2E is complete. The [proposed search integration](docs/NOTES.md#map-search-proposal) awaits a decision before implementation.
+During [step 2E device verification](docs/NOTES.md#debug-map-device-checks), the owner reported that the Settings and Room suites passed and the saved search and preferences survived the in-place update. The manual checks passed, but the owner found Dark hard to read. At `26cc538` the owner confirmed the build, all six assets and a light Liberty map in all three themes. Step 2E is complete.
+
+The owner approved [step 3A](docs/NOTES.md#debug-map-search-results). The debug-only [map results function](docs/DATA_SOURCES.md#active-list-results-for-the-map) derives station data from the active list without a separate search or cache read. The preview still shows Arese. Await the owner's strict build and `:app:checkMapSearchResults` result before step 3B. Camera integration and station markers are separate steps.
 
 The owner accepted the residual FreeType risk for the debug experiment only. **Before any public distribution of a build containing MapLibre, repeat the [native security review](docs/DATA_SOURCES.md#native-security-review) and obtain explicit owner approval.** Bundled styles reduce exposure to remote fonts without fixing native vulnerabilities. Show the [first-use privacy notice](docs/SPEC.md#map) before any map request.
 

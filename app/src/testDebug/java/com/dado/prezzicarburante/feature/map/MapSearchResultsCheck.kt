@@ -1,0 +1,101 @@
+package com.dado.prezzicarburante.feature.map
+
+import com.dado.prezzicarburante.R
+import com.dado.prezzicarburante.data.mimit.OspzJsonReader
+import com.dado.prezzicarburante.data.mimit.OspzStation
+import com.dado.prezzicarburante.feature.search.NearbyForm
+import com.dado.prezzicarburante.feature.search.NearbySort
+import com.dado.prezzicarburante.feature.search.NearbyStatus
+import com.dado.prezzicarburante.feature.search.SearchForm
+import com.dado.prezzicarburante.feature.search.SearchFuel
+import com.dado.prezzicarburante.feature.search.SearchStatus
+import com.dado.prezzicarburante.feature.search.ServiceMode
+import com.dado.prezzicarburante.feature.search.filterNearbyStations
+import java.io.File
+
+object MapSearchResultsCheck {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        val directory = File(args.single())
+        fun read(province: String) = OspzJsonReader.readArea(directory.resolve("$province.json").readText())
+        val milan = read("MI")
+        val partial = milan + read("MB")
+        val town = checkMunicipality(milan)
+        checkNearby(town, partial, partial + read("VA"))
+        println("Offline map results passed for active lists, filters, ordering, coverage and missing coordinates.")
+    }
+
+    private fun checkMunicipality(sample: List<OspzStation>): SearchForm {
+        val hidden = NearbyForm()
+        check(mapSearchResults(SearchForm(), hidden) == null)
+        val empty = checkNotNull(mapSearchResults(SearchForm(fuel = SearchFuel.Diesel, stations = emptyList()), hidden))
+        check(empty.fuel == SearchFuel.Diesel)
+        check(empty.stations.isEmpty() && empty.missingLocationCount == 0 && empty.coverageWarning == null)
+
+        val fuel = SearchFuel.Petrol
+        val offers = fuel.matchingStations(sample, ServiceMode.Self).filter { it.location != null }.take(3)
+        check(offers.size == 3)
+        val missing = offers[1].copy(location = null)
+        val rows = listOf(offers.first(), missing, offers.last())
+        val town = SearchForm(fuel = fuel, mode = ServiceMode.Self, stations = rows)
+        val visible = checkNotNull(mapSearchResults(town, hidden))
+        check(visible.fuel == fuel && visible.mode == ServiceMode.Self && visible.radiusKm == null)
+        check(visible.stations == listOf(offers.first(), offers.last()) && visible.missingLocationCount == 1)
+        check(visible.coverageWarning == null && town.stations == rows && rows.size == 3)
+        val unavailable = checkNotNull(mapSearchResults(town.copy(stations = listOf(missing)), hidden))
+        check(unavailable.stations.isEmpty() && unavailable.missingLocationCount == 1)
+
+        // A refresh may leave the current list visible. Editing filters can clear it.
+        check(mapSearchResults(town.copy(status = SearchStatus.Restoring), hidden) == null)
+        for (status in listOf(SearchStatus.Loading, SearchStatus.NetworkError, SearchStatus.CacheWriteError)) {
+            check(mapSearchResults(town.copy(status = status), hidden) == visible)
+        }
+        check(mapSearchResults(town.copy(fuel = SearchFuel.Diesel, stations = null), hidden) == null)
+        return town
+    }
+
+    private fun checkNearby(town: SearchForm, withoutVarese: List<OspzStation>, candidates: List<OspzStation>) {
+        val centre = checkNotNull(withoutVarese.single { it.id == 30892L }.location)
+        fun nearbyRows(sample: List<OspzStation>) =
+            filterNearbyStations(sample, centre, 5, SearchFuel.Petrol, ServiceMode.Both)
+
+        val complete = nearbyRows(candidates)
+        val restored = NearbyForm(radiusKm = 5, status = NearbyStatus.Restored, stationsByPrice = complete)
+        val byPrice = checkNotNull(mapSearchResults(town.copy(status = SearchStatus.Restoring), restored))
+        check(byPrice.stations.size == 39 && byPrice.stations == complete.map { it.station })
+        check(byPrice.mode == ServiceMode.Both && byPrice.fuel == SearchFuel.Petrol && byPrice.radiusKm == 5)
+        check(byPrice.missingLocationCount == 0 && byPrice.coverageWarning == null)
+        val sorted = restored.copy(sort = NearbySort.Distance)
+        val byDistance = checkNotNull(mapSearchResults(town, sorted))
+        check(byDistance.stations == complete.sortedBy { it.distanceKm }.map { it.station })
+        check(byDistance.stations != byPrice.stations)
+        check(mapSearchResults(town, sorted.copy(status = NearbyStatus.CacheWriteError)) == byDistance)
+
+        val first = complete.first()
+        val missing = first.copy(station = first.station.copy(location = null))
+        val mixed = restored.copy(stationsByPrice = listOf(missing, complete.last()))
+        val mapped = checkNotNull(mapSearchResults(town, mixed))
+        check(mapped.stations == listOf(complete.last().station) && mapped.missingLocationCount == 1)
+
+        val partial = sorted.copy(
+            status = NearbyStatus.Results,
+            stationsByPrice = nearbyRows(withoutVarese),
+            coverageWarning = R.string.nearby_partial_coverage,
+        )
+        val limited = checkNotNull(mapSearchResults(town, partial))
+        check(limited.stations.size == 34 && limited.stations == checkNotNull(partial.stations).map { it.station })
+        check(limited.coverageWarning == R.string.nearby_partial_coverage)
+        val empty = partial.copy(stationsByPrice = emptyList())
+        for (warning in listOf(null, R.string.nearby_partial_coverage, R.string.nearby_sardinia_unavailable)) {
+            val result = checkNotNull(mapSearchResults(town, empty.copy(coverageWarning = warning)))
+            check(result.stations.isEmpty() && result.missingLocationCount == 0 && result.coverageWarning == warning)
+        }
+
+        // Hidden is the only nearby state in which the municipality list can be used.
+        for (status in NearbyStatus.entries.filter { it != NearbyStatus.Hidden }) {
+            check(mapSearchResults(town, NearbyForm(status = status)) == null)
+        }
+        val returned = checkNotNull(mapSearchResults(town, partial.copy(status = NearbyStatus.Hidden)))
+        check(returned == mapSearchResults(town, NearbyForm()))
+    }
+}
