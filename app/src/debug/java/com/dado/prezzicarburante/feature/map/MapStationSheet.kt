@@ -39,7 +39,7 @@ import com.dado.prezzicarburante.feature.search.priceText
 import com.dado.prezzicarburante.feature.search.stationCommunication
 import com.dado.prezzicarburante.feature.search.stationTitle
 
-// Keep the sheet inside the map viewport. The map stays interactive and the credits remain visible.
+// Keep the sheet inside the map viewport. The map stays interactive below the credit links.
 @Composable
 internal fun MapStationSheet(
     station: OspzStation,

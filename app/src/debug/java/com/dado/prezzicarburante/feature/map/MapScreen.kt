@@ -169,6 +169,11 @@ private fun ColumnScope.MapPanel(
         MapMessage(R.string.map_failed, R.string.map_failure_detail, onExit, R.string.search_retry, onRetry)
         return
     }
+    // Keep the linked credits next to the map without obscuring prices or the station sheet.
+    FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
+        AboutLink(R.string.map_tiles, R.string.map_tiles_url, compact = true)
+        AboutLink(R.string.map_osm_short, R.string.map_osm_url, compact = true)
+    }
     Box(Modifier.fillMaxWidth().weight(1f)) {
         preview.content?.let { data ->
             key(data) {
@@ -205,13 +210,6 @@ private fun ColumnScope.MapPanel(
                     Text(stringResource(R.string.map_loading), style = MaterialTheme.typography.bodyMedium)
                 }
             }
-        }
-    }
-    Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            AboutLink(R.string.map_provider, R.string.map_provider_url)
-            AboutLink(R.string.map_tiles, R.string.map_tiles_url)
-            AboutLink(R.string.map_osm, R.string.map_osm_url)
         }
     }
 }

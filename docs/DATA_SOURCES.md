@@ -636,6 +636,12 @@ The offline [information section](SPEC.md#settings) distinguishes the [MIMIT ope
 
 ## Mapping
 
+### Map attribution
+
+Reviewed on 13 December 2026. [OpenFreeMap](https://openfreemap.org/) makes its own credit optional. The [OpenMapTiles design licence](https://github.com/openmaptiles/openmaptiles/blob/master/LICENSE.md) calls for visible credit with a link when using the short project name and recommends a corner for interactive maps. The [OSMF interactive map guidance](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines) accepts adjacent attribution and the short form “© OpenStreetMap” linked to [copyright and ODbL information](https://www.openstreetmap.org/copyright).
+
+The debug app disables the SDK attribution control and provides its own links. The [map](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) keeps © OpenMapTiles and © OpenStreetMap along the upper right edge, outside the marker and sheet overlays. The [information section](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapTab.kt) lists all three sources with full credits in place of the previous large footer. Opening Settings does not start a map session. The links use fixed HTTPS targets on explicit taps. Bundled style notices remain available from “Licenze”.
+
 ### Current station directions
 
 Directions from the list use the detail coordinates when available, otherwise the coordinates from the selected search result with the same station ID. Tapping “Indicazioni” passes only the station latitude and longitude to an external maps app through an Android `geo:` intent. The receiving app handles routing under its own permissions and privacy policy. Commit `3475d29` switched URI construction to Core KTX's `toUri()`. The owner [verified the destination](NOTES.md#lifecycle-verification) on the phone at `d57a52c`.
@@ -724,7 +730,7 @@ The two templates total 103,304 bytes before compression. Bundling them allows r
 - Retain the [repository MIT notice](https://github.com/hyperknot/openfreemap-styles/blob/006ea5796803ba2df4330888836cb0a8f17473b4/LICENSE.md) for Zsolt Ero and both styles' BSD-3-Clause notices, conditions and disclaimers. Avoid any suggestion of endorsement.
 - [Liberty](https://github.com/hyperknot/openfreemap-styles/blob/006ea5796803ba2df4330888836cb0a8f17473b4/styles/liberty/LICENSE.md) credits Mapbox Open Styles and OSM Bright under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) and OpenMapTiles design under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Preserve both credits and the OSM Liberty attribution.
 - [Dark](https://github.com/hyperknot/openfreemap-styles/blob/006ea5796803ba2df4330888836cb0a8f17473b4/styles/dark/LICENSE.md) credits MapTiler.com and OpenMapTiles contributors, and CartoDB Basemaps by Stamen and Paul Norman for CartoDB Inc. Preserve the CC BY 4.0 design and CC BY 3.0 predecessor credits. Link the licences and identify changes to each style.
-- Keep visible, linked credits for [OpenFreeMap](https://openfreemap.org/), [© OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) in a map corner. Link to the [ODbL information](https://www.openstreetmap.org/copyright) and make the detailed design credits accessible from the map. Verify this explicitly with local styles. Keep the MIMIT overlay and its IODL 2.0 credits separate.
+- Keep [map attribution](#map-attribution) visible with local styles and detailed design credits accessible from the map. Keep the MIMIT overlay and its IODL 2.0 credits separate.
 - The repository identifies Noto Sans under SIL OFL 1.1, Maki icons under CC0 and the arrow and Natural Earth data as public domain. The inherited Liberty notice mentions Roboto, but the reviewed templates request Noto Sans. Review individual rights again before bundling any fonts, glyphs, sprites or map data.
 
 #### Debug style assets
@@ -959,7 +965,7 @@ Selection is an index scoped to one price-ordered marker list. It changes draw p
 
 **Step 3E, debug only.** A confirmed selection passes the marker to the [map screen](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt). The marker index cannot identify a list row because the list can use distance order. The [lookup](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPriceMarkers.kt) requires one station with the same ID and coordinates. It applies the marker fuel and service filter, sorts a copy of the offers by price with missing values last and checks the first price against the marker. An ambiguous ID, missing station, changed coordinates, empty offer set or price mismatch yields no card.
 
-The [bottom sheet](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapStationSheet.kt) replaces the original top-or-bottom card. Its height is limited to 62% of the map viewport. It scrolls independently and leaves the linked footer outside the overlay. A downward drag of at least 48 dp on the handle clears selection. The sheet does not pan the camera or change the initial bounds.
+The [bottom sheet](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapStationSheet.kt) replaces the original top-or-bottom card. Its height is limited to 62% of the map viewport. It scrolls independently and leaves the compact attribution above the map. A downward drag of at least 48 dp on the handle clears selection. The sheet does not pan the camera or change the initial bounds.
 
 The sheet shares the [marker scale](#local-station-prices). The lowest matching offer must have the same style as its marker. A second offer can exceed the highest station minimum, including when there is only one marker. In that case the badge uses the orange endpoint. Extra offers never change the scale or the map. Only an explicit true and false pair in the filtered `isSelf` values qualifies for “Entrambi”.
 

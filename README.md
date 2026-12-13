@@ -11,6 +11,8 @@ An open-source Android app to find and compare fuel prices across Italy, using p
 
 “Mappa” shows the active results and prices on a light [MapLibre map](docs/SPEC.md#map). OpenFreeMap and its network see the IP address and can infer the viewed area and zoom. This may reveal the vicinity of a nearby search. Open the map for one session or choose “Apri e non mostrare più” to remember the choice on this installation. Reset it in “Impostazioni”.
 
+Find full map credits in “Impostazioni” → “Informazioni” → “Attribuzioni della mappa”. Compact OpenMapTiles and OpenStreetMap links remain above the map. “Licenze” opens the bundled notices offline.
+
 A star on dark green marks the lowest price in the mapped results, including ties. Higher prices progress from light green through yellow to orange. A dash on grey means the price is missing. The colours stay fixed as you move or zoom the map.
 
 Tap a price or dot to open the bottom sheet with the station, available address and last communication time. It pairs each price with its service mode, cheapest first, using the map colours. “Entrambi” indicates that both modes are present. Drag the handle down or tap the close icon, the same station or empty space to clear the selection. Only “Indicazioni” sends the station coordinates to an external maps app. Open “Lista” for full details and offer validity dates.

@@ -49,6 +49,12 @@ internal fun createMapTab(models: ViewModelProvider): MapTab? {
         information = {
             val decision by notice.state.collectAsState()
             HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            AboutEntry(R.string.map_credits, stringResource(R.string.map_credits_description)) {
+                AboutLink(R.string.map_provider, R.string.map_provider_url)
+                AboutLink(R.string.map_tiles, R.string.map_tiles_url)
+                AboutLink(R.string.map_osm, R.string.map_osm_url)
+            }
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
             val explanation = stringResource(R.string.map_notice) + "\n\n" + stringResource(R.string.map_trial)
             AboutEntry(R.string.map_notice_title, explanation) {
                 AboutLink(R.string.map_policy, R.string.map_policy_url)

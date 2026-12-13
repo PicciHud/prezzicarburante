@@ -30,6 +30,9 @@
     <string name="map_policy">Privacy di OpenFreeMap</string>
     <string name="map_notices">Licenze</string>
     <string name="map_notices_error">Impossibile leggere le licenze della mappa.</string>
+    <string name="map_credits">Attribuzioni della mappa</string>
+    <string name="map_credits_description">OpenFreeMap fornisce la mappa basata sullo schema OpenMapTiles e sui dati di OpenStreetMap (ODbL).</string>
+    <string name="map_osm_short" translatable="false">© OpenStreetMap</string>
     <string name="map_provider" translatable="false">OpenFreeMap</string>
     <string name="map_tiles" translatable="false">© OpenMapTiles</string>
     <string name="map_osm" translatable="false">© OpenStreetMap contributors</string>
