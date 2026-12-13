@@ -60,6 +60,18 @@ tasks.withType<Test>().configureEach {
     exclude("**/NearbyStationFilterCheckKt*.class")
     exclude("**/NearbySearchCheck*.class")
     exclude("**/MunicipalityCatalogueCheckKt*.class")
+    exclude("**/MapResourcePolicyCheckKt*.class")
+}
+
+tasks.register<JavaExec>("checkMapResourcePolicy") {
+    group = "verification"
+    description = "Check debug map resource rules against both bundled styles without network access."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.data.map.MapResourcePolicyCheckKt")
+    val styles = layout.projectDirectory.dir("src/debug/assets/map")
+    inputs.files(styles.file("liberty.json"), styles.file("dark.json"))
+    args(styles.asFile.absolutePath)
 }
 
 tasks.register<JavaExec>("checkMunicipalityCatalogue") {

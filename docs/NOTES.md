@@ -10,7 +10,9 @@ The owner completed device verification for settings and lint at `d57a52c` on `f
 - **Map step 2A.** The strict build at `c846f9a` passed. Inspection of the [debug APK](DATA_SOURCES.md#debug-map-dependency) confirmed MapLibre Native OpenGL 13.8.0 and the approved permissions. The [planned map](SPEC.md#map) and first-use notice have no UI yet.
 - **[DA CONFERMARE] Release.** The version code formula and first release version remain open. The app build script currently declares neither `versionName` nor `versionCode`.
 
-At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update. Step 2C.2 awaits approval.
+At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update.
+
+Step 2C.2 adds the debug resource policy. The [offline checks and strict build](#debug-map-resource-checks) await owner results. No map traffic or UI is enabled. Wait for approval before step 2C.3.
 
 ## Repository privacy review
 
@@ -100,7 +102,20 @@ done
 
 **Next in-place update.** Keep the app installed, save a complete search and note the selected preferences. After updating, launch from a stopped state with connectivity and location disabled. Check that the preferences and search are restored without a permission prompt or a new location lookup. This offline scenario was not separately confirmed for `2684bc1`.
 
-**Next steps, pending approval.** Define the resource policy and offline tests in 2C.2, the HTTP client and response validation in 2C.3, storage and logging controls in 2C.4 and combined checks in 2C.5. Plan an `AndroidView` rendering test at a public reference point in 2D and [device checks](DATA_SOURCES.md#map-verification-plan) including reconnection without Wi-Fi permission in 2E. Proposed debug packages are `data.map` for resource policy, styles and storage and `feature.map` for UI, state and attribution. Agree on these before adding code. Station overlays and shared search state follow the trial.
+### Debug map resource checks
+
+The owner approved step 2C.2 on 13 December 2026. The [policy](DATA_SOURCES.md#debug-map-resource-policy) lives in the debug source set under `data.map`. The [standalone JVM check](../app/src/testDebug/java/com/dado/prezzicarburante/data/map/MapResourcePolicyCheck.kt) reads the two bundled styles, checks their source declarations and font stacks, and exercises allowed and rejected requests. It uses the previously observed tile version and a synthetic alternative to check that one session cannot use another version. No provider connection, device, SDK initialization or installation is required.
+
+All six source assets matched the reviewed hashes. An offline Python comparison checked the patterns against both styles, the observed vector template, tile coordinate formats and all 256 glyph blocks for each listed face. The build, lint and Kotlin checks are pending. Run the new task explicitly alongside the existing checks. Like the nearby checks, it runs separately from `:app:test`.
+
+```sh
+./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
+  --dependency-verification strict --console=plain --warning-mode all \
+  :app:checkMapResourcePolicy :app:assembleDebug :app:assembleDebugAndroidTest \
+  :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch
+```
+
+**Next steps, pending approval.** Add the HTTP client and response validation in 2C.3, storage and logging controls in 2C.4 and combined checks in 2C.5. Plan an `AndroidView` rendering test at a public reference point in 2D and [device checks](DATA_SOURCES.md#map-verification-plan) including reconnection without Wi-Fi permission in 2E. The proposed debug package for UI, state and attribution is `feature.map`. Agree on it before adding UI code. Station overlays and shared search state follow the trial.
 
 ## Current implementation
 
