@@ -33,6 +33,8 @@ import com.dado.prezzicarburante.data.nearby.currentLocation
 import com.dado.prezzicarburante.data.settings.SettingsDataStore
 import com.dado.prezzicarburante.data.settings.SettingsRepository
 import com.dado.prezzicarburante.data.settings.ThemePreference
+import com.dado.prezzicarburante.feature.map.addMapModel
+import com.dado.prezzicarburante.feature.map.createMapTab
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbySearch
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
@@ -56,6 +58,7 @@ class MainActivity : ComponentActivity() {
         val app = applicationContext
         val cache = LastSearchRepository(LastSearchDatabase.open(app).lastSearchDao())
         val factory = viewModelFactory {
+            addMapModel()
             initializer {
                 MunicipalitySearchViewModel(cache, { MunicipalityCatalogue.load(app.assets) }, restoreNearby = nearby::restore)
             }
@@ -67,6 +70,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         val models = ViewModelProvider(this, factory)
+        val map = createMapTab(models)
         nearby = models[NearbySearchViewModel::class.java]
         val search = models[MunicipalitySearchViewModel::class.java]
         val settings = models[SettingsViewModel::class.java]
@@ -91,7 +95,9 @@ class MainActivity : ComponentActivity() {
                     window.insetsController?.setSystemBarsAppearance(if (lightSurface) mask else 0, mask)
                 }
                 if (searchReady) {
-                    AppNavigation(search, nearby, ::startNearby) { SettingsScreen(state, settings) }
+                    AppNavigation(search, nearby, ::startNearby, map) {
+                        SettingsScreen(state, settings, map?.information)
+                    }
                 } else {
                     Surface {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }

@@ -1,0 +1,55 @@
+package com.dado.prezzicarburante.feature.map
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.InitializerViewModelFactoryBuilder
+import androidx.lifecycle.viewmodel.initializer
+import com.dado.prezzicarburante.MapTab
+import com.dado.prezzicarburante.R
+import com.dado.prezzicarburante.feature.settings.AboutEntry
+import com.dado.prezzicarburante.feature.settings.AboutLink
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+private class MapNoticeViewModel : ViewModel() {
+    private val decision = MutableStateFlow(false)
+    val accepted = decision.asStateFlow()
+
+    fun accept() { decision.value = true }
+    fun reset() { decision.value = false }
+}
+
+internal fun InitializerViewModelFactoryBuilder.addMapModel() {
+    initializer { MapNoticeViewModel() }
+}
+
+internal fun createMapTab(models: ViewModelProvider): MapTab? {
+    val notice = models[MapNoticeViewModel::class.java]
+    return MapTab(
+        label = R.string.nav_map,
+        icon = R.drawable.ic_map,
+        screen = { onExit ->
+            val accepted by notice.accepted.collectAsState()
+            MapScreen(accepted, notice::accept, onExit)
+        },
+        information = {
+            val accepted by notice.accepted.collectAsState()
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            AboutEntry(R.string.map_notice_title, stringResource(R.string.map_notice)) {
+                AboutLink(R.string.map_policy, R.string.map_policy_url)
+                if (accepted) {
+                    TextButton(onClick = notice::reset) { Text(stringResource(R.string.map_reset)) }
+                }
+            }
+        },
+    )
+}

@@ -26,7 +26,11 @@ import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.ServiceMode
 
 @Composable
-internal fun SettingsScreen(state: SettingsState, viewModel: SettingsViewModel) {
+internal fun SettingsScreen(
+    state: SettingsState,
+    viewModel: SettingsViewModel,
+    mapInformation: (@Composable () -> Unit)? = null,
+) {
     Column(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -80,7 +84,10 @@ internal fun SettingsScreen(state: SettingsState, viewModel: SettingsViewModel) 
                 )
             }
         }
-        SettingsGroup(R.string.about_heading) { AboutContent() }
+        SettingsGroup(R.string.about_heading) {
+            AboutContent()
+            mapInformation?.invoke()
+        }
     }
 }
 

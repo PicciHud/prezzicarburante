@@ -50,7 +50,7 @@ internal fun AboutContent() {
 }
 
 @Composable
-private fun AboutEntry(title: Int, description: String, links: @Composable () -> Unit) {
+internal fun AboutEntry(title: Int, description: String, links: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp)) {
         Text(
             stringResource(title), modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
@@ -65,7 +65,7 @@ private fun AboutEntry(title: Int, description: String, links: @Composable () ->
 }
 
 @Composable
-private fun AboutLink(label: Int, url: Int) {
+internal fun AboutLink(label: Int, url: Int) {
     val context = LocalContext.current
     val handler = LocalUriHandler.current
     val address = stringResource(url)

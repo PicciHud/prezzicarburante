@@ -10,6 +10,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -38,6 +39,7 @@ object MapSessionCheck {
                 checkMetadataFailures()
                 checkCancellation()
                 checkStyleSwitch(styles)
+                checkRendererTeardown()
             }
         }
         println("Offline map session checks passed for privacy, metadata, cancellation and both bundled styles.")
@@ -111,19 +113,32 @@ object MapSessionCheck {
     }
 
     private suspend fun checkStyleSwitch(styles: File) {
-        fun style(name: String) = Json.parseToJsonElement(styles.resolve(name).readText()).jsonObject
-        val light = style("liberty.json")
-        val dark = style("dark.json")
+        fun style(style: MapStyle, source: MapTileSource): JsonObject {
+            val bytes = styles.resolve(style.fileName).readBytes()
+            val document = reviewedMapStyle(style, bytes)
+            check(runCatching { reviewedMapStyle(style, bytes + 32.toByte()) }.isFailure)
+            val rendered = Json.parseToJsonElement(renderMapStyle(document, source)).jsonObject
+            check(rendered - "sources" == document - "sources")
+            val sources = rendered.getValue("sources").jsonObject
+            check(sources - "openmaptiles" == document.getValue("sources").jsonObject - "openmaptiles")
+            val vector = sources.getValue("openmaptiles").jsonObject
+            check(vector.keys == setOf("type", "tiles", "minzoom", "maxzoom"))
+            check(vector.getValue("type").jsonPrimitive.content == "vector")
+            check(vector.getValue("tiles").jsonArray.single().jsonPrimitive.content == source.template)
+            check(vector.getValue("minzoom").jsonPrimitive.content == "1")
+            check(vector.getValue("maxzoom").jsonPrimitive.content == "3")
+            return rendered
+        }
+        val trial = Trial()
+        val first = trial.open()
+        val light = style(MapStyle.Liberty, first.source)
         val raster = light.getValue("sources").jsonObject.getValue("ne2_shaded").jsonObject
             .getValue("tiles").jsonArray.single().jsonPrimitive.content
         fun expand(template: String) = template.replace("{z}", "2").replace("{x}", "1").replace("{y}", "1")
         val glyphTemplate = light.getValue("glyphs").jsonPrimitive.content
-        check(glyphTemplate == dark.getValue("glyphs").jsonPrimitive.content)
         fun glyphs(face: String) = glyphTemplate
             .replace("{fontstack}", "Noto%20Sans%20$face").replace("{range}", "0-255")
 
-        val trial = Trial()
-        val first = trial.open()
         check(first.options === trial.sdk && trial.sent == 1 && trial.renderers == 1)
         check(first.source.template == "$FIRST/{z}/{x}/{y}.pbf")
         first.fetch(expand(first.source.template))
@@ -133,6 +148,8 @@ object MapSessionCheck {
 
         trial.payload = metadata(SECOND)
         val second = trial.open(MapStyle.Dark)
+        val dark = style(MapStyle.Dark, second.source)
+        check(glyphTemplate == dark.getValue("glyphs").jsonPrimitive.content)
         check(trial.sdk.steps.count { it == "init" } == 1)
         check(trial.sdk.steps.count { it == "journal" } == 2)
         check(second.source.template == "$SECOND/{z}/{x}/{y}.pbf")
@@ -153,6 +170,37 @@ object MapSessionCheck {
         check(trial.sent == sent && trial.renderers == 2)
     }
 
+    private suspend fun checkRendererTeardown() {
+        val trial = Trial()
+        val session = trial.open()
+        val request = Request.Builder().url("$FIRST/2/1/1.pbf").build()
+        var tiles = 0
+        var responses = 0
+        var failures = 0
+        val callback = object : Callback {
+            override fun onFailure(call: Call, e: IOException) { failures++ }
+            override fun onResponse(call: Call, response: Response) {
+                response.use { check(it.body.bytes().contentEquals(MapHttpClientCheck.layer)) }
+                responses++
+            }
+        }
+        val calls = MapRenderCalls(session.resources) { tiles++ }
+        calls.newCall(request).enqueue(callback)
+        check(tiles == 1 && responses == 1)
+        val queued = calls.newCall(request)
+        val pending = CompletableDeferred<OfflineCall>()
+        trial.holdResource = pending
+        calls.newCall(request).enqueue(callback)
+        val inFlight = pending.await()
+        calls.close()
+        calls.close()
+        check(inFlight.isCanceled())
+        inFlight.deliverAfterCancellation()
+        denied { queued.enqueue(callback) }
+        denied { calls.newCall(request) }
+        check(tiles == 1 && responses == 1 && failures == 1 && trial.sent == 3)
+    }
+
     private fun MapHttpSession<*>.fetch(url: String) {
         val request = Request.Builder().url(url).header("User-Agent", "SDK").build()
         resources.newCall(request).execute().use { check(it.body.bytes().isNotEmpty()) }
@@ -166,6 +214,7 @@ object MapSessionCheck {
         var factories = 0
         var renderers = 0
         var holdMetadata: CompletableDeferred<OfflineCall>? = null
+        var holdResource: CompletableDeferred<OfflineCall>? = null
 
         suspend fun open(style: MapStyle = MapStyle.Liberty, accepted: Boolean = true) = startMapSession(
             style, accepted,
@@ -175,7 +224,7 @@ object MapSessionCheck {
                 factories++
                 if (policy != null) renderers++
                 Call.Factory { request ->
-                    OfflineCall(request, if (policy == null) holdMetadata else null) {
+                    OfflineCall(request, if (policy == null) holdMetadata else holdResource) {
                         mapExchange(policy, request, ::respond)
                     }
                 }

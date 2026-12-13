@@ -18,6 +18,31 @@ import org.maplibre.android.storage.FileSource
 
 private val privacyGuard = MapPrivacyGuard()
 
+// All installation and teardown runs on the main thread. A stale view cannot detach its successor.
+internal object MapRequests {
+    private val denied = Call.Factory { throw IOException("Map rendering is disabled") }
+    private var active: MapRenderCalls? = null
+
+    fun requireIdle() {
+        check(active == null)
+        HttpRequestUtil.setOkHttpClient(denied)
+    }
+
+    fun install(calls: MapRenderCalls) {
+        check(active == null)
+        HttpRequestUtil.setOkHttpClient(calls)
+        active = calls
+    }
+
+    fun release(calls: MapRenderCalls) {
+        if (active === calls) {
+            HttpRequestUtil.setOkHttpClient(denied)
+            active = null
+        }
+        calls.close()
+    }
+}
+
 internal suspend fun prepareMapPrivacy(context: Context, noticeAccepted: Boolean): MapLibreMapOptions? =
     withContext(Dispatchers.Main.immediate) {
         val sdk = MapLibrePrivacy(context.applicationContext)
@@ -56,7 +81,7 @@ private class MapLibrePrivacy(private val app: Context) : MapPrivacySteps {
         // HttpRequestImpl initializes its identifier from MapLibre's application context.
         HttpRequestUtil.setLogEnabled(false)
         HttpRequestUtil.setPrintRequestUrlOnFailure(false)
-        HttpRequestUtil.setOkHttpClient(Call.Factory { throw IOException("Map rendering is disabled") })
+        MapRequests.requireIdle()
     }
 
     override suspend fun offlineRegionsEmpty(): Boolean {

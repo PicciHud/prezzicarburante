@@ -28,22 +28,27 @@ import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
 import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.ServiceMode
 
-private enum class AppSection(val label: Int, val icon: Int) {
-    List(R.string.nav_list, R.drawable.ic_list),
-    Settings(R.string.nav_settings, R.drawable.ic_settings),
-}
+internal class MapTab(
+    val label: Int,
+    val icon: Int,
+    val screen: @Composable (onExit: () -> Unit) -> Unit,
+    val information: @Composable () -> Unit,
+)
+
+private enum class AppSection { List, Map, Settings }
 
 @Composable
 internal fun AppNavigation(
     search: MunicipalitySearchViewModel,
     nearby: NearbySearchViewModel,
     onNearby: (SearchFuel, ServiceMode) -> Unit,
+    map: MapTab?,
     settingsContent: @Composable () -> Unit,
 ) {
     var section by rememberSaveable { mutableStateOf(AppSection.List) }
     val sections = rememberSaveableStateHolder()
     val focus = LocalFocusManager.current
-    BackHandler(enabled = section == AppSection.Settings) { section = AppSection.List }
+    BackHandler(enabled = section != AppSection.List) { section = AppSection.List }
 
     val colors = MaterialTheme.colorScheme
     Scaffold(
@@ -51,6 +56,11 @@ internal fun AppNavigation(
         bottomBar = {
             NavigationBar(containerColor = colors.surface) {
                 AppSection.entries.forEach { destination ->
+                    val (label, icon) = when (destination) {
+                        AppSection.List -> R.string.nav_list to R.drawable.ic_list
+                        AppSection.Map -> if (map != null) map.label to map.icon else return@forEach
+                        AppSection.Settings -> R.string.nav_settings to R.drawable.ic_settings
+                    }
                     NavigationBarItem(
                         selected = section == destination,
                         onClick = {
@@ -60,8 +70,8 @@ internal fun AppNavigation(
                                 section = destination
                             }
                         },
-                        icon = { Icon(painterResource(destination.icon), contentDescription = null) },
-                        label = { Text(stringResource(destination.label)) },
+                        icon = { Icon(painterResource(icon), contentDescription = null) },
+                        label = { Text(stringResource(label)) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = colors.onPrimary,
                             selectedTextColor = colors.primary,
@@ -76,6 +86,7 @@ internal fun AppNavigation(
             sections.SaveableStateProvider(section.name) {
                 when (section) {
                     AppSection.List -> MunicipalitySearchScreen(search, nearby, onNearby)
+                    AppSection.Map -> map?.screen?.invoke { section = AppSection.List }
                     AppSection.Settings -> settingsContent()
                 }
             }

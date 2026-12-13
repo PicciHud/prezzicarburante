@@ -74,7 +74,7 @@ Cases to handle: missing prices, non-numeric or out-of-range values, duplicates 
 - Material Design 3, solid colors and opaque surfaces, rounded corners, clear visual hierarchy, and a green-based palette (final colors to be refined). Light, dark, and automatic themes.
 - The owner deferred the launcher icon to visual refinement before release. Review an adaptive design, including a monochrome layer for themed icons, with the owner before implementation.
 - Avoid: "Liquid Glass" effects, excessive transparency and blur, iOS aesthetics, and too many buttons or filters.
-- The bottom navigation bar shows “Lista” and “Impostazioni”. “Mappa” will appear between them when available. The selected section survives rotation.
+- The bottom navigation bar shows “Lista” and “Impostazioni”. Debug adds “Mappa” between them. The selected section survives rotation. Back from the map returns to the list.
 - Back from Settings returns to the previous list. Switching tabs preserves filters, results, sorting and scroll position. Back closes an open station dialog first, then returns from nearby search to the municipality form. Back at the main list follows Android behaviour.
 - Leaving the list interrupts pending location acquisition. Returning to the list starts no location lookup or new search.
 
@@ -104,16 +104,20 @@ A successful response replaces the search offers with every offer returned for t
 
 ### Map
 
-The current app opens an external maps app through “Indicazioni”. The [debug dependency](DATA_SOURCES.md#debug-map-dependency) and [local styles](DATA_SOURCES.md#debug-style-assets) add no map screen or network requests. The following requirements describe the planned “Mappa” section.
+**Debug trial, step 2D.** “Mappa” opens a [MapLibre preview](DATA_SOURCES.md#debug-map-preview) centred on the public Arese station 30892 at zoom 14. It uses Liberty for the light theme and Dark for the dark theme. The preview does not use station results or access location. Reopening or recreating it resets the camera to Arese. “Indicazioni” continues to open an external maps app. Release builds have no map tab.
 
-**Approved first-use notice.** When the user first opens “Mappa”, show a brief explanation in Italian before contacting the provider. Identify OpenFreeMap and explain that it or its CDN can see the IP address and infer the displayed area and zoom from tile requests. Local styles still need online data. Let the user return to “Lista” without loading the map. Opening “Mappa” must never request location access or send the device fix to the provider.
+**First use.** Before contacting OpenFreeMap, explain that the provider and its CDN can see the IP address and infer the viewed area and zoom. “Torna alla lista” or Back leaves without loading. “Continua e carica” authorizes loading for the current activity session, including reopening the tab and rotating the device. Acceptance stays in memory and expires with the activity's ViewModel. “Impostazioni” repeats the explanation, links to the provider policy and offers a reset for the next opening. No decision is saved to DataStore, Room or the instance state.
+
+“Licenze” opens the bundled notices without needing a connection or acceptance. The preview displays linked credits for OpenFreeMap, © OpenMapTiles and © OpenStreetMap contributors. If the preview cannot start, offer “Riprova” and “Torna alla lista”. The list and external directions remain available. The [build and device checks](NOTES.md#debug-map-preview) are pending.
+
+**Planned station integration after the trial.**
 
 - Price markers. Use the same search criteria, fuel type, radius, and filters as the List.
 - When a station is selected: highlight it and display an information card (price, name, address, date) with a "Directions" button. The button opens the default navigation app with the station's coordinates as the destination. No built-in navigation.
 - Clustering at low zoom levels or when markers overlap; individual markers at higher zoom levels. Choose the solution based on the capabilities of the selected MapLibre version. Do not add another library without first verifying that it is necessary.
 - Consistent selection between Map and List. Proper handling of zoom, visible area, and search results.
 
-**[DA CONFERMARE] Proposed behaviour with local styles.** Load online map data only when the user opens “Mappa”. Use Liberty for light mode and Dark for dark mode. The basemap still requires connectivity. Fit the view to stations with valid coordinates and keep all results available in “Lista”. If no stations have usable coordinates, explain this without choosing an arbitrary centre. Switching tabs or moving the map should never request location or repeat the fuel search.
+**[DA CONFERMARE] Search integration.** Fit the view to stations with valid coordinates and keep all results available in “Lista”. If no stations have usable coordinates, explain this without choosing an arbitrary centre. Switching tabs or moving the map should never request location or repeat the fuel search.
 
 Keep linked credits for OpenFreeMap, © OpenMapTiles and © OpenStreetMap contributors visible in a map corner, including when a station card is open. Provide offline access to the [style notices](../app/src/debug/assets/map/NOTICE.txt) from the map. Keep fuel data attribution separate. Make the same privacy information available in “Impostazioni”. If the basemap cannot load, explain the failure and keep the list, saved search and external directions available. [Privacy and network proposal](DATA_SOURCES.md#map-network-and-storage-proposal)
 

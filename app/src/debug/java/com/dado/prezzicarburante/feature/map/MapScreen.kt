@@ -1,0 +1,164 @@
+package com.dado.prezzicarburante.feature.map
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.dado.prezzicarburante.R
+import com.dado.prezzicarburante.data.map.MapStyle
+import com.dado.prezzicarburante.feature.settings.AboutLink
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+@Composable
+internal fun MapScreen(accepted: Boolean, onAccept: () -> Unit, onExit: () -> Unit) {
+    var notices by remember { mutableStateOf(false) }
+    var attempt by remember { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.map_preview),
+                Modifier.weight(1f).semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            TextButton(onClick = { notices = true }) { Text(stringResource(R.string.map_notices)) }
+        }
+        if (!accepted) {
+            MapMessage(R.string.map_notice_title, R.string.map_notice, R.string.map_continue, onAccept, onExit) {
+                Text(stringResource(R.string.map_trial))
+                Text(stringResource(R.string.map_decision), style = MaterialTheme.typography.bodyMedium)
+            }
+        } else {
+            val style = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) MapStyle.Liberty else MapStyle.Dark
+            key(attempt, style) {
+                MapPanel(style, accepted, onRetry = { attempt++ }, onExit = onExit)
+            }
+        }
+    }
+    if (notices) StyleNotices { notices = false }
+}
+
+@Composable
+private fun MapMessage(
+    title: Int,
+    body: Int,
+    action: Int,
+    onAction: () -> Unit,
+    onExit: () -> Unit,
+    details: @Composable () -> Unit = {},
+) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(stringResource(title), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(body))
+        details()
+        Button(onClick = onAction, modifier = Modifier.fillMaxWidth()) { Text(stringResource(action)) }
+        OutlinedButton(onClick = onExit, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.map_back))
+        }
+    }
+}
+
+@Composable
+private fun MapPanel(style: MapStyle, accepted: Boolean, onRetry: () -> Unit, onExit: () -> Unit) {
+    val context = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    val preview = remember(owner, context) {
+        MapPreview(context.applicationContext, scope, style, accepted)
+    }
+    DisposableEffect(preview) {
+        owner.lifecycle.addObserver(preview)
+        onDispose {
+            owner.lifecycle.removeObserver(preview)
+            preview.close()
+        }
+    }
+    if (preview.failed) {
+        MapMessage(R.string.map_failed, R.string.map_failure_detail, R.string.search_retry, onRetry, onExit)
+        return
+    }
+    Box(Modifier.fillMaxSize()) {
+        preview.content?.let { data ->
+            key(data) {
+                AndroidView(
+                    factory = { preview.mount(it, data) },
+                    modifier = Modifier.fillMaxSize(),
+                    onReset = null,
+                    onRelease = { if (preview.content === data) preview.close() },
+                )
+            }
+        }
+        if (preview.loading) {
+            Surface(
+                modifier = Modifier.align(Alignment.Center),
+                shape = MaterialTheme.shapes.large,
+                tonalElevation = 4.dp,
+            ) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(R.string.map_loading), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        Surface(modifier = Modifier.align(Alignment.BottomEnd), tonalElevation = 2.dp) {
+            FlowRow(horizontalArrangement = Arrangement.End) {
+                AboutLink(R.string.map_provider, R.string.map_provider_url)
+                AboutLink(R.string.map_tiles, R.string.map_tiles_url)
+                AboutLink(R.string.map_osm, R.string.map_osm_url)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StyleNotices(onClose: () -> Unit) {
+    val assets = LocalContext.current.assets
+    val unavailable = stringResource(R.string.map_notices_error)
+    val text by produceState<String?>(null, assets, unavailable) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                listOf("NOTICE.txt", "licenses/openfreemap-styles.txt", "licenses/liberty.txt", "licenses/dark.txt")
+                    .joinToString("\n\n") { name -> assets.open("map/$name").bufferedReader().use { it.readText() } }
+            } catch (_: IOException) {
+                unavailable
+            }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.map_notices)) },
+        text = {
+            val content = text
+            if (content == null) {
+                CircularProgressIndicator()
+            } else {
+                SelectionContainer {
+                    Text(content, Modifier.verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onClose) { Text(stringResource(R.string.detail_close)) }
+        },
+    )
+}

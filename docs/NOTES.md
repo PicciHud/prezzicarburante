@@ -7,12 +7,12 @@ The owner completed device verification for settings and lint at `d57a52c` on `f
 - **Implemented.** “Lista” and “Impostazioni” use manual Compose navigation. DataStore saves the theme and three search defaults. Room v3 restores the last complete search with its original filters. “Informazioni” includes the verified project license link.
 - **Verified.** The [strict debug build](#lifecycle-verification) and both nearby checks passed. The owner confirmed both instrumentation suites, offline restoration, preferences, rotation, navigation and the station destination in the external maps app. Lint reported zero errors and three warnings.
 - **Deferred.** Keep Gradle 9.8.1 and AGP 9.5.3. Keep Compose BOM 2026.09.00 with compile SDK 37.0. Revisit the BOM and SDK upgrade together. The launcher icon remains part of visual refinement before release. See the [six lint decisions](#owner-decisions-after-the-lint-review).
-- **Map step 2A.** The strict build at `c846f9a` passed. Inspection of the [debug APK](DATA_SOURCES.md#debug-map-dependency) confirmed MapLibre Native OpenGL 13.8.0 and the approved permissions. The [planned map](SPEC.md#map) and first-use notice have no UI yet.
+- **Map step 2A.** The strict build at `c846f9a` passed. Inspection of the [debug APK](DATA_SOURCES.md#debug-map-dependency) confirmed MapLibre Native OpenGL 13.8.0 and the approved permissions.
 - **[DA CONFERMARE] Release.** The version code formula and first release version remain open. The app build script currently declares neither `versionName` nor `versionCode`.
 
 At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update.
 
-The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks) and [privacy](#debug-map-storage-review) checks passed through `e50cc77`. Step 2C.5 adds the [offline map session check](#debug-map-session-checks). The build and new check await owner results. No map traffic or UI is enabled. Wait for approval before step 2D.
+The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks) and [privacy](#debug-map-storage-review) checks passed through `e50cc77`. The owner reported a successful build and passing [session check](#debug-map-session-checks) at `bd4999f`. Step 2D adds the [debug map preview](#debug-map-preview). The new build and expanded offline checks are pending. Wait for results and approval before step 2E.
 
 ## Repository privacy review
 
@@ -132,7 +132,13 @@ The [JVM check](../app/src/testDebug/java/com/dado/prezzicarburante/data/map/Map
 
 The owner approved step 2C.5 on 13 December 2026. The [combined JVM check](../app/src/testDebug/java/com/dado/prezzicarburante/data/map/MapSessionCheck.kt) exercises the [session opening sequence](DATA_SOURCES.md#debug-map-session-check) with the bundled styles, a simulated SDK and an in-memory implementation of OkHttp calls. It checks that privacy failures prevent metadata access and that invalid responses or cancellation prevent creation of the rendering client.
 
-Static inspection checked the task entry point, both style inputs, the ordering of the privacy and metadata checks, and the 13 methods of the pinned OkHttp `Call` interface used by the test double. The build, lint and new Kotlin check are pending.
+At `bd4999f` the owner reported a successful build and passing `:app:checkMapSession`. The available debug lint XML showed zero errors and the three deferred warning categories. No rendering test was reported.
+
+### Debug map preview
+
+The owner approved step 2D on 13 December 2026. The [debug preview](DATA_SOURCES.md#debug-map-preview) uses `feature.map` with AndroidView, the public Arese test point and the two local styles. The [notice](SPEC.md#map) is per activity session and can be reset in Settings. No change was made to permissions, dependencies, Room or DataStore.
+
+Static checks covered variant resource references, the MapLibre methods in the pinned Android archive, the six source asset hashes, setup and teardown order, and the absence of map SDK imports from main and release. The build, lint and expanded session check are pending. Include release Kotlin compilation to check the release entry point without signing or publishing.
 
 Run all six standalone tasks explicitly. Gradle can report `NO-SOURCE` for `:app:testDebugUnitTest` because these checks have their own entry points. No installation, location or provider connection is required.
 
@@ -140,11 +146,14 @@ Run all six standalone tasks explicitly. Gradle can report `NO-SOURCE` for `:app
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
   --dependency-verification strict --console=plain --warning-mode all \
   :app:checkMapResourcePolicy :app:checkMapHttpClient :app:checkMapPrivacy :app:checkMapSession \
+  :app:compileReleaseKotlin \
   :app:assembleDebug :app:assembleDebugAndroidTest \
   :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch
 ```
 
-**Later steps, pending approval.** Confirm the proposed `AndroidView` rendering trial and `feature.map` UI package before step 2D. Use a public reference point, implement the first-use notice and attribution, and limit the rendering factory to the active map. Plan [device checks](DATA_SOURCES.md#map-verification-plan) including reconnection without Wi-Fi permission in 2E. Station overlays and shared search state follow the trial.
+Repeat the [APK asset check](#debug-style-checks) after the build. Do not infer successful Android rendering from a passing JVM check.
+
+**Step 2E, pending approval.** Keep the app installed to check saved data across the update. Verify that opening the list, viewing notices and declining the map do not contact the provider. Accept only for the public test area. Check both styles, links and licences, loading failure and retry, rotation, Back, tab switching, backgrounding and resetting the decision. Verify that leaving cancels requests, that no location prompt appears, and that the [storage and logging checks](#debug-map-storage-review) hold on the device. Share anonymized summaries only. Station overlays and shared search state follow the trial.
 
 ## Current implementation
 
