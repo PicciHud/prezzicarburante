@@ -2,7 +2,14 @@ package com.dado.prezzicarburante.data.map
 
 internal enum class MapStyle { Liberty, Dark }
 
-internal enum class MapResourceKind { VectorTile, RasterTile, SpriteJson, SpritePng, Glyphs }
+internal enum class MapResourceKind(val mediaType: String, val maxBytes: Int) {
+    TileJson("application/json", 128 * 1024),
+    VectorTile("application/vnd.mapbox-vector-tile", 2 * 1024 * 1024),
+    RasterTile("image/png", 1024 * 1024),
+    SpriteJson("application/json", 512 * 1024),
+    SpritePng("image/png", 1024 * 1024),
+    Glyphs("application/x-protobuf", 1024 * 1024),
+}
 
 /** One reviewed style and one version of the vector tiles. A null result denies the request. */
 internal class MapResourcePolicy private constructor(
@@ -42,6 +49,7 @@ internal class MapResourcePolicy private constructor(
 
     companion object {
         private const val ORIGIN = "https://tiles.openfreemap.org"
+        const val TILE_JSON_URL = "$ORIGIN/planet"
         private const val SPRITE = "sprites/ofm_f384/ofm"
         private const val RELIEF = "natural_earth/ne2sr/"
         private const val NUMBER = "(0|[1-9][0-9]{0,4})"

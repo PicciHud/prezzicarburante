@@ -18,7 +18,9 @@ At `5806686` the owner reported a successful step 2B build and both nearby check
 
 At `2684bc1` the owner reported a successful [step 2C.1 build and clean installation](docs/NOTES.md#debug-okhttp-checks). OkHttp 5.5.1 resolved on both debug classpaths and was absent from release runtime. [APK inspection](docs/DATA_SOURCES.md#debug-okhttp-dependency) confirmed the Startup initializer, unchanged permissions and all six map assets. Both device suites passed and settings persisted across reopening. Offline restoration and data retention across an in-place update remain unverified for this revision.
 
-Step 2C.2 adds a [debug resource policy](docs/DATA_SOURCES.md#debug-map-resource-policy) in `data.map` and [offline checks](docs/NOTES.md#debug-map-resource-checks). The strict build and `:app:checkMapResourcePolicy` are pending. The app has no map HTTP client, provider requests or map UI. Wait for the results and owner approval before step 2C.3.
+At `13b125a` the owner reported a successful step 2C.2 build and passing [offline resource policy checks](docs/NOTES.md#debug-map-resource-checks).
+
+Step 2C.3 adds a [debug HTTP client and response checks](docs/DATA_SOURCES.md#debug-map-http-client) in `data.map`. The [strict build and offline HTTP checks](docs/NOTES.md#debug-map-http-checks) are pending. The app does not open a map session or install the factory in MapLibre. No provider requests or map UI are enabled. Wait for results and owner approval before storage and logging controls in step 2C.4.
 
 The owner accepted the residual FreeType risk for the debug experiment only. **Before any public distribution of a build containing MapLibre, repeat the [native security review](docs/DATA_SOURCES.md#native-security-review) and obtain explicit owner approval.** Bundled styles reduce exposure to remote fonts without fixing native vulnerabilities. Show the [first-use privacy notice](docs/SPEC.md#map) before any map request.
 

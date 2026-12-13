@@ -61,6 +61,15 @@ tasks.withType<Test>().configureEach {
     exclude("**/NearbySearchCheck*.class")
     exclude("**/MunicipalityCatalogueCheckKt*.class")
     exclude("**/MapResourcePolicyCheckKt*.class")
+    exclude("**/MapHttpClientCheck*.class")
+}
+
+tasks.register<JavaExec>("checkMapHttpClient") {
+    group = "verification"
+    description = "Exercise the debug map HTTP checks with in-memory requests and responses."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.data.map.MapHttpClientCheck")
 }
 
 tasks.register<JavaExec>("checkMapResourcePolicy") {

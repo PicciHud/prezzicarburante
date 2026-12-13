@@ -12,7 +12,7 @@ The owner completed device verification for settings and lint at `d57a52c` on `f
 
 At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update.
 
-Step 2C.2 adds the debug resource policy. The [offline checks and strict build](#debug-map-resource-checks) await owner results. No map traffic or UI is enabled. Wait for approval before step 2C.3.
+The owner reported a successful build and [offline policy check](#debug-map-resource-checks) at `13b125a`. Step 2C.3 adds the debug HTTP client. The [offline HTTP checks and strict build](#debug-map-http-checks) await owner results. No map traffic or UI is enabled. Wait for approval before step 2C.4.
 
 ## Repository privacy review
 
@@ -106,16 +106,23 @@ done
 
 The owner approved step 2C.2 on 13 December 2026. The [policy](DATA_SOURCES.md#debug-map-resource-policy) lives in the debug source set under `data.map`. The [standalone JVM check](../app/src/testDebug/java/com/dado/prezzicarburante/data/map/MapResourcePolicyCheck.kt) reads the two bundled styles, checks their source declarations and font stacks, and exercises allowed and rejected requests. It uses the previously observed tile version and a synthetic alternative to check that one session cannot use another version. No provider connection, device, SDK initialization or installation is required.
 
-All six source assets matched the reviewed hashes. An offline Python comparison checked the patterns against both styles, the observed vector template, tile coordinate formats and all 256 glyph blocks for each listed face. The build, lint and Kotlin checks are pending. Run the new task explicitly alongside the existing checks. Like the nearby checks, it runs separately from `:app:test`.
+All six source assets matched the reviewed hashes. An offline Python comparison checked the patterns against both styles, the observed vector template, tile coordinate formats and all 256 glyph blocks for each listed face. At `13b125a` the owner reported a successful build and a passing `:app:checkMapResourcePolicy`. No separate lint counts or device checks were reported.
+
+### Debug map HTTP checks
+
+The owner approved step 2C.3 on 13 December 2026. The [HTTP client](DATA_SOURCES.md#debug-map-http-client) is confined to debug. The [JVM check](../app/src/testDebug/java/com/dado/prezzicarburante/data/map/MapHttpClientCheck.kt) supplies an in-memory transport to the application interceptor logic. It exercises request isolation, header filtering, status and media types, length mismatches, gzip expansion, TileJSON, sprite indexes, PNG framing and PBF envelopes. It does not initialize MapLibre, open sockets or run the Android network stack. The actual TLS connection, redirects on the wire, cancellation, timeout behaviour and rendering remain untested.
+
+Static checks confirmed the six source asset hashes, the standalone task entry point and the absence of app calls to `openMapSession`. An independent Python check inspected the synthetic JSON, PNG and gzip examples. Run both map tasks explicitly. Like the nearby checks, they run separately from `:app:test`. The build, lint and Kotlin checks for this revision are pending. No phone installation is required.
 
 ```sh
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
   --dependency-verification strict --console=plain --warning-mode all \
-  :app:checkMapResourcePolicy :app:assembleDebug :app:assembleDebugAndroidTest \
+  :app:checkMapResourcePolicy :app:checkMapHttpClient \
+  :app:assembleDebug :app:assembleDebugAndroidTest \
   :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch
 ```
 
-**Next steps, pending approval.** Add the HTTP client and response validation in 2C.3, storage and logging controls in 2C.4 and combined checks in 2C.5. Plan an `AndroidView` rendering test at a public reference point in 2D and [device checks](DATA_SOURCES.md#map-verification-plan) including reconnection without Wi-Fi permission in 2E. The proposed debug package for UI, state and attribution is `feature.map`. Agree on it before adding UI code. Station overlays and shared search state follow the trial.
+**Next steps, pending approval.** Add storage and logging controls in 2C.4 and combined checks in 2C.5. Plan an `AndroidView` rendering test at a public reference point in 2D and [device checks](DATA_SOURCES.md#map-verification-plan) including reconnection without Wi-Fi permission in 2E. The proposed debug package for UI, state and attribution is `feature.map`. Agree on it before adding UI code. Station overlays and shared search state follow the trial.
 
 ## Current implementation
 
