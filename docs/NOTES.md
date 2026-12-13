@@ -12,7 +12,7 @@ The owner completed device verification for settings and lint at `d57a52c` on `f
 
 At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update.
 
-The owner reported a successful build and [offline policy check](#debug-map-resource-checks) at `13b125a`. Step 2C.3 adds the debug HTTP client. The [offline HTTP checks and strict build](#debug-map-http-checks) await owner results. No map traffic or UI is enabled. Wait for approval before step 2C.4.
+The owner reported a successful build and [offline policy check](#debug-map-resource-checks) at `13b125a`. At `028f477` the [step 2C.3 build and all four standalone checks](#debug-map-http-checks) passed. No map traffic or UI is enabled. The owner approved step 2C.4 for storage and logging controls. The [initial storage path and legacy cache guard](#debug-map-storage-review) await a decision.
 
 ## Repository privacy review
 
@@ -112,7 +112,9 @@ All six source assets matched the reviewed hashes. An offline Python comparison 
 
 The owner approved step 2C.3 on 13 December 2026. The [HTTP client](DATA_SOURCES.md#debug-map-http-client) is confined to debug. The [JVM check](../app/src/testDebug/java/com/dado/prezzicarburante/data/map/MapHttpClientCheck.kt) supplies an in-memory transport to the application interceptor logic. It exercises request isolation, header filtering, status and media types, length mismatches, gzip expansion, TileJSON, sprite indexes, PNG framing and PBF envelopes. It does not initialize MapLibre, open sockets or run the Android network stack. The actual TLS connection, redirects on the wire, cancellation, timeout behaviour and rendering remain untested.
 
-Static checks confirmed the six source asset hashes, the standalone task entry point and the absence of app calls to `openMapSession`. An independent Python check inspected the synthetic JSON, PNG and gzip examples. Run both map tasks explicitly. Like the nearby checks, they run separately from `:app:test`. The build, lint and Kotlin checks for this revision are pending. No phone installation is required.
+Static checks confirmed the six source asset hashes, the standalone task entry point and the absence of app calls to `openMapSession`. An independent Python check inspected the synthetic JSON, PNG and gzip examples.
+
+**Verified at `028f477`.** The owner reported a successful build with passing `:app:checkMapResourcePolicy`, `:app:checkMapHttpClient`, `:app:checkNearbyStations` and `:app:checkNearbySearch`. These standalone tasks run separately from `:app:test`. Gradle reported `NO-SOURCE` for `:app:testDebugUnitTest`. The local debug lint XML contained no errors and only the three deferred warnings. No installation or rendering test was reported.
 
 ```sh
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
@@ -122,7 +124,13 @@ Static checks confirmed the six source asset hashes, the standalone task entry p
   :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch
 ```
 
-**Next steps, pending approval.** Add storage and logging controls in 2C.4 and combined checks in 2C.5. Plan an `AndroidView` rendering test at a public reference point in 2D and [device checks](DATA_SOURCES.md#map-verification-plan) including reconnection without Wi-Fi permission in 2E. The proposed debug package for UI, state and attribution is `feature.map`. Agree on it before adding UI code. Station overlays and shared search state follow the trial.
+### Debug map storage review
+
+The [step 2C.4 review](DATA_SOURCES.md#debug-map-storage-and-logging-review) found that the SDK can open its database before the path setter runs and that obtaining the offline manager triggers legacy cache cleanup. No map code has changed since `028f477`.
+
+**Proposed safeguard, pending approval.** Before first SDK initialization, pass a scoped Android `ContextWrapper` only to `FileSource.getResourcesCachePath` so its default files directory is a dedicated child of `noBackupFilesDir`. Verify the selected directory before and after initialization. This depends on the path caching behaviour of 13.8.0 and requires a fresh check when upgrading. Leave the map unloaded on a mismatch, a pre-existing legacy or misplaced database, a failed callback or an unexpected offline region. Do not remove or migrate files. Keep provider access disabled until all checks pass and the user has accepted the notice.
+
+**Later steps, pending approval.** Run combined checks in 2C.5. Plan an `AndroidView` rendering test at a public reference point in 2D and [device checks](DATA_SOURCES.md#map-verification-plan) including reconnection without Wi-Fi permission in 2E. The proposed debug package for UI, state and attribution is `feature.map`. Agree on it before adding UI code. Station overlays and shared search state follow the trial.
 
 ## Current implementation
 
