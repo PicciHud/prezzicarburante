@@ -123,6 +123,8 @@ A successful response replaces the search offers with every offer returned for t
 
 After acceptance, fit the station area once per new view or changed bounds. Use initial zoom 14 for a single point or coincident stations. Panning and zooming remain free after the initial fit. Switching tabs or moving the map never requests location or repeats the fuel search. The preview does not yet draw price markers. The [device check](NOTES.md#debug-map-camera) found incorrect framing for municipality results. Nearby framing and the empty state worked in the reported cases.
 
+**Temporary debug diagnostics, step 3B.1.** With a usable area, “Diagnostica” shows the station coordinate check and extent. It is also available on the notice before acceptance. The requested centre, displayed centre and screen coverage are reported as categories when available. “Non rilevato” means the observation is unavailable. The [initial observation](NOTES.md#temporary-map-diagnostics) stays fixed during subsequent gestures. The dialog does not load the map, move it, store results or send a report.
+
 Keep linked credits for OpenFreeMap, © OpenMapTiles and © OpenStreetMap contributors visible in a map corner, including when a station card is open. Provide offline access to the [style notices](../app/src/debug/assets/map/NOTICE.txt) from the map. Keep fuel data attribution separate. Make the same privacy information available in “Impostazioni”. If the basemap cannot load, explain the failure and keep the list, saved search and external directions available. [Privacy and network proposal](DATA_SOURCES.md#map-network-and-storage-proposal)
 
 ### Settings

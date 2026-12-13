@@ -33,6 +33,7 @@ internal fun MapScreen(
     var notices by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     val area = remember(results) { results?.mapArea() }
+    val locations = remember(results) { results?.checkLocations() ?: MapFinding.Unknown }
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -61,6 +62,7 @@ internal fun MapScreen(
             MapMessage(R.string.map_notice_title, R.string.map_notice, onExit, R.string.map_continue, onAccept) {
                 Text(stringResource(R.string.map_trial))
                 Text(stringResource(R.string.map_decision), style = MaterialTheme.typography.bodyMedium)
+                MapDiagnosticsButton(locations, area.checkExtent())
             }
         } else {
             results?.coverageWarning?.let { Text(stringResource(it), Modifier.padding(horizontal = 16.dp)) }
@@ -68,7 +70,7 @@ internal fun MapScreen(
                 Text(stringResource(R.string.map_some_missing), Modifier.padding(horizontal = 16.dp))
             }
             key(attempt, area) {
-                MapPanel(area, accepted, onRetry = { attempt++ }, onExit = onExit)
+                MapPanel(area, locations, accepted, onRetry = { attempt++ }, onExit = onExit)
             }
         }
     }
@@ -101,7 +103,13 @@ private fun MapMessage(
 }
 
 @Composable
-private fun ColumnScope.MapPanel(area: MapArea, accepted: Boolean, onRetry: () -> Unit, onExit: () -> Unit) {
+private fun ColumnScope.MapPanel(
+    area: MapArea,
+    locations: MapFinding,
+    accepted: Boolean,
+    onRetry: () -> Unit,
+    onExit: () -> Unit,
+) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -116,7 +124,9 @@ private fun ColumnScope.MapPanel(area: MapArea, accepted: Boolean, onRetry: () -
         }
     }
     if (preview.failed) {
-        MapMessage(R.string.map_failed, R.string.map_failure_detail, onExit, R.string.search_retry, onRetry)
+        MapMessage(R.string.map_failed, R.string.map_failure_detail, onExit, R.string.search_retry, onRetry) {
+            MapDiagnosticsButton(locations, area.checkExtent())
+        }
         return
     }
     Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -143,6 +153,9 @@ private fun ColumnScope.MapPanel(area: MapArea, accepted: Boolean, onRetry: () -
                 }
             }
         }
+        Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+            MapDiagnosticsButton(locations, area.checkExtent(), preview.cameraChecks)
+        }
     }
     Surface(modifier = Modifier.align(Alignment.End), tonalElevation = 2.dp) {
         FlowRow(horizontalArrangement = Arrangement.End) {
@@ -151,6 +164,34 @@ private fun ColumnScope.MapPanel(area: MapArea, accepted: Boolean, onRetry: () -
             AboutLink(R.string.map_osm, R.string.map_osm_url)
         }
     }
+}
+
+@Composable
+private fun MapDiagnosticsButton(
+    locations: MapFinding,
+    extent: MapFinding,
+    camera: MapCameraChecks = MapCameraChecks(),
+) {
+    var open by remember { mutableStateOf(false) }
+    FilledTonalButton(onClick = { open = true }) { Text(stringResource(R.string.map_diagnostics)) }
+    if (!open) return
+    AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(stringResource(R.string.map_diagnostics)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.map_check_locations, stringResource(locations.label)))
+                Text(stringResource(R.string.map_check_extent, stringResource(extent.label)))
+                Text(stringResource(R.string.map_check_requested, stringResource(camera.requested.label)))
+                Text(stringResource(R.string.map_check_displayed, stringResource(camera.displayed.label)))
+                Text(stringResource(R.string.map_check_coverage, stringResource(camera.coverage.label)))
+                Text(stringResource(R.string.map_check_hint), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { open = false }) { Text(stringResource(R.string.detail_close)) }
+        },
+    )
 }
 
 @Composable

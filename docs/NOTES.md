@@ -12,7 +12,7 @@ The owner completed device verification for settings and lint at `d57a52c` on `f
 
 At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update.
 
-The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The owner reported a successful [step 3A build and check](#debug-map-search-results) at `b00eace`. At `8bff18a` the [step 3B build and offline check](#debug-map-camera) passed. Municipality framing failed on device. Step 3B remains open.
+The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The owner reported a successful [step 3A build and check](#debug-map-search-results) at `b00eace`. At `8bff18a` the [step 3B build and offline check](#debug-map-camera) passed. Municipality framing failed on device. Step 3B remains open. [Temporary step 3B.1 diagnostics](#temporary-map-diagnostics) await build and device checks.
 
 ## Repository privacy review
 
@@ -209,7 +209,7 @@ The extended `:app:checkMapSearchResults` covers pending searches, missing and o
 
 **Owner results at `8bff18a`.** The owner reported a successful build, passing `:app:checkMapSearchResults` and six verified assets. The local APK and source hashes also matched. The available debug lint report showed zero errors and the three deferred warnings. The owner confirmed nearby framing and the empty-result message with a return to the list. A municipality search showed a different continent. Station markers are outside step 3B. Other device cases remain unconfirmed.
 
-**Open issue.** The [initial investigation](DATA_SOURCES.md#municipality-framing-investigation) cannot distinguish an anomalous station position from a camera fitting or rendering problem on that device. A proposed debug check would compare the input bounds, the fitted camera and the first rendered view using only on-screen categories. No new filtering rule has been approved. Do not advance to price markers yet.
+**Open issue.** The [initial investigation](DATA_SOURCES.md#municipality-framing-investigation) cannot distinguish an anomalous station position from a camera fitting or rendering problem on that device. The owner approved a [temporary diagnostic](#temporary-map-diagnostics) to compare the input, requested centre and initial view. No new filtering rule has been approved. Do not advance to price markers yet.
 
 **Repeat procedure.** Repeat the [strict build and standalone checks](#debug-map-search-results), including the expanded `:app:checkMapSearchResults`. Verify the six assets and update in place.
 
@@ -222,6 +222,19 @@ adb install -r -t app/build/outputs/apk/debug/app-debug.apk
 2. With location disabled and usable results, read the updated notice. Decline and check the same list. Accept and verify that two distant municipalities open in their respective areas. Check a single station if available. Price markers are outside this step.
 3. Pan, zoom, rotate and switch tabs. Check the linked credits, light basemap, return to the same list, offline failure and retry after reconnection. Reset acceptance in Settings and confirm the notice reappears with usable results.
 4. Only use nearby results if comfortable disclosing that area. Keep locations, distances, screenshots and logs private. Report which cases were verified. Wait for confirmation before price markers in step 3C.
+
+### Temporary map diagnostics
+
+**Step 3B.1, 13 December 2026.** The owner approved a temporary “Diagnostica” button in debug. The [screen](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) displays only [fixed Italian labels](../app/src/debug/res/values/map.xml). The [checks](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapDiagnostics.kt) and [preview](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPreview.kt) do not change the search, station selection, camera commands, consent or HTTP policy. See the [thresholds and interpretation](DATA_SOURCES.md#temporary-camera-observations).
+
+The expanded [offline check](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) covers an empty sample, a zero pair, broad geographic limits, extent categories, single points, projected versus arithmetic centres, an offset, an outside centre, clipped and undersized areas, and invalid projections. Static checks confirmed SDK method signatures and fixed resource labels. An independent calculation verified the synthetic Mercator midpoint and the range check on all 1,106 public fixture rows. The Kotlin check, build, lint and device observations are pending.
+
+1. Repeat the [strict build and standalone checks](#debug-map-search-results), including `:app:checkMapSearchResults`. Use the [asset check and in-place update](#debug-map-camera). No data reset is needed.
+2. Use a public municipality with results. Open “Mappa”. Where the notice is shown, “Diagnostica” already reports the first two categories. Close the dialog. Only continue if comfortable revealing that area to the provider.
+3. Wait until loading finishes without moving the map. Open “Diagnostica” and note the five categories. Pan or zoom afterwards and confirm the values stay fixed for that view. Repeat with a different public municipality, ideally one that reproduces the problem and one that frames correctly.
+4. Report only anonymous case labels, whether the view looked correct and the five categories. Omit place names, coordinates, distances, screenshots and logs. A missing observation is inconclusive. Retry, rotation or reopening the tab can start another observation.
+
+Review the results with the owner before changing any behaviour. Retire the temporary UI and checks after diagnosis with the owner's approval. Price markers remain deferred.
 
 ## Current implementation
 

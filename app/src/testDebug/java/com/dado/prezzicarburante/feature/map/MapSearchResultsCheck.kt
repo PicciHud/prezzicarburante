@@ -23,7 +23,45 @@ object MapSearchResultsCheck {
         val partial = milan + read("MB")
         val town = checkMunicipality(milan)
         checkNearby(town, partial, partial + read("VA"))
-        println("Offline map results passed for active lists, filters, ordering, coverage and station bounds.")
+        checkDiagnostics(milan.first())
+        println("Offline map results passed for active lists, filters, ordering, coverage, bounds and diagnostics.")
+    }
+
+    private fun checkDiagnostics(station: OspzStation) {
+        fun classify(vararg points: StationCoordinates): MapFinding {
+            val town = SearchForm(stations = points.map { station.copy(location = it) })
+            val input = checkNotNull(mapSearchResults(town, NearbyForm()))
+            check(input.stations.size == points.size)
+            return input.checkLocations()
+        }
+        val reference = checkNotNull(station.location)
+        val distant = StationCoordinates(10.0, 40.0)
+        val origin = StationCoordinates(0.0, 0.0)
+        check(classify() == MapFinding.Unknown)
+        check(classify(reference) == MapFinding.Ordinary)
+        check(classify(reference, distant) == MapFinding.OutsideRegion)
+        check(classify(distant, origin, reference) == MapFinding.Origin)
+        check(classify(origin, distant) == MapFinding.Origin)
+
+        val point = MapArea(45.0, 9.0, 45.0, 9.0)
+        check(point.checkExtent() == MapFinding.Point)
+        check(point.checkCenter(45.0, 9.0) == MapFinding.Aligned)
+        check(point.checkCoverage(0.5f, 0.5f, 0.5f, 0.5f) == MapFinding.Point)
+        check(point.copy(east = 9.5).checkExtent() == MapFinding.Local)
+        check(point.copy(north = 47.0).checkExtent() == MapFinding.Wide)
+
+        // For 0 to 60 degrees, the inverse Mercator midpoint is atan(1 / sqrt(2)).
+        val broad = MapArea(60.0, 10.0, 0.0, 0.0)
+        check(broad.checkExtent() == MapFinding.Extreme)
+        check(broad.checkCenter(35.26438968, 5.0) == MapFinding.Aligned)
+        check(broad.checkCenter(30.0, 5.0) == MapFinding.Offset)
+        check(broad.checkCenter(35.26438968, 11.0) == MapFinding.OutsideBounds)
+        check(broad.checkCenter(Double.NaN, 5.0) == MapFinding.Unknown)
+        check(broad.checkCoverage(0.1f, 0.2f, 0.9f, 0.8f) == MapFinding.Fits)
+        check(broad.checkCoverage(0.45f, 0.45f, 0.55f, 0.55f) == MapFinding.Small)
+        check(broad.checkCoverage(-0.2f, 0.1f, 0.5f, 0.9f) == MapFinding.Clipped)
+        check(broad.checkCoverage(0.1f, Float.NaN, 0.5f, 0.9f) == MapFinding.Unknown)
+        check(broad.checkCoverage(0.9f, 0.1f, 0.1f, 0.9f) == MapFinding.Unknown)
     }
 
     private fun checkMunicipality(sample: List<OspzStation>): SearchForm {

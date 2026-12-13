@@ -1,6 +1,7 @@
 package com.dado.prezzicarburante.feature.map
 
 import android.content.Context
+import android.graphics.PointF
 import android.widget.FrameLayout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,7 +27,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
@@ -46,6 +49,8 @@ internal class MapPreview(
     var loading by mutableStateOf(true)
         private set
     var failed by mutableStateOf(false)
+        private set
+    var cameraChecks by mutableStateOf(MapCameraChecks())
         private set
 
     private var opening: Job? = null
@@ -132,10 +137,23 @@ internal class MapPreview(
             map.addOnDidFailLoadingMapListener {
                 frame.post { if (view === map) fail() }
             }
+            var sample: (() -> MapCameraChecks?)? = null
             map.addOnDidFinishRenderingMapListener { fully ->
                 if (fully) frame.post {
+                    if (view !== map || content !== data) return@post
                     rendered = true
                     checkReady()
+                    val read = sample ?: return@post
+                    // A diagnostic failure must not change the preview's readiness or retry path.
+                    val checks = try {
+                        read() ?: return@post
+                    } catch (_: RuntimeException) {
+                        cameraChecks
+                    } catch (_: LinkageError) {
+                        cameraChecks
+                    }
+                    sample = null
+                    cameraChecks = checks
                 }
             }
             map.onStart()
@@ -148,14 +166,21 @@ internal class MapPreview(
                     try {
                         // Fit once before the local style can request any tiles.
                         check(map.width > 0 && map.height > 0)
-                        if (!area.singlePoint) {
+                        val requested = if (!area.singlePoint) {
                             val inset = minOf(map.width, map.height) / 10
                             val fit = checkNotNull(ready.getCameraForLatLngBounds(bounds, IntArray(4) { inset }))
                             check(fit.target != null && fit.zoom.isFinite() && fit.zoom >= 0.0)
                             val position = CameraPosition.Builder(fit)
                                 .zoom(minOf(fit.zoom, INITIAL_ZOOM_LIMIT)).build()
                             ready.moveCamera(CameraUpdateFactory.newCameraPosition(position))
-                        }
+                            position
+                        } else camera
+                        val target = requested.target
+                        val initial = MapCameraChecks(
+                            requested = target?.let { area.checkCenter(it.latitude, it.longitude) } ?: MapFinding.Unknown,
+                        )
+                        cameraChecks = initial
+                        sample = { observeCamera(ready, map, initial) }
                         ready.setStyle(Style.Builder().fromJson(data.json))
                     } catch (_: RuntimeException) {
                         frame.post { if (view === map) fail() }
@@ -170,6 +195,20 @@ internal class MapPreview(
             fail()
         }
         return frame
+    }
+
+    private fun observeCamera(ready: MapLibreMap, map: MapView, initial: MapCameraChecks): MapCameraChecks? {
+        if (ready.style == null || map.width <= 0 || map.height <= 0) return null
+        val projection = ready.projection
+        val width = map.width.toFloat()
+        val height = map.height.toFloat()
+        val centre = projection.fromScreenLocation(PointF(width / 2, height / 2))
+        val nw = projection.toScreenLocation(LatLng(area.north, area.west))
+        val se = projection.toScreenLocation(LatLng(area.south, area.east))
+        return initial.copy(
+            displayed = area.checkCenter(centre.latitude, centre.longitude),
+            coverage = area.checkCoverage(nw.x / width, nw.y / height, se.x / width, se.y / height),
+        )
     }
 
     private fun resumeView() {
@@ -197,6 +236,7 @@ internal class MapPreview(
         calls?.let(MapRequests::release)
         calls = null
         content = null
+        cameraChecks = MapCameraChecks()
         pauseView()
         val previous = view
         view = null

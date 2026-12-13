@@ -707,6 +707,24 @@ At `8bff18a` the [device report](NOTES.md#debug-map-camera) showed incorrect mun
 
 On 13 December 2026 a local comparison used the national MIMIT [registry](https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv) and [prices](https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv) dated 12 December. Both were processed in memory. Among ten-field registry rows with both coordinates, no zero pair was found. Joining well-formed rows by station ID to positive standard fuel prices showed that stations assigned to one municipality could span tens of kilometres. The comparison did not reproduce a cross-continent extent. Irregular rows were excluded. The daily snapshots cannot establish the exact `ospzApi` results, filters or camera state on the phone. No device data was collected.
 
+#### Temporary camera observations
+
+**Step 3B.1.** The [debug diagnostic](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapDiagnostics.kt) uses the already filtered stations and the existing [camera bounds](#station-camera). The following thresholds are diagnostic heuristics only. They neither establish that a station belongs to a municipality nor reject, move or hide any result.
+
+| On-screen field | Interpretation |
+| --- | --- |
+| Coordinate impianti | Flag an exact zero pair first, otherwise any point outside the broad rectangle of 35–48 degrees north and 6–19 degrees east. An ordinary result can still contain an inaccurate position. Missing and unprojectable coordinates were already omitted by step 3B. |
+| Estensione | A single point includes coincident stations. For other cases use the larger latitude or longitude span. Up to 0.5 degrees is local, above 0.5 through 2 is wide, above 2 is very wide. This measures angular spread without using device location. |
+| Centro richiesto | Compare the requested target after fitting, or the initial target for coincident points, against the independently calculated centre of the station bounds. |
+| Centro a video | Make the same comparison using [MapLibre screen projection](https://maplibre.org/maplibre-native/android/api/-map-libre%20-native%20-android/org.maplibre.android.maps/-projection/from-screen-location.html) at the middle of the measured view. |
+| Area a video | Project the northwest and southeast corners. Flag clipping beyond a 1% edge tolerance, then a point, then a small footprint if both dimensions occupy less than 25% of the view. Otherwise report a fit. Non-finite or reversed projections are inconclusive. A tight cluster at the zoom cap can legitimately appear small. |
+
+The expected longitude is the midpoint of the ordinary longitude interval. For latitude, average the Web Mercator ordinates and apply the inverse projection. An aligned centre differs by at most 1% of the corresponding axis span or 0.0001 degrees, whichever is larger. Distinguish an offset inside the bounds from a centre outside. This assumes a north-up, untilted initial view with equal padding.
+
+The [preview](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPreview.kt) samples on the UI thread after a [fully rendered callback](https://maplibre.org/maplibre-native/android/api/-map-libre%20-native%20-android/org.maplibre.android.maps/-map-view/-on-did-finish-rendering-map-listener/index.html) with the style available and positive view dimensions. It ignores stale views and releases the sampling callback after the first observation. Only categories remain in diagnostic state. The SDK projection cannot verify the rendered pixels. Early interaction can affect the observation. No diagnostic logs, files, location lookups or additional network requests are introduced.
+
+If the extent is extreme and both centres align, inspect the input before blaming the fit. A misaligned request suggests a fitting problem. An aligned request followed by a displaced view suggests checking application of the camera or layout timing. None of these signals proves the root cause. See the [owner-run procedure](NOTES.md#temporary-map-diagnostics).
+
 #### Map network and storage proposal
 
 **Provider.** [OpenFreeMap](https://openfreemap.org/) offers worldwide OSM coverage and free online display without registration, API keys, published view quotas or an SLA. The [terms](https://openfreemap.org/tos/) require an adult integrator, allow service changes or termination, and restrict automated collection. Offline area downloads are outside this proposal. The published limits per download are 3,000 tiles, 50 MB and four parallel requests with an app-specific User-Agent. The [mobile and custom style guide](https://openfreemap.org/quick_start/) places custom style hosting with the integrator. Packaging the JSON would keep it under app control.
