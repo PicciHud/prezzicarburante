@@ -2,7 +2,7 @@
 
 ## Current handoff
 
-**13 December 2026 · `feature/map` · step 3E implemented, verification pending.** At `e5183d9` the owner reported success for step 3D without separate test results. At `fe9a5f6` the owner confirmed a successful build, both device suites and correct prices and colours on the phone. Individual lint, Gradle and APK asset results were not reported separately. The owner previously reported passing tests at `b0dc46e` and a successful build, both suites and phone checks at `16a0d24`.
+**13 December 2026 · `feature/map` · 3E follow-up.** At `0b3af53` the owner confirmed a successful build, both device suites, the station card and directions on the phone. At `e5183d9` the owner reported success for step 3D without separate test results. At `fe9a5f6` the owner confirmed a successful build, both device suites and correct prices and colours on the phone. Individual lint, Gradle and APK asset results were not reported separately. The owner previously reported passing tests at `b0dc46e` and a successful build, both suites and phone checks at `16a0d24`.
 
 - **3C.2b.** [Separate search controls](SPEC.md#separation-of-search-modes) keep the radius in the nearby form. Only “Cerca vicino a me” submits a location search. The municipal centre remains invisible. The precise dot and approximate ring remain blue.
 - **3C.2c.** The [map](SPEC.md#map) now fits every eligible station with a usable position and the optional reference. The [municipal filter](#municipal-filter-handoff) already checks membership, so a valid isolated station remains in the first view. Removed the reduced fit, “Mostra tutti”, its warning and the temporary diagnostic panel, camera sampling, resources and zero-pair flag. The owner explicitly approved deleting `MapDiagnostics.kt`. Zero pairs still count as unavailable. The consent flow, credits, permissions, assets and Room schema are unchanged.
@@ -16,7 +16,9 @@
 
 **3E checks.** Extended `:app:checkMapSearchResults` for station identity, mismatches, filters, missing values, closing, restored results, sorting and partial coverage. Static checks covered the callback, shared directions action, resources and six source map assets. A separate Python model compared 183 marker and card pairs across three service filters and both coverage cases in the public Arese fixtures. These checks do not execute the Kotlin code.
 
-**Next [DA CONFERMARE].** Run the [verification commands and device checks](#verification-commands) for 3E, especially `:app:checkMapSearchResults` and phone checks 8–11. Build, lint, APK and device results are pending. Wait for the owner's “avanti” before 3F (clustering). List synchronization remains separate. The first release version and version code formula are still open.
+**LPG follow-up.** The owner approved an editable “Servito” preset after the [service mode review](DATA_SOURCES.md#lpg-and-methane-service-modes). Updated both search forms, settings help and device checks. Methane retains all modes.
+
+**Next [DA CONFERMARE].** Run the [verification commands and device checks](#verification-commands) for 3E, especially `:app:checkMapSearchResults` and phone checks 8–11. Verify the LPG preset and overrides in both forms, including after switching fuel, restoring a saved LPG self-service search and retrying. Wait for the owner's “avanti” before 3F (clustering). List synchronization remains separate. The first release version and version code formula are still open.
 
 ## Repository privacy review
 

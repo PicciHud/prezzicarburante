@@ -80,6 +80,19 @@ The municipality form uses the 20 names and portal IDs from the [MIMIT region re
 
 Selecting or editing fields does not send a request.
 
+### LPG and methane service modes
+
+On 13 December 2026 the [MIMIT daily prices](https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv) were labelled 12 December (SHA-256 `3cec30c9bd1be3738f102bdfb1dfa93028658f747775387277707649b05a0480`). Count distinct numeric station IDs in five-column records with a positive price, exact fuel name and `isSelf` equal to 1 or 0. No registry or location filter was applied.
+
+| Fuel | Self | Attended | Both recorded | Self only |
+| --- | ---: | ---: | ---: | ---: |
+| GPL | 165 | 4,549 | 108 | 57 |
+| Metano | 103 | 1,470 | 71 | 32 |
+
+The counts describe price reports for one day. They do not establish current availability or access conditions. [GNP](https://www.nordpetroli.it/servizi/gpl-card) describes an LPG self-service programme and [Federmetano](https://www.federmetano.it/distributori-metano/distributori-metano-self-service/) lists methane self-service stations.
+
+The owner chose attended service as the editable LPG preset (`4-0`). Self (`4-1`) and both (`4-x`) stay selectable. Apply the preset in the forms only. Request construction, local filtering, Room restoration and retries continue to use the displayed mode. The general DataStore preference stays unchanged.
+
 ### Price dates shown by the portal
 
 On 8 December 2026, the portal's “in vigore dal” time for an individual price matched `fuels[].validityDate` to the displayed minute. To reproduce the comparison, use [Per impianto](https://carburanti.mise.gov.it/ospzSearch/nome), search by station name and open the result. Match each row to the station-detail JSON by station ID, fuel, service mode and price. The API timestamps below are UTC. The portal showed Italian local time (UTC+01:00 on these dates) without seconds.

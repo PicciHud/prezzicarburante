@@ -18,6 +18,12 @@ internal enum class SearchFuel(val portalId: Long, val label: Int, val priceForm
     Lpg(4, R.string.fuel_lpg, R.string.price_per_litre),
     Methane(3, R.string.fuel_methane, R.string.price_per_kg);
 
+    // A starting choice only. Queries and restored results always use the selected mode.
+    fun initialMode(preferred: ServiceMode): ServiceMode = if (this == Lpg) ServiceMode.Served else preferred
+
+    fun modeAfterSwitch(from: SearchFuel, current: ServiceMode, preferred: ServiceMode): ServiceMode =
+        if (from == Lpg || this == Lpg) initialMode(preferred) else current
+
     fun queryCode(mode: ServiceMode): String = "${portalId}-${mode.code}"
 
     fun matchingStations(stations: List<OspzStation>, mode: ServiceMode): List<OspzStation> =

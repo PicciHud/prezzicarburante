@@ -11,7 +11,7 @@
     <string name="settings_fuel">Carburante preferito</string>
     <string name="settings_radius">Raggio di ricerca nelle vicinanze</string>
     <string name="settings_mode">Modalità di rifornimento</string>
-    <string name="settings_autosave">Le modifiche si salvano automaticamente su questo dispositivo. La ricerca salvata mantiene i filtri originali.</string>
+    <string name="settings_autosave">Le modifiche si salvano automaticamente su questo dispositivo. Per il GPL è preselezionato «Servito». Puoi cambiarlo nella ricerca. La ricerca salvata mantiene i filtri originali.</string>
     <string name="settings_read_error">Impossibile leggere le impostazioni.</string>
     <string name="settings_write_error">Modifica non salvata. Seleziona di nuovo il valore per riprovare.</string>
     <string name="search_heading">Ricerca per comune</string>

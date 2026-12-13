@@ -62,7 +62,7 @@ On launch, a saved nearby search opens “Vicino a me” with the original fuel,
 
 ## Fueling Mode
 
-A compact dropdown offers Both (default), Self-service and Full-service for the selected fuel. Changing the mode clears previous results and preserves the municipality and fuel. Submitting the search lists stations with matching offers and orders them by the lowest matching price.
+A compact dropdown offers Both, Self-service and Full-service. Both is the general default. In either search form, starting with LPG or switching to LPG preselects “Servito”. The [MIMIT snapshot](DATA_SOURCES.md#lpg-and-methane-service-modes) includes self-service prices for both LPG and methane, so all three choices remain available. Manually changing the LPG mode, choosing the same fuel again or editing the radius keeps the chosen mode. Switching away from LPG returns to the general service preference. Methane follows the same rules as petrol and diesel. Changing the mode clears previous results and preserves the municipality and fuel. Submitting the search lists stations with matching offers and orders them by the lowest matching price.
 
 ## Sorting
 
@@ -165,7 +165,7 @@ Keep linked credits for OpenFreeMap, © OpenMapTiles and © OpenStreetMap contri
 
 Changes save automatically using [Preferences DataStore](DATA_SOURCES.md#settings-storage). The theme changes as soon as the save succeeds. A read failure offers “Riprova”. A write failure keeps the confirmed value and displays an error on that row. Selecting a value again retries the write. The app waits for the first settings read before offering a search. On a read error the initial defaults remain available and the user can retry in Settings.
 
-- A fresh municipality form uses the preferred fuel and service mode. Editing the town after a search starts a new query. A manual selection on the pending form takes priority for that field, even when made before typing the town.
+- A fresh municipality form uses the preferred fuel and service mode with the LPG exception above. Editing the town after a search starts a new query. A manual selection on the pending form takes priority for that field, even when made before typing the town.
 - An open nearby form keeps its criteria when preferences change. Returning to the municipality screen resets the next nearby radius to the latest preference. The nearby sort order remains a session choice.
 - Refreshing an open search or retrying it uses its displayed filters. A settings change never submits a request, starts a location lookup or overwrites Room. Current and restored results, including empty lists, retain their filters and acquisition time.
 

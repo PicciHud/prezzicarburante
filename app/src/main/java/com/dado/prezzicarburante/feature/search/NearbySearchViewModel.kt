@@ -67,7 +67,10 @@ internal class NearbySearchViewModel(
     }
 
     private fun newForm(sort: NearbySort) =
-        NearbyForm(radiusKm = defaults.radiusKm, fuel = defaults.fuel, mode = defaults.mode, sort = sort)
+        NearbyForm(
+            radiusKm = defaults.radiusKm, fuel = defaults.fuel,
+            mode = defaults.fuel.initialMode(defaults.mode), sort = sort,
+        )
 
     fun restore(saved: SavedSearch) {
         val criteria = saved.criteria
@@ -86,10 +89,11 @@ internal class NearbySearchViewModel(
         val current = form.value
         if (current.status != NearbyStatus.Hidden || town.status == SearchStatus.Restoring ||
             town.status == SearchStatus.Loading) return
+        val fuel = if (town.fuelEdited) town.fuel else current.fuel
         form.value = current.copy(
             status = NearbyStatus.Idle,
-            fuel = if (town.fuelEdited) town.fuel else current.fuel,
-            mode = if (town.modeEdited) town.mode else current.mode,
+            fuel = fuel,
+            mode = if (town.modeEdited) town.mode else fuel.initialMode(defaults.mode),
         )
     }
 
@@ -195,7 +199,9 @@ internal class NearbySearchViewModel(
     }
 
     fun changeFuel(value: SearchFuel) {
-        if (value != form.value.fuel) edit(form.value.copy(fuel = value))
+        val current = form.value
+        if (value == current.fuel) return
+        edit(current.copy(fuel = value, mode = value.modeAfterSwitch(current.fuel, current.mode, defaults.mode)))
     }
 
     fun changeMode(value: ServiceMode) {
