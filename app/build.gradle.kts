@@ -48,7 +48,7 @@ dependencies {
     implementation(libs.ktor.client.android)
     implementation(libs.compose.material3)
     debugImplementation(libs.maplibre.opengl)
-    // MapLibre requests 4.12.0. Use the eMudhra security fix for the map HTTP client.
+    // MapLibre requests OkHttp 4.12.0 at runtime. Use the patched Android client on both debug classpaths.
     debugImplementation(libs.okhttp)
 }
 

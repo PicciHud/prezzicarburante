@@ -10,7 +10,7 @@ The last device-verified app revision is `d57a52c` on `feature/android-bootstrap
 - **Map step 2A.** The strict build at `c846f9a` passed. Inspection of the [debug APK](DATA_SOURCES.md#debug-map-dependency) confirmed MapLibre Native OpenGL 13.8.0 and the approved permissions. The [planned map](SPEC.md#map) and first-use notice have no UI yet.
 - **[DA CONFERMARE] Release.** The version code formula and first release version remain open. The app build script currently declares neither `versionName` nor `versionCode`.
 
-The [release runtime check](#map-review) and [step 2B debug style checks](#debug-style-checks) passed. Step 2C.1 declares OkHttp 4.12.1 for debug. The [owner checks](#debug-okhttp-checks) are pending. The earlier device checks cover the app before the SDK addition.
+The [release runtime check](#map-review) and [step 2B debug style checks](#debug-style-checks) passed before the HTTP dependency change. Step 2C.1 now requests OkHttp 5.5.1 for debug. The [owner checks](#debug-okhttp-checks) are pending. The earlier device checks cover the app before the SDK addition.
 
 ## Repository privacy review
 
@@ -83,16 +83,20 @@ Expect six matches for the source directory and six for the APK. No installation
 
 ### Debug OkHttp checks
 
-The owner approved [OkHttp 4.12.1](DATA_SOURCES.md#debug-okhttp-dependency) for step 2C.1. Repeat the [strict debug build, tests and lint](#map-review), then run the [asset check](#debug-style-checks) and inspect dependency selection from the project root.
+**First attempt at `bf06f4b`.** The owner's strict build with OkHttp 4.12.1 stopped at `:app:processDebugNavigationResources` while resolving `debugRuntimeClasspath`. The report identified one missing checksum for `kotlin-stdlib-jdk7-1.9.10.pom`. The verified SHA-256 is now pinned. This failure did not establish an OkHttp compatibility problem.
+
+**Approved migration.** The owner chose [OkHttp 5.5.1](DATA_SOURCES.md#debug-okhttp-dependency) for debug before implementing the map client. Repeat the [strict debug build, tests and lint](#map-review), then run the [asset check](#debug-style-checks) and inspect dependency selection from the project root.
 
 ```sh
 for configuration in debugCompileClasspath debugRuntimeClasspath releaseRuntimeClasspath; do
   ./gradlew --dependency-verification strict --console=plain :app:dependencyInsight \
-    --configuration "$configuration" --dependency com.squareup.okhttp3:okhttp || break
+    --configuration "$configuration" --dependency com.squareup.okhttp3 || break
 done
 ```
 
-Expect 4.12.1 on both debug classpaths. The runtime report may show MapLibre's request as `4.12.0 -> 4.12.1`. Expect no matching dependency in release. Check for resolution failures before proceeding. No installation or provider access is needed.
+Expect OkHttp 5.5.1 with the Android variant on both debug classpaths. MapLibre's runtime request may appear as `4.12.0 -> 5.5.1`. Expect no OkHttp dependency in release. Inspect the new debug model for Okio JVM 3.18.1 and Startup 1.2.0. Check the packaged manifest for a single non-exported Startup provider with OkHttp's initializer, unchanged permissions and no Wi-Fi permission.
+
+Before recording device verification, check cold start, saved settings and offline restoration and repeat the [settings and Room suites](#settings-repository-checks) on an in-place debug update. No live map request is needed. Map rendering remains a later check.
 
 **Next steps, pending approval.** Define the resource policy and offline tests in 2C.2, the HTTP client and response validation in 2C.3, storage and logging controls in 2C.4 and combined checks in 2C.5. Plan an `AndroidView` rendering test at a public reference point in 2D and [device checks](DATA_SOURCES.md#map-verification-plan) including reconnection without Wi-Fi permission in 2E. Proposed debug packages are `data.map` for resource policy, styles and storage and `feature.map` for UI, state and attribution. Agree on these before adding code. Station overlays and shared search state follow the trial.
 
