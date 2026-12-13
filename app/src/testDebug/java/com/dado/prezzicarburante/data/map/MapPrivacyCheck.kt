@@ -118,7 +118,7 @@ object MapPrivacyCheck {
         check(sdk.steps.count { it == "zero" } == 1)
     }
 
-    private class FakeSdk(
+    internal class FakeSdk(
         private val failAt: String = "",
         private val failStorageOn: Int = 0,
     ) : MapPrivacySteps {

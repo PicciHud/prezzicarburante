@@ -639,6 +639,16 @@ The owner approved the safeguards following the [13.8.0 review](#debug-map-stora
 
 Errors leave the session unavailable without copying SDK messages, paths or URLs into application logs. These checks do not protect against concurrent filesystem changes between inspection and native access. The [offline check](NOTES.md#debug-map-storage-review) cannot establish actual native file placement, cache writes, system logging or SDK behaviour on a device. No network request, SDK startup or device check took place during implementation.
 
+#### Debug map session check
+
+**Step 2C.5, 13 December 2026.** The [session code](../app/src/debug/java/com/dado/prezzicarburante/data/map/MapHttpClient.kt) accepts the privacy preparation function and the HTTP factory builder separately. The Android entry point binds the real privacy controls and restricted OkHttp clients. The [offline check](NOTES.md#debug-map-session-checks) substitutes the SDK and transport while running the same privacy guard, session sequence, request and response checks, TileJSON parser and resource policy. No runtime switch enables the test transport.
+
+- A declined notice or failed setup must stop the sequence before a metadata client exists. Cancellation during setup must have the same effect.
+- Only a valid metadata response can produce the rendering factory. The fixtures cover a redirect, malformed or oversized data, a foreign host, an invalid path and a successful retry. Cancelling during metadata delivery cancels the call. A late response is closed without reading its body.
+- The check opens Liberty and Dark with different synthetic session metadata, exercises both styles' resource paths and rejects mismatched tile versions, out-of-range zooms, full fonts, repeat metadata access and Liberty-only resources in Dark. It counts calls reaching the in-memory transport so rejection after dispatch cannot pass as a blocked request.
+
+These checks do not start Android, initialize MapLibre, establish TLS, render the map or validate a live provider response. The future UI must retire the previous rendering factory, cancel outstanding requests and restore the rejecting factory on exit. Version isolation alone does not revoke a previously issued client. Verify that no requests survive leaving the screen.
+
 #### Map network and storage proposal
 
 **Provider.** [OpenFreeMap](https://openfreemap.org/) offers worldwide OSM coverage and free online display without registration, API keys, published view quotas or an SLA. The [terms](https://openfreemap.org/tos/) require an adult integrator, allow service changes or termination, and restrict automated collection. Offline area downloads are outside this proposal. The published limits per download are 3,000 tiles, 50 MB and four parallel requests with an app-specific User-Agent. The [mobile and custom style guide](https://openfreemap.org/quick_start/) places custom style hosting with the integrator. Packaging the JSON would keep it under app control.

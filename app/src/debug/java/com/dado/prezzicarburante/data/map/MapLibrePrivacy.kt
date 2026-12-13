@@ -18,11 +18,10 @@ import org.maplibre.android.storage.FileSource
 
 private val privacyGuard = MapPrivacyGuard()
 
-internal suspend fun prepareMapPrivacy(context: Context, noticeAccepted: Boolean): MapLibreMapOptions =
+internal suspend fun prepareMapPrivacy(context: Context, noticeAccepted: Boolean): MapLibreMapOptions? =
     withContext(Dispatchers.Main.immediate) {
         val sdk = MapLibrePrivacy(context.applicationContext)
-        if (!privacyGuard.prepare(noticeAccepted, sdk)) throw IOException("Map privacy checks failed")
-        sdk.options
+        if (privacyGuard.prepare(noticeAccepted, sdk)) sdk.options else null
     }
 
 private class MapLibrePrivacy(private val app: Context) : MapPrivacySteps {

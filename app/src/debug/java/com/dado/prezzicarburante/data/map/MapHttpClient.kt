@@ -5,6 +5,8 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
@@ -16,10 +18,10 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.maplibre.android.maps.MapLibreMapOptions
 
-internal class MapHttpSession(
+internal class MapHttpSession<Options : Any>(
     val source: MapTileSource,
     val resources: Call.Factory,
-    val options: MapLibreMapOptions,
+    val options: Options,
 )
 
 private val transport by lazy {
@@ -50,18 +52,38 @@ private val transport by lazy {
 }
 
 // The future map screen must pass the user's explicit first-use decision.
-internal suspend fun openMapSession(context: Context, style: MapStyle, noticeAccepted: Boolean): MapHttpSession {
-    val options = prepareMapPrivacy(context, noticeAccepted)
+internal suspend fun openMapSession(
+    context: Context,
+    style: MapStyle,
+    noticeAccepted: Boolean,
+): MapHttpSession<MapLibreMapOptions> = startMapSession(
+    style, noticeAccepted, { accepted -> prepareMapPrivacy(context, accepted) }, ::mapClient,
+)
+
+// Keep the order of the privacy check, metadata call and rendering factory identical in offline checks.
+internal suspend fun <Options : Any> startMapSession(
+    style: MapStyle,
+    noticeAccepted: Boolean,
+    preparePrivacy: suspend (Boolean) -> Options?,
+    clientFor: (MapResourcePolicy?) -> Call.Factory,
+): MapHttpSession<Options> {
+    val options = preparePrivacy(noticeAccepted) ?: throw IOException("Map privacy checks failed")
+    currentCoroutineContext().ensureActive()
     val request = Request.Builder().url(MapResourcePolicy.TILE_JSON_URL).build()
-    val call = mapClient(policy = null).newCall(request)
+    val call = clientFor(null).newCall(request)
     val source = suspendCancellableCoroutine<MapTileSource> { continuation ->
         continuation.invokeOnCancellation { call.cancel() }
+        if (!continuation.isActive) return@suspendCancellableCoroutine
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
                 continuation.resumeWithException(IOException("Map metadata unavailable"))
             }
 
             override fun onResponse(call: Call, response: Response) {
+                if (!continuation.isActive) {
+                    response.close()
+                    return
+                }
                 try {
                     val metadata = response.use { parseMapTileSource(style, it.body.bytes()) }
                     continuation.resume(metadata)
@@ -71,7 +93,8 @@ internal suspend fun openMapSession(context: Context, style: MapStyle, noticeAcc
             }
         })
     }
-    return MapHttpSession(source, mapClient(source.policy), options)
+    currentCoroutineContext().ensureActive()
+    return MapHttpSession(source, clientFor(source.policy), options)
 }
 
 private fun mapClient(policy: MapResourcePolicy?): Call.Factory = transport.newBuilder()

@@ -63,6 +63,18 @@ tasks.withType<Test>().configureEach {
     exclude("**/MapResourcePolicyCheckKt*.class")
     exclude("**/MapHttpClientCheck*.class")
     exclude("**/MapPrivacyCheck*.class")
+    exclude("**/MapSessionCheck*.class")
+}
+
+tasks.register<JavaExec>("checkMapSession") {
+    group = "verification"
+    description = "Check map session setup, isolation and cancellation using offline responses."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.data.map.MapSessionCheck")
+    val styles = layout.projectDirectory.dir("src/debug/assets/map")
+    inputs.files(styles.file("liberty.json"), styles.file("dark.json"))
+    args(styles.asFile.absolutePath)
 }
 
 tasks.register<JavaExec>("checkMapPrivacy") {

@@ -12,7 +12,7 @@ The owner completed device verification for settings and lint at `d57a52c` on `f
 
 At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update.
 
-The owner reported a successful build and [offline policy check](#debug-map-resource-checks) at `13b125a`. At `028f477` the [step 2C.3 build and all four standalone checks](#debug-map-http-checks) passed. Step 2C.4 adds the approved storage and logging controls. The [strict build and offline privacy checks](#debug-map-storage-review) await owner results. No map traffic or UI is enabled. Wait for approval before step 2C.5.
+The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks) and [privacy](#debug-map-storage-review) checks passed through `e50cc77`. Step 2C.5 adds the [offline map session check](#debug-map-session-checks). The build and new check await owner results. No map traffic or UI is enabled. Wait for approval before step 2D.
 
 ## Repository privacy review
 
@@ -116,25 +116,35 @@ Static checks confirmed the six source asset hashes, the standalone task entry p
 
 **Verified at `028f477`.** The owner reported a successful build with passing `:app:checkMapResourcePolicy`, `:app:checkMapHttpClient`, `:app:checkNearbyStations` and `:app:checkNearbySearch`. These standalone tasks run separately from `:app:test`. Gradle reported `NO-SOURCE` for `:app:testDebugUnitTest`. The local debug lint XML contained no errors and only the three deferred warnings. No installation or rendering test was reported.
 
-```sh
-./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
-  --dependency-verification strict --console=plain --warning-mode all \
-  :app:checkMapResourcePolicy :app:checkMapHttpClient :app:checkMapPrivacy \
-  :app:assembleDebug :app:assembleDebugAndroidTest \
-  :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch
-```
-
 ### Debug map storage review
 
 The [step 2C.4 review](DATA_SOURCES.md#debug-map-storage-and-logging-review) at `f3f8d9a` identified early database initialization and automatic legacy cache cleanup. The owner approved the [scoped directory lookup and privacy controls](DATA_SOURCES.md#debug-map-privacy-controls) on 13 December 2026. They apply only to debug. The app has no entry point that invokes them yet.
 
 Static inspection confirmed the 20 method and callback signatures used from the pinned MapLibre archive, the order of the checks before TileJSON and the six reviewed asset hashes. The dependency declarations and manifests are unchanged.
 
-Run the [strict build and all five standalone tasks](#debug-map-http-checks) above. The new [JVM check](../app/src/testDebug/java/com/dado/prezzicarburante/data/map/MapPrivacyCheck.kt) uses isolated files in the Gradle task's temporary directory and a simulated SDK. It checks misplaced databases and sidecars, directory mismatches, refusal of the notice, setup order, repeated entry, initialization outside the guard, error paths, pending callbacks, cancellation and concurrent callers. It never uses the phone, MapLibre native libraries or a provider connection. Build, lint and Kotlin checks are pending.
+The [JVM check](../app/src/testDebug/java/com/dado/prezzicarburante/data/map/MapPrivacyCheck.kt) uses isolated files in the Gradle task's temporary directory and a simulated SDK. It checks misplaced databases and sidecars, directory mismatches, refusal of the notice, setup order, repeated entry, initialization outside the guard, error paths, pending callbacks, cancellation and concurrent callers. It never uses the phone, MapLibre native libraries or a provider connection.
+
+**Verified at `e50cc77`.** The owner reported a successful build and passing resource policy, HTTP, privacy and both nearby checks. The local debug lint report showed zero errors and the three deferred warning categories. All six reviewed assets matched the sources and the existing debug APK. No device test was reported.
 
 **Future device checks.** Verify cold and warm starts, declined and accepted notices, the actual database path, zero ambient caching, no offline regions, and no files in the default locations. Check journal and log output for sensitive values after success and failure. Report anonymized results only. Confirm that the list remains available on failure. Keep the current installation for the [offline restoration check](#debug-okhttp-checks).
 
-**Later steps, pending approval.** Run combined checks in 2C.5. Plan an `AndroidView` rendering test at a public reference point in 2D and [device checks](DATA_SOURCES.md#map-verification-plan) including reconnection without Wi-Fi permission in 2E. The proposed debug package for UI, state and attribution is `feature.map`. Agree on it before adding UI code. Station overlays and shared search state follow the trial.
+### Debug map session checks
+
+The owner approved step 2C.5 on 13 December 2026. The [combined JVM check](../app/src/testDebug/java/com/dado/prezzicarburante/data/map/MapSessionCheck.kt) exercises the [session opening sequence](DATA_SOURCES.md#debug-map-session-check) with the bundled styles, a simulated SDK and an in-memory implementation of OkHttp calls. It checks that privacy failures prevent metadata access and that invalid responses or cancellation prevent creation of the rendering client.
+
+Static inspection checked the task entry point, both style inputs, the ordering of the privacy and metadata checks, and the 13 methods of the pinned OkHttp `Call` interface used by the test double. The build, lint and new Kotlin check are pending.
+
+Run all six standalone tasks explicitly. Gradle can report `NO-SOURCE` for `:app:testDebugUnitTest` because these checks have their own entry points. No installation, location or provider connection is required.
+
+```sh
+./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
+  --dependency-verification strict --console=plain --warning-mode all \
+  :app:checkMapResourcePolicy :app:checkMapHttpClient :app:checkMapPrivacy :app:checkMapSession \
+  :app:assembleDebug :app:assembleDebugAndroidTest \
+  :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch
+```
+
+**Later steps, pending approval.** Confirm the proposed `AndroidView` rendering trial and `feature.map` UI package before step 2D. Use a public reference point, implement the first-use notice and attribution, and limit the rendering factory to the active map. Plan [device checks](DATA_SOURCES.md#map-verification-plan) including reconnection without Wi-Fi permission in 2E. Station overlays and shared search state follow the trial.
 
 ## Current implementation
 

@@ -21,8 +21,11 @@ object MapHttpClientCheck {
     private const val TEMPLATE = "$VECTOR/{z}/{x}/{y}.pbf"
     private const val METADATA = """{"tilejson":"3.0.0","tiles":["$TEMPLATE"],"minzoom":0,"maxzoom":14}"""
     private const val SPRITE = "$BASE/sprites/ofm_f384/ofm"
-    private const val INDEX = """{"icon":{"x":0,"y":0,"width":1,"height":1,"pixelRatio":1}}"""
-    private val layer = byteArrayOf(0x1a, 5, 0x0a, 1, 65, 0x78, 2)
+    internal const val INDEX = """{"icon":{"x":0,"y":0,"width":1,"height":1,"pixelRatio":1}}"""
+    internal val layer = byteArrayOf(0x1a, 5, 0x0a, 1, 65, 0x78, 2)
+    internal val png = Base64.getDecoder().decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII="
+    )
     private val metadata = Request.Builder().url(MapResourcePolicy.TILE_JSON_URL).build()
     private val tile = Request.Builder().url(TILE).build()
 
@@ -45,7 +48,7 @@ object MapHttpClientCheck {
         error("Expected rejection of $label")
     }
 
-    private fun reply(
+    internal fun reply(
         request: Request,
         kind: MapResourceKind,
         bytes: ByteArray,
@@ -181,9 +184,6 @@ object MapHttpClientCheck {
         rejected("invalid index") { index("[]") }
         rejected("missing icon fields") { index("""{"icon":{}}""") }
         rejected("invalid dimensions") { index(INDEX.replace("width\":1", "width\":0")) }
-        val png = Base64.getDecoder().decode(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII="
-        )
         fun image(bytes: ByteArray) = resource("$SPRITE.png", MapResourceKind.SpritePng, bytes)
         image(png)
         resource("$BASE/natural_earth/ne2sr/0/0/0.png", MapResourceKind.RasterTile, png)

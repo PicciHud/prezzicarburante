@@ -22,7 +22,9 @@ At `13b125a` the owner reported a successful step 2C.2 build and passing [offlin
 
 At `028f477` the owner reported a successful step 2C.3 build for the [debug HTTP client](docs/DATA_SOURCES.md#debug-map-http-client). Both [offline map checks](docs/NOTES.md#debug-map-http-checks) and both nearby checks passed. The local lint report showed only the three deferred warnings.
 
-Step 2C.4 adds the approved [storage and logging controls](docs/DATA_SOURCES.md#debug-map-privacy-controls) before the metadata request. Keep the scoped directory lookup before SDK initialization and reject legacy cache conflicts without removing files. No UI opens a session or enables provider requests. The [strict build and offline privacy check](docs/NOTES.md#debug-map-storage-review) are pending. Wait for results and owner approval before step 2C.5.
+At `e50cc77` the owner reported a successful step 2C.4 build and all five [offline checks](docs/NOTES.md#debug-map-storage-review) passed. Local lint still showed the three deferred warnings. Keep the [scoped directory lookup](docs/DATA_SOURCES.md#debug-map-privacy-controls) before SDK initialization and reject legacy cache conflicts without removing files.
+
+Step 2C.5 adds an [integrated offline session check](docs/NOTES.md#debug-map-session-checks) for both styles. The strict build and `:app:checkMapSession` are pending. No UI opens a session or enables provider requests. Wait for results and owner approval before step 2D. Confirm the rendering approach and UI package before implementing the map.
 
 The owner accepted the residual FreeType risk for the debug experiment only. **Before any public distribution of a build containing MapLibre, repeat the [native security review](docs/DATA_SOURCES.md#native-security-review) and obtain explicit owner approval.** Bundled styles reduce exposure to remote fonts without fixing native vulnerabilities. Show the [first-use privacy notice](docs/SPEC.md#map) before any map request.
 
