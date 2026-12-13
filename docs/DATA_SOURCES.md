@@ -501,7 +501,7 @@ The default Vulkan AAR requires Vulkan 1.0 and measured 18,755,312 bytes. The [O
 | org.maplibre.gl | android-sdk-geojson, android-sdk-turf | 6.0.1 | Apache-2.0 |
 | org.maplibre.gl | maplibre-android-gestures | 0.0.4 | BSD-2-Clause |
 | com.google.code.gson | gson | 2.10.1 | Apache-2.0 |
-| com.squareup.okhttp3 | okhttp | 4.12.0 via MapLibre in step 2A, [5.5.1 requested in step 2C.1](#debug-okhttp-dependency) | Apache-2.0 |
+| com.squareup.okhttp3 | okhttp | 4.12.0 via MapLibre in step 2A, [5.5.1 resolved in step 2C.1](#debug-okhttp-dependency) | Apache-2.0 |
 | com.jakewharton.timber | timber | 5.0.1 | Apache-2.0 |
 | androidx.fragment | fragment | 1.8.9 | Apache-2.0 |
 | androidx.loader, androidx.viewpager, androidx.customview | loader, viewpager, customview respectively | 1.0.0 | Apache-2.0 |
@@ -578,7 +578,9 @@ The Android variant requests [Okio 3.18.1](https://repo.maven.apache.org/maven2/
 
 **Strict verification.** The local report at `bf06f4b` identified a missing [Kotlin JDK7 1.9.10 POM](https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk7/1.9.10/). Its cached SHA-256 matched Maven Central and the Google-hosted Central mirror. The [verification file](../gradle/verification-metadata.xml) adds 11 SHA-256 values including this POM, seven module files, two AARs and one JAR. The nine Central files matched the repository SHA-1 sidecars and produced identical SHA-256 values from the mirror. Both Google Maven files matched published SHA-256 sidecars. All three archives matched the sizes and hashes in the module metadata. The Android module names the downloaded `okhttp-android-5.5.1.aar` file `okhttp.aar` for verification.
 
-The Kotlin 2.1.21 and 2.2.21 stdlib pins cover metadata requested by the new graph. The project still uses Kotlin 2.5.0. Historical OkHttp checksums do not select runtime versions. Confirm [Gradle's resolved classpaths](NOTES.md#debug-okhttp-checks) separately.
+**Resolution at `2684bc1`.** The [owner's dependency reports](NOTES.md#debug-okhttp-checks) confirmed OkHttp 5.5.1 on both debug classpaths. The local debug lint model confirmed `okhttp-android:5.5.1`, Okio JVM 3.18.1 and Kotlin stdlib 2.5.0 on both, plus Startup 1.2.0 at runtime. Ten of the eleven new verification entries matched files in the local Gradle cache, including the Kotlin JDK7 POM. The remaining entry covers Kotlin stdlib 2.1.21 module metadata, which was absent from this cache.
+
+The debug APK measured 85,000,264 bytes, up 253,031 bytes from step 2B. Its manifest contains one non-exported AndroidX Startup provider with one OkHttp initializer entry. The initializer class is present in DEX. AAPT2 confirmed the same Android permissions as in step 2A, including network state and excluding Wi-Fi state. All six map assets matched the reviewed bytes. These checks cover packaging. Startup behaviour and persistence still require device verification.
 
 #### Map network and storage proposal
 
