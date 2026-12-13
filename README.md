@@ -46,7 +46,7 @@ The standard debug unit test task reported `NO-SOURCE` in that build. The two ne
 
 Run `./gradlew :app:checkNearbyAreas` to check the packaged ISTAT boundaries using public reference points, including Arese and a disk crossing several Sardinian provinces. The check runs on the JVM and requires no location or device connection.
 
-For the separate municipal boundary asset, run `./gradlew :app:checkMunicipalityBoundaries` to verify its SHA-256 and `python3 -B tools/check_municipality_boundaries.py` to reconstruct the layer offline. See [generation and APK checks](docs/DATA_SOURCES.md#packaged-municipal-boundaries). The search still uses MIMIT town assignments without polygon filtering.
+For the separate municipal boundary asset, run `./gradlew :app:checkMunicipalityBoundaries` to verify its SHA-256 and `python3 -B tools/check_municipality_boundaries.py` to reconstruct the layer offline. See [generation and APK checks](docs/DATA_SOURCES.md#packaged-municipal-boundaries). Run `./gradlew :app:checkMunicipalityBoundaryReader` to exercise the [Kotlin reader](docs/DATA_SOURCES.md#kotlin-municipal-boundary-reader) offline against all catalogue codes and public reference points. The search still uses MIMIT town assignments without polygon filtering.
 
 Run `./gradlew --offline --console=plain :app:checkNearbySearch` to replay nearby searches and check location selection with simulated providers. Actual acquisition times require a phone.
 

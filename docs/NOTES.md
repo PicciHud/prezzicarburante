@@ -14,7 +14,7 @@ At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#de
 
 The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The owner reported a successful [step 3A build and check](#debug-map-search-results) at `b00eace`. At `8bff18a` the [step 3B build and offline check](#debug-map-camera) passed. Municipality framing initially failed on device. [Step 3B.1](#temporary-map-diagnostics) identified a zero pair in one device case. All three initial cameras aligned with the supplied extents. The owner confirmed correct framing and “Mostra tutti” at `2ae9670` in [step 3B.2](#municipality-framing-checks). Step 3B is complete. The owner approved [step 3C](#debug-map-price-markers). At `917aa7a` the owner confirmed the build, marker checks, six assets, correct prices and a working map. See the [step 3C.1 analysis and pending decisions](#municipality-membership-handoff) before changing any search behaviour.
 
-The owner approved checking municipal results against ISTAT boundaries. The [step 3C.2 handoff](#municipal-asset-handoff) records the approved data format, desktop results and pending APK verification. The app still uses the original town results.
+The owner approved checking municipal results against ISTAT boundaries. The owner verified [step 3C.2 packaging](#municipal-asset-handoff) at `4b9870e`. See the [Kotlin reader handoff](#municipal-reader-handoff) for the next checks. The app still uses the original town results.
 
 ## Repository privacy review
 
@@ -300,7 +300,9 @@ The owner approved checking [MIMIT town membership and ISTAT containment](DATA_S
 
 A separate in-memory replay read only the indexed blocks for each current municipality. Using the [same public registry and projection](DATA_SOURCES.md#shared-municipal-boundaries), all 23,882 membership sets matched the detailed source. This includes 23,867 points in one municipality and 15 outside all polygons. The three public cases 55979, 35355 and 7261 matched the [Friuli observations](DATA_SOURCES.md#public-comparison-in-friuli-venezia-giulia). Block counts per municipality were three at the median, six at the 95th percentile and twelve at most. This is a desktop comparison on a single snapshot. The registry was not stored or used as a generation input.
 
-**Owner verification pending.** From the root, run the following with the installed Android SDK. The Gradle task checks the pinned asset digest. The Python verifier checks the geometry and inspects the actual APK entries. The upstream ZIP is only needed for [regeneration or a full source comparison](DATA_SOURCES.md#packaged-municipal-boundaries).
+**Owner results at `4b9870e`.** The owner reported a successful strict build, tests and lint. The standalone boundary digest, catalogue, three nearby checks and five debug map checks passed. The ordinary debug unit test task reported no sources. The owner confirmed all eight Python tests, the verified geometry, uncompressed MCB1 packaging and all six map assets. Rechecking the available APK confirmed the geometry, catalogue, notice, storage method and six map assets. It measured 103,150,958 bytes for this multi-ABI debug build. Debug lint XML showed zero errors and the [same four warning categories](#debug-map-price-markers).
+
+**Repeat procedure.** From the root, run the following with the installed Android SDK. The Gradle task checks the pinned asset digest. The Python verifier checks the geometry and inspects the actual APK entries. The upstream ZIP is only needed for [regeneration or a full source comparison](DATA_SOURCES.md#packaged-municipal-boundaries).
 
 ```sh
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
@@ -314,7 +316,22 @@ python3 -B tools/check_municipality_boundaries.py --apk app/build/outputs/apk/de
 python3 -B tools/check_map_assets.py --apk app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Check for new lint findings against the [four previous warnings](#debug-map-price-markers). No installation or device data is needed for the packaging check. The final release size and on-device lookup costs remain unknown. Wait for results and explicit approval before a runtime reader. Agree on exclusions, incomplete results, boundary points and saved searches before enabling any filter.
+No installation or device data is needed for the packaging check. The final release size and on-device lookup costs remain unknown.
+
+### Municipal reader handoff
+
+**13 December 2026. Reader and offline tests only.** The owner approved the next step after the packaged asset checks. The [reader and point classification](DATA_SOURCES.md#kotlin-municipal-boundary-reader) use the existing municipality data package. No search, UI, Room, settings, asset, permission or dependency changed. The new [standalone JVM check](../app/src/test/java/com/dado/prezzicarburante/data/municipality/MunicipalityBoundaryReaderCheck.kt) is registered in the [app build script](../app/build.gradle.kts). It runs separately from the ordinary test task and depends on the reviewed asset checksum.
+
+**Local evidence.** An independent desktop decoder calculated the expected geometry digest for all 7,894 codes. A second replay rounded station positions to millimetres and compared the resulting memberships against the original detailed source. All 23,882 sets agreed in the [public comparison sample](DATA_SOURCES.md#shared-municipal-boundaries). The Python replay uses the same series as the Kotlin projection and does not execute Kotlin. The existing eight Python tests passed again.
+
+**Owner checks pending.** Run the [strict build and APK checks](#municipal-asset-handoff) with `:app:checkMunicipalityBoundaryReader` added to the Gradle invocation. Compare lint findings with the four known categories. For a targeted repeat use the following command.
+
+```sh
+./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
+  --dependency-verification strict --console=plain --warning-mode all :app:checkMunicipalityBoundaryReader
+```
+
+This task reads a local file. It cannot verify Android descriptor offsets, on-device performance or lifecycle handling. There is no new phone interaction to test yet. Wait for owner results and approval before the next step. Define how to handle unavailable points, shared edges, legacy snapshots and a fully excluded response before connecting the reader to municipality searches. Preserve the existing nearby flow.
 
 ## Current implementation
 

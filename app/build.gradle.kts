@@ -68,6 +68,7 @@ tasks.withType<Test>().configureEach {
     exclude("**/NearbyStationFilterCheckKt*.class")
     exclude("**/NearbySearchCheck*.class")
     exclude("**/MunicipalityCatalogueCheckKt*.class")
+    exclude("**/MunicipalityBoundaryReaderCheck*.class")
     exclude("**/MapResourcePolicyCheckKt*.class")
     exclude("**/MapHttpClientCheck*.class")
     exclude("**/MapPrivacyCheck*.class")
@@ -150,6 +151,17 @@ val checkMunicipalityBoundaries = tasks.register("checkMunicipalityBoundaries") 
 
 tasks.named("check") {
     dependsOn(checkMunicipalityBoundaries)
+}
+
+tasks.register<JavaExec>("checkMunicipalityBoundaryReader") {
+    group = "verification"
+    description = "Decode all MCB1 municipalities and check public station positions offline."
+    dependsOn(checkMunicipalityBoundaries, "compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.data.municipality.MunicipalityBoundaryReaderCheck")
+    val assets = layout.projectDirectory.dir("src/main/assets/municipalities")
+    inputs.dir(assets)
+    args(assets.asFile.absolutePath)
 }
 
 tasks.register<JavaExec>("checkMunicipalityCatalogue") {
