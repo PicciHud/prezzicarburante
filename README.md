@@ -21,7 +21,7 @@ The initial view fits all stations with usable positions, including isolated one
 
 ## Settings
 
-“Impostazioni” controls theme, fuel, service mode and nearby radius. LPG starts with “Servito” in both search forms. You can still choose self-service or both modes. Saved searches keep their original filters. [Preferences DataStore](docs/DATA_SOURCES.md#settings-storage) saves choices in private storage excluded from backup. “Informazioni” includes version information, the GPL-3.0-or-later license and data credits.
+“Impostazioni” controls theme, fuel, service mode and nearby radius. With LPG selected, Settings displays “Servito” as the preset. You can still choose self-service or both modes in either search form. Switching back to another fuel restores its general service preference. Saved searches keep their original filters. [Preferences DataStore](docs/DATA_SOURCES.md#settings-storage) saves choices in private storage excluded from backup. “Informazioni” includes version information, the GPL-3.0-or-later license and data credits.
 
 See the [current handoff and planned changes](docs/NOTES.md#current-handoff).
 

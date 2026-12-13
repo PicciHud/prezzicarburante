@@ -10,6 +10,8 @@ import com.dado.prezzicarburante.data.settings.PreferredServiceMode
 import com.dado.prezzicarburante.data.settings.SettingsRepository
 import com.dado.prezzicarburante.data.settings.SettingsWrite
 import com.dado.prezzicarburante.data.settings.ThemePreference
+import com.dado.prezzicarburante.feature.search.ServiceMode
+import com.dado.prezzicarburante.feature.search.searchDefaults
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +54,11 @@ internal suspend fun verifySettingsViewModel() = withContext(Dispatchers.Main) {
             val saved = AppSettings(ThemePreference.System, PreferredFuel.Lpg, 20, PreferredServiceMode.Self)
             check(model.state.first { it.settings == saved }.writeErrors.isEmpty())
             check(store.writes == 5)
+            val lpg = checkNotNull(model.state.value.settings).searchDefaults()
+            check(lpg.initialMode == ServiceMode.Served && lpg.mode == ServiceMode.Self)
+            for (mode in PreferredServiceMode.entries) {
+                check(saved.copy(mode = mode).searchDefaults().initialMode == ServiceMode.Served)
+            }
 
             store.failNextWrite = true
             model.changeTheme(ThemePreference.Light)
@@ -75,6 +82,7 @@ internal suspend fun verifySettingsViewModel() = withContext(Dispatchers.Main) {
             check(repository.setFuel(PreferredFuel.Methane) == SettingsWrite.Saved)
             val external = model.state.first { it.settings?.fuel == PreferredFuel.Methane }
             check(external == initial.copy(settings = recovered.copy(fuel = PreferredFuel.Methane)))
+            check(checkNotNull(external.settings).searchDefaults().initialMode == ServiceMode.Self)
             check(store.writes == writesBefore + 1)
         }
     } finally {

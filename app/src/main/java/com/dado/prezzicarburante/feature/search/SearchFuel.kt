@@ -4,7 +4,9 @@ import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.settings.AppSettings
 
-internal data class SearchDefaults(val fuel: SearchFuel, val mode: ServiceMode, val radiusKm: Int)
+internal data class SearchDefaults(val fuel: SearchFuel, val mode: ServiceMode, val radiusKm: Int) {
+    val initialMode: ServiceMode get() = fuel.initialMode(mode)
+}
 
 internal fun AppSettings.searchDefaults() = SearchDefaults(
     fuel = SearchFuel.entries.single { it.portalId == fuel.portalId },

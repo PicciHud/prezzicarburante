@@ -24,6 +24,7 @@ import com.dado.prezzicarburante.data.settings.PreferredServiceMode
 import com.dado.prezzicarburante.data.settings.ThemePreference
 import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.ServiceMode
+import com.dado.prezzicarburante.feature.search.searchDefaults
 
 @Composable
 internal fun SettingsScreen(
@@ -70,12 +71,31 @@ internal fun SettingsScreen(
                         { stringResource(R.string.nearby_radius_km, it) }, viewModel::changeRadius,
                     )
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                    PreferenceRow(
-                        R.string.settings_mode, settings.mode, PreferredServiceMode.entries,
-                        SettingsField.Mode in state.writeErrors, { mode ->
-                            stringResource(ServiceMode.entries.single { it.code == mode.code }.label)
-                        }, viewModel::changeMode,
-                    )
+                    if (settings.fuel == PreferredFuel.Lpg) {
+                        // The stored general preference still applies when switching away from LPG.
+                        Column(
+                            Modifier.fillMaxWidth().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(stringResource(R.string.settings_mode), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(settings.searchDefaults().initialMode.label),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                stringResource(R.string.settings_lpg_mode_hint),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    } else {
+                        PreferenceRow(
+                            R.string.settings_mode, settings.mode, PreferredServiceMode.entries,
+                            SettingsField.Mode in state.writeErrors, { mode ->
+                                stringResource(ServiceMode.entries.single { it.code == mode.code }.label)
+                            }, viewModel::changeMode,
+                        )
+                    }
                 }
                 Text(
                     stringResource(R.string.settings_autosave),

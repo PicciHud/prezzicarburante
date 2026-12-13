@@ -91,7 +91,7 @@ On 13 December 2026 the [MIMIT daily prices](https://www.mimit.gov.it/images/exp
 
 The counts describe price reports for one day. They do not establish current availability or access conditions. [GNP](https://www.nordpetroli.it/servizi/gpl-card) describes an LPG self-service programme and [Federmetano](https://www.federmetano.it/distributori-metano/distributori-metano-self-service/) lists methane self-service stations.
 
-The owner chose attended service as the editable LPG preset (`4-0`). Self (`4-1`) and both (`4-x`) stay selectable. Apply the preset in the forms only. Request construction, local filtering, Room restoration and retries continue to use the displayed mode. The general DataStore preference stays unchanged.
+The owner chose attended service as the editable LPG preset (`4-0`). Self (`4-1`) and both (`4-x`) stay selectable. Show the same preset in Settings and both forms. Request construction, local filtering, Room restoration and retries continue to use the displayed mode. The general DataStore preference stays unchanged.
 
 ### Price dates shown by the portal
 
@@ -625,6 +625,8 @@ The 23 new or updated coordinates matched the verification metadata additions at
 | `radius_km` | Int | 5, 10, 15, 20, 50 | 10 |
 | `service_mode` | String | Both `x`, self-service `1`, attended `0` | `x` |
 | `openfreemap_notice_v1` (debug) | Boolean | Explicit [remembered map choice](#map-notice-preference) | Absent |
+
+The [LPG preset](#lpg-and-methane-service-modes) is derived in memory by `SearchDefaults.initialMode`. When LPG is the preferred fuel, Settings previously displayed the general `service_mode` even though fresh searches selected “Servito”. The read-only LPG row uses the same initial value as a fresh nearby form. Municipality defaults apply the same fuel rule. Selecting LPG never writes the preset back to `service_mode`, so switching away restores the general preference without a migration.
 
 Missing, unknown or incorrectly typed values use the corresponding default in memory. Other fields are preserved. Reads never write defaults back. The radius setter rejects unsupported input before writing. A read I/O failure, including a corrupt file, emits `SettingsRead.ReadError` and ends that collection. Collect again to retry. A write I/O failure returns `SettingsWrite.WriteError`. Neither path resets the file. Coroutine cancellation propagates.
 

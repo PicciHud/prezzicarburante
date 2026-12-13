@@ -163,7 +163,9 @@ Keep compact [linked credits](DATA_SOURCES.md#map-attribution) for © OpenMapTil
 | Theme | System, light, dark | System |
 | Preferred fuel | Petrol, diesel, LPG, methane | Petrol |
 | Nearby radius | 5, 10, 15, 20, 50 km | 10 km |
-| Service mode | Both, self-service, full-service | Both |
+| Service mode | Both, self-service, full-service | Both, except “Servito” for LPG |
+
+When the preferred fuel is LPG, display the effective “Servito” preset and a short explanation in place of the general service dropdown. Both search forms still allow a different mode for the current search. Switching preferences back to petrol, diesel or methane shows the previous general choice again. This also applies to existing installations with LPG already selected.
 
 Changes save automatically using [Preferences DataStore](DATA_SOURCES.md#settings-storage). The theme changes as soon as the save succeeds. A read failure offers “Riprova”. A write failure keeps the confirmed value and displays an error on that row. Selecting a value again retries the write. The app waits for the first settings read before offering a search. On a read error the initial defaults remain available and the user can retry in Settings.
 

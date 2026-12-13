@@ -69,7 +69,7 @@ internal class NearbySearchViewModel(
     private fun newForm(sort: NearbySort) =
         NearbyForm(
             radiusKm = defaults.radiusKm, fuel = defaults.fuel,
-            mode = defaults.fuel.initialMode(defaults.mode), sort = sort,
+            mode = defaults.initialMode, sort = sort,
         )
 
     fun restore(saved: SavedSearch) {
