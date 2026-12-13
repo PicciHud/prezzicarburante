@@ -39,8 +39,6 @@ import com.dado.prezzicarburante.feature.map.createMapTab
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbySearch
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
-import com.dado.prezzicarburante.feature.search.SearchFuel
-import com.dado.prezzicarburante.feature.search.ServiceMode
 import com.dado.prezzicarburante.feature.search.searchDefaults
 import com.dado.prezzicarburante.feature.settings.SettingsScreen
 import com.dado.prezzicarburante.feature.settings.SettingsStatus
@@ -127,9 +125,8 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private fun startNearby(fuel: SearchFuel, mode: ServiceMode) {
-        if (nearby.state.value.busy) return
-        nearby.prepare(fuel, mode)
+    private fun startNearby() {
+        if (!nearby.prepare()) return
         val coarse = Manifest.permission.ACCESS_COARSE_LOCATION
         val fine = Manifest.permission.ACCESS_FINE_LOCATION
         if (nearby.needsPermissionRequest(hasLocationPermission(fine), hasLocationPermission(coarse))) {

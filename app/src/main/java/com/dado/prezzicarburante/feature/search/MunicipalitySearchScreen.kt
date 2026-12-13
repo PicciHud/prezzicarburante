@@ -38,7 +38,7 @@ internal val italianDateTimeFormat: DateTimeFormatter =
 internal fun MunicipalitySearchScreen(
     viewModel: MunicipalitySearchViewModel,
     nearby: NearbySearchViewModel,
-    onNearby: (SearchFuel, ServiceMode) -> Unit,
+    onNearby: () -> Unit,
 ) {
     val form by viewModel.state.collectAsState()
     val focus = LocalFocusManager.current
@@ -68,6 +68,15 @@ internal fun MunicipalitySearchScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { Text(stringResource(R.string.search_heading), style = MaterialTheme.typography.headlineMedium) }
+        item {
+            TextButton(
+                enabled = form.status != SearchStatus.Loading,
+                onClick = {
+                    focus.clearFocus()
+                    nearby.open(form)
+                },
+            ) { Text(stringResource(R.string.nearby_action)) }
+        }
         item {
             OutlinedTextField(
                 value = form.town, onValueChange = viewModel::changeTown,
@@ -120,19 +129,6 @@ internal fun MunicipalitySearchScreen(
                 val retry = form.status == SearchStatus.NetworkError || form.status == SearchStatus.InvalidResponse ||
                     form.status == SearchStatus.BoundaryError
                 Text(stringResource(if (retry) R.string.search_retry else R.string.search_submit))
-            }
-        }
-        item {
-            val next = nearbyForm.forNewSearch(form)
-            if (next.fuel != form.fuel || next.mode != form.mode) {
-                Text(
-                    stringResource(R.string.nearby_filters, stringResource(next.fuel.label), stringResource(next.mode.label)),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-            }
-            NearbyControls(next, nearby::changeRadius, enabled = form.status != SearchStatus.Loading) {
-                focus.clearFocus()
-                onNearby(next.fuel, next.mode)
             }
         }
         when (form.status) {

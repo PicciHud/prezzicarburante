@@ -27,8 +27,6 @@ import com.dado.prezzicarburante.data.municipality.MunicipalityBoundary
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchScreen
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
-import com.dado.prezzicarburante.feature.search.SearchFuel
-import com.dado.prezzicarburante.feature.search.ServiceMode
 
 internal class MapTab(
     val label: Int,
@@ -44,7 +42,7 @@ private enum class AppSection { List, Map, Settings }
 internal fun AppNavigation(
     search: MunicipalitySearchViewModel,
     nearby: NearbySearchViewModel,
-    onNearby: (SearchFuel, ServiceMode) -> Unit,
+    onNearby: () -> Unit,
     map: MapTab?,
     settingsContent: @Composable () -> Unit,
 ) {

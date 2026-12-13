@@ -23,7 +23,7 @@
     <string name="search_catalogue_unavailable">Impossibile leggere il catalogo dei comuni.</string>
     <string name="search_paired_incomplete">Ricerca incompleta: impossibile ottenere i dati di entrambi i comuni di origine.</string>
     <string name="nearby_action">Vicino a me</string>
-    <string name="nearby_filters">Vicino a me · %1$s · %2$s</string>
+    <string name="nearby_submit">Cerca vicino a me</string>
     <string name="nearby_radius">Raggio: %1$s</string>
     <string name="nearby_radius_km">%1$d km</string>
     <string name="nearby_sort">Ordina per %1$s</string>
@@ -37,9 +37,9 @@
     <string name="nearby_approximate_age">Posizione approssimativa rilevata %1$d min e %2$d s prima della ricerca.</string>
     <string name="nearby_permission_denied">Permesso di posizione negato. Puoi usare la ricerca per comune o consentire la posizione nelle impostazioni dell’app.</string>
     <string name="nearby_locating">Ricerca della posizione…</string>
-    <string name="nearby_location_unavailable">Posizione aggiornata non disponibile. Verifica che la posizione sia attiva e riprova con «Vicino a me».</string>
-    <string name="nearby_interrupted">Localizzazione interrotta. Tocca «Vicino a me» per riprovare.</string>
-    <string name="nearby_search_failed">Impossibile completare la ricerca nelle vicinanze. Tocca «Vicino a me» per riprovare.</string>
+    <string name="nearby_location_unavailable">Posizione aggiornata non disponibile. Verifica che la posizione sia attiva e riprova con «Cerca vicino a me».</string>
+    <string name="nearby_interrupted">Localizzazione interrotta. Tocca «Cerca vicino a me» per riprovare.</string>
+    <string name="nearby_search_failed">Impossibile completare la ricerca nelle vicinanze. Tocca «Cerca vicino a me» per riprovare.</string>
     <string name="nearby_empty">Nessun impianto trovato nel raggio scelto con questi filtri.</string>
     <string name="nearby_distance">Circa %1$.1f km in linea d’aria</string>
     <string name="nearby_saved_distances">Le distanze sono stime calcolate al momento della ricerca salvata. La tua posizione potrebbe essere cambiata.</string>

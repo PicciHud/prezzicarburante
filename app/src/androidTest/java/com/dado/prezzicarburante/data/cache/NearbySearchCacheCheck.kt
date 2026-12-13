@@ -17,6 +17,7 @@ import com.dado.prezzicarburante.feature.search.NearbySearch
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbySort
 import com.dado.prezzicarburante.feature.search.NearbyStatus
+import com.dado.prezzicarburante.feature.search.SearchForm
 import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.SearchStatus
 import com.dado.prezzicarburante.feature.search.ServiceMode
@@ -67,11 +68,20 @@ internal suspend fun verifyNearbySearchCache(
         val defaults = AppSettings(mode = PreferredServiceMode.Self, radiusKm = 5).searchDefaults()
         town.updateDefaults(defaults)
         vm.updateDefaults(defaults)
-        val initial = vm.state.value.forNewSearch(town.state.value)
+        check(!vm.prepare())
+        vm.open(town.state.value.copy(status = SearchStatus.Restoring))
+        vm.open(town.state.value.copy(status = SearchStatus.Loading))
+        check(vm.state.value.status == NearbyStatus.Hidden)
+        vm.open(town.state.value)
+        val initial = vm.state.value
+        check(initial.status == NearbyStatus.Idle && !initial.busy && initial.stations == null)
         check(initial.fuel == SearchFuel.Petrol && initial.mode == ServiceMode.Self && initial.radiusKm == 5)
         check(town.state.value.mode == ServiceMode.Both && dao.read() == previous)
         fun start(fuel: SearchFuel = initial.fuel) {
-            vm.prepare(fuel, initial.mode)
+            if (vm.state.value.status == NearbyStatus.Hidden) vm.open(town.state.value)
+            vm.changeFuel(fuel)
+            check(vm.prepare())
+            check(!vm.prepare())
             check(vm.state.value.origin == null)
             vm.permissionResult(preciseGranted = true, approximateGranted = true)
         }
@@ -159,18 +169,25 @@ private suspend fun verifyLocationInterruption(cache: LastSearchRepository) {
         },
         loadSearch = { error("Leaving the list must not initiate an area search") },
     )
-    nearby.prepare(SearchFuel.Diesel, ServiceMode.Self)
+    nearby.open(SearchForm())
+    nearby.changeFuel(SearchFuel.Diesel)
+    nearby.changeMode(ServiceMode.Self)
+    check(nearby.prepare())
+    nearby.permissionResult(preciseGranted = false, approximateGranted = false)
+    check(nearby.state.value.status == NearbyStatus.Denied && !started.isCompleted)
+
+    check(nearby.prepare())
     nearby.onListHidden()
     nearby.permissionResult(preciseGranted = true, approximateGranted = true)
     check(nearby.state.value.status == NearbyStatus.Interrupted && !started.isCompleted)
 
-    nearby.prepare(SearchFuel.Diesel, ServiceMode.Self)
+    check(nearby.prepare())
     nearby.permissionResult(preciseGranted = false, approximateGranted = true)
     nearby.onListHidden()
     nearby.continueWithApproximate()
     check(nearby.state.value.status == NearbyStatus.Interrupted && !started.isCompleted)
 
-    nearby.prepare(SearchFuel.Diesel, ServiceMode.Self)
+    check(nearby.prepare())
     nearby.permissionResult(preciseGranted = true, approximateGranted = true)
     started.await()
     nearby.onListHidden()
@@ -240,20 +257,32 @@ private suspend fun verifyNearbyRestore(dao: LastSearchDao, catalogue: Municipal
     }
     nearby.leave()
     check(nearby.state.value.status == NearbyStatus.Hidden && lookups == 0 && areaRequests == 0)
-    val fresh = nearby.state.value.forNewSearch(town.state.value)
+    nearby.open(town.state.value)
+    val fresh = nearby.state.value
     check(fresh.fuel == SearchFuel.Methane && fresh.mode == ServiceMode.Both && fresh.radiusKm == 15)
-    nearby.changeRadius(50)
+    nearby.leave()
     town.changeFuel(SearchFuel.Petrol)
     nearby.updateDefaults(early)
     town.updateDefaults(early)
-    val manual = nearby.state.value.forNewSearch(town.state.value)
-    check(manual.fuel == SearchFuel.Petrol && manual.mode == ServiceMode.Served && manual.radiusKm == 50)
-    town.changeMode(ServiceMode.Self)
-    check(nearby.state.value.forNewSearch(town.state.value).mode == ServiceMode.Self)
-    nearby.prepare(manual.fuel, ServiceMode.Self)
-    check(nearby.state.value.radiusKm == 50)
+    nearby.open(town.state.value)
+    val manual = nearby.state.value
+    check(manual.status == NearbyStatus.Idle && manual.fuel == SearchFuel.Petrol)
+    check(manual.mode == ServiceMode.Served && manual.radiusKm == 20)
     nearby.leave()
-    check(nearby.state.value.radiusKm == 20)
+    town.changeMode(ServiceMode.Self)
+    val before = town.state.value
+    nearby.open(before)
+    nearby.changeRadius(50)
+    nearby.updateDefaults(updated)
+    nearby.onListHidden()
+    nearby.permissionResult(preciseGranted = true, approximateGranted = true)
+    val edited = manual.copy(mode = ServiceMode.Self, radiusKm = 50)
+    check(nearby.state.value == edited)
+    check(nearby.prepare())
+    check(nearby.state.value == edited.copy(status = NearbyStatus.AwaitingPermission))
+    check(town.state.value == before)
+    nearby.leave()
+    check(nearby.state.value.radiusKm == 15)
     check(lookups == 0 && areaRequests == 0)
     town.changeTown("Arese")
     town.selectMunicipality("015009")

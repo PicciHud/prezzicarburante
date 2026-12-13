@@ -3,15 +3,15 @@ An open-source Android app to find and compare fuel prices across Italy, using p
 
 ## Current features
 
-- **Municipality.** Search for petrol, diesel, LPG or methane. The list and debug map show stations returned by MIMIT with a position inside or on the selected [ISTAT boundary](docs/DATA_SOURCES.md#municipal-result-filter). The app reports excluded stations. No location permission is needed.
-- **Nearby.** “Vicino a me” uses a 5–50 km radius across municipal borders. Only an explicit nearby search requests foreground location. Precise access requires a new fix. With approximate access the app can use a fix up to ten minutes old and shows its age. Distances are calculated locally. MIMIT receives areas and filters, which can reveal the vicinity. The phone’s coordinates and radius stay on the device.
+- **Municipality.** Search for petrol, diesel, LPG or methane. The list and debug map show stations returned by MIMIT with a position inside or on the selected [ISTAT boundary](docs/DATA_SOURCES.md#municipal-result-filter). The app reports excluded stations. This search uses no radius and needs no location permission.
+- **Nearby.** “Vicino a me” opens the filters, including a 5–50 km radius that can cross municipal borders. Only “Cerca vicino a me” can request foreground location. Precise access requires a new fix. With approximate access the app can use a fix up to ten minutes old and shows its age. Distances are calculated locally. MIMIT receives areas and filters, which can reveal the vicinity. The phone’s coordinates and radius stay on the device.
 - **Results.** Sort by lowest matching price or, for nearby searches, by distance. Tap a station for details or open its coordinates in an external maps app using “Indicazioni”. Room restores the last complete search offline with its original time and filters. Opening the app does not refresh prices or request location.
 
 ## Debug map
 
 “Mappa” shows the active results and prices on a light [MapLibre map](docs/SPEC.md#map). OpenFreeMap and its network see the IP address and can infer the viewed area and zoom. This may reveal the vicinity of a nearby search. Open the map for one session or choose “Apri e non mostrare più” to remember the choice on this installation. Reset it in “Impostazioni”.
 
-A blue dot or ring marks the precise or approximate position used for a nearby search. That position is absent from restored searches. Release builds have no map tab.
+Municipality views include the geographic centre in the framing without marking it. A blue dot or ring marks the precise or approximate position used for a nearby search. That position is absent from restored searches. Release builds have no map tab.
 
 ## Settings
 

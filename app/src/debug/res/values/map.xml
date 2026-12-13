@@ -43,7 +43,6 @@
     <string name="map_reset_error">Scelta non cancellata. Riprova prima di chiudere l’app.</string>
     <string name="map_position">Punto blu · Posizione al momento della ricerca</string>
     <string name="map_approximate_position">Anello blu · Posizione approssimativa della ricerca</string>
-    <string name="map_municipality_centre">Rombo viola · Centro indicativo del comune</string>
     <string name="map_restored_position">La posizione di partenza non viene salvata.</string>
     <string name="map_reset">Richiedi conferma al prossimo accesso</string>
     <string name="map_back">Torna alla lista</string>

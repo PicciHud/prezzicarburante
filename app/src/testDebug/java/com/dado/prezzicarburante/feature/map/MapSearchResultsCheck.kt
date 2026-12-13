@@ -51,10 +51,18 @@ object MapSearchResultsCheck {
         val fallback = checkNotNull(municipalityCentre(cut))
         check(cut.classify(fallback) == MunicipalityPosition.Inside)
         val current = checkNotNull(mapSearchResults(town.copy(municipalityCentre = centre), NearbyForm()))
-        check(current.reference == MapReference(centre, ReferenceKind.Municipality))
+        check(current.reference == null && current.municipalityCentre == centre)
         check(current.priceMarkers() == checkNotNull(mapSearchResults(town, NearbyForm())).priceMarkers())
+        val one = current.copy(stations = listOf(current.stations.first().copy(location = fallback)))
+        val bounds = MapArea(
+            maxOf(centre.latitude, fallback.latitude), maxOf(centre.longitude, fallback.longitude),
+            minOf(centre.latitude, fallback.latitude), minOf(centre.longitude, fallback.longitude),
+        )
+        check(!bounds.singlePoint && one.mapFraming() == MapFraming(bounds))
         val empty = town.copy(municipalityCentre = centre, stations = emptyList())
-        check(mapSearchResults(empty, NearbyForm())?.reference == null)
+        val noStations = checkNotNull(mapSearchResults(empty, NearbyForm()))
+        check(noStations.reference == null && noStations.municipalityCentre == null && noStations.mapFraming() == null)
+        check(mapSearchResults(town, NearbyForm(status = NearbyStatus.Idle)) == null)
     }
 
     private fun checkPrices(sample: List<OspzStation>) {
@@ -136,6 +144,9 @@ object MapSearchResultsCheck {
         val all = MapArea(45.0, 10.0, 45.0, 9.0)
         check(framing.area(false) == all.copy(east = 9.2))
         check(framing.area(true) == all)
+        val anchored = checkNotNull(mixed.copy(municipalityCentre = east(8.99)).mapFraming())
+        check(anchored.initial == all.copy(west = 8.99, east = 9.2))
+        check(anchored.full == all.copy(west = 8.99))
         check(mixed.stations.map { it.location } == points && mixed.missingLocationCount == 2)
         check(mixed.priceMarkers().map { it.point }.toSet() == points.toSet())
         check(mixed.checkLocations() == MapFinding.Origin)
@@ -268,8 +279,8 @@ object MapSearchResultsCheck {
         val byPrice = checkNotNull(mapSearchResults(town.copy(status = SearchStatus.Restoring), restored))
         check(mapSearchResults(town.copy(exclusions = MunicipalityExclusions(1, 2, true)), restored) == byPrice)
         val one = restored.copy(status = NearbyStatus.Results, origin = SearchOrigin(centre), stationsByPrice = complete.take(1))
-        val active = checkNotNull(mapSearchResults(town, one))
-        check(active.reference == MapReference(centre, ReferenceKind.Search))
+        val active = checkNotNull(mapSearchResults(town.copy(municipalityCentre = centre), one))
+        check(active.municipalityCentre == null && active.reference == MapReference(centre, ReferenceKind.Search))
         check(active.priceMarkers().size == 1)
         val fit = checkNotNull(active.mapFraming()).initial
         check(centre.latitude in fit.south..fit.north && centre.longitude in fit.west..fit.east)

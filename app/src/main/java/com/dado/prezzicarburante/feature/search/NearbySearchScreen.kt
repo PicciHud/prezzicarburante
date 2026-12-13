@@ -2,7 +2,6 @@ package com.dado.prezzicarburante.feature.search
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -23,24 +22,10 @@ import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.nearby.nearbyRadiiKm
 
 @Composable
-internal fun NearbyControls(form: NearbyForm, changeRadius: (Int) -> Unit, enabled: Boolean = true, onSearch: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(R.string.nearby_privacy), style = MaterialTheme.typography.bodySmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            FilterPicker(
-                R.string.nearby_radius, form.radiusKm, nearbyRadiiKm.toList(),
-                { stringResource(R.string.nearby_radius_km, it) }, changeRadius,
-            )
-            Button(onClick = onSearch, enabled = enabled && !form.busy) { Text(stringResource(R.string.nearby_action)) }
-        }
-    }
-}
-
-@Composable
 internal fun NearbySearchScreen(
     form: NearbyForm,
     viewModel: NearbySearchViewModel,
-    onSearch: (SearchFuel, ServiceMode) -> Unit,
+    onSearch: () -> Unit,
     openStation: (OspzStation) -> Unit,
 ) {
     if (form.status == NearbyStatus.ConfirmApproximate) {
@@ -73,7 +58,18 @@ internal fun NearbySearchScreen(
         item {
             FilterPicker(R.string.search_mode, form.mode, ServiceMode.entries, { stringResource(it.label) }, viewModel::changeMode)
         }
-        item { NearbyControls(form, viewModel::changeRadius) { onSearch(form.fuel, form.mode) } }
+        item {
+            FilterPicker(
+                R.string.nearby_radius, form.radiusKm, nearbyRadiiKm.toList(),
+                { stringResource(R.string.nearby_radius_km, it) }, viewModel::changeRadius,
+            )
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.nearby_privacy), style = MaterialTheme.typography.bodySmall)
+                Button(onClick = onSearch, enabled = !form.busy) { Text(stringResource(R.string.nearby_submit)) }
+            }
+        }
         form.approximateAgeSeconds?.let { age ->
             item { Text(stringResource(R.string.nearby_approximate_age, age / 60, age % 60)) }
         }

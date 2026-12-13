@@ -30,8 +30,9 @@ private fun MapArea.projectedSpan(): Double {
 internal fun MapSearchResults.mapFraming(): MapFraming? {
     if (stations.isEmpty()) return null
     val locations = stations.map { checkNotNull(it.location) }
+    val anchor = if (radiusKm == null) municipalityCentre else reference?.point
     fun List<StationCoordinates>.withReference(): MapArea =
-        (reference?.point?.let { this + it } ?: this).bounds()
+        (if (anchor == null) this else this + anchor).bounds()
     val full = locations.withReference()
     if (radiusKm != null || locations.size < 5 || full.singlePoint) return MapFraming(full)
 

@@ -2,20 +2,15 @@
 
 ## Current handoff
 
-**13 December 2026 · `feature/map` · last code change `ae553df`.** The owner confirmed the build, both device suites (Settings and Room), normal operation on the phone and persistence of the map notice choice. [DA CONFERMARE] The latest report did not list individual Gradle checks, lint findings or APK asset results.
+**13 December 2026 · `feature/map` · step 3C.2b implemented, checks pending.** At `ae553df` the owner confirmed the previous build, both device suites, normal phone operation and persistence of the map notice choice. [DA CONFERMARE] Individual Gradle, lint and APK asset results for that revision.
 
-| Status | Work |
-| --- | --- |
-| Implemented | [Municipal filtering](#municipal-filter-handoff) at `7874e88` uses MIMIT and ISTAT for live and restored results. [Map updates](#map-usability-handoff) at `ae553df` added full-width credits, reference markers and optional remembered access. |
-| Next · 3C.2b | The owner approved [separate search controls](SPEC.md#proposed-separation-of-search-modes). The radius is still visible on the municipality form. Show it only in the nearby flow, before the explicit location request. Preserve defaults, manual selections, offline restoration and Back navigation. |
-| Requested removal | Remove the purple municipal diamond and legend. Keep the precise and approximate nearby symbols, municipal eligibility checks, prices, credits and notice choice. This handoff changes documentation only. |
-| Later · 3C.2c | The owner approved removing the reduced camera fit, “Mostra tutti” and “Diagnostica”. All remain in the code. Price colours and station selection are separate work. |
+- [Search controls](SPEC.md#separation-of-search-modes). The municipality form keeps its filters and results. “Vicino a me” opens fuel, service mode and radius without requesting location. Only “Cerca vicino a me” submits. The [Room suite](../app/src/androidTest/java/com/dado/prezzicarburante/data/cache/NearbySearchCacheCheck.kt) now covers opening, manual choices, hidden and duplicate submissions, denial, interruption and restoration.
+- [Map references](DATA_SOURCES.md#map-reference-points). The owner chose to retain the invisible municipal centre in both camera fits. The diamond, legend and reserved label space are gone. The blue dot and approximate ring remain. The [offline check](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) covers both fits, prices, empty results and switching modes.
+- The [municipal filter](#municipal-filter-handoff), Room schema, notice choice, credits, permissions, assets and dependencies are unchanged.
 
-**Open decisions [DA CONFERMARE].** Should the municipal centre still influence camera bounds after its symbol disappears? The [overlay](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPriceOverlay.kt) draws a symbol with no tap action. No additional button was identified for immediate removal. The first release version and version code formula are also open.
+**Static checks.** Source string references resolve in debug and release. The six map assets match the reviewed hashes. Internal documentation links and shell syntax passed. No Gradle, APK or device checks were run for this step.
 
-**Next implementation check.** Review [the municipality form](../app/src/main/java/com/dado/prezzicarburante/feature/search/MunicipalitySearchScreen.kt) and [nearby controls](../app/src/main/java/com/dado/prezzicarburante/feature/search/NearbySearchScreen.kt). After the code change, run the [build and device commands](#verification-commands). No new installation is needed for this documentation update.
-
-**Device checks after implementation · [DA CONFERMARE].** Verify municipality search without location permission, no radius or purple diamond on that path, and the same eligible stations in the list and map. Switching modes alone must not request location. Verify the preferred radius, explicit nearby submission, blue reference, Back navigation, offline restoration and retained notice choice after an in-place update. Report only anonymous outcomes.
+**Next [DA CONFERMARE].** Run the [verification commands and device checks](#verification-commands) for this revision. Wait for the owner's “avanti” before step 3C.2c removes the reduced fit, “Mostra tutti” and diagnostics. Price colours and station selection remain separate work. The first release version and version code formula are still open.
 
 ## Repository privacy review
 
@@ -281,13 +276,13 @@ The [extended offline check](../app/src/testDebug/java/com/dado/prezzicarburante
 
 The owner approved checking [MIMIT town membership and ISTAT containment](DATA_SOURCES.md#candidate-policies-for-municipality-searches) together. This cannot recover stations assigned to a different town. A wider query recovers some omissions and can also import misplaced points. The [initial size trial](DATA_SOURCES.md#municipal-geometry-and-size-trial) is an in-memory estimate. No new asset, dependency, endpoint, permission, storage change or production filter was introduced.
 
-1. The owner confirmed the [municipal filter rules](#municipal-filter-handoff) for missing positions, border points and old snapshots. Separate the [two search modes](SPEC.md#proposed-separation-of-search-modes) without starting location access on mode selection. Test list, map, saved search, retry and empty results together.
+1. The owner confirmed the [municipal filter rules](#municipal-filter-handoff) for missing positions, border points and old snapshots. Separate the [two search modes](SPEC.md#separation-of-search-modes) without starting location access on mode selection. Test list, map, saved search, retry and empty results together.
 2. Keep the requested price scale for step 3C.3 after the eligible set is settled. Preserve the temporary diagnostics until step 3C.2c.
 3. Station selection, cards and clustering remain pending. Wait for approval before implementation.
 
 ### Municipal compression handoff
 
-**Step 3C.1b, 13 December 2026. Documentation only.** The owner approved the [dual membership rule](SPEC.md#proposed-separation-of-search-modes) and a compression comparison. The [in-memory study](DATA_SOURCES.md#shared-municipal-boundaries) compared ten encodings of the detailed ISTAT layer. It checked the source hashes, both municipal unions, reconstruction from shared arcs, block decompression and membership of 23,882 public points. The last three millimetre-grid simplification cases were rerun after an interrupted session. No raw files or test programs were added to the repository.
+**Step 3C.1b, 13 December 2026. Documentation only.** The owner approved the [dual membership rule](SPEC.md#separation-of-search-modes) and a compression comparison. The [in-memory study](DATA_SOURCES.md#shared-municipal-boundaries) compared ten encodings of the detailed ISTAT layer. It checked the source hashes, both municipal unions, reconstruction from shared arcs, block decompression and membership of 23,882 public points. The last three millimetre-grid simplification cases were rerun after an interrupted session. No raw files or test programs were added to the repository.
 
 **Proposed choice.** Keep all vertices on a 1 mm grid. Estimated storage including indexes is 17.02 MiB. All reference memberships matched. Every smaller tested variant changed at least one point. The exact coordinate representation needs 24.02 MiB. The [package comparison](DATA_SOURCES.md#shared-municipal-boundaries) uses an existing debug APK. Final release size, random access in an installed APK and device memory use remain unverified. No new Gradle build, lint run or device test was performed.
 
@@ -336,7 +331,7 @@ This task reads a local file. It cannot verify Android descriptor offsets, on-de
 
 ### Municipal filter handoff
 
-**Step 3C.2a, 13 December 2026.** The owner approved the [selection and persistence rules](DATA_SOURCES.md#municipal-result-filter). The same offline check now runs after offer matching and before a restored municipality result becomes visible. The [list and debug map](SPEC.md#proposed-separation-of-search-modes) share checked rows and transient exclusion counts. Total exclusion preserves the previous snapshot. Room v3, nearby searches, map consent, assets, permissions and dependencies remain unchanged.
+**Step 3C.2a, 13 December 2026.** The owner approved the [selection and persistence rules](DATA_SOURCES.md#municipal-result-filter). The same offline check now runs after offer matching and before a restored municipality result becomes visible. The [list and debug map](SPEC.md#separation-of-search-modes) share checked rows and transient exclusion counts. Total exclusion preserves the previous snapshot. Room v3, nearby searches, map consent, assets, permissions and dependencies remain unchanged.
 
 **Checks added.** The standalone [filter check](../app/src/test/java/com/dado/prezzicarburante/feature/search/MunicipalityFilterCheck.kt) covers real fixture order, one boundary load, a synthetic edge through the projected Arese reference, a point one millimetre outside, unavailable positions, total exclusion, an empty response, read failure and cancellation. The [map check](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) checks counts, markers, empty and error states and isolation from nearby results. These tasks run separately from the ordinary test task.
 
@@ -373,7 +368,9 @@ python3 -B tools/check_map_device.py suites
 
 1. If a municipality search was saved before the update, launch offline first. Verify filters, original time, eligible rows or the specific explanation. A saved nearby search should reopen unchanged. No location prompt should appear on startup.
 2. With location access disabled, search Udine for standard petrol and self-service. Compare the list, prices and map counts after consent. If the public response is unchanged, 34 of 36 stations qualify and the Cervignano and Pozzuolo points are absent even after expanding the view. Counts can change with MIMIT data. Recheck a paired municipality and an empty search.
-3. Reopen offline after a mixed result. The eligible rows and acquisition time should survive. Counts from the earlier live response should be gone. A failed refresh should retain matching checked rows. Change filters and confirm that stale rows and warnings clear. Report only anonymous outcomes. Do not send locations, logs or screenshots.
+3. Reopen offline after a mixed result. The eligible rows and acquisition time should survive. Counts from the earlier live response should be gone. A failed refresh should retain matching checked rows. Change filters and confirm that stale rows and warnings clear.
+4. Confirm no radius in municipality search, unchanged framing, no diamond or municipal legend and retained notice choice. Open “Vicino a me” and check [defaults and overrides](#search-defaults). Check Back without submitting, then reopen. No location access or previous municipal markers should appear in nearby mode before submission.
+5. Submit with “Cerca vicino a me”. Verify denial and retry. In an area suitable for sharing with the provider, check the precise blue dot or approximate ring. A restored search must show no position marker. Report only anonymous outcomes. Do not send locations, logs or screenshots.
 
 ### Map usability handoff
 
@@ -440,8 +437,8 @@ To repeat the checks, keep a search with different filters, update both APKs in 
 
 1. Offline, set “Benzina”, “Self-service” and 5 km. Return to the saved list and check the original results, filters and time, including after a cold start. No location request should start.
 2. Return to the municipality screen if needed. Edit the town and check the preferred fuel and mode. Select a different fuel manually, then change the preferred mode. Only the untouched field should follow the new setting.
-3. From the municipality screen start “Vicino a me”. Verify the actual filters and radius. When filters differ from the municipality result, check the nearby summary before submission.
-4. Change preferences with nearby results open. Check that the open list retains its criteria. Return to the municipality screen and verify the new radius. Override it manually and check the next request.
+3. Open “Vicino a me”. Check the preferred radius and any manual fuel or service choice. Confirm no permission prompt or lookup before “Cerca vicino a me”.
+4. Change preferences with nearby results open. Check that the open list retains its criteria. Return to the municipality screen and reopen “Vicino a me” to verify the new radius. Override it manually and check the next request.
 
 ## Settings packages
 

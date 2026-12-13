@@ -87,27 +87,15 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
     }
 
     private fun drawReference(canvas: Canvas, x: Float, y: Float, kind: ReferenceKind) {
-        if (kind == ReferenceKind.Municipality) {
-            canvas.save()
-            canvas.rotate(45f, x, y)
+        fill.color = Color.argb(55, 0, 98, 235)
+        canvas.drawCircle(x, y, 15 * dp, fill)
+        fill.color = Color.WHITE
+        canvas.drawCircle(x, y, 9 * dp, fill)
+        fill.color = Color.rgb(0, 87, 205)
+        canvas.drawCircle(x, y, 7 * dp, fill)
+        if (kind == ReferenceKind.Approximate) {
             fill.color = Color.WHITE
-            canvas.drawRect(x - 9 * dp, y - 9 * dp, x + 9 * dp, y + 9 * dp, fill)
-            fill.color = Color.rgb(104, 49, 157)
-            canvas.drawRect(x - 7 * dp, y - 7 * dp, x + 7 * dp, y + 7 * dp, fill)
-            canvas.restore()
-            fill.color = Color.WHITE
-            canvas.drawCircle(x, y, 2.5f * dp, fill)
-        } else {
-            fill.color = Color.argb(55, 0, 98, 235)
-            canvas.drawCircle(x, y, 15 * dp, fill)
-            fill.color = Color.WHITE
-            canvas.drawCircle(x, y, 9 * dp, fill)
-            fill.color = Color.rgb(0, 87, 205)
-            canvas.drawCircle(x, y, 7 * dp, fill)
-            if (kind == ReferenceKind.Approximate) {
-                fill.color = Color.WHITE
-                canvas.drawCircle(x, y, 4 * dp, fill)
-            }
+            canvas.drawCircle(x, y, 4 * dp, fill)
         }
     }
 
