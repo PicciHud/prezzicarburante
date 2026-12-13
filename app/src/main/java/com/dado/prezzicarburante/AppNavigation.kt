@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import com.dado.prezzicarburante.data.mimit.StationCoordinates
+import com.dado.prezzicarburante.data.municipality.MunicipalityBoundary
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchScreen
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
@@ -31,6 +33,7 @@ import com.dado.prezzicarburante.feature.search.ServiceMode
 internal class MapTab(
     val label: Int,
     val icon: Int,
+    val municipalityCentre: (MunicipalityBoundary) -> StationCoordinates?,
     val screen: @Composable (onExit: () -> Unit) -> Unit,
     val information: @Composable () -> Unit,
 )

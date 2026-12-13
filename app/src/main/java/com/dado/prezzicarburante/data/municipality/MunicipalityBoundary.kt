@@ -73,7 +73,7 @@ private fun LongArray.position(x: Long, y: Long): MunicipalityPosition {
 }
 
 /** WGS84 to EPSG:32632, fourth-order Krüger series. The entire ISTAT layer uses zone 32N. */
-private object ItalianGrid {
+internal object ItalianGrid {
     private const val F = 1.0 / 298.257223563
     private const val N = F / (2 - F)
     private const val N2 = N * N

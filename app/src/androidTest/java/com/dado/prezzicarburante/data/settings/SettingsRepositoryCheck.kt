@@ -7,6 +7,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.dado.prezzicarburante.data.map.MapNoticeRepository
+import com.dado.prezzicarburante.feature.map.MapDecision
+import com.dado.prezzicarburante.feature.map.MapNoticeViewModel
 import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.ServiceMode
 import java.io.File
@@ -51,16 +54,50 @@ internal object SettingsRepositoryCheck {
                 check(repository.setMode(saved.mode) == SettingsWrite.Saved)
                 repository.expect(saved)
                 check(store.data.first().asMap().size == 4)
+                val notice = MapNoticeRepository(store)
+                withContext(Dispatchers.Main) {
+                    val vm = MapNoticeViewModel(notice)
+                    check(vm.state.first { !it.busy } == MapDecision.Ask)
+                    vm.acceptSession()
+                    check(vm.state.value.accepted && !notice.remembered())
+                    vm.reset()
+                    check(vm.state.first { !it.busy } == MapDecision.Ask)
+                    vm.remember()
+                    check(vm.state.first { !it.busy } == MapDecision.Remembered)
+                }
+                check(store.data.first().asMap().size == 5)
+                repository.expect(saved)
             }
             withStore(file) { store ->
                 val repository = SettingsRepository(store)
                 repository.expect(saved)
+                val notice = MapNoticeRepository(store)
+                check(notice.remembered())
+                withContext(Dispatchers.Main) {
+                    val reopened = MapNoticeViewModel(notice)
+                    check(reopened.state.first { !it.busy } == MapDecision.Remembered)
+                    reopened.reset()
+                    check(reopened.state.first { !it.busy } == MapDecision.Ask)
+                }
+                check(!notice.remembered() && store.data.first().asMap().size == 4)
                 val invalid = runCatching { repository.setRadiusKm(0) }.exceptionOrNull()
                 check(invalid is IllegalArgumentException)
                 val failing = object : DataStore<Preferences> by store {
                     override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
                         throw IOException("Simulated write failure")
                     }
+                }
+                withContext(Dispatchers.Main) {
+                    val vm = MapNoticeViewModel(MapNoticeRepository(failing))
+                    check(vm.state.first { !it.busy } == MapDecision.Ask)
+                    vm.remember()
+                    check(vm.state.first { !it.busy } == MapDecision.WriteError && !vm.state.value.accepted)
+                    notice.remember(true)
+                    val reopened = MapNoticeViewModel(MapNoticeRepository(failing))
+                    check(reopened.state.first { !it.busy } == MapDecision.Remembered)
+                    reopened.reset()
+                    check(reopened.state.first { !it.busy } == MapDecision.ResetError && !reopened.state.value.accepted)
+                    notice.remember(false)
                 }
                 check(SettingsRepository(failing).setTheme(ThemePreference.Light) == SettingsWrite.WriteError)
                 repository.expect(saved)
@@ -82,6 +119,10 @@ internal object SettingsRepositoryCheck {
             file.writeBytes(malformed)
             withStore(file) { store ->
                 check(SettingsRepository(store).settings.first() == SettingsRead.ReadError)
+                withContext(Dispatchers.Main) {
+                    val vm = MapNoticeViewModel(MapNoticeRepository(store))
+                    check(vm.state.first { !it.busy } == MapDecision.ReadError && !vm.state.value.accepted)
+                }
             }
             check(file.readBytes().contentEquals(malformed))
         } finally {

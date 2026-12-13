@@ -28,10 +28,13 @@ import kotlinx.coroutines.withContext
 internal fun MapScreen(
     results: MapSearchResults?,
     pending: Boolean,
-    accepted: Boolean,
+    decision: MapDecision,
     onAccept: () -> Unit,
+    onRemember: () -> Unit,
+    onReset: () -> Unit,
     onExit: () -> Unit,
 ) {
+    val accepted = decision.accepted
     var notices by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     val framing = remember(results) { results?.mapFraming() }
@@ -69,14 +72,42 @@ internal fun MapScreen(
                 }
             }
         } else if (!accepted) {
-            MapMessage(R.string.map_notice_title, R.string.map_notice, onExit, R.string.map_continue, onAccept) {
-                results.exclusions?.let { MunicipalityWarnings(it) }
-                Text(stringResource(R.string.map_trial))
-                Text(stringResource(R.string.map_decision), style = MaterialTheme.typography.bodyMedium)
-                MapDiagnosticsButton(locations, framing.initial.checkExtent())
+            if (decision.busy) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            } else {
+                MapMessage(R.string.map_notice_title, R.string.map_notice, onExit) {
+                    Text(stringResource(R.string.map_decision), style = MaterialTheme.typography.bodyMedium)
+                    val error = when (decision) {
+                        MapDecision.ReadError -> R.string.map_read_error
+                        MapDecision.WriteError -> R.string.map_write_error
+                        MapDecision.ResetError -> R.string.map_reset_error
+                        else -> null
+                    }
+                    if (error != null) Text(stringResource(error), color = MaterialTheme.colorScheme.error)
+                    if (decision == MapDecision.ResetError) {
+                        Button(onClick = onReset, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.search_retry))
+                        }
+                    } else {
+                        Button(onClick = onAccept, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.map_continue))
+                        }
+                        OutlinedButton(onClick = onRemember, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.map_remember))
+                        }
+                    }
+                }
             }
         } else {
             val area = framing.area(showAll)
+            val referenceLabel = results.reference?.kind?.label
+                ?: if (results.radiusKm != null) R.string.map_restored_position else null
+            if (referenceLabel != null) {
+                Text(
+                    stringResource(referenceLabel), Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             results.exclusions?.let { MunicipalityWarnings(it, Modifier.padding(horizontal = 16.dp)) }
             results.coverageWarning?.let { Text(stringResource(it), Modifier.padding(horizontal = 16.dp)) }
             if (results.missingLocationCount > 0) {
@@ -162,7 +193,7 @@ private fun ColumnScope.MapPanel(
             key(data) {
                 AndroidView(
                     factory = { preview.mount(it, data) },
-                    update = { preview.updatePrices(data, markers, results.fuel) },
+                    update = { preview.updatePrices(data, markers, results.fuel, results.reference) },
                     modifier = Modifier.fillMaxSize(),
                     onReset = null,
                     onRelease = { if (preview.content === data) preview.close() },
@@ -183,12 +214,12 @@ private fun ColumnScope.MapPanel(
             }
         }
     }
-    Surface(modifier = Modifier.align(Alignment.End), tonalElevation = 2.dp) {
-        FlowRow(horizontalArrangement = Arrangement.End) {
-            MapDiagnosticsButton(locations, area.checkExtent(), preview.cameraChecks)
+    Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             AboutLink(R.string.map_provider, R.string.map_provider_url)
             AboutLink(R.string.map_tiles, R.string.map_tiles_url)
             AboutLink(R.string.map_osm, R.string.map_osm_url)
+            MapDiagnosticsButton(locations, area.checkExtent(), preview.cameraChecks)
         }
     }
 }
@@ -200,7 +231,7 @@ private fun MapDiagnosticsButton(
     camera: MapCameraChecks = MapCameraChecks(),
 ) {
     var open by remember { mutableStateOf(false) }
-    FilledTonalButton(onClick = { open = true }) { Text(stringResource(R.string.map_diagnostics)) }
+    TextButton(onClick = { open = true }) { Text(stringResource(R.string.map_diagnostics)) }
     if (!open) return
     AlertDialog(
         onDismissRequest = { open = false },

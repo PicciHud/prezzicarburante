@@ -4,12 +4,15 @@ import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzJsonReader
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
+import com.dado.prezzicarburante.data.municipality.MunicipalityBoundary
+import com.dado.prezzicarburante.data.municipality.MunicipalityPosition
 import com.dado.prezzicarburante.feature.search.MunicipalityExclusions
 import com.dado.prezzicarburante.feature.search.NearbyForm
 import com.dado.prezzicarburante.feature.search.NearbySort
 import com.dado.prezzicarburante.feature.search.NearbyStatus
 import com.dado.prezzicarburante.feature.search.SearchForm
 import com.dado.prezzicarburante.feature.search.SearchFuel
+import com.dado.prezzicarburante.feature.search.SearchOrigin
 import com.dado.prezzicarburante.feature.search.SearchStatus
 import com.dado.prezzicarburante.feature.search.ServiceMode
 import com.dado.prezzicarburante.feature.search.filterNearbyStations
@@ -28,7 +31,30 @@ object MapSearchResultsCheck {
         checkFraming(milan.take(7))
         checkPrices(milan)
         checkLayout()
-        println("Offline map results passed for active lists, coverage, framing, diagnostics, prices and label placement.")
+        checkCentre(town)
+        println("Offline map results passed for active lists, coverage, reference points, framing, diagnostics, prices and label placement.")
+    }
+
+    private fun checkCentre(town: SearchForm) {
+        // Synthetic rings around the public Arese probe, including a hole around the centroid.
+        val x = 504159000L
+        val y = 5045359377L
+        fun ring(r: Long) = longArrayOf(
+            x - r, y - r, x - r, y + r, x + r, y + r, x + r, y - r, x - r, y - r,
+        )
+        val solid = MunicipalityBoundary(listOf(listOf(ring(1000000))))
+        val centre = checkNotNull(municipalityCentre(solid))
+        check(solid.classify(centre) == MunicipalityPosition.Inside)
+        val hole = longArrayOf(x, y - 100000, x + 100000, y, x, y + 100000, x - 100000, y, x, y - 100000)
+        val cut = MunicipalityBoundary(listOf(listOf(ring(1000000), hole)))
+        check(cut.classify(centre) == MunicipalityPosition.Outside)
+        val fallback = checkNotNull(municipalityCentre(cut))
+        check(cut.classify(fallback) == MunicipalityPosition.Inside)
+        val current = checkNotNull(mapSearchResults(town.copy(municipalityCentre = centre), NearbyForm()))
+        check(current.reference == MapReference(centre, ReferenceKind.Municipality))
+        check(current.priceMarkers() == checkNotNull(mapSearchResults(town, NearbyForm())).priceMarkers())
+        val empty = town.copy(municipalityCentre = centre, stations = emptyList())
+        check(mapSearchResults(empty, NearbyForm())?.reference == null)
     }
 
     private fun checkPrices(sample: List<OspzStation>) {
@@ -73,6 +99,9 @@ object MapSearchResultsCheck {
         val layout = MarkerLayout(4)
         fun place(x: Float, y: Float, width: Float = 60f) =
             layout.place(x, y, width, 20f, 5f, 200f, 100f)
+        layout.reservePoint(50f, 60f, 12f)
+        check(place(50f, 60f) && layout.top + 20f < 48f)
+        layout.reset()
         check(place(50f, 60f) && layout.left == 20f && layout.top == 35f)
         check(!place(50f, 60f) && !place(110f, 60f))
         check(place(115f, 60f))
@@ -238,6 +267,14 @@ object MapSearchResultsCheck {
         check(!mapSearchPending(town.copy(status = SearchStatus.Restoring), restored))
         val byPrice = checkNotNull(mapSearchResults(town.copy(status = SearchStatus.Restoring), restored))
         check(mapSearchResults(town.copy(exclusions = MunicipalityExclusions(1, 2, true)), restored) == byPrice)
+        val one = restored.copy(status = NearbyStatus.Results, origin = SearchOrigin(centre), stationsByPrice = complete.take(1))
+        val active = checkNotNull(mapSearchResults(town, one))
+        check(active.reference == MapReference(centre, ReferenceKind.Search))
+        check(active.priceMarkers().size == 1)
+        val fit = checkNotNull(active.mapFraming()).initial
+        check(centre.latitude in fit.south..fit.north && centre.longitude in fit.west..fit.east)
+        check(mapSearchResults(town, one.copy(approximateAgeSeconds = 0))?.reference?.kind == ReferenceKind.Approximate)
+        check(byPrice.reference == null && mapSearchResults(town, one.copy(status = NearbyStatus.Restored))?.reference == null)
         check(byPrice.stations.size == 39 && byPrice.stations == complete.map { it.station })
         check(byPrice.mode == ServiceMode.Both && byPrice.fuel == SearchFuel.Petrol && byPrice.radiusKm == 5)
         check(byPrice.missingLocationCount == 0 && byPrice.coverageWarning == null)

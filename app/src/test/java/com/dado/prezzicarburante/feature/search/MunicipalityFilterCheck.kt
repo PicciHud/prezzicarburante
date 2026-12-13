@@ -41,10 +41,10 @@ internal object MunicipalityFilterCheck {
             val missing = station.copy(location = null)
             val udine = form("030129")
             val inside = station.copy(location = StationCoordinates(46.02313061916407, 13.2724928855896))
-            val mixed = udine.withCheckedStations(listOf(outside, inside, zero, missing), reader::read)
+            val mixed = udine.withCheckedStations(listOf(outside, inside, zero, missing), loadBoundary = reader::read)
             check(mixed.stations == listOf(inside) && mixed.exclusions == MunicipalityExclusions(1, 2, true))
             val old = mixed.copy(savedAt = Instant.EPOCH)
-            val excluded = old.withCheckedStations(listOf(outside, missing), reader::read)
+            val excluded = old.withCheckedStations(listOf(outside, missing), loadBoundary = reader::read)
             check(excluded.allExcluded && excluded.exclusions == MunicipalityExclusions(1, 1, false))
             check(excluded.savedAt == null && excluded.status == SearchStatus.Idle)
             val empty = old.withCheckedStations(emptyList()) { error("No points to classify") }

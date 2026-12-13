@@ -58,24 +58,29 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val app = applicationContext
         val cache = LastSearchRepository(LastSearchDatabase.open(app).lastSearchDao())
+        // The map tab is created before either search model. Release keeps no map references.
+        var map: MapTab? = null
         val factory = viewModelFactory {
-            addMapModel()
+            addMapModel(app)
             initializer {
                 MunicipalitySearchViewModel(
                     cache, { MunicipalityCatalogue.load(app.assets) },
                     loadBoundary = { MunicipalityBoundaryReader.load(app.assets, it) },
                     restoreNearby = nearby::restore,
+                    centreForMap = map?.municipalityCentre,
                 )
             }
             initializer {
-                NearbySearchViewModel(cache, { currentLocation(app) }, { NearbySearch(NearbyAreaSelector.load(app.assets)) })
+                NearbySearchViewModel(cache, { currentLocation(app) }, retainOrigin = map != null) {
+                    NearbySearch(NearbyAreaSelector.load(app.assets))
+                }
             }
             initializer {
                 SettingsViewModel(SettingsRepository(SettingsDataStore.open(app)))
             }
         }
         val models = ViewModelProvider(this, factory)
-        val map = createMapTab(models)
+        map = createMapTab(models)
         nearby = models[NearbySearchViewModel::class.java]
         val search = models[MunicipalitySearchViewModel::class.java]
         val settings = models[SettingsViewModel::class.java]

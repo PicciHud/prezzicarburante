@@ -2,6 +2,7 @@ package com.dado.prezzicarburante.feature.map
 
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzStation
+import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.feature.search.MunicipalityExclusions
 import com.dado.prezzicarburante.feature.search.NearbyForm
 import com.dado.prezzicarburante.feature.search.NearbyStatus
@@ -11,6 +12,16 @@ import com.dado.prezzicarburante.feature.search.SearchStatus
 import com.dado.prezzicarburante.feature.search.ServiceMode
 import org.maplibre.android.constants.GeometryConstants.MAX_MERCATOR_LATITUDE
 import org.maplibre.android.constants.GeometryConstants.MIN_MERCATOR_LATITUDE
+
+internal enum class ReferenceKind(val label: Int) {
+    Search(R.string.map_position),
+    Approximate(R.string.map_approximate_position),
+    Municipality(R.string.map_municipality_centre),
+}
+
+internal data class MapReference(val point: StationCoordinates, val kind: ReferenceKind) {
+    override fun toString() = kind.name
+}
 
 internal data class MapSearchResults(
     val fuel: SearchFuel,
@@ -22,6 +33,7 @@ internal data class MapSearchResults(
     val coverageWarning: Int?,
     val exclusions: MunicipalityExclusions? = null,
     val municipalityMessage: Int? = null,
+    val reference: MapReference? = null,
 )
 
 private fun OspzStation.hasZeroPair(): Boolean = location?.let {
@@ -54,6 +66,13 @@ internal fun mapSearchResults(town: SearchForm, nearby: NearbyForm): MapSearchRe
             missingLocationCount = rows.size - stations.size,
             excludedZeroPair = rows.any { it.station.hasZeroPair() },
             coverageWarning = nearby.coverageWarning,
+            reference = nearby.origin?.takeIf {
+                stations.isNotEmpty() && nearby.status != NearbyStatus.Restored &&
+                    it.point.latitude in MIN_MERCATOR_LATITUDE..MAX_MERCATOR_LATITUDE
+            }?.let {
+                val kind = if (nearby.approximateAgeSeconds == null) ReferenceKind.Search else ReferenceKind.Approximate
+                MapReference(it.point, kind)
+            },
         )
     }
 
@@ -76,6 +95,9 @@ internal fun mapSearchResults(town: SearchForm, nearby: NearbyForm): MapSearchRe
         excludedZeroPair = town.exclusions?.zeroPair == true || rows.any { it.hasZeroPair() },
         exclusions = town.exclusions,
         municipalityMessage = message,
+        reference = town.municipalityCentre?.takeIf { stations.isNotEmpty() }?.let {
+            MapReference(it, ReferenceKind.Municipality)
+        },
         coverageWarning = null,
     )
 }

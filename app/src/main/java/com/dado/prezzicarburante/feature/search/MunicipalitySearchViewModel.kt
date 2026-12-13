@@ -8,6 +8,7 @@ import com.dado.prezzicarburante.data.cache.SavedSearch
 import com.dado.prezzicarburante.data.mimit.OspzMunicipalitySearch
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.OspzStationDetail
+import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.data.municipality.MimitTown
 import com.dado.prezzicarburante.data.municipality.Municipality
 import com.dado.prezzicarburante.data.municipality.MunicipalityBoundary
@@ -46,6 +47,7 @@ internal data class SearchForm(
     val status: SearchStatus = SearchStatus.Idle,
     val stations: List<OspzStation>? = null,
     val exclusions: MunicipalityExclusions? = null,
+    val municipalityCentre: StationCoordinates? = null,
     val savedAt: Instant? = null,
     val fuelEdited: Boolean = false,
     val modeEdited: Boolean = false,
@@ -69,6 +71,7 @@ internal class MunicipalitySearchViewModel(
     private val source: OspzMunicipalitySearch = OspzMunicipalitySearch(),
     private val stationSource: OspzStationDetail = OspzStationDetail(),
     restoreNearby: (SavedSearch) -> Unit = {},
+    private val centreForMap: ((MunicipalityBoundary) -> StationCoordinates?)? = null,
 ) : ViewModel() {
     private val form = MutableStateFlow(SearchForm(status = SearchStatus.Restoring))
     val state = form.asStateFlow()
@@ -150,7 +153,7 @@ internal class MunicipalitySearchViewModel(
             mode = ServiceMode.entries.single { it.code == criteria.modeCode },
         )
         if (selected == null) return query.copy(status = SearchStatus.UnresolvedSnapshot)
-        val checked = query.withCheckedStations(stations, loadBoundary)
+        val checked = query.withCheckedStations(stations, centreForMap, loadBoundary)
         return if (checked.stations == null) checked else checked.copy(savedAt = Instant.ofEpochMilli(criteria.fetchedAt))
     }
 
@@ -205,7 +208,7 @@ internal class MunicipalitySearchViewModel(
         val saved = lastSaved?.takeIf { it.matchesSelection(next) }
         form.value = next.copy(
             status = SearchStatus.Idle, stations = saved?.stations,
-            exclusions = saved?.exclusions, savedAt = saved?.savedAt,
+            exclusions = saved?.exclusions, savedAt = saved?.savedAt, municipalityCentre = saved?.municipalityCentre,
         )
     }
 
@@ -220,7 +223,7 @@ internal class MunicipalitySearchViewModel(
                 withContext(Dispatchers.IO) {
                     val response = source.search(municipality, query.fuel.queryCode(query.mode))
                     val candidates = query.fuel.matchingStations(response, query.mode)
-                    query.withCheckedStations(candidates, loadBoundary)
+                    query.withCheckedStations(candidates, centreForMap, loadBoundary)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -268,6 +271,7 @@ internal class MunicipalitySearchViewModel(
             saved.status == SearchStatus.BoundaryError -> saved
             else -> query.copy(
                 status = status, stations = saved.stations, exclusions = saved.exclusions, savedAt = saved.savedAt,
+                municipalityCentre = saved.municipalityCentre,
             )
         }
     }

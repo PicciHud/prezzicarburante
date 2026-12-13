@@ -30,6 +30,7 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
     private var map: MapLibreMap? = null
     private var markers: List<MapPriceMarker>? = null
     private var fuel: SearchFuel? = null
+    private var reference: MapReference? = null
     private var labels = emptyList<Label>()
     private var coordinates = DoubleArray(0)
     private var pixels = DoubleArray(0)
@@ -57,13 +58,19 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
     override fun onCameraMove() = postInvalidateOnAnimation()
     override fun onCameraIdle() = postInvalidateOnAnimation()
 
-    fun submit(items: List<MapPriceMarker>, selected: SearchFuel) {
-        if (markers === items && fuel == selected) return
+    fun submit(items: List<MapPriceMarker>, selected: SearchFuel, anchor: MapReference?) {
+        if (markers === items && fuel == selected && reference == anchor) return
+        reference = anchor
         markers = items
         fuel = selected
-        coordinates = DoubleArray(items.size * 2)
+        val count = items.size + if (anchor == null) 0 else 1
+        coordinates = DoubleArray(count * 2)
+        if (anchor != null) {
+            coordinates[2 * items.size] = anchor.point.latitude
+            coordinates[2 * items.size + 1] = anchor.point.longitude
+        }
         pixels = DoubleArray(coordinates.size)
-        layout = MarkerLayout(items.size)
+        layout = MarkerLayout(count)
         labels = items.mapIndexed { i, marker ->
             coordinates[2 * i] = marker.point.latitude
             coordinates[2 * i + 1] = marker.point.longitude
@@ -77,6 +84,31 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
             Label(text, textPaint.measureText(text) + 14 * dp, color)
         }
         invalidate()
+    }
+
+    private fun drawReference(canvas: Canvas, x: Float, y: Float, kind: ReferenceKind) {
+        if (kind == ReferenceKind.Municipality) {
+            canvas.save()
+            canvas.rotate(45f, x, y)
+            fill.color = Color.WHITE
+            canvas.drawRect(x - 9 * dp, y - 9 * dp, x + 9 * dp, y + 9 * dp, fill)
+            fill.color = Color.rgb(104, 49, 157)
+            canvas.drawRect(x - 7 * dp, y - 7 * dp, x + 7 * dp, y + 7 * dp, fill)
+            canvas.restore()
+            fill.color = Color.WHITE
+            canvas.drawCircle(x, y, 2.5f * dp, fill)
+        } else {
+            fill.color = Color.argb(55, 0, 98, 235)
+            canvas.drawCircle(x, y, 15 * dp, fill)
+            fill.color = Color.WHITE
+            canvas.drawCircle(x, y, 9 * dp, fill)
+            fill.color = Color.rgb(0, 87, 205)
+            canvas.drawCircle(x, y, 7 * dp, fill)
+            if (kind == ReferenceKind.Approximate) {
+                fill.color = Color.WHITE
+                canvas.drawCircle(x, y, 4 * dp, fill)
+            }
+        }
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -103,6 +135,11 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
             fill.color = labels[i].color
             canvas.drawCircle(x, y, 3.5f * dp, fill)
         }
+        val anchor = reference
+        val refX = if (anchor == null) Float.NaN else pixels[2 * labels.size].toFloat()
+        val refY = if (anchor == null) Float.NaN else pixels[2 * labels.size + 1].toFloat()
+        val visible = refX in 0f..w && refY in 0f..h
+        if (visible) layout.reservePoint(refX, refY, 15 * dp)
         for (i in labels.indices) {
             val x = pixels[2 * i].toFloat()
             val y = pixels[2 * i + 1].toFloat()
@@ -121,5 +158,6 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
             canvas.drawRoundRect(left, top, right, bottom, 8 * dp, 8 * dp, fill)
             canvas.drawText(label.text, left + label.width / 2, top + baseline, textPaint)
         }
+        if (visible && anchor != null) drawReference(canvas, refX, refY, anchor.kind)
     }
 }

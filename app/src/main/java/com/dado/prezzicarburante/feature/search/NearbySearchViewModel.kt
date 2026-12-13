@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.dado.prezzicarburante.data.cache.LastSearch
 import com.dado.prezzicarburante.data.cache.LastSearchRepository
 import com.dado.prezzicarburante.data.cache.SavedSearch
+import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.data.nearby.SearchLocation
 import com.dado.prezzicarburante.data.nearby.nearbyRadiiKm
 import com.dado.prezzicarburante.data.settings.AppSettings
@@ -22,6 +23,9 @@ internal enum class NearbyStatus {
     Searching, Failed, Results, Restored, CacheWriteError,
 }
 
+// Deliberately omit the coordinates from generated state descriptions.
+internal class SearchOrigin(val point: StationCoordinates)
+
 internal data class NearbyForm(
     val radiusKm: Int = 10,
     val fuel: SearchFuel = SearchFuel.Petrol,
@@ -32,6 +36,7 @@ internal data class NearbyForm(
     val approximateAgeSeconds: Long? = null,
     val savedAt: Instant? = null,
     val sort: NearbySort = NearbySort.Price,
+    val origin: SearchOrigin? = null,
 ) {
     val stations by lazy { stationsByPrice?.let(sort::order) }
     val busy: Boolean get() = status == NearbyStatus.AwaitingPermission || status == NearbyStatus.ConfirmApproximate ||
@@ -47,6 +52,7 @@ internal data class NearbyForm(
 internal class NearbySearchViewModel(
     private val cache: LastSearchRepository,
     private val locate: suspend () -> SearchLocation?,
+    private val retainOrigin: Boolean = false,
     loadSearch: () -> NearbySearch,
 ) : ViewModel() {
     private val search by lazy(loadSearch)
@@ -139,6 +145,7 @@ internal class NearbySearchViewModel(
                 return@launch
             }
             val results = searching.copy(
+                origin = if (retainOrigin && result.stations.isNotEmpty()) SearchOrigin(location.point) else null,
                 status = NearbyStatus.Results, stationsByPrice = result.stations, coverageWarning = result.coverageWarning,
             )
             if (!result.canSave) {

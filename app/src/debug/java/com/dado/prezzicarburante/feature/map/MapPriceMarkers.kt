@@ -29,6 +29,7 @@ internal class MarkerPriceFormat {
 internal class MarkerLayout(capacity: Int) {
     private val boxes = FloatArray(capacity * 4)
     private var used = 0
+    private var hasReference = false
     var left = 0f
         private set
     var top = 0f
@@ -36,6 +37,15 @@ internal class MarkerLayout(capacity: Int) {
 
     fun reset() {
         used = 0
+        hasReference = false
+    }
+
+    fun reservePoint(x: Float, y: Float, radius: Float) {
+        hasReference = true
+        boxes[used++] = x - radius
+        boxes[used++] = y - radius
+        boxes[used++] = x + radius
+        boxes[used++] = y + radius
     }
 
     fun place(
@@ -45,13 +55,19 @@ internal class MarkerLayout(capacity: Int) {
         val maxLeft = screenWidth - width - gap
         if (x !in 0f..screenWidth || y !in 0f..screenHeight || maxLeft < gap) return false
         left = (x - width / 2).coerceIn(gap, maxLeft)
-        val above = y >= height + 2 * gap
-        top = if (above) y - gap - height else y + gap
-        if (top + height + gap > screenHeight) return false
         val right = left + width
+        var above = y - gap - height
+        var below = y + gap
+        // Allow a station at the reference itself. Move its price clear of the icon.
+        if (hasReference && left < boxes[2] + gap && right + gap > boxes[0]) {
+            if (above < boxes[3] + gap && above + height + gap > boxes[1]) above = boxes[1] - gap - height
+            if (below < boxes[3] + gap && below + height + gap > boxes[1]) below = boxes[3] + gap
+        }
+        top = if (above >= gap) above else below
+        if (top + height + gap > screenHeight) return false
         val start = minOf(y, top)
         val end = maxOf(y, top + height)
-        var index = 0
+        var index = if (hasReference) 4 else 0
         while (index < used) {
             if (left < boxes[index + 2] + gap && right + gap > boxes[index] &&
                 start < boxes[index + 3] + gap && end + gap > boxes[index + 1]

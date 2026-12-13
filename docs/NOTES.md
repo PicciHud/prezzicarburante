@@ -14,7 +14,7 @@ At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#de
 
 The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The owner reported a successful [step 3A build and check](#debug-map-search-results) at `b00eace`. At `8bff18a` the [step 3B build and offline check](#debug-map-camera) passed. Municipality framing initially failed on device. [Step 3B.1](#temporary-map-diagnostics) identified a zero pair in one device case. All three initial cameras aligned with the supplied extents. The owner confirmed correct framing and “Mostra tutti” at `2ae9670` in [step 3B.2](#municipality-framing-checks). Step 3B is complete. The owner approved [step 3C](#debug-map-price-markers). At `917aa7a` the owner confirmed the build, marker checks, six assets, correct prices and a working map. The [step 3C.1 analysis](#municipality-membership-handoff) explains the original outlier.
 
-The owner approved checking municipal results against ISTAT boundaries. The owner verified [step 3C.2 packaging](#municipal-asset-handoff) at `4b9870e`. The owner reported a successful build, passing [Kotlin reader check](#municipal-reader-handoff) and verified assets at `f1711ea`. The [step 3C.2a municipal filter](#municipal-filter-handoff) now covers live and restored results. Build and device verification for this integration are pending.
+The owner approved checking municipal results against ISTAT boundaries. The owner verified [step 3C.2 packaging](#municipal-asset-handoff) at `4b9870e`. The owner reported a successful build, passing [Kotlin reader check](#municipal-reader-handoff) and verified assets at `f1711ea`. The [step 3C.2a municipal filter](#municipal-filter-handoff) now covers live and restored results. The owner reported a working map including nearby radius behaviour. Full build and suite results for that revision remain unconfirmed. Verify the [map usability changes](#map-usability-handoff) before the next phase.
 
 ## Repository privacy review
 
@@ -371,6 +371,24 @@ python3 -B tools/check_map_device.py suites
 3. Reopen offline after a mixed result. The eligible rows and acquisition time should survive. Counts from the earlier live response should be gone. A failed refresh should retain matching checked rows. Change filters and confirm that stale rows and warnings clear. Report only anonymous outcomes. Do not send locations, logs or screenshots.
 
 Wait for owner results and “avanti” before step 3C.2b, which separates the radius controls. The owner also approved removing the reduced camera fit, “Mostra tutti” and diagnostics in step 3C.2c. These are still present in step 3C.2a. Price colours and station selection remain separate steps.
+
+### Map usability handoff
+
+**13 December 2026, following `7874e88`.** The owner reported that the map worked, including the nearby radius, and requested three adjustments before step 3C.2b. The list and radius logic are unchanged. No raw device results or images are stored. The owner explicitly approved an indicative interior point from ISTAT for municipality searches.
+
+- The credit surface now spans the full width and follows the navigation surface in both themes. The previous end-aligned, elevated surface wrapped its content and left an uneven margin. All three attribution links remain visible. The debug diagnostics remain available below the map until the scheduled removal.
+- A [local reference](DATA_SOURCES.md#map-reference-points) distinguishes a precise or approximate nearby origin from the indicative municipal centre. The map legend explains the symbol. No new location request or tracking is involved.
+- The [short notice](SPEC.md#map) separates one-session access from remembered access. Settings retains help and reset. The [preference](DATA_SOURCES.md#map-notice-preference) survives an in-place update with retained app data. A fresh installation starts without acceptance.
+
+**Local evidence.** A Python replay of the centre algorithm decoded the current asset and projected the resulting reference points back onto the millimetre grid. All 7,894 territories returned an interior point. The signed centroid worked for 7,731 and the interior span fallback for 163. This checks the geometry approach independently of Kotlin. The six map source assets still match their pins.
+
+**Owner verification pending.** Use the [strict build, APK checks and in-place update commands](#municipal-filter-handoff). The expanded `:app:checkMapSearchResults` covers an interior centre, a hole, a coincident price, framing and the absence of a restored origin. The Room suite checks that the origin stays transient. The Settings suite checks session access, opt-in, reopening, reset, preservation of other keys and simulated failures using a disposable store.
+
+1. With an eligible public municipality result, open the tab and return without accepting. Verify the short notice, then choose session access. Check the purple diamond and price labels on zoom and rotation. Confirm the full-width credits and working links in both themes. Opening attribution links visits external sites.
+2. Reset in Settings. Choose “Apri e non mostrare più”, reopen after process restart and repeat the in-place app update. Verify direct map access with results, then reset and check that the notice returns. Do not uninstall or clear data for this check.
+3. Only if comfortable with the area disclosure, check the blue point for a new precise search or hollow ring for approximate access. After process restart a saved nearby result has no position icon. Verify no location prompt on map entry. Share only anonymized pass or failure summaries.
+
+Wait for the owner’s verification and “avanti” before separating radius controls. The approved step 3C.2c cleanup and price colours remain separate.
 
 ## Current implementation
 

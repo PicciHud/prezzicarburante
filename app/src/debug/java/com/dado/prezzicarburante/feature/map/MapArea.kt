@@ -4,8 +4,9 @@ import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import kotlin.math.asinh
 import kotlin.math.tan
 
-/** Geographic bounds of the visible station results, independent of their ordering. */
+/** Geographic bounds include the optional reference and are independent of station order. */
 internal data class MapArea(val north: Double, val east: Double, val south: Double, val west: Double) {
+    override fun toString() = "MapArea"
     val singlePoint: Boolean get() = north == south && east == west
 }
 
@@ -29,7 +30,9 @@ private fun MapArea.projectedSpan(): Double {
 internal fun MapSearchResults.mapFraming(): MapFraming? {
     if (stations.isEmpty()) return null
     val locations = stations.map { checkNotNull(it.location) }
-    val full = locations.bounds()
+    fun List<StationCoordinates>.withReference(): MapArea =
+        (reference?.point?.let { this + it } ?: this).bounds()
+    val full = locations.withReference()
     if (radiusKm != null || locations.size < 5 || full.singlePoint) return MapFraming(full)
 
     // Only a unique extreme can shrink the bounds. Skip one row at a time, never a group.
@@ -41,7 +44,7 @@ internal fun MapSearchResults.mapFraming(): MapFraming? {
     )
     val limit = full.projectedSpan() * 0.4
     val reduced = candidates.map { index ->
-        locations.filterIndexed { i, _ -> i != index }.bounds()
+        locations.filterIndexed { i, _ -> i != index }.withReference()
     }.singleOrNull { candidate ->
         // Keep equality at the 60% boundary despite rounding in the projection.
         limit - candidate.projectedSpan() > 1e-14

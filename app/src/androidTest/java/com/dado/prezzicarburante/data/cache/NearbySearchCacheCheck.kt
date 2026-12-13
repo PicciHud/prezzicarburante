@@ -59,7 +59,7 @@ internal suspend fun verifyNearbySearchCache(
         val failure = OspzHttpResponse(503, "")
         val centre = StationCoordinates(45.56176087890731, 9.053292274475098)
         var reply: suspend (String) -> OspzHttpResponse = { if (it == "MI") milan else failure }
-        val vm = NearbySearchViewModel(cache, { SearchLocation(centre, null) }) {
+        val vm = NearbySearchViewModel(cache, { SearchLocation(centre, null) }, retainOrigin = true) {
             NearbySearch(selector) { _, body ->
                 reply(Json.parseToJsonElement(body).jsonObject.getValue("province").jsonPrimitive.content)
             }
@@ -72,6 +72,7 @@ internal suspend fun verifyNearbySearchCache(
         check(town.state.value.mode == ServiceMode.Both && dao.read() == previous)
         fun start(fuel: SearchFuel = initial.fuel) {
             vm.prepare(fuel, initial.mode)
+            check(vm.state.value.origin == null)
             vm.permissionResult(preciseGranted = true, approximateGranted = true)
         }
         suspend fun runSearch(fuel: SearchFuel = initial.fuel): NearbyForm {
@@ -82,6 +83,7 @@ internal suspend fun verifyNearbySearchCache(
         }
 
         val partial = runSearch()
+        check(partial.origin?.point == centre)
         check(partial.coverageWarning == R.string.nearby_partial_coverage && partial.stations?.size == 2)
         check(partial.sort == NearbySort.Price && partial.savedAt == null)
         vm.changeSort(NearbySort.Distance)
@@ -94,6 +96,7 @@ internal suspend fun verifyNearbySearchCache(
 
         reply = { if (it == "MI") milan else empty }
         val complete = runSearch()
+        check(complete.origin?.point == centre)
         check(complete.sort == NearbySort.Distance)
         check(complete.stations?.map { it.station.id } == listOf(3555L, 27031L))
         val saved = checkNotNull(dao.read())
@@ -130,6 +133,7 @@ internal suspend fun verifyNearbySearchCache(
 
         reply = { empty }
         val noMatches = runSearch(SearchFuel.Diesel)
+        check(noMatches.origin == null)
         val savedEmpty = checkNotNull(dao.read())
         check(savedEmpty.search == saved.search.copy(fuelId = 2, fetchedAt = checkNotNull(noMatches.savedAt).toEpochMilli()))
         check(savedEmpty.stations.isEmpty() && savedEmpty.offers.isEmpty())
@@ -207,7 +211,7 @@ private suspend fun verifyNearbyRestore(dao: LastSearchDao, catalogue: Municipal
     val form = town.state.first { it.status != SearchStatus.Restoring }
     check(form.status == SearchStatus.Idle && form.savedAt == null && form.stations == null)
     check(form.fuel == SearchFuel.Lpg && form.mode == ServiceMode.Served)
-    val restored = expected.copy(status = NearbyStatus.Restored, sort = NearbySort.Price)
+    val restored = expected.copy(status = NearbyStatus.Restored, sort = NearbySort.Price, origin = null)
     nearby.onListHidden()
     check(nearby.state.value == restored)
     val updated = AppSettings(fuel = PreferredFuel.Methane, mode = PreferredServiceMode.Both, radiusKm = 15).searchDefaults()

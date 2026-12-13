@@ -1,5 +1,6 @@
 package com.dado.prezzicarburante.feature.map
 
+import android.content.Context
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -10,29 +11,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.InitializerViewModelFactoryBuilder
 import androidx.lifecycle.viewmodel.initializer
 import com.dado.prezzicarburante.MapTab
 import com.dado.prezzicarburante.R
+import com.dado.prezzicarburante.data.map.MapNoticeRepository
+import com.dado.prezzicarburante.data.settings.SettingsDataStore
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
 import com.dado.prezzicarburante.feature.settings.AboutEntry
 import com.dado.prezzicarburante.feature.settings.AboutLink
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
-private class MapNoticeViewModel : ViewModel() {
-    private val decision = MutableStateFlow(false)
-    val accepted = decision.asStateFlow()
-
-    fun accept() { decision.value = true }
-    fun reset() { decision.value = false }
-}
-
-internal fun InitializerViewModelFactoryBuilder.addMapModel() {
-    initializer { MapNoticeViewModel() }
+internal fun InitializerViewModelFactoryBuilder.addMapModel(app: Context) {
+    initializer { MapNoticeViewModel(MapNoticeRepository(SettingsDataStore.open(app))) }
 }
 
 internal fun createMapTab(models: ViewModelProvider): MapTab? {
@@ -40,22 +32,28 @@ internal fun createMapTab(models: ViewModelProvider): MapTab? {
     return MapTab(
         label = R.string.nav_map,
         icon = R.drawable.ic_map,
+        municipalityCentre = ::municipalityCentre,
         screen = { onExit ->
-            val accepted by notice.accepted.collectAsState()
+            val decision by notice.state.collectAsState()
             // The activity initializes both search models before composing the tabs.
             val search = remember(models) { models[MunicipalitySearchViewModel::class.java] }
             val nearby = remember(models) { models[NearbySearchViewModel::class.java] }
             val townForm by search.state.collectAsState()
             val nearbyForm by nearby.state.collectAsState()
             val results = remember(townForm, nearbyForm) { mapSearchResults(townForm, nearbyForm) }
-            MapScreen(results, mapSearchPending(townForm, nearbyForm), accepted, notice::accept, onExit)
+            MapScreen(
+                results, mapSearchPending(townForm, nearbyForm), decision,
+                notice::acceptSession, notice::remember, notice::reset, onExit,
+            )
         },
         information = {
-            val accepted by notice.accepted.collectAsState()
+            val decision by notice.state.collectAsState()
             HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-            AboutEntry(R.string.map_notice_title, stringResource(R.string.map_notice)) {
+            val explanation = stringResource(R.string.map_notice) + "\n\n" + stringResource(R.string.map_trial)
+            AboutEntry(R.string.map_notice_title, explanation) {
                 AboutLink(R.string.map_policy, R.string.map_policy_url)
-                if (accepted) {
+                if (decision == MapDecision.ResetError) Text(stringResource(R.string.map_reset_error))
+                if (decision.accepted || decision == MapDecision.ResetError || decision == MapDecision.ReadError) {
                     TextButton(onClick = notice::reset) { Text(stringResource(R.string.map_reset)) }
                 }
             }
