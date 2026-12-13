@@ -12,7 +12,7 @@ The owner completed device verification for settings and lint at `d57a52c` on `f
 
 At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update.
 
-The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. The change to keep the map light in all themes awaits a build and visual check.
+The [policy](#debug-map-resource-checks), [HTTP](#debug-map-http-checks), [privacy](#debug-map-storage-review) and [session](#debug-map-session-checks) checks passed through `bd4999f`. At `63d7b12` the owner reported a successful step 2D build, expanded session check and asset verification. The owner reported passing [step 2E device checks](#debug-map-device-checks) on the original preview. At `26cc538` the owner confirmed the build, all six assets and a light map in all three themes. Step 2E is complete. The [next proposal](#map-search-proposal) concerns the results shared by the list and the map.
 
 ## Repository privacy review
 
@@ -157,7 +157,7 @@ Repeat the [APK asset check](#debug-style-checks) after the build. Do not infer 
 
 **Step 2E approved on 13 December 2026.** The owner reported that the Settings and Room suites passed and confirmed that the saved search and preferences survived the in-place update. The owner also reported that the manual map checks passed. The [storage and log observations](DATA_SOURCES.md#debug-map-package-verification) matched expectations at both checkpoints.
 
-**Readability follow-up.** The owner found the Dark style difficult to read and requested a light map even in dark mode. The [debug preview](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) now always selects Liberty. After a strict build and in-place update, verify that the map stays light and legible with light, dark and system themes, while the app controls follow the theme. Keep existing data and skip the first-use baseline on this installation.
+**Readability follow-up.** The owner found the Dark style difficult to read and requested a light map even in dark mode. The [debug preview](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) now always selects Liberty. At `26cc538` the owner reported a successful build, six verified assets and correct light rendering with light, dark and system themes. The local asset check also matched all six files in source and APK. The available debug lint report showed zero errors and the three deferred warnings.
 
 **Original step 2E procedure.** The following checks apply to the two debug APKs from `63d7b12`. The [owner-run helper](../tools/check_map_device.py) needs Python 3 and one authorized ADB target. The helper is independent of the APKs. No rebuild is needed for the helper alone. Keep raw logs, screenshots, paths and device details private.
 
@@ -184,6 +184,14 @@ python3 -B tools/check_map_device.py after
 ```
 
 6. Report only the fixed summaries and which manual checks passed or failed. Review unexpected files, retained rows or log matches before proceeding. An unavailable check remains unverified. Read the [limits of these observations](DATA_SOURCES.md#debug-map-package-verification). Station overlays and shared search state follow the trial and require a separate decision.
+
+### Map search proposal
+
+**Proposed step 3A, pending owner decision.** Use the results currently displayed in “Lista” as the only input to the debug map. The [list](../app/src/main/java/com/dado/prezzicarburante/feature/search/MunicipalitySearchScreen.kt) shows nearby results whenever `NearbyStatus` is not `Hidden`. Otherwise it shows municipality results. A separate Room read could show an older search because [partial nearby results](../app/src/main/java/com/dado/prezzicarburante/feature/search/NearbySearchViewModel.kt) remain in memory. An active nearby search without results must never fall back to a hidden municipality list.
+
+- First add a pure Kotlin function in `src/debug` under `feature.map` and an offline check in `src/testDebug` in the same package. Derive map data from the existing `SearchForm` and `NearbyForm`. Keep the selected fuel, service mode, visible station order, filtered offers and coverage warning. Omit user coordinates and distances. No new state store, location lookup, MIMIT request or map request is needed for this step.
+- Check restored results, filter changes, active nearby searches, partial coverage, missing coordinates and return to municipality results. Distinguish no search, a completed empty search and results without usable station coordinates. Count omitted stations without removing any from the list.
+- Keep the preview unchanged during the offline step. Before connecting the camera to search results, review the [proposed behaviour](SPEC.md#map) and explain that showing nearby results can reveal the search area to the provider. Price markers, selection and clustering follow separately.
 
 ## Current implementation
 

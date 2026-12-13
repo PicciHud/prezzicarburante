@@ -28,7 +28,7 @@ At `bd4999f` the owner reported a successful step 2C.5 build and passing [integr
 
 At `63d7b12` the owner reported a successful step 2D build, a passing [expanded session check](docs/NOTES.md#debug-map-preview) and six matching assets in source and APK. The [debug-only AndroidView preview](docs/SPEC.md#map) starts at a public Arese reference point. Keep release navigation free of map UI and SDK dependencies.
 
-During [step 2E device verification](docs/NOTES.md#debug-map-device-checks), the owner reported that the Settings and Room suites passed and the saved search and preferences survived the in-place update. The manual checks passed, but the owner found Dark hard to read. The preview now uses Liberty in every theme. The follow-up build and visual check are pending. Station overlays and shared search state remain deferred.
+During [step 2E device verification](docs/NOTES.md#debug-map-device-checks), the owner reported that the Settings and Room suites passed and the saved search and preferences survived the in-place update. The manual checks passed, but the owner found Dark hard to read. At `26cc538` the owner confirmed the build, all six assets and a light Liberty map in all three themes. Step 2E is complete. The [proposed search integration](docs/NOTES.md#map-search-proposal) awaits a decision before implementation.
 
 The owner accepted the residual FreeType risk for the debug experiment only. **Before any public distribution of a build containing MapLibre, repeat the [native security review](docs/DATA_SOURCES.md#native-security-review) and obtain explicit owner approval.** Bundled styles reduce exposure to remote fonts without fixing native vulnerabilities. Show the [first-use privacy notice](docs/SPEC.md#map) before any map request.
 

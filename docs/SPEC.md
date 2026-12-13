@@ -108,7 +108,7 @@ A successful response replaces the search offers with every offer returned for t
 
 **First use.** Before contacting OpenFreeMap, explain that the provider and its CDN can see the IP address and infer the viewed area and zoom. “Torna alla lista” or Back leaves without loading. “Continua e carica” authorizes loading for the current activity session, including reopening the tab and rotating the device. Acceptance stays in memory and expires with the activity's ViewModel. “Impostazioni” repeats the explanation, links to the provider policy and offers a reset for the next opening. No decision is saved to DataStore, Room or the instance state.
 
-“Licenze” opens the bundled notices without needing a connection or acceptance. The preview displays linked credits for OpenFreeMap, © OpenMapTiles and © OpenStreetMap contributors. If the preview cannot start, offer “Riprova” and “Torna alla lista”. The list and external directions remain available. The original [build](NOTES.md#debug-map-preview) and [device checks](NOTES.md#debug-map-device-checks) passed. The updated style selection awaits verification.
+“Licenze” opens the bundled notices without needing a connection or acceptance. The preview displays linked credits for OpenFreeMap, © OpenMapTiles and © OpenStreetMap contributors. If the preview cannot start, offer “Riprova” and “Torna alla lista”. The list and external directions remain available. The original [build](NOTES.md#debug-map-preview) and [device checks](NOTES.md#debug-map-device-checks) passed. At `26cc538` the owner confirmed that the map stays light with light, dark and system themes.
 
 **Planned station integration after the trial.**
 
@@ -117,7 +117,7 @@ A successful response replaces the search offers with every offer returned for t
 - Clustering at low zoom levels or when markers overlap; individual markers at higher zoom levels. Choose the solution based on the capabilities of the selected MapLibre version. Do not add another library without first verifying that it is necessary.
 - Consistent selection between Map and List. Proper handling of zoom, visible area, and search results.
 
-**[DA CONFERMARE] Search integration.** Fit the view to stations with valid coordinates and keep all results available in “Lista”. If no stations have usable coordinates, explain this without choosing an arbitrary centre. Switching tabs or moving the map should never request location or repeat the fuel search.
+**[DA CONFERMARE] Search integration.** Use the [active list results](NOTES.md#map-search-proposal), including partial coverage warnings. Fit the view to stations with valid coordinates and keep all results available in “Lista”. If no stations have usable coordinates, explain this without choosing an arbitrary centre. Switching tabs or moving the map should never request location or repeat the fuel search.
 
 Keep linked credits for OpenFreeMap, © OpenMapTiles and © OpenStreetMap contributors visible in a map corner, including when a station card is open. Provide offline access to the [style notices](../app/src/debug/assets/map/NOTICE.txt) from the map. Keep fuel data attribution separate. Make the same privacy information available in “Impostazioni”. If the basemap cannot load, explain the failure and keep the list, saved search and external directions available. [Privacy and network proposal](DATA_SOURCES.md#map-network-and-storage-proposal)
 
