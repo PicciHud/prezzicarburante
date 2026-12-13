@@ -2,7 +2,7 @@
 
 ## Current handoff
 
-The last device-verified app revision is `d57a52c` on `feature/android-bootstrap`. Commit `07105a1` recorded the results. The owner merged the branch into `main` at `7ce4e44` and created `feature/map` from that merge. The settings and lint work is complete. No device checks remain for this scope.
+The owner completed device verification for settings and lint at `d57a52c` on `feature/android-bootstrap`. Commit `07105a1` recorded the results. The owner merged the branch into `main` at `7ce4e44` and created `feature/map` from that merge.
 
 - **Implemented.** “Lista” and “Impostazioni” use manual Compose navigation. DataStore saves the theme and three search defaults. Room v3 restores the last complete search with its original filters. “Informazioni” includes the verified project license link.
 - **Verified.** The [strict debug build](#lifecycle-verification) and both nearby checks passed. The owner confirmed both instrumentation suites, offline restoration, preferences, rotation, navigation and the station destination in the external maps app. Lint reported zero errors and three warnings.
@@ -10,7 +10,7 @@ The last device-verified app revision is `d57a52c` on `feature/android-bootstrap
 - **Map step 2A.** The strict build at `c846f9a` passed. Inspection of the [debug APK](DATA_SOURCES.md#debug-map-dependency) confirmed MapLibre Native OpenGL 13.8.0 and the approved permissions. The [planned map](SPEC.md#map) and first-use notice have no UI yet.
 - **[DA CONFERMARE] Release.** The version code formula and first release version remain open. The app build script currently declares neither `versionName` nor `versionCode`.
 
-The [step 2C.1 build and dependency checks](#debug-okhttp-checks) passed at `2684bc1`. Device checks for cold start, settings, Room and offline restoration are pending. The earlier device checks cover the app before the SDK addition.
+At `2684bc1` the [step 2C.1 build, dependency checks and both device suites](#debug-okhttp-checks) passed. The owner confirmed settings persistence after a clean installation. Check offline restoration and data retention on the next in-place update. Step 2C.2 awaits approval.
 
 ## Repository privacy review
 
@@ -96,7 +96,9 @@ for configuration in debugCompileClasspath debugRuntimeClasspath releaseRuntimeC
 done
 ```
 
-**Pending device checks.** Keep the installed app and its saved search. Update both APKs in place and run the [settings and Room suites](#settings-repository-checks). With connectivity and location disabled, launch the app from a stopped state. Verify that the saved settings and last complete search are restored without a permission prompt or a new location lookup. Map rendering remains a later check.
+**Device results on 13 December 2026.** The owner had uninstalled the previous app before installing both APKs built at `2684bc1`. The [settings and Room suites](#settings-repository-checks) both returned success (code `-1`). The settings repository, settings ViewModel and last-search cache checks passed. The owner also confirmed normal operation and that settings persisted after closing and reopening the app. The Room suite uses disposable databases. This run could not test retention of the previous installation's data.
+
+**Next in-place update.** Keep the app installed, save a complete search and note the selected preferences. After updating, launch from a stopped state with connectivity and location disabled. Check that the preferences and search are restored without a permission prompt or a new location lookup. This offline scenario was not separately confirmed for `2684bc1`.
 
 **Next steps, pending approval.** Define the resource policy and offline tests in 2C.2, the HTTP client and response validation in 2C.3, storage and logging controls in 2C.4 and combined checks in 2C.5. Plan an `AndroidView` rendering test at a public reference point in 2D and [device checks](DATA_SOURCES.md#map-verification-plan) including reconnection without Wi-Fi permission in 2E. Proposed debug packages are `data.map` for resource policy, styles and storage and `feature.map` for UI, state and attribution. Agree on these before adding code. Station overlays and shared search state follow the trial.
 

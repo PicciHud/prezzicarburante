@@ -580,7 +580,7 @@ The Android variant requests [Okio 3.18.1](https://repo.maven.apache.org/maven2/
 
 **Resolution at `2684bc1`.** The [owner's dependency reports](NOTES.md#debug-okhttp-checks) confirmed OkHttp 5.5.1 on both debug classpaths. The local debug lint model confirmed `okhttp-android:5.5.1`, Okio JVM 3.18.1 and Kotlin stdlib 2.5.0 on both, plus Startup 1.2.0 at runtime. Ten of the eleven new verification entries matched files in the local Gradle cache, including the Kotlin JDK7 POM. The remaining entry covers Kotlin stdlib 2.1.21 module metadata, which was absent from this cache.
 
-The debug APK measured 85,000,264 bytes, up 253,031 bytes from step 2B. Its manifest contains one non-exported AndroidX Startup provider with one OkHttp initializer entry. The initializer class is present in DEX. AAPT2 confirmed the same Android permissions as in step 2A, including network state and excluding Wi-Fi state. All six map assets matched the reviewed bytes. These checks cover packaging. Startup behaviour and persistence still require device verification.
+The debug APK measured 85,000,264 bytes, up 253,031 bytes from step 2B. Its manifest contains one non-exported AndroidX Startup provider with one OkHttp initializer entry. The initializer class is present in DEX. AAPT2 confirmed the same Android permissions as in step 2A, including network state and excluding Wi-Fi state. All six map assets matched the reviewed bytes. The [clean-install device checks](NOTES.md#debug-okhttp-checks) covered both instrumentation suites and settings persistence across reopening. Retention across an update and offline restoration remain unverified for this revision.
 
 #### Map network and storage proposal
 
