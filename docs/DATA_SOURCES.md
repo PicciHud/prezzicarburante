@@ -625,11 +625,11 @@ The offline [information section](SPEC.md#settings) distinguishes the [MIMIT ope
 
 ### Current station directions
 
-Station directions use the detail coordinates when available, otherwise the coordinates from the selected search result with the same station ID. Tapping “Indicazioni” passes only the station latitude and longitude to an external maps app through an Android `geo:` intent. The receiving app handles routing under its own permissions and privacy policy. Commit `3475d29` switched URI construction to Core KTX's `toUri()`. The owner [verified the destination](NOTES.md#lifecycle-verification) on the phone at `d57a52c`.
+Directions from the list use the detail coordinates when available, otherwise the coordinates from the selected search result with the same station ID. Tapping “Indicazioni” passes only the station latitude and longitude to an external maps app through an Android `geo:` intent. The receiving app handles routing under its own permissions and privacy policy. Commit `3475d29` switched URI construction to Core KTX's `toUri()`. The owner [verified the destination](NOTES.md#lifecycle-verification) on the phone at `d57a52c`.
 
 ### Planned in-app map
 
-**Review of 12 December 2026.** The initial evaluation covered MapLibre Native, OpenStreetMap data, OpenFreeMap as a replaceable provider, local styles and security. The owner subsequently approved the debug experiment below. External directions remain the only map feature available to users.
+**Review of 12 December 2026.** The initial evaluation covered MapLibre Native, OpenStreetMap data, OpenFreeMap as a replaceable provider, local styles and security. The owner subsequently approved the debug experiment below. External directions remain the only map feature in release builds.
 
 #### Debug map dependency
 
@@ -940,7 +940,15 @@ Draw visible dots first. Place the selected label first, then the remaining labe
 
 The [selection model](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MarkerSelection.kt) reuses one target per marker. Each frame records visible dot centres and only the rectangles of labels actually placed, including their outlines. The blue reference blocks station hits within its 15 dp halo. A label hit wins first. Otherwise choose the nearest dot centre within 24 dp, ignoring centres hidden by a label or the reference. At equal distance prefer the selected station, then price order and station ID. Overlapping dots may still require zoom or the list.
 
-Selection is an index scoped to one price-ordered marker list. It changes draw priority without reordering search data or recalculating prices. A new overlay or marker submission with changed inputs starts unselected. The app redraws locally without moving the camera, opening station details, looking up location or persisting or sending the tap or station ID. Normal basemap requests during camera movement still disclose the viewed area. See the [verification notes](NOTES.md#current-handoff).
+Selection is an index scoped to one price-ordered marker list. It changes draw priority without reordering search data or recalculating prices. A new overlay or marker submission with changed inputs starts unselected. The app redraws locally without moving the camera, requesting station details, looking up location or persisting or sending the tap or station ID. Normal basemap requests during camera movement still disclose the viewed area. See the [verification notes](NOTES.md#current-handoff).
+
+#### Map station card
+
+**Step 3E, debug only.** A confirmed selection passes the marker and its vertical half to the [map screen](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt). The marker index cannot identify a list row because the list can use distance order. The [lookup](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPriceMarkers.kt) requires one station with the same ID and coordinates. It applies the marker fuel and service filter, sorts a copy of the offers by price with missing values last and checks the first price against the marker. An ambiguous ID, missing station, changed coordinates, empty offer set or price mismatch yields no card.
+
+The card uses the active results, including restored and partial rows. It reuses the list’s title, price formatting and station `insertDate` in Europe/Rome. The retrieval time and individual offer validity dates are separate. No extra MIMIT request, Room read, location lookup or camera movement occurs. Compose keeps the selection only for this preview and result set. The overlay releases the callback when closed.
+
+Only a tap on “Indicazioni” invokes the [existing directions button](../app/src/main/java/com/dado/prezzicarburante/feature/search/StationDetailDialog.kt) with the selected search result’s coordinates. The [external app](#current-station-directions) receives no search origin, station ID or prices. Returning after a lifecycle stop recreates the map under the existing session rules.
 
 #### Map network and storage proposal
 

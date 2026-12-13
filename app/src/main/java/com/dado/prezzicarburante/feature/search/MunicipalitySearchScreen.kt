@@ -243,6 +243,12 @@ internal fun stationTitle(station: OspzStation): String {
 }
 
 @Composable
+internal fun stationCommunication(station: OspzStation): String =
+    station.insertDate?.let { date ->
+        stringResource(R.string.station_last_communication, italianDateTimeFormat.format(date))
+    } ?: stringResource(R.string.station_communication_missing)
+
+@Composable
 internal fun StationCard(station: OspzStation, selectedFuel: SearchFuel, distanceKm: Double? = null, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -251,10 +257,7 @@ internal fun StationCard(station: OspzStation, selectedFuel: SearchFuel, distanc
             distanceKm?.let {
                 Text(stringResource(R.string.nearby_distance, it), style = MaterialTheme.typography.bodyMedium)
             }
-            val communication = station.insertDate?.let { date ->
-                stringResource(R.string.station_last_communication, italianDateTimeFormat.format(date))
-            } ?: stringResource(R.string.station_communication_missing)
-            Text(communication, style = MaterialTheme.typography.bodySmall)
+            Text(stationCommunication(station), style = MaterialTheme.typography.bodySmall)
             for (fuel in station.fuels) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(modeLabel(fuel.isSelf)))

@@ -1,5 +1,7 @@
 package com.dado.prezzicarburante.feature.map
 
+import com.dado.prezzicarburante.data.mimit.OspzFuelPrice
+import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import java.math.BigDecimal
 import java.text.NumberFormat
@@ -8,11 +10,27 @@ import kotlin.math.roundToInt
 
 internal data class MapPriceMarker(val id: Long, val point: StationCoordinates, val thousandths: Long?)
 
+internal data class MapPick(val marker: MapPriceMarker, val cardAtTop: Boolean)
+
+private fun MapSearchResults.matchingOffers(station: OspzStation) =
+    station.fuels.filter { it.fuelId == fuel.portalId && mode.matches(it.isSelf) }
+
+// Marker order can differ from list order, especially for distance-sorted nearby results.
+internal fun MapSearchResults.stationFor(marker: MapPriceMarker): OspzStation? {
+    val station = stations.singleOrNull { it.id == marker.id } ?: return null
+    if (station.location != marker.point) return null
+    val offers = matchingOffers(station).sortedWith(
+        compareBy(nullsLast()) { offer: OspzFuelPrice -> offer.price?.value },
+    )
+    if (offers.isEmpty() || offers.first().price?.value != marker.thousandths) return null
+    return station.copy(fuels = offers)
+}
+
 // Price order also determines which labels get space first.
 internal fun MapSearchResults.priceMarkers(): List<MapPriceMarker> =
     stations.mapNotNull { station ->
         val point = station.location ?: return@mapNotNull null
-        val offers = station.fuels.filter { it.fuelId == fuel.portalId && mode.matches(it.isSelf) }
+        val offers = matchingOffers(station)
         if (offers.isEmpty()) return@mapNotNull null
         MapPriceMarker(station.id, point, offers.mapNotNull { it.price?.value }.minOrNull())
     }.sortedWith(compareBy(nullsLast()) { marker: MapPriceMarker -> marker.thousandths }.thenBy { it.id })

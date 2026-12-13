@@ -2,7 +2,7 @@
 
 ## Current handoff
 
-**13 December 2026 · `feature/map` · step 3D implemented, verification pending.** At `fe9a5f6` the owner confirmed a successful build, both device suites and correct prices and colours on the phone. Individual lint, Gradle and APK asset results were not reported separately. The owner previously reported passing tests at `b0dc46e` and a successful build, both suites and phone checks at `16a0d24`.
+**13 December 2026 · `feature/map` · step 3E implemented, verification pending.** At `e5183d9` the owner reported success for step 3D without separate test results. At `fe9a5f6` the owner confirmed a successful build, both device suites and correct prices and colours on the phone. Individual lint, Gradle and APK asset results were not reported separately. The owner previously reported passing tests at `b0dc46e` and a successful build, both suites and phone checks at `16a0d24`.
 
 - **3C.2b.** [Separate search controls](SPEC.md#separation-of-search-modes) keep the radius in the nearby form. Only “Cerca vicino a me” submits a location search. The municipal centre remains invisible. The precise dot and approximate ring remain blue.
 - **3C.2c.** The [map](SPEC.md#map) now fits every eligible station with a usable position and the optional reference. The [municipal filter](#municipal-filter-handoff) already checks membership, so a valid isolated station remains in the first view. Removed the reduced fit, “Mostra tutti”, its warning and the temporary diagnostic panel, camera sampling, resources and zero-pair flag. The owner explicitly approved deleting `MapDiagnostics.kt`. Zero pairs still count as unavailable. The consent flow, credits, permissions, assets and Room schema are unchanged.
@@ -10,9 +10,13 @@
 
 **Step 3D.** [Station selection](DATA_SOURCES.md#map-station-selection) highlights one dot and price without opening a detail request. The overlay gives that label priority during pan and zoom. Tap it again or tap empty space to clear it. The settings guide describes the gesture. No new permission, dependency, storage, network path or release feature.
 
-**Checks.** The cached MapLibre 13.8.0 archive matched the pinned checksum. Static inspection confirmed click registration, removal, projection and single-tap dispatch. The [offline test](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) covers hit priority, toggling, collisions, hidden targets, the blue reference, frame changes and edge placement. An independent Python model matched the 20 synthetic tap expectations and checked drawing order for every selection with 1–150 markers. Resource checks and all six source map hashes passed. These checks do not run Kotlin or Android.
+**3D checks.** The cached MapLibre 13.8.0 archive matched the pinned checksum. Static inspection confirmed click registration, removal, projection and single-tap dispatch. The [offline test](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) covers hit priority, toggling, collisions, hidden targets, the blue reference, frame changes and edge placement. An independent Python model matched the 20 synthetic tap expectations and checked drawing order for every selection with 1–150 markers. Resource checks and all six source map hashes passed. These checks do not run Kotlin or Android.
 
-**Next [DA CONFERMARE].** Run the [verification commands and device checks](#verification-commands), especially `:app:checkMapSearchResults`. Build, lint, APK and phone results remain open for step 3D. Wait for the owner's “avanti” before step 3E (station card). Clustering and list synchronization remain separate. The first release version and version code formula are still open.
+**Step 3E.** The [card](DATA_SOURCES.md#map-station-card) shows matching offers with the lowest first, station title, available address and last communication time. It shares the existing directions action. Closing clears the highlight. The camera and credits stay in place. No change to release behaviour, permissions, dependencies or persistence.
+
+**3E checks.** Extended `:app:checkMapSearchResults` for station identity, mismatches, filters, missing values, closing, restored results, sorting and partial coverage. Static checks covered the callback, shared directions action, resources and six source map assets. A separate Python model compared 183 marker and card pairs across three service filters and both coverage cases in the public Arese fixtures. These checks do not execute the Kotlin code.
+
+**Next [DA CONFERMARE].** Run the [verification commands and device checks](#verification-commands) for 3E, especially `:app:checkMapSearchResults` and phone checks 8–11. Build, lint, APK and device results are pending. Wait for the owner's “avanti” before 3F (clustering). List synchronization remains separate. The first release version and version code formula are still open.
 
 ## Repository privacy review
 
@@ -259,7 +263,7 @@ The owner approved checking [MIMIT town membership and ISTAT containment](DATA_S
 
 1. The owner confirmed the [municipal filter rules](#municipal-filter-handoff) for missing positions, border points and old snapshots. Separate the [two search modes](SPEC.md#separation-of-search-modes) without starting location access on mode selection. Test list, map, saved search, retry and empty results together.
 2. Step 3C.3 implements the price scale over the eligible map results.
-3. Step 3D adds selection. Cards and clustering remain pending.
+3. Steps 3D and 3E add selection and the station card. Clustering and list synchronization remain pending.
 
 ### Municipal compression handoff
 
@@ -354,8 +358,10 @@ python3 -B tools/check_map_device.py suites
 5. Confirm no radius in municipality search, no diamond or municipal legend and retained notice choice. Open “Vicino a me” and check [defaults and overrides](#search-defaults). Check Back without submitting, then reopen. No location access or previous municipal markers should appear in nearby mode before submission.
 6. Submit with “Cerca vicino a me”. Verify denial and retry. In an area suitable for sharing with the provider, check the precise blue dot or approximate ring. A restored search must show no position marker.
 7. Compare prices against the list for all service filters. Check stars for all tied minima, larger minimum dots, the colour progression, grey missing prices and the settings guide. Check a single price level where available. Pan the cheapest station off screen, zoom and change nearby sort order. Remaining markers must retain their colours. Verify contrast and label spacing in light and dark themes.
-8. Tap a price, then a different station dot, including one whose label was hidden. Check the ring, outline, price colours and minimum star. Tap again and tap empty space to clear. Test crowded and sparse views, edge labels and the blue reference. No detail dialog, lookup or recentering should follow a tap.
-9. Pan, pinch and double-tap to zoom. Verify selection follows its station without accidental changes or stale targets. Check that Back returns to the list and a recreated preview or different search opens unselected. Check the guide in Settings. Report only anonymous outcomes. Do not send locations, logs or screenshots.
+8. Tap a price, then a different station dot, including one whose label was hidden. Check the ring, outline, price colours and minimum star. Tap again and tap empty space to clear. Test crowded and sparse views, edge labels and the blue reference. The card should open without a full detail dialog, lookup or recentering.
+9. Pan, pinch and double-tap to zoom. Verify selection follows its station without accidental changes or stale targets. Check that Back returns to the list and a recreated preview or different search opens unselected. Check the guide in Settings.
+10. Compare the card with the list for municipality and nearby results, including distance sorting and a restored search after reconnecting. Check both individual service filters and “Entrambi”, the first price against the marker, units, address and station communication time. Check missing values where available.
+11. In both themes, tap dots in each half, switch stations and use “Chiudi”. Check scrolling in landscape and with larger text, map gestures outside the card and all three credits. Press “Indicazioni” and verify the external destination. If no map handler is installed, check the error. After a lifecycle stop expect a fresh preview. Report only anonymous outcomes. Do not send locations, logs or screenshots.
 
 ### Map usability handoff
 

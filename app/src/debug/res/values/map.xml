@@ -12,7 +12,7 @@
     <string name="map_incomplete">Nessun impianto da inquadrare nei dati ricevuti.</string>
     <string name="map_notice_title">Mappa online</string>
     <string name="map_notice">OpenFreeMap e la sua rete vedono il tuo indirizzo IP e possono dedurre zona e zoom. Con «Vicino a me» la zona può rivelare dove ti trovi. Le coordinate GPS restano sul dispositivo.</string>
-    <string name="map_trial">La stella su verde scuro indica il prezzo più basso della ricerca, anche a pari merito. Salendo di prezzo si passa dal verde chiaro al giallo e poi all’arancione. Il trattino su sfondo grigio indica un prezzo mancante. Con «Entrambi» vedi il minimo per impianto.\n\nTocca un prezzo o un punto per evidenziare l’impianto. Ripeti il tocco o tocca la mappa in uno spazio libero per deselezionarlo. Ingrandisci la mappa per distinguere i punti vicini.</string>
+    <string name="map_trial">La stella su verde scuro indica il prezzo più basso della ricerca, anche a pari merito. Salendo di prezzo si passa dal verde chiaro al giallo e poi all’arancione. Il trattino su sfondo grigio indica un prezzo mancante. Con «Entrambi» vedi il minimo per impianto.\n\nTocca un prezzo o un punto per aprire la scheda. «Indicazioni» apre un’app esterna con le coordinate dell’impianto. Per chiudere la scheda, tocca «Chiudi», lo stesso impianto o uno spazio libero sulla mappa.</string>
     <string name="map_decision">Puoi cambiare scelta in Impostazioni.</string>
     <string name="map_continue">Apri per questa sessione</string>
     <string name="map_remember">Apri e non mostrare più</string>

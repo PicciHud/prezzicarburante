@@ -100,8 +100,18 @@ internal class MapPreview(
     override fun onStop(owner: LifecycleOwner) = close()
     override fun onDestroy(owner: LifecycleOwner) = close()
 
-    fun updatePrices(data: Content, items: List<MapPriceMarker>, fuel: SearchFuel, reference: MapReference?) {
-        if (content === data) prices?.submit(items, fuel, reference)
+    fun updatePrices(
+        data: Content,
+        items: List<MapPriceMarker>,
+        fuel: SearchFuel,
+        reference: MapReference?,
+        onPick: (MapPick?) -> Unit,
+    ) {
+        if (content === data) prices?.submit(items, fuel, reference, onPick)
+    }
+
+    fun clearSelection(data: Content) {
+        if (content === data) prices?.clearSelection()
     }
 
     fun mount(context: Context, data: Content): FrameLayout {

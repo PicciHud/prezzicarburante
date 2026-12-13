@@ -78,7 +78,7 @@ private fun StationOffer(offer: OspzFuelPrice, showValidity: Boolean) {
 }
 
 @Composable
-private fun DirectionsButton(location: StationCoordinates) {
+internal fun DirectionsButton(location: StationCoordinates) {
     val context = LocalContext.current
     TextButton(onClick = {
         val point = "${location.latitude},${location.longitude}"

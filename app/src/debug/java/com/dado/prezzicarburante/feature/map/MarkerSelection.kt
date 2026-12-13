@@ -20,6 +20,10 @@ internal class MarkerSelection(size: Int) {
     var selected = -1
         private set
 
+    fun clear() {
+        selected = -1
+    }
+
     // Place the selected price first and paint its dot last. Preserve the order of all other prices.
     fun indexAt(rank: Int): Int = when {
         selected < 0 || rank > selected -> rank

@@ -14,7 +14,7 @@ The owner merged `feature/android-bootstrap` into `main` at `7ce4e44` and create
 
 At `16a0d24` the owner reported a passing build, both device suites and correct phone behaviour for the [separate search controls](docs/SPEC.md#separation-of-search-modes). At `b0dc46e` the owner reported passing tests for the full map fit and removal of temporary controls. Keep the invisible municipal centre and blue nearby reference. At `fe9a5f6` the owner confirmed the build, both device suites and correct [price colours](docs/DATA_SOURCES.md#local-station-prices) and amounts on the phone. Preserve ties and the non-colour cue.
 
-Step 3D adds [map selection](docs/DATA_SOURCES.md#map-station-selection) in debug only. Keep taps local to the current overlay. Retain the price scale, camera gestures and blue reference. Wait for verification and the owner's “avanti” before step 3E (station card).
+At `e5183d9` the owner reported success for [map selection](docs/DATA_SOURCES.md#map-station-selection). Step 3E adds a [debug station card](docs/DATA_SOURCES.md#map-station-card). Keep the card local to the current results and share only station coordinates on explicit “Indicazioni”. Preserve camera gestures, colours, the blue reference and credits. Wait for verification and the owner's “avanti” before step 3F (clustering).
 
 ### Decisions to preserve
 

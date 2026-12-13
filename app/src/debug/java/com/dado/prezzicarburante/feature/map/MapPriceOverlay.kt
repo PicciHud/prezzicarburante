@@ -37,6 +37,7 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
     private var layout = MarkerLayout(0)
     private var selection = MarkerSelection(0)
     private var frameReady = false
+    private var onPick: ((MapPick?) -> Unit)? = null
 
     init {
         visibility = INVISIBLE
@@ -52,6 +53,7 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
     }
 
     fun release() {
+        onPick = null
         val previous = map ?: return
         map = null
         frameReady = false
@@ -71,8 +73,17 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
             return false
         }
         if (!selection.tap(tap.x, tap.y, 24 * dp)) return false
+        val index = selection.selected
+        val marker = markers?.getOrNull(index)
+        onPick?.invoke(marker?.let { MapPick(it, cardAtTop = pixels[2 * index + 1] >= height / 2.0) })
         invalidate()
         return true
+    }
+
+    fun clearSelection() {
+        selection.clear()
+        onPick?.invoke(null)
+        invalidate()
     }
 
     override fun onCameraMove() {
@@ -82,7 +93,13 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
 
     override fun onCameraIdle() = postInvalidateOnAnimation()
 
-    fun submit(items: List<MapPriceMarker>, selected: SearchFuel, anchor: MapReference?) {
+    fun submit(
+        items: List<MapPriceMarker>,
+        selected: SearchFuel,
+        anchor: MapReference?,
+        onPick: (MapPick?) -> Unit,
+    ) {
+        this.onPick = onPick
         if (markers === items && fuel == selected && reference == anchor) return
         reference = anchor
         markers = items
