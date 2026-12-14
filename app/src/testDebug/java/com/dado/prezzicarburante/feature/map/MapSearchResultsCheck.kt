@@ -34,7 +34,7 @@ object MapSearchResultsCheck {
         checkSelection()
         checkAmbiguousTaps()
         checkCentre(town)
-        println("Offline map results passed for active lists, coverage, reference points, full bounds, prices, colours, contrast, label placement, ambiguous taps, selection and station cards.")
+        println("Offline map results passed for active lists, coverage, reference points, full bounds, prices, colours, contrast, label placement, ambiguous taps, selection, station cards and list handoff.")
     }
 
     private fun checkCentre(town: SearchForm) {
@@ -109,6 +109,19 @@ object MapSearchResultsCheck {
         val members = selection.picked.map { checkNotNull(results.stationFor(sorted[it])) }
         check(members.map { it.id } == sorted.map { it.id })
         check(members.map { it.fuels.first().price?.value } == sorted.map { it.thousandths })
+        // Only a validated individual card can return to List, including a missing-price station.
+        check(results.listSelection(sorted, selection.picked) == null)
+        check(selection.choose(sorted.lastIndex))
+        val selected = checkNotNull(results.listSelection(sorted, selection.picked))
+        check(selected.stationId == unavailable.id && selected.rowIndex(form, NearbyForm()) == 0)
+        check(selected.rowIndex(form.copy(stations = rows + unavailable), NearbyForm()) == null)
+        check(selected.rowIndex(form.copy(status = SearchStatus.Loading), NearbyForm()) == null)
+        check(selected.rowIndex(SearchForm(), NearbyForm()) == null)
+        check(selected.rowIndex(form, NearbyForm(status = NearbyStatus.Idle)) == null)
+        check(results.copy(stations = listOf(station)).listSelection(sorted, selection.picked) == null)
+        check(results.listSelection(sorted, listOf(sorted.size)) == null)
+        selection.clear()
+        check(results.listSelection(sorted, selection.picked) == null)
         val marker = sorted.single { it.id == station.id }
         val ordered = listOf(self, served).sortedBy { checkNotNull(it.price).value }
         check(results.stationFor(marker) == station.copy(fuels = ordered))
@@ -387,6 +400,9 @@ object MapSearchResultsCheck {
         check(visible.fuel == fuel && visible.mode == ServiceMode.Self && visible.radiusKm == null)
         check(visible.stations == listOf(offers.first(), offers.last()) && visible.missingLocationCount == 1)
         check(visible.coverageWarning == null && town.stations == rows && rows.size == 3)
+        val markers = visible.priceMarkers()
+        val last = markers.indexOfFirst { it.id == rows.last().id }
+        check(visible.listSelection(markers, listOf(last))?.rowIndex(town, hidden) == rows.lastIndex)
         val unavailable = checkNotNull(mapSearchResults(town.copy(stations = listOf(missing)), hidden))
         check(unavailable.stations.isEmpty() && unavailable.missingLocationCount == 1)
         check(unavailable.mapArea() == null)
@@ -440,9 +456,14 @@ object MapSearchResultsCheck {
         check(byDistance.stations != byPrice.stations)
         val markers = byPrice.priceMarkers()
         check(markers.size == 39 && markers == byDistance.priceMarkers())
-        for (marker in markers) {
+        for ((index, marker) in markers.withIndex()) {
             val card = checkNotNull(byPrice.stationFor(marker))
             check(card == byDistance.stationFor(marker))
+            val selected = checkNotNull(byDistance.listSelection(markers, listOf(index)))
+            check(selected.rowIndex(town, restored) == byPrice.stations.indexOfFirst { it.id == marker.id })
+            check(selected.rowIndex(town, sorted) == byDistance.stations.indexOfFirst { it.id == marker.id })
+            check(selected.rowIndex(town, NearbyForm()) == null)
+            check(selected.rowIndex(town, sorted.copy(status = NearbyStatus.Searching)) == null)
             check(card.id == marker.id && card.location == marker.point)
             check(card.fuels.first().price?.value == marker.thousandths)
         }
@@ -480,6 +501,9 @@ object MapSearchResultsCheck {
         check(limited.stations.size == 34 && limited.stations == checkNotNull(partial.stations).map { it.station })
         check(limited.coverageWarning == R.string.nearby_partial_coverage)
         check(limited.priceMarkers().size == 34)
+        val partialPick = checkNotNull(limited.listSelection(limited.priceMarkers(), listOf(1)))
+        val partialIndex = checkNotNull(partialPick.rowIndex(town, partial))
+        check(limited.stations[partialIndex].id == partialPick.stationId)
         check(markers.count { limited.stationFor(it) != null } == 34)
         check(limited.mapArea() == bounds.copy(north = location(35748).latitude))
         val empty = partial.copy(stationsByPrice = emptyList())

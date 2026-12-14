@@ -2,13 +2,17 @@
 
 ## Current handoff
 
-**14 December 2026 · `feature/map` · Search reset verified.** Commit `5294492` implemented the [approved reset](SPEC.md#settings) for changes to fuel, service mode or radius, including the saved Room search. The first debug and release builds failed because the map exit callback assigned to a read-only value. Commit `3a018f2` fixed the callback by updating the saved navigation destination.
+**14 December 2026 · `feature/map` · Map to List awaiting verification.** The [direct return](DATA_SOURCES.md#map-to-list-selection) from a single map card highlights the station and scrolls if needed in either list. The owner chose an explicit “Mostra sulla mappa” action in the list detail dialog for the reverse direction. That step is pending. The existing list tap still requests full details from MIMIT.
+
+**Checks.** Extended `:app:checkMapSearchResults` for chooser dismissal and selection, absent or duplicate IDs, missing prices and positions, search modes, partial results and both nearby sort orders. A separate Python replay of the public Arese fixtures matched all 1,168 combinations of station, coverage, order and header count. String references and all six source map assets passed static checks. These checks do not run Kotlin or verify scrolling on Android.
+
+**Next.** Run the [verification commands](#verification-commands) and the [return checks](#map-to-list-device-checks). Wait for the owner's “avanti” before implementing the reverse direction.
+
+**Search reset verified.** Commit `5294492` implemented the [approved reset](SPEC.md#settings) for changes to fuel, service mode or radius, including the saved Room search. The first debug and release builds failed because the map exit callback assigned to a read-only value. Commit `3a018f2` fixed the callback by updating the saved navigation destination.
 
 **Owner report.** After the fix the owner reported success for the [build, asset checks and device suites](#verification-commands) and the [manual checks](#search-defaults) in both search modes, including offline restart. No separate lint counts were supplied. At `0a6ad48` the owner had also confirmed the coloured dots and bottom chooser on the phone.
 
 **Verification scope.** The Settings suite covers effective changes, retries and reopening with a [pending reset](DATA_SOURCES.md#search-reset). Room checks cover cancellation, clearing and reopening. Separate in-memory SQLite checks against schema v3 passed for cascading deletes, rollback and repeated removal of empty and populated searches. No manual process interruption was reported.
-
-**Next.** No outstanding reset work. Wait for the owner's “avanti” before another phase.
 
 **Earlier checks.** At `0b3af53` the owner confirmed a successful build, both device suites, the station card and directions on the phone. At `e5183d9` the owner reported success for step 3D without separate test results. At `fe9a5f6` the owner confirmed a successful build, both device suites and correct prices and colours on the phone. Individual lint, Gradle and APK asset results were not reported separately. The owner previously reported passing tests at `b0dc46e` and a successful build, both suites and phone checks at `16a0d24`.
 
@@ -50,7 +54,7 @@
 
 **Checks.** Source comparison with `63f5306` matched the price formatting, placement and drawing code. The debug map resource references, documentation links, all six source map assets and five device-helper tests passed. A separate Python simulation compared 5,000 taps against a distance-based reference. The Kotlin check now covers overlapping positions, ties, missing prices, the inclusive hit radius, covered points, selection, dismissal and frame replacement.
 
-**Deferred.** List synchronization remains separate. The first release version and version code formula are still open.
+**Deferred.** The first release version and version code formula are still open.
 
 ## Repository privacy review
 
@@ -404,6 +408,13 @@ If Android cannot find the target app but the test APK is present, repeat only `
 
 13. In a dense municipality verify individual coloured dots, the minimum star, no numbered circles and no counts beside prices. Tap a price near other dots for its card. Tap among close dots to open the chooser. Compare rows, prices, ties, missing values and units with the list. Repeat with nearby results sorted by distance. The chooser should stay price-ordered and never include the blue reference.
 14. Pick a non-first row. Confirm the correct card, highlight and directions. Close it and repeat with coincident points if available. Check that tapping the same set again or moving the map dismisses the chooser. Zoom in and tap a now isolated point for its card. Check rapid taps, a replacement search, clipping near the blue reference, landscape, large text and both themes. Report only anonymous outcomes.
+
+### Map to List device checks
+
+1. Use a public municipality with several results. Select a station outside the previous list viewport and tap “Lista”. Check the correct title, address, border and “Selezionato sulla mappa” without a detail dialog. Scroll away and verify there is no second jump.
+2. Repeat with Back, a fully visible row and a non-first choice from an ambiguous tap. Close the card or leave the chooser open before returning. Expect no highlight or automatic scroll in those two cases.
+3. If comfortable sharing the area with the provider, repeat with nearby results sorted by distance, including a restored search. Change the sort order in List and check that the highlight follows the station. Verify that changing a filter, starting a search or resetting preferences removes it. Reopening Map starts unselected.
+4. Check light and dark themes. Tap a list row and confirm the usual detail dialog still works. Report only anonymous outcomes.
 
 ### Map usability handoff
 

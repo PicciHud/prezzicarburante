@@ -17,7 +17,9 @@ A star on dark green marks the lowest price in the mapped results, including tie
 
 Each station has a small coloured dot. Tap a price or an isolated dot to see its station card. If a tap reaches several nearby dots, a bottom sheet lists the stations by price. Choose a row to open its card. Moving the map dismisses the chooser.
 
-The station card shows the station, available address and last communication time. It pairs each price with its service mode, cheapest first, using the map colours. “Entrambi” indicates that both modes are present. Drag the handle down or tap the close icon, the same station or empty space to clear the selection. Only “Indicazioni” sends the station coordinates to an external maps app. Open “Lista” for full details and offer validity dates.
+The station card shows the station, available address and last communication time. It pairs each price with its service mode, cheapest first, using the map colours. “Entrambi” indicates that both modes are present. Drag the handle down or tap the close icon, the same station or empty space to clear the selection. Only “Indicazioni” sends the station coordinates to an external maps app.
+
+With one station card open, tap “Lista” or use Back to find the highlighted station in the current list. This works locally. Tapping the list row sends the station ID to MIMIT for full details and offer validity dates.
 
 The initial view fits all stations with usable positions, including isolated ones. Zoom in to separate overlapping prices. Municipality views include the geographic centre when available without marking it. A blue dot or ring marks the precise or approximate position used for a nearby search. That position is absent from restored searches. Release builds have no map tab.
 

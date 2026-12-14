@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -24,6 +25,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.data.municipality.MunicipalityBoundary
+import com.dado.prezzicarburante.feature.search.MapListSelection
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchScreen
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
@@ -32,6 +34,7 @@ internal class MapTab(
     val label: Int,
     val icon: Int,
     val municipalityCentre: (MunicipalityBoundary) -> StationCoordinates?,
+    val selectedStation: () -> MapListSelection?,
     val screen: @Composable (onExit: () -> Unit) -> Unit,
     val information: @Composable () -> Unit,
 )
@@ -51,7 +54,17 @@ internal fun AppNavigation(
     val section = if (resetting) AppSection.Settings else destinationSection
     val sections = rememberSaveableStateHolder()
     val focus = LocalFocusManager.current
-    BackHandler(enabled = section != AppSection.List) { destinationSection = AppSection.List }
+    var listSelection by remember(resetting) { mutableStateOf<MapListSelection?>(null) }
+
+    fun navigate(destination: AppSection) {
+        // Capture the open card before leaving the preview. Never save a station in navigation state.
+        listSelection = if (section == AppSection.Map && destination == AppSection.List) {
+            map?.selectedStation?.invoke()
+        } else null
+        destinationSection = destination
+    }
+
+    BackHandler(enabled = section != AppSection.List) { navigate(AppSection.List) }
 
     val colors = MaterialTheme.colorScheme
     Scaffold(
@@ -70,7 +83,7 @@ internal fun AppNavigation(
                             if (section != destination) {
                                 focus.clearFocus()
                                 if (section == AppSection.List) nearby.onListHidden()
-                                destinationSection = destination
+                                navigate(destination)
                             }
                         },
                         icon = { Icon(painterResource(icon), contentDescription = null) },
@@ -88,8 +101,10 @@ internal fun AppNavigation(
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             sections.SaveableStateProvider(section.name) {
                 when (section) {
-                    AppSection.List -> MunicipalitySearchScreen(search, nearby, onNearby)
-                    AppSection.Map -> map?.screen?.invoke { destinationSection = AppSection.List }
+                    AppSection.List -> MunicipalitySearchScreen(search, nearby, onNearby, listSelection) {
+                        listSelection = null
+                    }
+                    AppSection.Map -> map?.screen?.invoke { navigate(AppSection.List) }
                     AppSection.Settings -> settingsContent()
                 }
             }

@@ -18,6 +18,7 @@ import com.dado.prezzicarburante.MapTab
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.map.MapNoticeRepository
 import com.dado.prezzicarburante.data.settings.SettingsDataStore
+import com.dado.prezzicarburante.feature.search.MapListSelection
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
 import com.dado.prezzicarburante.feature.settings.AboutEntry
@@ -29,10 +30,12 @@ internal fun InitializerViewModelFactoryBuilder.addMapModel(app: Context) {
 
 internal fun createMapTab(models: ViewModelProvider): MapTab? {
     val notice = models[MapNoticeViewModel::class.java]
+    var selected: MapListSelection? = null
     return MapTab(
         label = R.string.nav_map,
         icon = R.drawable.ic_map,
         municipalityCentre = ::municipalityCentre,
+        selectedStation = { selected },
         screen = { onExit ->
             val decision by notice.state.collectAsState()
             // The activity initializes both search models before composing the tabs.
@@ -44,7 +47,7 @@ internal fun createMapTab(models: ViewModelProvider): MapTab? {
             MapScreen(
                 results, mapSearchPending(townForm, nearbyForm), decision,
                 notice::acceptSession, notice::remember, notice::reset, onExit,
-            )
+            ) { selected = it }
         },
         information = {
             val decision by notice.state.collectAsState()

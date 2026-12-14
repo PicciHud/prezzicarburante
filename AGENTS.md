@@ -18,6 +18,8 @@ At `e5183d9` the owner reported success for [map selection](docs/DATA_SOURCES.md
 
 At `3a018f2` the owner reported success after the search reset in `5294492` and the map exit fix. See the [handoff](docs/NOTES.md#current-handoff) for the verification scope.
 
+The [Map to List handoff](docs/DATA_SOURCES.md#map-to-list-selection) is implemented and awaits owner verification. Returning with one open station card highlights the matching list row locally. Keep full detail requests tied to explicit list taps. The owner chose “Mostra sulla mappa” in the detail dialog for the reverse direction. Wait for “avanti” before implementing it.
+
 During verification of `04dede8`, the owner confirmed both device suites passed in sequence after updating the main debug APK in place. See the [device checks](docs/NOTES.md#current-handoff) for the initial launch failure and remaining manual checks. Share only fixed summaries.
 
 ### Decisions to preserve

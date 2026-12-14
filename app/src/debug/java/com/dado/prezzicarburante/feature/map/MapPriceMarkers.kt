@@ -1,8 +1,10 @@
 package com.dado.prezzicarburante.feature.map
 
+import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzFuelPrice
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
+import com.dado.prezzicarburante.feature.search.MapListSelection
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
@@ -22,6 +24,12 @@ internal fun MapSearchResults.stationFor(marker: MapPriceMarker): OspzStation? {
     )
     if (offers.isEmpty() || offers.first().price?.value != marker.thousandths) return null
     return station.copy(fuels = offers)
+}
+
+internal fun MapSearchResults.listSelection(markers: List<MapPriceMarker>, picked: List<Int>): MapListSelection? {
+    val marker = markers.getOrNull(picked.singleOrNull() ?: return null) ?: return null
+    val station = stationFor(marker) ?: return null
+    return MapListSelection(station.id, radiusKm != null, R.string.map_selected_station)
 }
 
 // Price order also determines which labels get space first.

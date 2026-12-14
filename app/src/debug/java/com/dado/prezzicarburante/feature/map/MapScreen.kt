@@ -17,6 +17,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.map.MapStyle
+import com.dado.prezzicarburante.feature.search.MapListSelection
 import com.dado.prezzicarburante.feature.search.MunicipalityWarnings
 import com.dado.prezzicarburante.feature.search.ServiceMode
 import com.dado.prezzicarburante.feature.settings.AboutLink
@@ -33,6 +34,7 @@ internal fun MapScreen(
     onRemember: () -> Unit,
     onReset: () -> Unit,
     onExit: () -> Unit,
+    onSelection: (MapListSelection?) -> Unit,
 ) {
     val accepted = decision.accepted
     var notices by remember { mutableStateOf(false) }
@@ -111,7 +113,7 @@ internal fun MapScreen(
                 Text(stringResource(R.string.map_some_missing), Modifier.padding(horizontal = 16.dp))
             }
             key(attempt, area) {
-                MapPanel(area, accepted, results, onRetry = { attempt++ }, onExit = onExit)
+                MapPanel(area, accepted, results, onRetry = { attempt++ }, onExit = onExit, onSelection = onSelection)
             }
         }
     }
@@ -150,6 +152,7 @@ private fun ColumnScope.MapPanel(
     results: MapSearchResults,
     onRetry: () -> Unit,
     onExit: () -> Unit,
+    onSelection: (MapListSelection?) -> Unit,
 ) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
@@ -178,10 +181,16 @@ private fun ColumnScope.MapPanel(
         preview.content?.let { data ->
             key(data) {
                 var picked by remember(results) { mutableStateOf(emptyList<Int>()) }
+                DisposableEffect(results) {
+                    onDispose { onSelection(null) }
+                }
                 AndroidView(
                     factory = { preview.mount(it, data) },
                     update = {
-                        preview.updatePrices(data, markers, results.fuel, results.reference) { picked = it }
+                        preview.updatePrices(data, markers, results.fuel, results.reference) { indices ->
+                            picked = indices
+                            onSelection(results.listSelection(markers, indices))
+                        }
                     },
                     modifier = Modifier.fillMaxSize(),
                     onReset = null,

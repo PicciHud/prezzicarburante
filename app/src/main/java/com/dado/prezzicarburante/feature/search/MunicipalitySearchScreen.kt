@@ -1,10 +1,13 @@
 package com.dado.prezzicarburante.feature.search
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,6 +33,7 @@ import java.text.NumberFormat
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.flow.first
 
 internal val italianDateTimeFormat: DateTimeFormatter =
     DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.ITALY).withZone(ZoneId.of("Europe/Rome"))
@@ -39,20 +43,34 @@ internal fun MunicipalitySearchScreen(
     viewModel: MunicipalitySearchViewModel,
     nearby: NearbySearchViewModel,
     onNearby: () -> Unit,
+    selection: MapListSelection?,
+    clearSelection: () -> Unit,
 ) {
     val form by viewModel.state.collectAsState()
     val focus = LocalFocusManager.current
     val submit = {
         focus.clearFocus()
+        clearSelection()
         viewModel.search()
     }
     val detail by viewModel.detail.collectAsState()
     detail?.let { StationDetailDialog(it, viewModel::closeStation, viewModel::openStation) }
     val listState = rememberLazyListState()
     val nearbyForm by nearby.state.collectAsState()
+    val selectedIndex = remember(selection, form, nearbyForm) { selection?.rowIndex(form, nearbyForm) }
+    if (selection != null && selectedIndex == null) {
+        LaunchedEffect(selection) { clearSelection() }
+    }
+    val openStation: (OspzStation) -> Unit = { station ->
+        if (selection != null && selection.stationId != station.id) clearSelection()
+        viewModel.openStation(station)
+    }
     if (nearbyForm.status != NearbyStatus.Hidden) {
         BackHandler(enabled = detail == null, onBack = nearby::leave)
-        NearbySearchScreen(nearbyForm, nearby, onNearby, viewModel::openStation)
+        NearbySearchScreen(nearbyForm, nearby, onSearch = {
+            clearSelection()
+            onNearby()
+        }, openStation = openStation, selection = selection, selectedIndex = selectedIndex)
         return
     }
     if (form.status == SearchStatus.Restoring) {
@@ -61,6 +79,7 @@ internal fun MunicipalitySearchScreen(
         }
         return
     }
+    RevealMapStation(listState, selection, selectedIndex, form.stations.orEmpty().size)
     LazyColumn(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding(),
         state = listState,
@@ -159,10 +178,33 @@ internal fun MunicipalitySearchScreen(
             if (stations.isEmpty()) {
                 item { StatusText(if (form.allExcluded) R.string.search_all_excluded else R.string.search_empty) }
             } else {
-                items(stations) { station ->
-                    StationCard(station, form.fuel) { viewModel.openStation(station) }
+                itemsIndexed(stations) { index, station ->
+                    val label = if (index == selectedIndex) selection?.label else null
+                    StationCard(station, form.fuel, selectionLabel = label) { openStation(station) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun RevealMapStation(
+    state: LazyListState,
+    selection: MapListSelection?,
+    selectedIndex: Int?,
+    stationCount: Int,
+) {
+    if (selection == null || selectedIndex == null) return
+    // Both lists end with station rows. Count the measured header items, including optional warnings.
+    // Do this only on return, so sorting or scrolling by hand cannot trigger a second jump.
+    LaunchedEffect(selection) {
+        val layout = snapshotFlow { state.layoutInfo }.first { it.totalItemsCount >= stationCount }
+        val target = layout.totalItemsCount - stationCount + selectedIndex
+        val visible = layout.visibleItemsInfo.firstOrNull { it.index == target }
+        if (visible == null || visible.offset < layout.viewportStartOffset ||
+            visible.offset + visible.size > layout.viewportEndOffset
+        ) {
+            state.scrollToItem(target)
         }
     }
 }
@@ -249,9 +291,25 @@ internal fun stationCommunication(station: OspzStation): String =
     } ?: stringResource(R.string.station_communication_missing)
 
 @Composable
-internal fun StationCard(station: OspzStation, selectedFuel: SearchFuel, distanceKm: Double? = null, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+internal fun StationCard(
+    station: OspzStation,
+    selectedFuel: SearchFuel,
+    distanceKm: Double? = null,
+    selectionLabel: Int? = null,
+    onClick: () -> Unit,
+) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        border = if (selectionLabel != null) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+    ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (selectionLabel != null) {
+                Text(
+                    stringResource(selectionLabel), style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             Text(stationTitle(station), style = MaterialTheme.typography.titleMedium)
             station.address?.takeIf { it.isNotBlank() }?.let { Text(it) }
             distanceKm?.let {

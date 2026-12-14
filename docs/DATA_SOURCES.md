@@ -1008,6 +1008,12 @@ The card uses the active results, including restored and partial rows. It reuses
 
 Only a tap on “Indicazioni” invokes the [shared directions action](../app/src/main/java/com/dado/prezzicarburante/feature/search/StationDetailDialog.kt) with the selected search result’s coordinates. The [external app](#current-station-directions) receives no search origin, station ID or prices. Returning after a lifecycle stop recreates the map under the existing session rules.
 
+#### Map to List selection
+
+The debug [map tab](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapTab.kt) exposes one temporary selection for a card validated by `stationFor`. Clearing the selection, opening a chooser or disposing of the preview clears it. [Navigation](../app/src/main/java/com/dado/prezzicarburante/AppNavigation.kt) takes the station ID, search mode and label resource only on a direct return to List. The selection stays out of saved instance state, Room and DataStore.
+
+The [row lookup](../app/src/main/java/com/dado/prezzicarburante/feature/search/MapListSelection.kt) requires one matching ID in the active, ordered rows of the same search mode. Marker indices are local to the overlay. Distance sorting, ties or an omitted location can put the station at a different list index. Both lists end with station rows, so the scroll target includes the measured number of preceding items. No lookup of device location, Room read, MIMIT request or external intent is needed. A separate list tap opens the existing [detail dialog](SPEC.md#station-detail).
+
 #### Map network and storage proposal
 
 **Provider.** [OpenFreeMap](https://openfreemap.org/) offers worldwide OSM coverage and free online display without registration, API keys, published view quotas or an SLA. The [terms](https://openfreemap.org/tos/) require an adult integrator, allow service changes or termination, and restrict automated collection. Offline area downloads are outside this proposal. The published limits per download are 3,000 tiles, 50 MB and four parallel requests with an app-specific User-Agent. The [mobile and custom style guide](https://openfreemap.org/quick_start/) places custom style hosting with the integrator. Packaging the JSON would keep it under app control.

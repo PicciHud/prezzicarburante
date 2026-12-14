@@ -87,7 +87,7 @@ Cases to handle: missing prices, non-numeric or out-of-range values, duplicates 
 - The owner deferred the launcher icon to visual refinement before release. Review an adaptive design, including a monochrome layer for themed icons, with the owner before implementation.
 - Avoid: "Liquid Glass" effects, excessive transparency and blur, iOS aesthetics, and too many buttons or filters.
 - The bottom navigation bar shows “Lista” and “Impostazioni”. Debug adds “Mappa” between them. The selected section survives rotation. Back from the map returns to the list.
-- Back from Settings returns to the previous list. Switching tabs preserves filters, results, sorting and scroll position unless a [search preference changes](#settings). Back closes an open station dialog first, then returns from nearby search to the municipality form. Back at the main list follows Android behaviour.
+- Back from Settings returns to the previous list. Switching tabs preserves filters, results, sorting and scroll position unless a [search preference changes](#settings). Returning with a [map card](#map) open may scroll to that station. Back closes an open station dialog first, then returns from nearby search to the municipality form. Back at the main list follows Android behaviour.
 - Leaving the list interrupts pending location acquisition. Returning to the list starts no location lookup or new search.
 
 ### List (Home Screen)
@@ -126,7 +126,9 @@ A successful response replaces the search offers with every offer returned for t
 
 Each row shows the title, available address, lowest matching offer and service mode. Rows use ascending price order, with missing prices last. Tap a row to open that station's card at its actual position without moving the camera. The chooser does not highlight a station until one is selected. Tap the same set of dots, tap empty space, use the close icon or drag the handle down to dismiss. Panning, zooming or resizing the map closes the chooser. An individual card remains open during pan and zoom.
 
-Selection synchronization between Map and List remains separate work.
+**Map to List.** With one station card open, tap “Lista” or use Back. The [matching row](DATA_SOURCES.md#map-to-list-selection) has a border and “Selezionato sulla mappa”. The list scrolls once if needed to show the card. Closing the map card before leaving or returning with the chooser open preserves the previous scroll position without highlighting a row. No dialog opens and no station ID is sent until the user taps a list row.
+
+The highlight follows the station when sorting nearby results. It lasts for the current visit to List and clears on a different station tap, a change of search mode or filters, a new search, a settings reset or activity recreation. Entering Map still starts with no selected station.
 
 **Shared results, step 3A.** The [debug results function](NOTES.md#debug-map-search-results) follows the active list, including its filtered offers, order and partial coverage warning. Municipal exclusions are counted before map selection. A separate map warning covers any remaining rows outside the supported projection.
 

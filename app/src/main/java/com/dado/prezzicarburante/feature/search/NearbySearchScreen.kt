@@ -6,7 +6,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -27,6 +28,8 @@ internal fun NearbySearchScreen(
     viewModel: NearbySearchViewModel,
     onSearch: () -> Unit,
     openStation: (OspzStation) -> Unit,
+    selection: MapListSelection?,
+    selectedIndex: Int?,
 ) {
     if (form.status == NearbyStatus.ConfirmApproximate) {
         AlertDialog(
@@ -43,7 +46,10 @@ internal fun NearbySearchScreen(
             },
         )
     }
+    val listState = rememberLazyListState()
+    RevealMapStation(listState, selection, selectedIndex, form.stations.orEmpty().size)
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize().safeDrawingPadding(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -105,8 +111,9 @@ internal fun NearbySearchScreen(
                     )
                 }
             }
-            items(stations, key = { it.station.id }) { row ->
-                StationCard(row.station, form.fuel, row.distanceKm) { openStation(row.station) }
+            itemsIndexed(stations, key = { _, row -> row.station.id }) { index, row ->
+                val label = if (index == selectedIndex) selection?.label else null
+                StationCard(row.station, form.fuel, row.distanceKm, label) { openStation(row.station) }
             }
         }
     }
