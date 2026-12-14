@@ -21,6 +21,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -120,11 +121,17 @@ internal object SettingsRepositoryCheck {
                 repository.acknowledgeSearchReset()
             }
 
+            withStore(file) { store ->
+                checkSessionResetAfterReadError(store, failFirstReset = false)
+                checkSessionResetAfterReadError(store, failFirstReset = true)
+            }
+
             // Older installations have only the general mode. Saving an LPG override must not change it.
             val general = AppSettings(mode = PreferredServiceMode.Served)
             val independent = general.copy(lpgMode = PreferredServiceMode.Both)
             withStore(file) { store ->
                 val repository = SettingsRepository(store)
+                check(!MapNoticeRepository(store).remembered())
                 repository.expect(general)
                 check(repository.setLpgMode(PreferredServiceMode.Both) == SettingsWrite.Saved)
                 repository.expect(independent, pending = true)
@@ -159,6 +166,43 @@ internal object SettingsRepositoryCheck {
             file.delete()
             directory.delete()
         }
+    }
+
+    private suspend fun checkSessionResetAfterReadError(
+        store: DataStore<Preferences>,
+        failFirstReset: Boolean,
+    ) = withContext(Dispatchers.Main) {
+        val original = store.data.first()
+        val notice = MapNoticeRepository(store)
+        notice.remember(true)
+        val unreliable = object : DataStore<Preferences> by store {
+            override val data = flow<Preferences> { throw IOException("Simulated notice read failure") }
+            var failNextWrite = failFirstReset
+
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+                if (failNextWrite) {
+                    failNextWrite = false
+                    throw IOException("Simulated notice reset failure")
+                }
+                return store.updateData(transform)
+            }
+        }
+        val vm = MapNoticeViewModel(MapNoticeRepository(unreliable))
+        check(vm.state.first { !it.busy } == MapDecision.ReadError)
+        vm.acceptSession()
+        check(vm.state.value == MapDecision.Session && notice.remembered())
+        vm.reset()
+        if (failFirstReset) {
+            check(vm.state.first { !it.busy } == MapDecision.ResetError && notice.remembered())
+            vm.acceptSession()
+            vm.remember()
+            check(vm.state.value == MapDecision.ResetError && !vm.state.value.accepted)
+            vm.reset()
+        }
+        check(vm.state.first { !it.busy } == MapDecision.Ask)
+        check(store.data.first().asMap() == original.asMap())
+        val reopened = MapNoticeViewModel(notice)
+        check(reopened.state.first { !it.busy } == MapDecision.Ask)
     }
 
     private suspend fun withStore(file: File, checkStore: suspend (DataStore<Preferences>) -> Unit) {

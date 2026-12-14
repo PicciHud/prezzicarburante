@@ -2,11 +2,15 @@
 
 ## Current handoff
 
-**14 December 2026 · `feature/map` · Explicit station detail awaiting verification.** Both lists open the [station dialog](SPEC.md#station-detail) with local search data. Only “Carica dettaglio completo” and “Riprova” send the station ID to MIMIT. Closing the dialog discards full details. Map selection and directions remain separate actions.
+**14 December 2026 · `feature/map` · Map notice revocation awaiting verification.** A failed first read can hide a remembered choice. After “Apri per questa sessione”, [resetting the notice](DATA_SOURCES.md#map-notice-preference) now removes the key from DataStore as well as ending the session. A failed reset blocks map access in the current session until a successful retry. The saved choice can survive a restart if the user leaves before the retry succeeds.
 
-**Checks.** Extended the offline Room suite to count detail requests for both search modes and cover repeated taps, failure, retry, cancellation, reopening and unchanged saved data. Static checks covered string references and the detail request path. Kotlin and device checks are pending.
+**Checks.** The new Settings regression check starts with remembered consent, simulates a read error and accepts session access. It checks immediate removal and a failed removal followed by retry, including blocked acceptance, preservation of other preferences and reopening the private test store. Kotlin and device verification are pending.
 
-**Next.** Run the [verification commands](#verification-commands) and the [station detail checks](#station-detail-device-checks). Wait for the owner's “avanti” before another phase.
+**Next.** Run the [verification commands](#verification-commands). With a public municipality search, reset “Mappa online” in Settings after each acceptance option. Check that the notice appears on the next visit and after restarting without accepting again. Confirm that the saved search and other preferences survive. The suite simulates the I/O failures. Wait for the owner's “avanti” before the [next review item](#pre-merge-review-and-deferred-work).
+
+**Explicit station detail at `6066986`.** The owner reported a passing build, tests and correct behaviour on the phone. Both lists open the [station dialog](SPEC.md#station-detail) with local search data. Only “Carica dettaglio completo” and “Riprova” send the station ID to MIMIT. Closing the dialog discards full details. Map selection and directions remain separate actions.
+
+**Checks.** Extended the offline Room suite to count detail requests for both search modes and cover repeated taps, failure, retry, cancellation, reopening and unchanged saved data. Static checks covered string references and the detail request path.
 
 **List to Map at `ff56706`.** The owner reported a passing build, tests and correct behaviour on the phone for [“Mostra sulla mappa”](DATA_SOURCES.md#list-to-map-selection). The action opens the matching station sheet from the debug list detail dialog. It keeps the standard notice, full search bounds and search offers.
 
@@ -62,7 +66,22 @@
 
 **Checks.** Source comparison with `63f5306` matched the price formatting, placement and drawing code. The debug map resource references, documentation links, all six source map assets and five device-helper tests passed. A separate Python simulation compared 5,000 taps against a distance-based reference. The Kotlin check now covers overlapping positions, ties, missing prices, the inclusive hit radius, covered points, selection, dismissal and frame replacement.
 
-**Deferred.** The first release version and version code formula are still open.
+## Pre-merge review and deferred work
+
+The review at `6066986` identified two failure paths by code inspection. The first is [map notice revocation](#current-handoff). The second is still open. Neither failure was reported on the phone.
+
+**Remaining before merge, subject to owner approval**
+
+1. Handle a settings read failure after an interrupted [search reset](DATA_SOURCES.md#search-reset). The app can currently show the old Room results before it knows whether a reset is pending. Keep new searches available with defaults and prevent stale results from appearing in List or Map. Cover startup and retry with a pending reset.
+2. Resolve the two Italian `MissingQuantity` warnings for `search_outside` and `search_unavailable`. Review the other [lint decisions](#owner-decisions-after-the-lint-review) and the [overlay warning](#debug-map-price-markers) separately.
+3. Repeat final verification, the [redacted history scan](#repository-privacy-review) and the documentation review. Gitleaks was unavailable during the review. The owner handles push and merge. Keep MapLibre debug-only.
+
+**Deferred beyond this branch**
+
+- Review marker accessibility with TalkBack, label readability with larger text and rendering performance in dense areas. Preserve the list alternative, individual dots and the price-ordered chooser.
+- After merge, compare the [home screen](SPEC.md#interface) with the owner's mockup on a separate branch. Refine the search controls, price hierarchy, station cards and detail dialog, then align Map and Settings. The mockup is not tracked in the repository.
+- Review the adaptive launcher icon and monochrome layer with the owner before implementation. The first release version and version code formula remain open.
+- Before public distribution of any build containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), including FreeType, and recheck provider terms, licence notices, network behaviour and storage. Obtain explicit owner approval before enabling the release map or distributing a build containing MapLibre.
 
 ## Repository privacy review
 

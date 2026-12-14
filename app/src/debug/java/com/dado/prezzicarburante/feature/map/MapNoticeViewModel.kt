@@ -13,6 +13,7 @@ internal enum class MapDecision {
 
     val accepted get() = this == Session || this == Remembered
     val busy get() = this == Loading || this == Saving
+    val canAccept get() = this == Ask || this == ReadError || this == WriteError
 }
 
 internal class MapNoticeViewModel(private val repository: MapNoticeRepository) : ViewModel() {
@@ -30,14 +31,15 @@ internal class MapNoticeViewModel(private val repository: MapNoticeRepository) :
     }
 
     fun acceptSession() {
-        if (!decision.value.busy) decision.value = MapDecision.Session
+        if (decision.value.canAccept) decision.value = MapDecision.Session
     }
 
-    fun remember() = save(true)
-
-    fun reset() {
-        if (decision.value == MapDecision.Session) decision.value = MapDecision.Ask else save(false)
+    fun remember() {
+        if (decision.value.canAccept) save(true)
     }
+
+    // A session granted after a read error can hide an earlier choice on disk.
+    fun reset() = save(false)
 
     private fun save(remember: Boolean) {
         if (decision.value.busy) return
