@@ -32,6 +32,11 @@ internal fun MapSearchResults.listSelection(markers: List<MapPriceMarker>, picke
     return MapListSelection(station.id, radiusKm != null, R.string.map_selected_station)
 }
 
+internal fun MapSearchResults.markerIndexFor(markers: List<MapPriceMarker>, stationId: Long): Int? {
+    val index = markers.indices.singleOrNull { markers[it].id == stationId } ?: return null
+    return index.takeIf { stationFor(markers[it]) != null }
+}
+
 // Price order also determines which labels get space first.
 internal fun MapSearchResults.priceMarkers(): List<MapPriceMarker> =
     stations.mapNotNull { station ->

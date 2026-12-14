@@ -77,6 +77,10 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
         return true
     }
 
+    fun selectFromList(items: List<MapPriceMarker>, index: Int) {
+        if (markers === items && selection.selectFromList(index)) publishSelection()
+    }
+
     fun chooseStation(items: List<MapPriceMarker>, index: Int) {
         if (markers === items && selection.choose(index)) publishSelection()
     }

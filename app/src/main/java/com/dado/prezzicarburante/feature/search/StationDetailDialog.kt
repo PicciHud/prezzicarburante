@@ -24,7 +24,12 @@ import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 
 @Composable
-internal fun StationDetailDialog(state: StationDetailState, onClose: () -> Unit, onRetry: (OspzStation) -> Unit) {
+internal fun StationDetailDialog(
+    state: StationDetailState,
+    onClose: () -> Unit,
+    onRetry: (OspzStation) -> Unit,
+    mapAction: @Composable (Long) -> Unit,
+) {
     val station = state.station
     AlertDialog(
         onDismissRequest = onClose,
@@ -35,6 +40,7 @@ internal fun StationDetailDialog(state: StationDetailState, onClose: () -> Unit,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 station.address?.takeIf { it.isNotBlank() }?.let { Text(it) }
+                mapAction(station.id)
                 if (state !is StationDetailState.Ready) {
                     Text(stringResource(R.string.detail_search_offers), style = MaterialTheme.typography.titleSmall)
                 }

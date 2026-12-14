@@ -45,6 +45,7 @@ internal fun MunicipalitySearchScreen(
     onNearby: () -> Unit,
     selection: MapListSelection?,
     clearSelection: () -> Unit,
+    mapAction: @Composable (Long) -> Unit,
 ) {
     val form by viewModel.state.collectAsState()
     val focus = LocalFocusManager.current
@@ -54,7 +55,7 @@ internal fun MunicipalitySearchScreen(
         viewModel.search()
     }
     val detail by viewModel.detail.collectAsState()
-    detail?.let { StationDetailDialog(it, viewModel::closeStation, viewModel::openStation) }
+    detail?.let { StationDetailDialog(it, viewModel::closeStation, viewModel::openStation, mapAction) }
     val listState = rememberLazyListState()
     val nearbyForm by nearby.state.collectAsState()
     val selectedIndex = remember(selection, form, nearbyForm) { selection?.rowIndex(form, nearbyForm) }

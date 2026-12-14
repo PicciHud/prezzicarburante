@@ -1008,6 +1008,14 @@ The card uses the active results, including restored and partial rows. It reuses
 
 Only a tap on “Indicazioni” invokes the [shared directions action](../app/src/main/java/com/dado/prezzicarburante/feature/search/StationDetailDialog.kt) with the selected search result’s coordinates. The [external app](#current-station-directions) receives no search origin, station ID or prices. Returning after a lifecycle stop recreates the map under the existing session rules.
 
+#### List to Map selection
+
+The [debug action](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapTab.kt) checks the active search when displaying the button and again on tap. Require a settled search, a single matching station ID, a usable map location and an offer matching the current fuel and service mode. A missing amount may still have a marker. The full detail response can contain other offers and coordinates. Only the ID links the dialog to the search.
+
+The action closes the dialog, cancels any pending detail request and passes the ID in memory through manual navigation. The [screen](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) keeps the request through the notice and startup retries. It discards it on a change of results or departure. Once the preview is ready, resolve the unique marker index by ID, validate the card through `stationFor` and apply the selection once to that preview and marker list. This bypasses touch hit testing and keeps the normal bounds, price scale and [return path](#map-to-list-selection).
+
+No additional MIMIT call, Room read, location lookup or external intent is needed. The usual [provider disclosure and consent](#map-notice-preference) apply. The selected ID stays out of provider requests and persistent state. Release supplies no map action.
+
 #### Map to List selection
 
 The debug [map tab](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapTab.kt) exposes one temporary selection for a card validated by `stationFor`. Clearing the selection, opening a chooser or disposing of the preview clears it. [Navigation](../app/src/main/java/com/dado/prezzicarburante/AppNavigation.kt) takes the station ID, search mode and label resource only on a direct return to List. The selection stays out of saved instance state, Room and DataStore.

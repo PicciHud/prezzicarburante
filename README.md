@@ -21,6 +21,8 @@ The station card shows the station, available address and last communication tim
 
 With one station card open, tap “Lista” or use Back to find the highlighted station in the current list. This works locally. Tapping the list row sends the station ID to MIMIT for full details and offer validity dates.
 
+In the list detail dialog, “Mostra sulla mappa” opens the selected station’s card on the map when it has a matching marker. The map keeps the full search area and shows the offers from that search. Opening the “Mappa” tab directly starts without a selection.
+
 The initial view fits all stations with usable positions, including isolated ones. Zoom in to separate overlapping prices. Municipality views include the geographic centre when available without marking it. A blue dot or ring marks the precise or approximate position used for a nearby search. That position is absent from restored searches. Release builds have no map tab.
 
 ## Settings

@@ -30,6 +30,7 @@ internal fun MapScreen(
     results: MapSearchResults?,
     pending: Boolean,
     decision: MapDecision,
+    requestedStationId: Long?,
     onAccept: () -> Unit,
     onRemember: () -> Unit,
     onReset: () -> Unit,
@@ -40,6 +41,11 @@ internal fun MapScreen(
     var notices by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     val area = remember(results) { results?.mapArea() }
+    // Keep the request through the notice and startup retries, never across replacement results.
+    var target by remember { mutableStateOf(requestedStationId) }
+    DisposableEffect(results, pending) {
+        onDispose { target = null }
+    }
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -113,7 +119,10 @@ internal fun MapScreen(
                 Text(stringResource(R.string.map_some_missing), Modifier.padding(horizontal = 16.dp))
             }
             key(attempt, area) {
-                MapPanel(area, accepted, results, onRetry = { attempt++ }, onExit = onExit, onSelection = onSelection)
+                MapPanel(
+                    area, accepted, results, target, onTargetHandled = { target = null },
+                    onRetry = { attempt++ }, onExit = onExit, onSelection = onSelection,
+                )
             }
         }
     }
@@ -150,6 +159,8 @@ private fun ColumnScope.MapPanel(
     area: MapArea,
     accepted: Boolean,
     results: MapSearchResults,
+    target: Long?,
+    onTargetHandled: () -> Unit,
     onRetry: () -> Unit,
     onExit: () -> Unit,
     onSelection: (MapListSelection?) -> Unit,
@@ -196,6 +207,14 @@ private fun ColumnScope.MapPanel(
                     onReset = null,
                     onRelease = { if (preview.content === data) preview.close() },
                 )
+                if (!preview.loading && target != null) {
+                    LaunchedEffect(data, markers, target) {
+                        onTargetHandled()
+                        results.markerIndexFor(markers, target)?.let { index ->
+                            preview.selectFromList(data, markers, index)
+                        }
+                    }
+                }
                 if (picked.isNotEmpty()) {
                     val scale = remember(markers) { MarkerPriceScale(markers) }
                     val close = { preview.clearSelection(data) }

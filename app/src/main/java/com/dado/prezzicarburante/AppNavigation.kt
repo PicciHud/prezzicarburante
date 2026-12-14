@@ -35,7 +35,8 @@ internal class MapTab(
     val icon: Int,
     val municipalityCentre: (MunicipalityBoundary) -> StationCoordinates?,
     val selectedStation: () -> MapListSelection?,
-    val screen: @Composable (onExit: () -> Unit) -> Unit,
+    val detailAction: @Composable (stationId: Long, onShow: () -> Unit) -> Unit,
+    val screen: @Composable (stationId: Long?, onExit: () -> Unit) -> Unit,
     val information: @Composable () -> Unit,
 )
 
@@ -55,8 +56,12 @@ internal fun AppNavigation(
     val sections = rememberSaveableStateHolder()
     val focus = LocalFocusManager.current
     var listSelection by remember(resetting) { mutableStateOf<MapListSelection?>(null) }
+    var requestedStationId by remember(resetting) { mutableStateOf<Long?>(null) }
 
-    fun navigate(destination: AppSection) {
+    fun navigate(destination: AppSection, stationId: Long? = null) {
+        focus.clearFocus()
+        if (section == AppSection.List) nearby.onListHidden()
+        requestedStationId = stationId
         // Capture the open card before leaving the preview. Never save a station in navigation state.
         listSelection = if (section == AppSection.Map && destination == AppSection.List) {
             map?.selectedStation?.invoke()
@@ -80,11 +85,7 @@ internal fun AppNavigation(
                     NavigationBarItem(
                         selected = section == destination,
                         onClick = {
-                            if (section != destination) {
-                                focus.clearFocus()
-                                if (section == AppSection.List) nearby.onListHidden()
-                                navigate(destination)
-                            }
+                            if (section != destination) navigate(destination)
                         },
                         icon = { Icon(painterResource(icon), contentDescription = null) },
                         label = { Text(stringResource(label)) },
@@ -101,10 +102,17 @@ internal fun AppNavigation(
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             sections.SaveableStateProvider(section.name) {
                 when (section) {
-                    AppSection.List -> MunicipalitySearchScreen(search, nearby, onNearby, listSelection) {
-                        listSelection = null
+                    AppSection.List -> MunicipalitySearchScreen(
+                        search, nearby, onNearby, listSelection, clearSelection = { listSelection = null },
+                    ) { id ->
+                        map?.detailAction?.invoke(id) {
+                            search.closeStation()
+                            navigate(AppSection.Map, id)
+                        }
                     }
-                    AppSection.Map -> map?.screen?.invoke { navigate(AppSection.List) }
+                    AppSection.Map -> map?.screen?.invoke(requestedStationId) {
+                        navigate(AppSection.List)
+                    }
                     AppSection.Settings -> settingsContent()
                 }
             }

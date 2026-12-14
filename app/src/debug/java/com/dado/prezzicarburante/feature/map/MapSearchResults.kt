@@ -52,6 +52,20 @@ internal fun mapSearchPending(town: SearchForm, nearby: NearbyForm): Boolean {
     return town.status == SearchStatus.Restoring || town.status == SearchStatus.Loading
 }
 
+// A detail response can contain different coordinates and offers. Only the active search defines a marker.
+internal fun canShowOnMap(town: SearchForm, nearby: NearbyForm, id: Long): Boolean {
+    if (mapSearchPending(town, nearby)) return false
+    val isNearby = nearby.status != NearbyStatus.Hidden
+    val station = if (isNearby) {
+        nearby.stations?.singleOrNull { it.station.id == id }?.station
+    } else {
+        town.stations?.singleOrNull { it.id == id }
+    } ?: return false
+    val fuel = if (isNearby) nearby.fuel else town.fuel
+    val mode = if (isNearby) nearby.mode else town.mode
+    return station.hasMapLocation() && station.fuels.any { it.fuelId == fuel.portalId && mode.matches(it.isSelf) }
+}
+
 /** Null means the list has no result to show. An empty search is still a result. */
 internal fun mapSearchResults(town: SearchForm, nearby: NearbyForm): MapSearchResults? {
     // Match MunicipalitySearchScreen even while a nearby search is waiting or has failed.

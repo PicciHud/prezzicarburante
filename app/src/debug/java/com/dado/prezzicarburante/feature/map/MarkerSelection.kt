@@ -23,6 +23,12 @@ internal class MarkerSelection(size: Int) {
         picked = emptyList()
     }
 
+    fun selectFromList(index: Int): Boolean {
+        if (picked.isNotEmpty() || index !in labels.indices) return false
+        picked = listOf(index)
+        return true
+    }
+
     fun choose(index: Int): Boolean {
         if (picked.size < 2 || index !in picked) return false
         picked = listOf(index)

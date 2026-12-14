@@ -112,6 +112,8 @@ A successful response replaces the search offers with every offer returned for t
 
 “Indicazioni” appears when the station has valid coordinates. Tapping it opens the station in the user's maps app. If Android cannot find a compatible app, the dialog stays open and displays a message.
 
+**Debug only.** “Mostra sulla mappa” appears below the address when the active search has one mappable result for this station with matching offers. It is available while detail loads and after a detail failure. The action closes the dialog and opens the [map](#map) through its usual privacy notice. “Indicazioni” remains a separate external action.
+
 ### Map
 
 **Debug preview.** “Mappa” opens a [MapLibre preview](DATA_SOURCES.md#station-camera) of the area covered by the active station results. The basemap uses the light Liberty style in every theme. The surrounding controls and the rest of the app follow the selected theme. The map makes no location request. It can reuse the position of the active nearby search in memory. Reopening or recreating the preview fits the current results again. “Indicazioni” continues to open an external maps app. Release builds have no map tab.
@@ -128,7 +130,9 @@ Each row shows the title, available address, lowest matching offer and service m
 
 **Map to List.** With one station card open, tap “Lista” or use Back. The [matching row](DATA_SOURCES.md#map-to-list-selection) has a border and “Selezionato sulla mappa”. The list scrolls once if needed to show the card. Closing the map card before leaving or returning with the chooser open preserves the previous scroll position without highlighting a row. No dialog opens and no station ID is sent until the user taps a list row.
 
-The highlight follows the station when sorting nearby results. It lasts for the current visit to List and clears on a different station tap, a change of search mode or filters, a new search, a settings reset or activity recreation. Entering Map still starts with no selected station.
+The highlight follows the station when sorting nearby results. It lasts for the current visit to List and clears on a different station tap, a change of search mode or filters, a new search, a settings reset or activity recreation. Opening the “Mappa” tab directly starts with no selected station.
+
+**List to Map.** After “Mostra sulla mappa”, the [requested station](DATA_SOURCES.md#list-to-map-selection) is highlighted and its sheet opens once the map is ready. The map keeps its full initial framing. The sheet shows the matching search offers even if the full detail displayed other prices or fuels. Coincident stations open directly by identity. Closing the sheet clears the selection as usual. Declining the notice returns to List without reopening the dialog.
 
 **Shared results, step 3A.** The [debug results function](NOTES.md#debug-map-search-results) follows the active list, including its filtered offers, order and partial coverage warning. Municipal exclusions are counted before map selection. A separate map warning covers any remaining rows outside the supported projection.
 
