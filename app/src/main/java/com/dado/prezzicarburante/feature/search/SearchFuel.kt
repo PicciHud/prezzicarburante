@@ -14,6 +14,10 @@ internal data class SearchDefaults(
 
     fun modeFor(selected: SearchFuel): ServiceMode = if (selected == SearchFuel.Lpg) lpgMode else mode
 
+    // A confirmed change wins only for its own field. Crossing the LPG boundary switches presets.
+    fun changedMode(previous: SearchDefaults, from: SearchFuel, to: SearchFuel): ServiceMode? =
+        modeFor(to).takeIf { (from == SearchFuel.Lpg) != (to == SearchFuel.Lpg) || previous.modeFor(to) != it }
+
     fun modeAfterSwitch(from: SearchFuel, to: SearchFuel, current: ServiceMode): ServiceMode =
         if (from == SearchFuel.Lpg || to == SearchFuel.Lpg) modeFor(to) else current
 }

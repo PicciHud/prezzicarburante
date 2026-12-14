@@ -34,7 +34,11 @@
 
 **3F checks.** Extended `:app:checkMapSearchResults` for the inclusive threshold, density, nearest anchor and ties, clipping, zoom, coincident points, missing prices, selection and label clearance. An independent Python model matched the synthetic grouping examples and a nearest-distance comparison across 500 generated frames. Repeating the [Arese simulation](DATA_SOURCES.md#station-clustering-study) retained 39 IDs with 18 and 15 anchors in the two example views. All six source asset hashes and five device-helper tests passed. These checks do not run the Kotlin code or validate the Android UI.
 
-**Next [DA CONFERMARE].** Run the [strict build and device checks](#verification-commands) for 3F, including `:app:checkMapSearchResults`, lint, both asset checks, in-place installation and both suites. Verify checks 8–14, including the outstanding 3E follow-ups. Wait for the owner's “avanti” before another phase. List synchronization remains separate. The first release version and version code formula are still open.
+**3F device report.** At `f10126a` the owner confirmed the build, both device suites, group behaviour, the group list, credits and LPG preferences. The owner requested a readability comparison before deciding whether to keep the visual treatment. The pre-grouping revision was `63f5306`. A separate illustration used the same public Arese sample and simplified ISTAT background for both variants. It was not a device capture. No map changes were made.
+
+**Search preference follow-up.** The owner chose immediate fuel and mode updates for [drafts without results](SPEC.md#settings). Previously an open nearby form ignored changes and municipal manual flags could mask later preferences. Updated both ViewModels and extended the Room checks. A separate Python model checked 15,552 combinations of previous defaults, new defaults and draft values. This does not execute Kotlin.
+
+**Next [DA CONFERMARE].** Run the [strict build and device checks](#verification-commands) for the draft filter update. Verify [returning from Settings](#search-defaults) in both forms, including LPG and restored searches. Await the owner's choice on map presentation. List synchronization remains separate. The first release version and version code formula are still open.
 
 ## Repository privacy review
 
@@ -453,8 +457,8 @@ The local Gradle report lists the [six requested tasks](#settings-repository-che
 To repeat the checks, keep a search with different filters, update both APKs in place and run both instrumentation suites.
 
 1. Offline, set “Benzina”, “Self-service” and 5 km. Return to the saved list and check the original results, filters and time, including after a cold start. No location request should start.
-2. Return to the municipality screen if needed. Edit the town and check the preferred fuel and mode. Select a different fuel manually, then change the preferred mode. Only the untouched field should follow the new setting.
-3. Open “Vicino a me”. Check the preferred radius and any manual fuel or service choice. Confirm no permission prompt or lookup before “Cerca vicino a me”.
+2. Open a municipality draft without results. Select a town and a manual fuel, then change the preferred fuel in Settings. Return directly to List and check that the new fuel and original town are visible. Change only the relevant service preference after a manual choice. Check that the mode updates immediately and the fuel stays selected.
+3. Repeat with “Vicino a me” open before submission, using both the List tab and Back. Check changes to and from LPG, its separate mode and a manual radius. The radius should stay unchanged. Confirm no permission prompt or lookup before “Cerca vicino a me”.
 4. Change preferences with nearby results open. Check that the open list retains its criteria. Return to the municipality screen and reopen “Vicino a me” to verify the new radius. Override it manually and check the next request.
 
 ## Settings packages

@@ -127,13 +127,19 @@ internal class MunicipalitySearchViewModel(
     }
 
     fun updateDefaults(value: SearchDefaults) {
-        if (defaults.fuel == value.fuel && defaults.mode == value.mode && defaults.lpgMode == value.lpgMode) return
+        val previous = defaults
         defaults = value
         val current = form.value
         val editable = current.status == SearchStatus.Idle || current.status == SearchStatus.CacheReadError
-        if (editable && current.stations == null) {
-            form.value = current.withDefaults(value)
-        }
+        if (!editable || current.stations != null || previous == value) return
+        val fuelChanged = previous.fuel != value.fuel
+        val fuel = if (fuelChanged) value.fuel else current.fuel
+        val mode = value.changedMode(previous, current.fuel, fuel)
+        form.value = current.copy(
+            fuel = fuel, mode = mode ?: current.mode,
+            fuelEdited = current.fuelEdited && !fuelChanged,
+            modeEdited = current.modeEdited && mode == null,
+        )
     }
 
     private suspend fun SavedSearch.toForm(): SearchForm {

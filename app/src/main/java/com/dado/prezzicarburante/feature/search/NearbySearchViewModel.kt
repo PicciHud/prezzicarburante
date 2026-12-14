@@ -58,11 +58,16 @@ internal class NearbySearchViewModel(
     private var defaults = AppSettings().searchDefaults()
 
     fun updateDefaults(value: SearchDefaults) {
-        if (defaults == value) return
+        val previous = defaults
+        if (previous == value) return
         defaults = value
         val current = form.value
         if (current.status == NearbyStatus.Hidden) {
             form.value = newForm(current.sort)
+        } else if (current.status == NearbyStatus.Idle && current.stationsByPrice == null) {
+            val fuel = if (previous.fuel != value.fuel) value.fuel else current.fuel
+            val mode = value.changedMode(previous, current.fuel, fuel)
+            form.value = current.copy(fuel = fuel, mode = mode ?: current.mode)
         }
     }
 

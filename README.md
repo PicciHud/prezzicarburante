@@ -23,7 +23,7 @@ The initial view fits all stations with usable positions, including isolated one
 
 ## Settings
 
-“Impostazioni” controls theme, fuel, service mode and nearby radius. LPG has a separate service preference that starts at “Servito”. Select LPG in Settings to change it. Petrol, diesel and methane share the general preference. Changing a filter for a single search leaves both preferences intact. Saved searches keep their original filters. [Preferences DataStore](docs/DATA_SOURCES.md#settings-storage) saves choices in private storage excluded from backup. “Informazioni” includes version information, the GPL-3.0-or-later license and data credits.
+“Impostazioni” controls theme, fuel, service mode and nearby radius. LPG has a separate service preference that starts at “Servito”. Select LPG in Settings to change it. Petrol, diesel and methane share the general preference. Changing a filter for a single search leaves both preferences intact. A new fuel or service preference updates an open search form before submission. Visible and saved results keep their original filters. [Preferences DataStore](docs/DATA_SOURCES.md#settings-storage) saves choices in private storage excluded from backup. “Informazioni” includes version information, the GPL-3.0-or-later license and data credits.
 
 See the [current handoff and planned changes](docs/NOTES.md#current-handoff).
 
