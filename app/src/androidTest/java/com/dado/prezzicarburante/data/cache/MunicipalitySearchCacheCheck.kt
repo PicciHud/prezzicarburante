@@ -62,6 +62,7 @@ internal suspend fun verifySearchCache(
         }
         suspend fun reopen(boundary: (String) -> MunicipalityBoundary = loadBoundary): MunicipalitySearchViewModel {
             val vm = MunicipalitySearchViewModel(repository, { catalogue }, boundary, source, stationSource)
+            vm.setHistoryAvailable(true)
             vm.state.first { it.status != SearchStatus.Restoring }
             return vm
         }
@@ -91,6 +92,40 @@ internal suspend fun verifySearchCache(
         val saved = search.state.first { it.savedAt != null }
         check(requestedFuel == "3-1" && saved.fuel == SearchFuel.Methane && saved.mode == ServiceMode.Self)
         check(saved.stations?.single()?.fuels?.single()?.price?.value == 2065L)
+        val snapshotBeforeRetry = checkNotNull(dao.read())
+        val deferred = MunicipalitySearchViewModel(repository, { catalogue }, loadBoundary, source)
+        check(deferred.state.value.status == SearchStatus.Restoring)
+        deferred.setHistoryAvailable(false)
+        val blank = deferred.state.first { it.status != SearchStatus.Restoring }
+        check(blank.status == SearchStatus.HistoryUnavailable && blank.stations == null && blank.savedAt == null)
+        deferred.setHistoryAvailable(true)
+        check(deferred.state.first { it.status != SearchStatus.Restoring } == saved)
+        check(dao.read() == snapshotBeforeRetry && requests == 1)
+
+        // Even a matching failed search must not recover a snapshot while reset status is unknown.
+        var attempts = 0
+        val unavailableSource = OspzMunicipalitySearch { _, _ ->
+            attempts++
+            OspzHttpResponse(503, "")
+        }
+        val blocked = MunicipalitySearchViewModel(repository, { catalogue }, loadBoundary, unavailableSource)
+        blocked.setHistoryAvailable(false)
+        blocked.state.first { it.status != SearchStatus.Restoring }
+        blocked.changeTown("Arese")
+        blocked.selectMunicipality("015009")
+        blocked.changeFuel(SearchFuel.Methane)
+        blocked.changeMode(ServiceMode.Self)
+        check(blocked.state.value.stations == null && blocked.state.value.canSearch)
+        blocked.search()
+        val noFallback = blocked.state.first { it.status == SearchStatus.NetworkError }
+        check(noFallback.stations == null && noFallback.savedAt == null && attempts == 1)
+        blocked.setHistoryAvailable(true)
+        check(blocked.state.value == noFallback)
+        blocked.search()
+        val recovered = blocked.state.first { it.status == SearchStatus.NetworkError }
+        check(recovered.stations == saved.stations && recovered.savedAt == saved.savedAt && attempts == 2)
+        check(dao.read() == snapshotBeforeRetry)
+
         search.openStation(checkNotNull(saved.stations).single())
         check(search.detail.value is StationDetailState.Local && detailRequests == 0)
         search.closeStation()
@@ -270,6 +305,20 @@ internal suspend fun verifySearchCache(
             check(unresolved.status == SearchStatus.UnresolvedSnapshot && !unresolved.canSearch)
             check(unresolved.stations == null && dao.read() == unknown && requests == beforeRestore + 1)
         }
+        // A new explicit search can still complete. A later successful settings read must not replace it.
+        response = success(local)
+        val fresh = MunicipalitySearchViewModel(repository, { catalogue }, loadBoundary, source)
+        fresh.setHistoryAvailable(false)
+        fresh.state.first { it.status != SearchStatus.Restoring }
+        fresh.changeTown("Arese")
+        fresh.selectMunicipality("015009")
+        fresh.changeFuel(SearchFuel.Methane)
+        fresh.changeMode(ServiceMode.Self)
+        fresh.search()
+        val live = fresh.state.first { it.status != SearchStatus.Loading }
+        check(live.status == SearchStatus.Idle && live.savedAt != null && live.stations == saved.stations)
+        fresh.setHistoryAvailable(true)
+        check(fresh.state.value == live && requests == beforeRestore + 2)
         dao.replace(snapshot)
     }
 }

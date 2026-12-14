@@ -169,6 +169,7 @@ internal fun MunicipalitySearchScreen(
             SearchStatus.BoundaryError -> item { StatusText(R.string.search_boundary_error) }
             SearchStatus.UnresolvedSnapshot -> item { StatusText(R.string.search_unresolved_snapshot) }
             SearchStatus.CacheReadError -> item { StatusText(R.string.search_cache_read_error) }
+            SearchStatus.HistoryUnavailable -> item { StatusText(R.string.search_history_unavailable) }
             SearchStatus.CacheWriteError -> item { StatusText(R.string.search_cache_write_error) }
         }
         form.savedAt?.let { time ->

@@ -52,7 +52,7 @@ Room keeps one complete search across both modes, including a successful empty r
 
 The nearby list shows the acquisition time after a successful save. Returning to the previous municipality list then shows its results without a saved label. A failed write keeps the nearby results on screen and reports the error.
 
-On launch, a saved nearby search opens “Vicino a me” with the original fuel, service mode, radius, stations, offers and distances. “Ricerca salvata il” shows the original date and time, including for a saved empty result. When stations are present, a notice explains that the estimated distances refer to the saved search and the user may have moved. The app stores no device coordinates. Restoration works offline without requesting permission, starting location acquisition or contacting MIMIT. A new search requires an explicit action. Back or “Ricerca per comune” opens the municipality form. [Persistence decisions](DATA_SOURCES.md#approved-extension-to-nearby-searches)
+After the startup [settings check](#settings), a saved nearby search opens “Vicino a me” with the original fuel, service mode, radius, stations, offers and distances. “Ricerca salvata il” shows the original date and time, including for a saved empty result. When stations are present, a notice explains that the estimated distances refer to the saved search and the user may have moved. The app stores no device coordinates. Restoration works offline without requesting permission, starting location acquisition or contacting MIMIT. A new search requires an explicit action. Back or “Ricerca per comune” opens the municipality form. [Persistence decisions](DATA_SOURCES.md#approved-extension-to-nearby-searches)
 
 ## Fuel Types
 
@@ -102,7 +102,7 @@ Each municipality result shows “Ultima comunicazione dell’impianto” once b
 
 Whenever a filter or sorting option changes, the List and Map must display the same results. This is already implied in the Map section, but making it explicit helps prevent implementations with separate states.
 
-The list reads Room on launch and restores the filters and results of the last complete search in either mode, including an empty search. A search requires explicit submission to contact MIMIT. Editing filters in List preserves the saved search. Changing a search preference in [Settings](#settings) removes it. The acquisition time is displayed separately from the MIMIT station communication time. An unsuccessful refresh keeps the saved data available under its original criteria. Opening a station uses the current search results.
+Once Settings confirms that no reset is pending, the list reads Room and restores the filters and results of the last complete search in either mode, including an empty search. A search requires explicit submission to contact MIMIT. Editing filters in List preserves the saved search. Changing a search preference in [Settings](#settings) removes it. The acquisition time is displayed separately from the MIMIT station communication time. An unsuccessful refresh keeps the saved data available under its original criteria. Opening a station uses the current search results.
 
 ### Station detail
 
@@ -178,12 +178,14 @@ Keep compact [linked credits](DATA_SOURCES.md#map-attribution) for © OpenMapTil
 
 The service dropdown edits the LPG preference when the preferred fuel is LPG. It starts at “Servito”, including on existing installations. Selecting “Self-service” or “Entrambi” here saves that choice for future LPG searches. Switching back to petrol, diesel or methane shows the separate general preference. A manual override in either search form affects only the search.
 
-Changes save automatically using [Preferences DataStore](DATA_SOURCES.md#settings-storage). The theme changes as soon as the save succeeds. A read failure offers “Riprova”. A write failure keeps the confirmed value and displays an error on that row. Selecting a value again retries the write. The app waits for the first settings read before offering a search. On a read error the initial defaults remain available and the user can retry in Settings.
+Changes save automatically using [Preferences DataStore](DATA_SOURCES.md#settings-storage). The theme changes as soon as the save succeeds. A read failure offers “Riprova”. A write failure keeps the confirmed value and displays an error on that row. Selecting a value again retries the write. The app waits for the first settings read before offering a search. If the first read fails, the municipality form explains that the saved search is unavailable. The user can submit new searches with the initial defaults or tap “Riprova” in Settings. List and Map cannot show the previous search, even if an identical municipality search fails offline.
+
+If the retry confirms that no reset is pending, restore the saved search when the initial form is untouched and the nearby form is closed. Keep an active search or draft in place. A confirmed pending reset takes priority and clears both forms and Room.
 
 - Saving a different preferred fuel, service mode (including LPG) or nearby radius clears both forms, current results in List and Map, and the offline search, including an empty one. This also applies when changing the radius during a municipality search.
 - The active form stays open with the new defaults. The municipality field is empty. Nearby search returns to price order with the preferred radius and no location reference. A new search or location lookup requires explicit submission.
 - Changing the theme or map notice, reselecting a value or failing to save a preference preserves the search. A manual filter in List affects only that search.
-- During the [reset](DATA_SOURCES.md#search-reset), Settings stays visible. If clearing fails, “Riprova” retries it. An interrupted reset resumes on startup before List or Map can show the previous results.
+- During the [reset](DATA_SOURCES.md#search-reset), Settings stays visible even if another preference read fails or the user retries it. If clearing fails, “Riprova” retries it. An interrupted reset resumes on startup before List or Map can show the previous results.
 
 “Informazioni” appears below the preferences, including when a settings read fails. It shows the app name and installed version name, or “Versione di sviluppo” when unavailable, with links to the source repository and GPL-3.0-or-later license. It credits MIMIT for Osservaprezzi carburanti and the administrative registries, and ISTAT for the municipality catalogue and administrative boundaries. The descriptions are available offline. Tapping a link opens the external handler. If Android cannot open the link, the app displays a message. See the [MIMIT reuse findings](DATA_SOURCES.md#published-api-examples-and-current-portal-service) and the bundled [catalogue](../app/src/main/assets/municipalities/NOTICE.txt) and [boundary](../app/src/main/assets/nearby/NOTICE.txt) notices.
 

@@ -27,6 +27,8 @@ internal data class SettingsState(
     val status: SettingsStatus = SettingsStatus.Loading,
     val settings: AppSettings? = null,
     val writeErrors: Set<SettingsField> = emptySet(),
+    // Keep a known reset across a failed read and its retry until DataStore confirms completion.
+    val resetPending: Boolean = false,
 )
 
 internal class SettingsViewModel(private val repository: SettingsRepository) : ViewModel() {
@@ -56,6 +58,7 @@ internal class SettingsViewModel(private val repository: SettingsRepository) : V
                                 else -> SettingsStatus.Resetting
                             },
                             settings = result.settings,
+                            resetPending = result.resetPending,
                         )
                         SettingsRead.ReadError -> previous.copy(status = SettingsStatus.ReadError)
                     }

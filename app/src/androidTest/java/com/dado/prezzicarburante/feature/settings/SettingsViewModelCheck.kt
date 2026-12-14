@@ -4,12 +4,23 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.lifecycle.viewModelScope
+import com.dado.prezzicarburante.applySearchSettings
+import com.dado.prezzicarburante.data.cache.LastSearchDao
+import com.dado.prezzicarburante.data.cache.LastSearchRepository
+import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import com.dado.prezzicarburante.data.settings.AppSettings
 import com.dado.prezzicarburante.data.settings.PreferredFuel
 import com.dado.prezzicarburante.data.settings.PreferredServiceMode
 import com.dado.prezzicarburante.data.settings.SettingsRepository
 import com.dado.prezzicarburante.data.settings.SettingsWrite
 import com.dado.prezzicarburante.data.settings.ThemePreference
+import com.dado.prezzicarburante.feature.map.mapSearchResults
+import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
+import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
+import com.dado.prezzicarburante.feature.search.NearbyStatus
+import com.dado.prezzicarburante.feature.search.SearchForm
+import com.dado.prezzicarburante.feature.search.SearchFuel
+import com.dado.prezzicarburante.feature.search.SearchStatus
 import com.dado.prezzicarburante.feature.search.ServiceMode
 import com.dado.prezzicarburante.feature.search.searchDefaults
 import java.io.IOException
@@ -108,11 +119,19 @@ internal suspend fun verifySettingsViewModel() = withContext(Dispatchers.Main) {
             check(repository.setFuel(PreferredFuel.Methane) == SettingsWrite.Saved)
             val external = model.state.first { it.settings?.fuel == PreferredFuel.Methane }
             check(external == initial.copy(
-                status = SettingsStatus.Resetting, settings = recovered.copy(fuel = PreferredFuel.Methane),
+                status = SettingsStatus.Resetting, settings = recovered.copy(fuel = PreferredFuel.Methane), resetPending = true,
             ))
             check(checkNotNull(external.settings).searchDefaults().initialMode == ServiceMode.Self)
             check(store.writes == writesBefore + 1)
+            // A read failure must not unlock navigation after a reset has already been observed.
+            val pending = checkNotNull(store.values.value)
+            store.values.value = null
+            check(model.state.first { it.status == SettingsStatus.ReadError }.resetPending)
+            store.values.value = pending
+            model.retryRead()
+            check(model.state.first { it.status == SettingsStatus.Resetting }.resetPending)
             completeReset()
+            check(!model.state.value.resetPending)
 
             model.changeFuel(PreferredFuel.Lpg)
             model.state.first { it.settings == recovered }
@@ -139,6 +158,51 @@ internal suspend fun verifySettingsViewModel() = withContext(Dispatchers.Main) {
         model.viewModelScope.cancel()
     }
 }
+
+/** Reopen a populated Room snapshot with the preference write committed but the deletion interrupted. */
+internal suspend fun verifyInterruptedReset(dao: LastSearchDao, catalogue: MunicipalityCatalogue) =
+    withContext(Dispatchers.Main) {
+        val snapshot = checkNotNull(dao.read())
+        check(snapshot.search.radiusKm != null && snapshot.stations.isNotEmpty())
+        val store = ControlledSettingsStore()
+        store.allowRead.complete(Unit)
+        store.allowWrite.complete(Unit)
+        store.values.value = emptyPreferences()
+        val repository = SettingsRepository(store)
+        check(repository.setFuel(PreferredFuel.Diesel) == SettingsWrite.Saved)
+        val pending = checkNotNull(store.values.value)
+        store.values.value = null
+        val model = SettingsViewModel(repository)
+        val cache = LastSearchRepository(dao)
+        val town = MunicipalitySearchViewModel(cache, { catalogue }, { error("Unexpected boundary lookup") })
+        val nearby = NearbySearchViewModel(cache, { error("Unexpected location lookup") }) {
+            error("Unexpected nearby search")
+        }
+        try {
+            withTimeout(15_000) {
+                model.state.first { it.status == SettingsStatus.ReadError }
+                applySearchSettings(model, town, nearby)
+                val blank = town.state.first { it.status != SearchStatus.Restoring }
+                check(blank == SearchForm(status = SearchStatus.HistoryUnavailable))
+                check(nearby.state.value.status == NearbyStatus.Hidden)
+                check(mapSearchResults(blank, nearby.state.value) == null && dao.read() == snapshot)
+
+                store.values.value = pending
+                model.retryRead()
+                check(model.state.first { it.status == SettingsStatus.Resetting }.resetPending)
+                applySearchSettings(model, town, nearby)
+                check(!model.state.first { it.status == SettingsStatus.Ready }.resetPending)
+                applySearchSettings(model, town, nearby)
+                check(dao.read() == null && town.state.value == SearchForm(fuel = SearchFuel.Diesel))
+                check(nearby.state.value.fuel == SearchFuel.Diesel && nearby.state.value.status == NearbyStatus.Hidden)
+                check(mapSearchResults(town.state.value, nearby.state.value) == null)
+            }
+        } finally {
+            model.viewModelScope.cancel()
+            town.viewModelScope.cancel()
+            nearby.viewModelScope.cancel()
+        }
+    }
 
 private class ControlledSettingsStore : DataStore<Preferences> {
     val values = MutableStateFlow<Preferences?>(null)

@@ -56,6 +56,7 @@ internal suspend fun verifyPairedSearch(
         }
         suspend fun reopen(): MunicipalitySearchViewModel {
             val vm = MunicipalitySearchViewModel(repository, { catalogue }, loadBoundary, source)
+            vm.setHistoryAvailable(true)
             vm.state.first { it.status != SearchStatus.Restoring }
             return vm
         }

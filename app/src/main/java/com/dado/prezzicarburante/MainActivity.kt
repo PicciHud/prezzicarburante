@@ -64,7 +64,6 @@ class MainActivity : ComponentActivity() {
                 MunicipalitySearchViewModel(
                     cache, { MunicipalityCatalogue.load(app.assets) },
                     loadBoundary = { MunicipalityBoundaryReader.load(app.assets, it) },
-                    restoreNearby = nearby::restore,
                     centreForMap = map?.municipalityCentre,
                 )
             }
@@ -84,20 +83,12 @@ class MainActivity : ComponentActivity() {
         val settings = models[SettingsViewModel::class.java]
         setContent {
             val state by settings.state.collectAsState()
-            val defaults = state.settings?.searchDefaults()
-            val status = state.status
             var searchReady by remember { mutableStateOf(false) }
-            LaunchedEffect(defaults, status) {
-                if (status == SettingsStatus.Resetting) {
-                    settings.finishSearchReset { saved ->
-                        search.resetSearches(saved.searchDefaults(), nearby)
-                    }
-                } else if (defaults != null) {
-                    search.updateDefaults(defaults)
-                    nearby.updateDefaults(defaults)
+            LaunchedEffect(state.settings?.searchDefaults(), state.status) {
+                if (state.status != SettingsStatus.Loading) {
+                    applySearchSettings(settings, search, nearby)
+                    searchReady = true
                 }
-                // Wait only for the initial read. A read error must still allow searching and retrying.
-                if (status != SettingsStatus.Loading) searchReady = true
             }
             PrezziCarburanteTheme(state.settings?.theme ?: ThemePreference.System) {
                 val lightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
@@ -107,8 +98,7 @@ class MainActivity : ComponentActivity() {
                     window.insetsController?.setSystemBarsAppearance(if (lightSurface) mask else 0, mask)
                 }
                 if (searchReady) {
-                    val resetting = status == SettingsStatus.Resetting || status == SettingsStatus.ResetError
-                    AppNavigation(search, nearby, ::startNearby, map, resetting) {
+                    AppNavigation(search, nearby, ::startNearby, map, state.resetPending) {
                         SettingsScreen(state, settings, map?.information)
                     }
                 } else {
@@ -144,5 +134,21 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         if (!isChangingConfigurations) nearby.stopLocating()
         super.onStop()
+    }
+}
+
+internal suspend fun applySearchSettings(
+    settings: SettingsViewModel,
+    search: MunicipalitySearchViewModel,
+    nearby: NearbySearchViewModel,
+) {
+    val state = settings.state.value
+    search.setHistoryAvailable(state.status == SettingsStatus.Ready, nearby)
+    if (state.status == SettingsStatus.Resetting) {
+        settings.finishSearchReset { saved -> search.resetSearches(saved.searchDefaults(), nearby) }
+    } else if (state.status == SettingsStatus.Ready) {
+        val defaults = checkNotNull(state.settings).searchDefaults()
+        search.updateDefaults(defaults)
+        nearby.updateDefaults(defaults)
     }
 }

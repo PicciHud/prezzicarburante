@@ -45,6 +45,7 @@ internal suspend fun verifyNearbySearchCache(
         cache.save(municipality, emptyList())
         val previous = checkNotNull(dao.read())
         val town = MunicipalitySearchViewModel(cache, { catalogue }, { error("Empty result needs no boundary") })
+        town.setHistoryAvailable(true)
         check(town.state.first { it.status != SearchStatus.Restoring }.savedAt?.toEpochMilli() == 1000L)
 
         // Two public rows from the Arese MI fixture, in reverse price order.
@@ -150,7 +151,7 @@ internal suspend fun verifyNearbySearchCache(
         vm.leave()
         cancelled.await()
         check(vm.state.value.status == NearbyStatus.Hidden && dao.read() == saved)
-        verifyNearbyRestore(dao, catalogue, complete)
+        verifyNearbyRestore(dao, catalogue, complete, retrySettings = true)
         verifyLocationInterruption(cache)
         check(dao.read() == saved)
 
@@ -160,7 +161,7 @@ internal suspend fun verifyNearbySearchCache(
         val savedEmpty = checkNotNull(dao.read())
         check(savedEmpty.search == saved.search.copy(fuelId = 2, fetchedAt = checkNotNull(noMatches.savedAt).toEpochMilli()))
         check(savedEmpty.stations.isEmpty() && savedEmpty.offers.isEmpty())
-        verifyNearbyRestore(dao, catalogue, noMatches)
+        verifyNearbyRestore(dao, catalogue, noMatches, retrySettings = true)
         check(dao.read() == savedEmpty)
 
         vm.changeFuel(SearchFuel.Lpg)
@@ -201,6 +202,7 @@ internal suspend fun verifyNearbySearchCache(
         check(dao.read() == previous)
         vm.leave()
         val restoring = MunicipalitySearchViewModel(cache, { catalogue }, { error("Empty result needs no boundary") })
+        restoring.setHistoryAvailable(false, vm)
         restoring.resetSearches(next, vm)
         check(restoring.state.value == SearchForm(fuel = SearchFuel.Lpg, mode = ServiceMode.Both))
         check(vm.state.value == NearbyForm(15, SearchFuel.Lpg, ServiceMode.Both))
@@ -255,7 +257,12 @@ private suspend fun verifyLocationInterruption(cache: LastSearchRepository) {
     check(form.status == NearbyStatus.Interrupted && form.fuel == SearchFuel.Diesel && form.mode == ServiceMode.Self)
 }
 
-private suspend fun verifyNearbyRestore(dao: LastSearchDao, catalogue: MunicipalityCatalogue, expected: NearbyForm) {
+private suspend fun verifyNearbyRestore(
+    dao: LastSearchDao,
+    catalogue: MunicipalityCatalogue,
+    expected: NearbyForm,
+    retrySettings: Boolean = false,
+) {
     val cache = LastSearchRepository(dao)
     var lookups = 0
     var areaRequests = 0
@@ -279,8 +286,15 @@ private suspend fun verifyNearbyRestore(dao: LastSearchDao, catalogue: Municipal
             detailRequests++
             OspzHttpResponse(503, "")
         },
-        restoreNearby = nearby::restore,
     )
+    if (retrySettings) {
+        town.setHistoryAvailable(false, nearby)
+        val hidden = town.state.first { it.status != SearchStatus.Restoring }
+        check(hidden.status == SearchStatus.HistoryUnavailable && hidden.stations == null)
+        check(nearby.state.value.status == NearbyStatus.Hidden && nearby.state.value.stations == null)
+        check(lookups == 0 && areaRequests == 0 && detailRequests == 0)
+    }
+    town.setHistoryAvailable(true, nearby)
     val early = AppSettings(fuel = PreferredFuel.Lpg, mode = PreferredServiceMode.Served, radiusKm = 20).searchDefaults()
     town.updateDefaults(early)
     nearby.updateDefaults(early)

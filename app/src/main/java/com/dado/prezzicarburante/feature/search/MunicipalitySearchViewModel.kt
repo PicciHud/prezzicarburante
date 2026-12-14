@@ -28,7 +28,7 @@ import kotlinx.coroutines.withContext
 
 internal enum class SearchStatus {
     Restoring, Idle, Loading, NetworkError, InvalidResponse, CacheReadError, CacheWriteError,
-    BoundaryError, UnresolvedSnapshot,
+    BoundaryError, UnresolvedSnapshot, HistoryUnavailable,
 }
 
 internal sealed interface StationDetailState {
@@ -69,11 +69,10 @@ internal data class SearchForm(
 
 internal class MunicipalitySearchViewModel(
     private val cache: LastSearchRepository,
-    loadCatalogue: () -> MunicipalityCatalogue,
+    private val loadCatalogue: () -> MunicipalityCatalogue,
     private val loadBoundary: (String) -> MunicipalityBoundary,
     private val source: OspzMunicipalitySearch = OspzMunicipalitySearch(),
     private val stationSource: OspzStationDetail = OspzStationDetail(),
-    restoreNearby: (SavedSearch) -> Unit = {},
     private val centreForMap: ((MunicipalityBoundary) -> StationCoordinates?)? = null,
 ) : ViewModel() {
     private val form = MutableStateFlow(SearchForm(status = SearchStatus.Restoring))
@@ -81,6 +80,7 @@ internal class MunicipalitySearchViewModel(
     private var request: Job? = null
 
     private var catalogue: MunicipalityCatalogue? = null
+    private var historyAvailable: Boolean? = null
     private var lastSaved: SearchForm? = null
     private var defaults = AppSettings().searchDefaults()
 
@@ -90,35 +90,6 @@ internal class MunicipalitySearchViewModel(
 
     init {
         viewModelScope.launch {
-            catalogue = try {
-                withContext(Dispatchers.IO) { loadCatalogue() }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                null
-            }
-            val restored = try {
-                val saved = withContext(Dispatchers.IO) { cache.read() }
-                when {
-                    saved == null -> SearchForm()
-                    saved.criteria.radiusKm != null -> {
-                        restoreNearby(saved)
-                        SearchForm()
-                    }
-                    else -> withContext(Dispatchers.IO) { saved.toForm() }.also {
-                        if (it.savedAt != null) lastSaved = it
-                    }
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                SearchForm(status = SearchStatus.CacheReadError)
-            }
-            // Room and DataStore can finish in either order. An empty saved list is still a result.
-            val initial = if (restored.selected == null && restored.legacyTown == null) {
-                restored.withDefaults(defaults)
-            } else restored
-            form.value = initial.copy(catalogueUnavailable = catalogue == null)
             cache.savedCriteria.collect { criteria ->
                 if (criteria?.radiusKm != null) {
                     // Keep the list available on Back, but it no longer occupies the saved slot.
@@ -126,6 +97,60 @@ internal class MunicipalitySearchViewModel(
                     form.value = form.value.copy(savedAt = null)
                 }
             }
+        }
+    }
+
+    // Start only after the first settings result. A retry may restore an untouched form once.
+    fun setHistoryAvailable(available: Boolean, nearby: NearbySearchViewModel? = null) {
+        val first = historyAvailable == null
+        historyAvailable = available
+        if (!first) {
+            val current = form.value
+            if (!available || current.status != SearchStatus.HistoryUnavailable) return
+            val nearbyOpen = nearby != null && nearby.state.value.status != NearbyStatus.Hidden
+            if (current.fuelEdited || current.modeEdited || nearbyOpen) {
+                form.value = current.copy(status = SearchStatus.Idle)
+                return
+            }
+            form.value = current.copy(status = SearchStatus.Restoring)
+        }
+        viewModelScope.launch {
+            if (first) {
+                catalogue = try {
+                    withContext(Dispatchers.IO) { loadCatalogue() }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            val restored = restoreSearch(nearby)
+            // An empty saved list is still a result.
+            val initial = if (restored.selected == null && restored.legacyTown == null) {
+                restored.withDefaults(defaults)
+            } else restored
+            form.value = initial.copy(catalogueUnavailable = catalogue == null)
+        }
+    }
+
+    private suspend fun restoreSearch(nearby: NearbySearchViewModel?): SearchForm {
+        if (historyAvailable != true) return SearchForm(status = SearchStatus.HistoryUnavailable)
+        return try {
+            val saved = withContext(Dispatchers.IO) { cache.read() } ?: return SearchForm()
+            val town = if (saved.criteria.radiusKm == null) withContext(Dispatchers.IO) { saved.toForm() } else null
+            // Settings may have changed while reading Room or checking municipal boundaries.
+            if (historyAvailable != true) return SearchForm(status = SearchStatus.HistoryUnavailable)
+            if (town == null) {
+                nearby?.restore(saved)
+                SearchForm()
+            } else {
+                if (town.savedAt != null) lastSaved = town
+                town
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            SearchForm(status = SearchStatus.CacheReadError)
         }
     }
 
@@ -246,7 +271,7 @@ internal class MunicipalitySearchViewModel(
 
     private fun edit(next: SearchForm) {
         request?.cancel()
-        val saved = lastSaved?.takeIf { it.matchesSelection(next) }
+        val saved = lastSaved?.takeIf { historyAvailable == true && it.matchesSelection(next) }
         form.value = next.copy(
             status = SearchStatus.Idle, stations = saved?.stations,
             exclusions = saved?.exclusions, savedAt = saved?.savedAt, municipalityCentre = saved?.municipalityCentre,
@@ -300,6 +325,10 @@ internal class MunicipalitySearchViewModel(
     }
 
     private suspend fun showSearchError(query: SearchForm, status: SearchStatus) {
+        if (historyAvailable != true) {
+            form.value = query.copy(status = status)
+            return
+        }
         val saved = try {
             withContext(Dispatchers.IO) { cache.read()?.takeIf { it.criteria.radiusKm == null }?.toForm() }
         } catch (cancelled: CancellationException) {
@@ -308,7 +337,7 @@ internal class MunicipalitySearchViewModel(
             null
         }
         form.value = when {
-            saved == null || !saved.matchesSelection(query) -> query.copy(status = status)
+            historyAvailable != true || saved == null || !saved.matchesSelection(query) -> query.copy(status = status)
             saved.status == SearchStatus.BoundaryError -> saved
             else -> query.copy(
                 status = status, stations = saved.stations, exclusions = saved.exclusions, savedAt = saved.savedAt,

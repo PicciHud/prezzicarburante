@@ -2,11 +2,15 @@
 
 ## Current handoff
 
-**14 December 2026 · `feature/map` · Map notice revocation awaiting verification.** A failed first read can hide a remembered choice. After “Apri per questa sessione”, [resetting the notice](DATA_SOURCES.md#map-notice-preference) now removes the key from DataStore as well as ending the session. A failed reset blocks map access in the current session until a successful retry. The saved choice can survive a restart if the user leaves before the retry succeeds.
+**14 December 2026 · `feature/map` · Interrupted search reset awaiting verification.** The app waits for confirmed settings before restoring either saved list or using the municipality fallback. A failed initial read leaves new searches available with defaults. A retry can restore an untouched form or [complete the pending reset](DATA_SOURCES.md#search-reset). Once a reset is known, further read failures keep navigation in Settings.
 
-**Checks.** The new Settings regression check starts with remembered consent, simulates a read error and accepts session access. It checks immediate removal and a failed removal followed by retry, including blocked acceptance, preservation of other preferences and reopening the private test store. Kotlin and device verification are pending.
+**Checks.** The Room suite combines a populated test database with a simulated settings read failure and a pending reset on retry. It checks both search forms, the map inputs, the saved row and the confirmed defaults. Other cases cover deferred restoration, empty results and failed requests with matching filters. The Settings suite covers a read failure after observing the reset flag. Kotlin and device verification are pending.
 
-**Next.** Run the [verification commands](#verification-commands). With a public municipality search, reset “Mappa online” in Settings after each acceptance option. Check that the notice appears on the next visit and after restarting without accepting again. Confirm that the saved search and other preferences survive. The suite simulates the I/O failures. Wait for the owner's “avanti” before the [next review item](#pre-merge-review-and-deferred-work).
+**Next.** Run the [verification commands](#verification-commands) and the [search reset checks](#search-defaults) in both modes. Check ordinary offline restoration before changing a preference and an empty list and map after the reset and restart. The tests simulate read errors in isolation. Keep the installed app and its private files intact. Wait for the owner's “avanti” before the [next review item](#pre-merge-review-and-deferred-work).
+
+**Map notice revocation at `51c06b3`.** The owner reported a passing build, tests and correct behaviour on the phone. A failed first read can hide a remembered choice. After “Apri per questa sessione”, [resetting the notice](DATA_SOURCES.md#map-notice-preference) removes the key from DataStore as well as ending the session. A failed reset blocks map access in the current session until a successful retry. The saved choice can survive a restart if the user leaves before the retry succeeds.
+
+**Checks.** The Settings regression check starts with remembered consent, simulates a read error and accepts session access. It checks immediate removal and a failed removal followed by retry, including blocked acceptance, preservation of other preferences and reopening the private test store.
 
 **Explicit station detail at `6066986`.** The owner reported a passing build, tests and correct behaviour on the phone. Both lists open the [station dialog](SPEC.md#station-detail) with local search data. Only “Carica dettaglio completo” and “Riprova” send the station ID to MIMIT. Closing the dialog discards full details. Map selection and directions remain separate actions.
 
@@ -68,11 +72,11 @@
 
 ## Pre-merge review and deferred work
 
-The review at `6066986` identified two failure paths by code inspection. The first is [map notice revocation](#current-handoff). The second is still open. Neither failure was reported on the phone.
+The review at `6066986` identified two failure paths by code inspection. The owner verified the [map notice revocation](DATA_SOURCES.md#map-notice-preference) change at `51c06b3`. The [interrupted search reset](#current-handoff) change awaits verification. Neither original failure was reported on the phone.
 
 **Remaining before merge, subject to owner approval**
 
-1. Handle a settings read failure after an interrupted [search reset](DATA_SOURCES.md#search-reset). The app can currently show the old Room results before it knows whether a reset is pending. Keep new searches available with defaults and prevent stale results from appearing in List or Map. Cover startup and retry with a pending reset.
+1. Verify recovery from an interrupted [search reset](DATA_SOURCES.md#search-reset) and ordinary offline restoration.
 2. Resolve the two Italian `MissingQuantity` warnings for `search_outside` and `search_unavailable`. Review the other [lint decisions](#owner-decisions-after-the-lint-review) and the [overlay warning](#debug-map-price-markers) separately.
 3. Repeat final verification, the [redacted history scan](#repository-privacy-review) and the documentation review. Gitleaks was unavailable during the review. The owner handles push and merge. Keep MapLibre debug-only.
 

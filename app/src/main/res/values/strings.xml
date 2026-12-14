@@ -51,6 +51,7 @@
     <string name="search_loading">Ricerca in corso…</string>
     <string name="search_saved_at">Ricerca salvata il %1$s</string>
     <string name="search_cache_read_error">Impossibile leggere la ricerca salvata. Puoi avviare una nuova ricerca.</string>
+    <string name="search_history_unavailable">Ricerca salvata non disponibile. Riprova in Impostazioni o avvia una nuova ricerca.</string>
     <string name="search_cache_write_error">Ricerca completata, ma il salvataggio sul dispositivo non è riuscito.</string>
     <string name="search_empty">Nessun impianto trovato in questo comune con i filtri selezionati.</string>
     <string name="search_boundary_error">Impossibile verificare i confini del comune. Riprova dalla lista.</string>

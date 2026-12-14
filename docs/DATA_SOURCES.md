@@ -570,7 +570,7 @@ Room v3 keeps the single search row and all primary keys. A null `radiusKm` iden
 
 Both ViewModels share a repository. For complete nearby results, it writes the filters, radius, acquisition time, ordered stations, distances and matching offers in the same transaction used by municipality searches. Partial and failed results skip the write. A successful nearby write clears the saved label from the previous municipality list.
 
-Startup reads one snapshot. A saved radius selects the nearby screen, including when there are no stations. The repository associates offers and unrounded distances with station IDs. Restoration preserves the stored order and timestamp without writing to Room, loading the area selector, requesting location or contacting MIMIT. The original fix age is transient. A later municipality request failure may recover only a matching municipality snapshot.
+Startup reads one snapshot after DataStore confirms that no [search reset](#search-reset) is pending. A saved radius selects the nearby screen, including when there are no stations. The repository associates offers and unrounded distances with station IDs. Restoration preserves the stored order and timestamp without writing to Room, loading the area selector, requesting location or contacting MIMIT. The original fix age is transient. A later municipality request failure may recover only a matching municipality snapshot.
 
 The nearby ViewModel keeps the price-ordered list as the source for both display orders. Distance sorting uses the original kilometre values before display rounding. Switching order requires no location lookup, MIMIT request or cache update. Room retains price order even when the current display uses distance.
 
@@ -637,8 +637,12 @@ The [device check](NOTES.md#settings-repository-checks) uses a separate temporar
 
 ### Search reset
 
+[Startup coordination](../app/src/main/java/com/dado/prezzicarburante/MainActivity.kt) waits for the initial settings read. Only `Ready` enables [history access](../app/src/main/java/com/dado/prezzicarburante/feature/search/MunicipalitySearchViewModel.kt). On an initial read error the offline catalogue remains usable. Neither form restores a snapshot, the map has no previous rows and a failed municipality request cannot fall back to Room. The error itself leaves the saved search intact. New explicit searches follow the normal saving rules.
+
+A successful settings retry without a pending reset can restore the snapshot once, provided the initial form remains untouched and nearby search is closed. Check access again before publishing a delayed read. A pending reset skips restoration and clears the saved slot, including any search completed before the retry.
+
 1. `SettingsRepository` compares the decoded preferences before and after the edit. A change to fuel, either service mode or radius sets `search_reset_pending`. Theme, map notice and same-value edits leave the search alone. A failed preference write commits neither change.
-2. While the flag is set, navigation displays Settings. `SettingsViewModel` serializes the reset with queued writes and reads the latest confirmed preferences. The search models wait for initial restoration, close station details and cancel and join active searches before clearing both forms, the nearby origin and the in-memory snapshot.
+2. Once observed, the flag keeps navigation in Settings through subsequent read errors and retries until DataStore confirms it is clear. `SettingsViewModel` serializes the reset with queued writes and reads the latest confirmed preferences. The search models wait for initial restoration, close station details and cancel and join active searches before clearing both forms, the nearby origin and the in-memory snapshot.
 3. `LastSearchRepository.clear()` deletes the single Room v3 parent row. Foreign keys cascade to stations and offers. The repository clears its saved criteria. No schema migration is required.
 4. Only then does DataStore remove the flag. The two stores have separate transactions. Repeating the deletion is safe if the app stops between them. A failure during clearing or acknowledgement offers “Riprova”. See the [device checks](NOTES.md#search-defaults).
 
