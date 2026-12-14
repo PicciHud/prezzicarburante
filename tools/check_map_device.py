@@ -96,6 +96,8 @@ SUITE_ERRORS = {
     "timeout": "ADB timed out after 120 seconds",
     "adb_unavailable": "could not start ADB",
     "shell_failed": "ADB connection or device shell failed",
+    "target_missing": "Android could not find the app under test",
+    "runner_missing": "Android could not find the test runner",
     "launch": "instrumentation failed to start",
     "aborted": "instrumentation aborted",
     "crash": "instrumentation process crashed",
@@ -115,6 +117,8 @@ def suite_script(suite, expected):
     script += r'''
 status=$?
 case "$out" in
+    *"Unable to find instrumentation target package:"*) echo target_missing; exit 0 ;;
+    *"Unable to find instrumentation info for:"*) echo runner_missing; exit 0 ;;
     *"Process crashed"*) echo crash; exit 0 ;;
     *"INSTRUMENTATION_FAILED"*) echo launch; exit 0 ;;
     *"INSTRUMENTATION_ABORTED"*) echo aborted; exit 0 ;;

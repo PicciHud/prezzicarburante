@@ -16,7 +16,7 @@ At `16a0d24` the owner reported a passing build, both device suites and correct 
 
 At `e5183d9` the owner reported success for [map selection](docs/DATA_SOURCES.md#map-station-selection). At `0b3af53` the owner confirmed the build, both device suites, the [debug station card](docs/DATA_SOURCES.md#map-station-card) and directions. Keep taps local and share only station coordinates on explicit “Indicazioni”. The owner approved [editable attended service for LPG](docs/DATA_SOURCES.md#lpg-and-methane-service-modes). Store the owner-approved [LPG mode](docs/DATA_SOURCES.md#settings-storage) independently of the general service preference, defaulting to “Servito”. Preserve search overrides, retries and restored filters. The [bottom sheet](docs/SPEC.md#map) uses the marker price scale, pairs each offer with its mode and leaves the [compact map credits](docs/DATA_SOURCES.md#map-attribution) visible. Keep full links in the debug information section. Verify both follow-ups before the owner's “avanti” for step 3F (clustering).
 
-During verification of `04dede8`, the owner reported Settings passing and Room passing in isolation. The combined run stopped twice. Use the [device helper](docs/NOTES.md#verification-commands) to distinguish failure categories without sharing device output. Keep 3F on hold pending verification.
+During verification of `04dede8`, the owner confirmed both device suites passed in sequence after updating the main debug APK in place. See the [device checks](docs/NOTES.md#current-handoff) for the initial launch failure and remaining manual checks. Share only fixed summaries.
 
 ### Decisions to preserve
 

@@ -29,6 +29,11 @@ class SuiteTests(unittest.TestCase):
         self.assertEqual(self.classify(message), "incomplete")
         self.assertEqual(self.classify(code), "marker")
 
+    def test_distinguishes_target_from_runner_before_generic_failure(self):
+        for detail, category in [("target package", "target_missing"), ("info for", "runner_missing")]:
+            output = f"Unable to find instrumentation {detail}: withheld\nINSTRUMENTATION_FAILED: withheld"
+            self.assertEqual(self.classify(output, 1), category)
+
     def test_device_returns_only_categories(self):
         for marker, category in [
             ("INSTRUMENTATION_FAILED", "launch"),
