@@ -15,9 +15,9 @@ Find full map credits in “Impostazioni” → “Informazioni” → “Attrib
 
 A star on dark green marks the lowest price in the mapped results, including ties. Higher prices progress from light green through yellow to orange. A dash on grey means the price is missing. The colours stay fixed as you move or zoom the map.
 
-A numbered circle groups nearby stations on the screen. Its price is the lowest in the group. Tap the circle or its price to see the stations ordered by price, then choose one to open its card. Zoom in to separate distinct positions. Moving the map closes the group list.
+Each station has a small coloured dot. Tap a price or an isolated dot to see its station card. If a tap reaches several nearby dots, a bottom sheet lists the stations by price. Choose a row to open its card. Moving the map dismisses the chooser.
 
-Tap an individual price or dot to open the bottom sheet with the station, available address and last communication time. It pairs each price with its service mode, cheapest first, using the map colours. “Entrambi” indicates that both modes are present. Drag the handle down or tap the close icon, the same station or empty space to clear the selection. Only “Indicazioni” sends the station coordinates to an external maps app. Open “Lista” for full details and offer validity dates.
+The station card shows the station, available address and last communication time. It pairs each price with its service mode, cheapest first, using the map colours. “Entrambi” indicates that both modes are present. Drag the handle down or tap the close icon, the same station or empty space to clear the selection. Only “Indicazioni” sends the station coordinates to an external maps app. Open “Lista” for full details and offer validity dates.
 
 The initial view fits all stations with usable positions, including isolated ones. Zoom in to separate overlapping prices. Municipality views include the geographic centre when available without marking it. A blue dot or ring marks the precise or approximate position used for a nearby search. That position is absent from restored searches. Release builds have no map tab.
 
@@ -47,7 +47,7 @@ Use the [strict build and verification commands](docs/NOTES.md#verification-comm
 
 - `:app:checkNearbyAreas`, `:app:checkNearbyStations` and `:app:checkNearbySearch` exercise province selection, distance filtering and simulated location providers.
 - `:app:checkMunicipalityBoundaries`, `:app:checkMunicipalityBoundaryReader` and `:app:checkMunicipalityFilter` verify the [packaged geometry](docs/DATA_SOURCES.md#packaged-municipal-boundaries), decoding and station eligibility. Run `python3 -B tools/check_municipality_boundaries.py` for a separate offline reconstruction.
-- `:app:checkMapSearchResults` checks active results, framing, prices, grouping, marker selection and station card data. Verify the [card layout and external directions](docs/NOTES.md#verification-commands) on a device.
+- `:app:checkMapSearchResults` checks active results, framing, prices, ambiguous taps, marker selection and station card data. Verify the [card layout and external directions](docs/NOTES.md#verification-commands) on a device.
 
 ## Offline ospzApi reader check
 

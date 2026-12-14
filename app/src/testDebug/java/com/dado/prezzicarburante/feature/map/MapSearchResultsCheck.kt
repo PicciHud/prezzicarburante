@@ -32,9 +32,9 @@ object MapSearchResultsCheck {
         checkPrices(milan)
         checkLayout()
         checkSelection()
-        checkClusters()
+        checkAmbiguousTaps()
         checkCentre(town)
-        println("Offline map results passed for active lists, coverage, reference points, full bounds, prices, colours, contrast, label placement, clusters, selection and station cards.")
+        println("Offline map results passed for active lists, coverage, reference points, full bounds, prices, colours, contrast, label placement, ambiguous taps, selection and station cards.")
     }
 
     private fun checkCentre(town: SearchForm) {
@@ -103,9 +103,10 @@ object MapSearchResultsCheck {
         val form = SearchForm(fuel = SearchFuel.Petrol, mode = ServiceMode.Both, stations = rows)
         val results = checkNotNull(mapSearchResults(form, NearbyForm()))
         // Identical projections keep both minimum ties and the missing price selectable in order.
-        val cluster = MarkerClusters(sorted.size)
-        cluster.project(DoubleArray(6) { 50.0 }, 100f, 100f, 1f)
-        val members = cluster.members(0).map { checkNotNull(results.stationFor(sorted[it])) }
+        val selection = MarkerSelection(sorted.size)
+        for (i in sorted.indices) selection.dot(i, 50f, 50f)
+        check(selection.tap(50f, 50f, 24f))
+        val members = selection.picked.map { checkNotNull(results.stationFor(sorted[it])) }
         check(members.map { it.id } == sorted.map { it.id })
         check(members.map { it.fuels.first().price?.value } == sorted.map { it.thousandths })
         val marker = sorted.single { it.id == station.id }
@@ -232,8 +233,10 @@ object MapSearchResultsCheck {
         tap(40f, 45f, 0) // The visible label covers the third dot.
         tap(10f, 34f, -1) // Tap the same price again.
         tap(40f, 25f, -1) // The covered dot cannot win just outside that label.
-        tap(60f, 60f, 0) // Equal distance follows price order.
-        tap(61f, 60f, 1)
+        check(selection.tap(60f, 60f, 24f))
+        check(selection.picked == listOf(0, 1) && selection.selected == -1)
+        check(selection.tap(61f, 60f, 24f) && selection.picked.isEmpty())
+        tap(80f, 60f, 1)
         tap(104f, 60f, -1)
         tap(104.1f, 60f, -1)
         tap(104f, 60f, 1)
@@ -259,7 +262,8 @@ object MapSearchResultsCheck {
         tap(150f, 100f, 1)
         selection.dot(0, 150f, 100f)
         tap(150f, 100f, -1) // Selected dot was on top.
-        tap(150f, 100f, 0)
+        check(selection.tap(150f, 100f, 24f) && selection.picked == listOf(0, 1))
+        selection.clear()
 
         selection.beginFrame()
         selection.reference(90f, 90f, 15f)
@@ -273,57 +277,45 @@ object MapSearchResultsCheck {
         check(MarkerSelection(4).selected == -1)
     }
 
-    private fun checkClusters() {
-        val clusters = MarkerClusters(6)
-        // The extra pair is the nearby reference. The middle point is equidistant from two anchors.
-        val pixels = doubleArrayOf(
-            20.0, 60.0, 100.0, 60.0, 60.0, 60.0, 61.0, 60.0,
-            20.0, 60.0, 20.0, 100.1, 20.0, 60.0,
-        )
-        clusters.project(pixels, 160f, 140f, 1f)
-        check(clusters.members(0) == listOf(0, 2, 4))
-        check(clusters.members(1) == listOf(1, 3))
-        check(clusters.members(5) == listOf(5))
-        check((0..5).map(clusters::count) == listOf(3, 2, 0, 0, 0, 1))
-
+    private fun checkAmbiguousTaps() {
         val selection = MarkerSelection(6)
-        selection.dot(0, 20f, 60f)
-        selection.label(0, 5f, 10f, 75f, 35f)
-        check(selection.tap(20f, 60f, 24f, clusters))
-        check(selection.selected == -1 && selection.highlighted == 0)
-        check(selection.picked == listOf(0, 2, 4))
-        check(selection.tap(40f, 25f, 24f, clusters) && selection.picked.isEmpty())
-        selection.reference(20f, 60f, 15f)
-        check(!selection.tap(20f, 60f, 24f, clusters))
-        check(selection.tap(40f, 25f, 24f, clusters))
-        check(!selection.choose(1) && selection.choose(4))
-        check(selection.selected == 4 && selection.indexAt(0) == 4)
-        clusters.project(pixels, 160f, 140f, 1f, selection.selected)
-        check(clusters.members(4) == listOf(4) && clusters.members(0) == listOf(0, 2))
+        selection.dot(0, 74f, 50f) // Exactly at the edge of the tap.
+        selection.dot(1, 50f, 50f)
+        selection.dot(2, 50f, 50f)
+        selection.dot(3, 74.1f, 50f)
+        selection.dot(4, 70f, 70f) // Outside the circular target.
+        selection.dot(5, 96f, 50f) // A neighbour of 0, outside the tap.
+        selection.label(1, 20f, 18f, 80f, 44f)
+        check(selection.tap(50f, 50f, 24f))
+        check(selection.picked == listOf(0, 1, 2) && selection.selected == -1)
+        check((0..5).map(selection::indexAt) == (0..5).toList())
+        check(!selection.choose(3) && selection.choose(2))
+        check(selection.selected == 2 && selection.indexAt(0) == 2)
+        check(selection.tap(50f, 50f, 24f) && selection.picked.isEmpty())
+        check(!selection.choose(2))
+
+        // A visible label identifies one station, even if several dots are within reach.
+        check(selection.tap(50f, 43f, 24f) && selection.selected == 1)
+        check(selection.tap(50f, 43f, 24f) && selection.picked.isEmpty())
+        check(selection.tap(50f, 50f, 48f) && selection.picked == (0..5).toList())
+        check(selection.tap(50f, 43f, 24f) && selection.selected == 1)
         selection.clear()
-        check(!selection.choose(4))
 
-        // Recompute for density, then zoom and clipping. Never inherit members from an old frame.
-        clusters.project(pixels, 160f, 140f, 2f)
-        check(clusters.members(0) == (0..5).toList())
-        val zoomed = DoubleArray(pixels.size) { pixels[it] * 2 }
-        clusters.project(zoomed, 320f, 280f, 1f)
-        check(clusters.members(0) == listOf(0, 4) && clusters.members(2) == listOf(2, 3))
-        zoomed[0] = Double.NaN
-        zoomed[8] = -1.0
-        clusters.project(zoomed, 120f, 120f, 1f)
-        check(clusters.members(2) == listOf(2) && (0..5).sumOf { clusters.count(it) } == 1)
-
-        // Never join through a chain. A diagonal outside the circle stays independent.
-        val chain = MarkerClusters(4)
-        chain.project(doubleArrayOf(0.0, 0.0, 39.0, 0.0, 78.0, 0.0, 30.0, 30.0), 100f, 100f, 1f)
-        check(chain.members(0) == listOf(0, 1) && chain.count(2) == 1 && chain.count(3) == 1)
-
-        val layout = MarkerLayout(3)
-        layout.reserveCluster(50f, 40f, 15f)
-        check(layout.place(50f, 80f, 60f, 20f, 6f, 200f, 140f) && layout.top == 86f)
-        layout.reset()
-        check(layout.place(50f, 80f, 60f, 20f, 6f, 200f, 140f) && layout.top == 54f)
+        // Blue reference and a covering label exclude their hidden dots from nearby taps.
+        selection.beginFrame()
+        selection.reference(20f, 50f, 15f)
+        selection.dot(0, 20f, 50f)
+        selection.dot(1, 40f, 50f)
+        selection.dot(2, 60f, 50f)
+        selection.label(1, 55f, 45f, 90f, 55f)
+        check(!selection.tap(20f, 50f, 24f))
+        check(selection.tap(40f, 50f, 24f) && selection.selected == 1)
+        selection.clear()
+        selection.beginFrame()
+        selection.dot(4, 50f, 50f)
+        check(selection.tap(50f, 50f, 24f) && selection.selected == 4)
+        check(!selection.tap(Float.NaN, 50f, 24f) && selection.selected == 4)
+        check(selection.tap(150f, 150f, 24f) && selection.picked.isEmpty())
     }
 
     private fun checkFraming(sample: List<OspzStation>) {

@@ -96,8 +96,6 @@ internal class MarkerPriceFormat {
 internal class MarkerLayout(capacity: Int) {
     private val boxes = FloatArray(capacity * 4)
     private var used = 0
-    private val circles = FloatArray(capacity * 4)
-    private var reserved = 0
     private var hasReference = false
     var left = 0f
         private set
@@ -106,26 +104,7 @@ internal class MarkerLayout(capacity: Int) {
 
     fun reset() {
         used = 0
-        reserved = 0
         hasReference = false
-    }
-
-    fun reserveCluster(x: Float, y: Float, radius: Float) {
-        circles[reserved++] = x - radius
-        circles[reserved++] = y - radius
-        circles[reserved++] = x + radius
-        circles[reserved++] = y + radius
-    }
-
-    private fun coversCluster(right: Float, y: Float, height: Float, gap: Float): Boolean {
-        var i = 0
-        while (i < reserved) {
-            if (left < circles[i + 2] + gap && right + gap > circles[i] &&
-                y < circles[i + 3] + gap && y + height + gap > circles[i + 1]
-            ) return true
-            i += 4
-        }
-        return false
     }
 
     fun reservePoint(x: Float, y: Float, radius: Float) {
@@ -151,11 +130,8 @@ internal class MarkerLayout(capacity: Int) {
             if (above < boxes[3] + gap && above + height + gap > boxes[1]) above = boxes[1] - gap - height
             if (below < boxes[3] + gap && below + height + gap > boxes[1]) below = boxes[3] + gap
         }
-        top = when {
-            above >= gap && !coversCluster(right, above, height, gap) -> above
-            below + height + gap <= screenHeight && !coversCluster(right, below, height, gap) -> below
-            else -> return false
-        }
+        top = if (above >= gap) above else below
+        if (top + height + gap > screenHeight) return false
         val start = minOf(y, top)
         val end = maxOf(y, top + height)
         var index = if (hasReference) 4 else 0

@@ -9,7 +9,6 @@
         <item quantity="many">%1$d distributori</item>
         <item quantity="other">%1$d distributori</item>
     </plurals>
-    <string name="map_group_price">%1$d · %2$s</string>
     <string name="map_price_missing">—</string>
     <string name="map_search_area">Area della ricerca</string>
     <string name="map_start_search">Per vedere la zona degli impianti, esegui una ricerca in Lista.</string>
@@ -18,7 +17,7 @@
     <string name="map_incomplete">Nessun impianto da inquadrare nei dati ricevuti.</string>
     <string name="map_notice_title">Mappa online</string>
     <string name="map_notice">OpenFreeMap e la sua rete vedono il tuo indirizzo IP e possono dedurre zona e zoom. Con «Vicino a me» la zona può rivelare dove ti trovi. Le coordinate GPS restano sul dispositivo.</string>
-    <string name="map_trial">La stella su verde scuro indica il prezzo più basso della ricerca, anche a pari merito. Salendo di prezzo si passa dal verde chiaro al giallo e poi all’arancione. Il trattino su sfondo grigio indica un prezzo mancante. Con «Entrambi» vedi il minimo per impianto.\n\nIl numero nel cerchio indica quanti distributori sono vicini. Il prezzo è il più basso del gruppo. Tocca il gruppo per scegliere un distributore in ordine di prezzo.\n\nTocca un prezzo o un punto per vedere in basso le offerte e le modalità disponibili. «Indicazioni» apre un’app esterna con le coordinate dell’impianto. Per chiudere, trascina la maniglia verso il basso o tocca la X, lo stesso impianto o uno spazio libero.</string>
+    <string name="map_trial">La stella su verde scuro indica il prezzo più basso della ricerca, anche a pari merito. Salendo di prezzo si passa dal verde chiaro al giallo e poi all’arancione. Il trattino su sfondo grigio indica un prezzo mancante. Con «Entrambi» vedi il minimo per impianto.\n\nTocca un prezzo o un punto per vedere le offerte. Se tocchi più punti vicini, scegli il distributore nell’elenco ordinato per prezzo. Ingrandisci la mappa per distinguere i punti. «Indicazioni» apre un’app esterna con le coordinate dell’impianto. Per chiudere, trascina la maniglia verso il basso o tocca la X, lo stesso impianto o uno spazio libero.</string>
     <string name="map_decision">Puoi cambiare scelta in Impostazioni.</string>
     <string name="map_continue">Apri per questa sessione</string>
     <string name="map_remember">Apri e non mostrare più</string>
