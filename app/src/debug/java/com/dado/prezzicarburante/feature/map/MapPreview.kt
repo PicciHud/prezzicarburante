@@ -105,9 +105,13 @@ internal class MapPreview(
         items: List<MapPriceMarker>,
         fuel: SearchFuel,
         reference: MapReference?,
-        onPick: (MapPriceMarker?) -> Unit,
+        onPick: (List<Int>) -> Unit,
     ) {
         if (content === data) prices?.submit(items, fuel, reference, onPick)
+    }
+
+    fun chooseStation(data: Content, items: List<MapPriceMarker>, index: Int) {
+        if (content === data) prices?.chooseStation(items, index)
     }
 
     fun clearSelection(data: Content) {

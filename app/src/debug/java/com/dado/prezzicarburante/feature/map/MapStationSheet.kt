@@ -5,10 +5,13 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -22,6 +25,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -48,6 +52,78 @@ internal fun MapStationSheet(
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
+    MapBottomSheet(onClose) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            StationHeading(station, onClose)
+            Spacer(Modifier.height(8.dp))
+            for (offer in station.fuels) {
+                SheetPrice(offer, fuel, scale.style(offer.price?.value))
+                Spacer(Modifier.height(6.dp))
+            }
+            Text(
+                stationCommunication(station), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            station.location?.let { point ->
+                Spacer(Modifier.height(10.dp))
+                Button(
+                    onClick = { openDirections(context, point) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Icon(painterResource(R.drawable.ic_directions), contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.detail_directions), style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+internal fun MapClusterSheet(
+    results: MapSearchResults,
+    markers: List<MapPriceMarker>,
+    members: List<Int>,
+    scale: MarkerPriceScale,
+    onClose: () -> Unit,
+    onChoose: (Int) -> Unit,
+) {
+    MapBottomSheet(onClose) {
+        LazyColumn {
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        pluralStringResource(R.plurals.map_group_title, members.size, members.size),
+                        Modifier.weight(1f).semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    IconButton(onClick = onClose) {
+                        Icon(painterResource(R.drawable.ic_sheet_close), stringResource(R.string.detail_close))
+                    }
+                }
+            }
+            items(members, key = { it }) { index ->
+                val marker = markers[index]
+                val station = remember(results, marker) { results.stationFor(marker) } ?: return@items
+                HorizontalDivider()
+                Column(
+                    Modifier.fillMaxWidth().clickable { onChoose(index) }.padding(vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(stationTitle(station), style = MaterialTheme.typography.titleMedium)
+                    station.address?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    SheetPrice(station.fuels.first(), results.fuel, scale.style(marker.thousandths))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MapBottomSheet(onClose: () -> Unit, content: @Composable () -> Unit) {
     val visible = remember { MutableTransitionState(false).apply { targetState = true } }
     val threshold = with(LocalDensity.current) { 48.dp.toPx() }
     var drag by remember { mutableFloatStateOf(0f) }
@@ -64,7 +140,7 @@ internal fun MapStationSheet(
                 color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 8.dp,
             ) {
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                Column(Modifier.padding(horizontal = 16.dp)) {
                     Box(
                         Modifier.fillMaxWidth().height(24.dp).draggable(
                             state = rememberDraggableState { drag = (drag + it).coerceAtLeast(0f) },
@@ -78,28 +154,7 @@ internal fun MapStationSheet(
                     ) {
                         Box(Modifier.size(40.dp, 4.dp).background(MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small))
                     }
-                    StationHeading(station, onClose)
-                    Spacer(Modifier.height(8.dp))
-                    for (offer in station.fuels) {
-                        SheetPrice(offer, fuel, scale.style(offer.price?.value))
-                        Spacer(Modifier.height(6.dp))
-                    }
-                    Text(
-                        stationCommunication(station), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    station.location?.let { point ->
-                        Spacer(Modifier.height(10.dp))
-                        Button(
-                            onClick = { openDirections(context, point) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) {
-                            Icon(painterResource(R.drawable.ic_directions), contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.detail_directions), style = MaterialTheme.typography.titleMedium)
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
+                    content()
                 }
             }
         }

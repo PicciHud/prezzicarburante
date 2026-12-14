@@ -177,7 +177,7 @@ private fun ColumnScope.MapPanel(
     Box(Modifier.fillMaxWidth().weight(1f)) {
         preview.content?.let { data ->
             key(data) {
-                var picked by remember(results) { mutableStateOf<MapPriceMarker?>(null) }
+                var picked by remember(results) { mutableStateOf(emptyList<Int>()) }
                 AndroidView(
                     factory = { preview.mount(it, data) },
                     update = {
@@ -187,12 +187,18 @@ private fun ColumnScope.MapPanel(
                     onReset = null,
                     onRelease = { if (preview.content === data) preview.close() },
                 )
-                picked?.let { marker ->
-                    val station = remember(results, marker) { results.stationFor(marker) }
-                    if (station != null) {
-                        val scale = remember(markers) { MarkerPriceScale(markers) }
-                        key(marker.id) {
-                            MapStationSheet(station, results.fuel, scale) { preview.clearSelection(data) }
+                if (picked.isNotEmpty()) {
+                    val scale = remember(markers) { MarkerPriceScale(markers) }
+                    val close = { preview.clearSelection(data) }
+                    key(picked) {
+                        if (picked.size > 1) {
+                            MapClusterSheet(results, markers, picked, scale, close) { index ->
+                                preview.chooseStation(data, markers, index)
+                            }
+                        } else {
+                            val marker = markers[picked.single()]
+                            val station = remember(results, marker) { results.stationFor(marker) }
+                            if (station != null) MapStationSheet(station, results.fuel, scale, close)
                         }
                     }
                 }

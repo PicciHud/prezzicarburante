@@ -17,17 +17,25 @@ internal class MarkerSelection(size: Int) {
     private var referenceX = 0f
     private var referenceY = 0f
     private var referenceRadius = 0f
-    var selected = -1
+    var picked: List<Int> = emptyList()
         private set
+    val selected: Int get() = picked.singleOrNull() ?: -1
+    val highlighted: Int get() = picked.firstOrNull() ?: -1
 
     fun clear() {
-        selected = -1
+        picked = emptyList()
+    }
+
+    fun choose(index: Int): Boolean {
+        if (picked.size < 2 || index !in picked) return false
+        picked = listOf(index)
+        return true
     }
 
     // Place the selected price first and paint its dot last. Preserve the order of all other prices.
     fun indexAt(rank: Int): Int = when {
-        selected < 0 || rank > selected -> rank
-        rank == 0 -> selected
+        highlighted < 0 || rank > highlighted -> rank
+        rank == 0 -> highlighted
         else -> rank - 1
     }
 
@@ -94,11 +102,15 @@ internal class MarkerSelection(size: Int) {
         return nearest
     }
 
-    fun tap(x: Float, y: Float, radius: Float): Boolean {
+    fun tap(x: Float, y: Float, radius: Float, clusters: MarkerClusters? = null): Boolean {
         if (!x.isFinite() || !y.isFinite()) return false
-        val previous = selected
+        val previous = picked
         val index = hit(x, y, radius)
-        selected = if (index == previous) -1 else index
-        return previous != selected
+        picked = when {
+            index < 0 || index == highlighted -> emptyList()
+            clusters != null && clusters.count(index) > 1 -> clusters.members(index)
+            else -> listOf(index)
+        }
+        return previous != picked
     }
 }

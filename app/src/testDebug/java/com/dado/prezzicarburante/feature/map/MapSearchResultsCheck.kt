@@ -32,8 +32,9 @@ object MapSearchResultsCheck {
         checkPrices(milan)
         checkLayout()
         checkSelection()
+        checkClusters()
         checkCentre(town)
-        println("Offline map results passed for active lists, coverage, reference points, full bounds, prices, colours, contrast, label placement, selection and station cards.")
+        println("Offline map results passed for active lists, coverage, reference points, full bounds, prices, colours, contrast, label placement, clusters, selection and station cards.")
     }
 
     private fun checkCentre(town: SearchForm) {
@@ -101,6 +102,12 @@ object MapSearchResultsCheck {
 
         val form = SearchForm(fuel = SearchFuel.Petrol, mode = ServiceMode.Both, stations = rows)
         val results = checkNotNull(mapSearchResults(form, NearbyForm()))
+        // Identical projections keep both minimum ties and the missing price selectable in order.
+        val cluster = MarkerClusters(sorted.size)
+        cluster.project(DoubleArray(6) { 50.0 }, 100f, 100f, 1f)
+        val members = cluster.members(0).map { checkNotNull(results.stationFor(sorted[it])) }
+        check(members.map { it.id } == sorted.map { it.id })
+        check(members.map { it.fuels.first().price?.value } == sorted.map { it.thousandths })
         val marker = sorted.single { it.id == station.id }
         val ordered = listOf(self, served).sortedBy { checkNotNull(it.price).value }
         check(results.stationFor(marker) == station.copy(fuels = ordered))
@@ -264,6 +271,59 @@ object MapSearchResultsCheck {
         selection.clear()
         check(selection.selected == -1 && selection.indexAt(0) == 0)
         check(MarkerSelection(4).selected == -1)
+    }
+
+    private fun checkClusters() {
+        val clusters = MarkerClusters(6)
+        // The extra pair is the nearby reference. The middle point is equidistant from two anchors.
+        val pixels = doubleArrayOf(
+            20.0, 60.0, 100.0, 60.0, 60.0, 60.0, 61.0, 60.0,
+            20.0, 60.0, 20.0, 100.1, 20.0, 60.0,
+        )
+        clusters.project(pixels, 160f, 140f, 1f)
+        check(clusters.members(0) == listOf(0, 2, 4))
+        check(clusters.members(1) == listOf(1, 3))
+        check(clusters.members(5) == listOf(5))
+        check((0..5).map(clusters::count) == listOf(3, 2, 0, 0, 0, 1))
+
+        val selection = MarkerSelection(6)
+        selection.dot(0, 20f, 60f)
+        selection.label(0, 5f, 10f, 75f, 35f)
+        check(selection.tap(20f, 60f, 24f, clusters))
+        check(selection.selected == -1 && selection.highlighted == 0)
+        check(selection.picked == listOf(0, 2, 4))
+        check(selection.tap(40f, 25f, 24f, clusters) && selection.picked.isEmpty())
+        selection.reference(20f, 60f, 15f)
+        check(!selection.tap(20f, 60f, 24f, clusters))
+        check(selection.tap(40f, 25f, 24f, clusters))
+        check(!selection.choose(1) && selection.choose(4))
+        check(selection.selected == 4 && selection.indexAt(0) == 4)
+        clusters.project(pixels, 160f, 140f, 1f, selection.selected)
+        check(clusters.members(4) == listOf(4) && clusters.members(0) == listOf(0, 2))
+        selection.clear()
+        check(!selection.choose(4))
+
+        // Recompute for density, then zoom and clipping. Never inherit members from an old frame.
+        clusters.project(pixels, 160f, 140f, 2f)
+        check(clusters.members(0) == (0..5).toList())
+        val zoomed = DoubleArray(pixels.size) { pixels[it] * 2 }
+        clusters.project(zoomed, 320f, 280f, 1f)
+        check(clusters.members(0) == listOf(0, 4) && clusters.members(2) == listOf(2, 3))
+        zoomed[0] = Double.NaN
+        zoomed[8] = -1.0
+        clusters.project(zoomed, 120f, 120f, 1f)
+        check(clusters.members(2) == listOf(2) && (0..5).sumOf { clusters.count(it) } == 1)
+
+        // Never join through a chain. A diagonal outside the circle stays independent.
+        val chain = MarkerClusters(4)
+        chain.project(doubleArrayOf(0.0, 0.0, 39.0, 0.0, 78.0, 0.0, 30.0, 30.0), 100f, 100f, 1f)
+        check(chain.members(0) == listOf(0, 1) && chain.count(2) == 1 && chain.count(3) == 1)
+
+        val layout = MarkerLayout(3)
+        layout.reserveCluster(50f, 40f, 15f)
+        check(layout.place(50f, 80f, 60f, 20f, 6f, 200f, 140f) && layout.top == 86f)
+        layout.reset()
+        check(layout.place(50f, 80f, 60f, 20f, 6f, 200f, 140f) && layout.top == 54f)
     }
 
     private fun checkFraming(sample: List<OspzStation>) {
