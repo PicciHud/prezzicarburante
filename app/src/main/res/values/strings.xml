@@ -30,7 +30,7 @@
     <string name="nearby_sort">Ordina per %1$s</string>
     <string name="nearby_sort_price">prezzo crescente</string>
     <string name="nearby_sort_distance">distanza crescente</string>
-    <string name="nearby_privacy">Per aggiornamenti più frequenti puoi scegliere la posizione precisa. L’app usa le coordinate e il raggio solo sul telefono. MIMIT riceve le aree da consultare e i filtri. Aprendo un impianto invii il suo identificativo.</string>
+    <string name="nearby_privacy">Per aggiornamenti più frequenti puoi scegliere la posizione precisa. L’app usa le coordinate e il raggio solo sul telefono. MIMIT riceve le aree da consultare e i filtri. Invii l’identificativo dell’impianto solo se richiedi il dettaglio completo.</string>
     <string name="nearby_permission_pending">In attesa del permesso per la posizione…</string>
     <string name="nearby_approximate_title">Posizione approssimativa</string>
     <string name="nearby_approximate_message">La posizione può risalire a 10 minuti fa. Per distanze più affidabili mentre ti sposti, attiva la posizione precisa nelle impostazioni dell’app.</string>
@@ -82,8 +82,10 @@
     <string name="mode_self">Self-service</string>
     <string name="mode_served">Servito</string>
     <string name="mode_unknown">Modalità non indicata</string>
-    <string name="search_privacy">La ricerca invia al MIMIT la località selezionata. Aprendo un impianto invii il suo identificativo.</string>
+    <string name="search_privacy">La ricerca invia al MIMIT la località selezionata. Invii l’identificativo dell’impianto solo se richiedi il dettaglio completo.</string>
     <string name="detail_search_offers">Dati dell’ultima ricerca</string>
+    <string name="detail_load">Carica dettaglio completo</string>
+    <string name="detail_privacy">Consulta tutti i carburanti e le date di validità disponibili. La richiesta invia al MIMIT l’identificativo dell’impianto.</string>
     <string name="detail_loading">Caricamento del dettaglio completo…</string>
     <string name="detail_network_error">Impossibile caricare il dettaglio. Controlla la connessione e riprova.</string>
     <string name="detail_empty">Nessuna offerta disponibile per questo impianto.</string>

@@ -18,7 +18,9 @@ At `e5183d9` the owner reported success for [map selection](docs/DATA_SOURCES.md
 
 At `3a018f2` the owner reported success after the search reset in `5294492` and the map exit fix. See the [handoff](docs/NOTES.md#current-handoff) for the verification scope.
 
-At `9cf2293` the owner reported a passing build, tests and phone behaviour for the [Map to List handoff](docs/DATA_SOURCES.md#map-to-list-selection). The reverse [“Mostra sulla mappa” action](docs/DATA_SOURCES.md#list-to-map-selection) in the debug detail dialog awaits owner verification. Use the active search marker after consent and map readiness. Preserve full framing and ordinary unselected tab entry. Only the original list tap requests station details.
+At `9cf2293` the owner reported a passing build, tests and phone behaviour for the [Map to List handoff](docs/DATA_SOURCES.md#map-to-list-selection). At `ff56706` the owner reported the same for [“Mostra sulla mappa”](docs/DATA_SOURCES.md#list-to-map-selection). Use the active search marker after consent and map readiness. Preserve full framing and ordinary unselected tab entry.
+
+Keep [station details](docs/SPEC.md#station-detail) local on opening in both lists. Only “Carica dettaglio completo” and an explicit “Riprova” send the station ID to MIMIT. Keep the full response out of Room. Owner verification is pending.
 
 During verification of `04dede8`, the owner confirmed both device suites passed in sequence after updating the main debug APK in place. See the [device checks](docs/NOTES.md#current-handoff) for the initial launch failure and remaining manual checks. Share only fixed summaries.
 

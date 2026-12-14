@@ -33,9 +33,10 @@ internal enum class SearchStatus {
 
 internal sealed interface StationDetailState {
     val station: OspzStation
+    class Local(override val station: OspzStation) : StationDetailState
     data class Loading(override val station: OspzStation) : StationDetailState
     data class Ready(override val station: OspzStation) : StationDetailState
-    data class Failed(override val station: OspzStation, val networkError: Boolean) : StationDetailState
+    class Failed(override val station: OspzStation, val networkError: Boolean) : StationDetailState
 }
 
 internal data class SearchForm(
@@ -179,9 +180,19 @@ internal class MunicipalitySearchViewModel(
 
     fun openStation(selection: OspzStation) {
         detailRequest?.cancel()
-        detailState.value = StationDetailState.Loading(selection)
+        detailRequest = null
+        detailState.value = StationDetailState.Local(selection)
+    }
+
+    fun loadStationDetail(displayed: StationDetailState) {
+        // Accept a tap only once, even if the same station is reopened or a retry fails immediately.
+        if (detailState.value !== displayed) return
+        if (displayed !is StationDetailState.Local && displayed !is StationDetailState.Failed) return
+        val selection = displayed.station
+        val loading = StationDetailState.Loading(selection)
+        detailState.value = loading
         detailRequest = viewModelScope.launch {
-            detailState.value = try {
+            val result = try {
                 val station = withContext(Dispatchers.IO) { stationSource.load(selection.id) }
                 StationDetailState.Ready(station.copy(location = station.location ?: selection.location))
             } catch (cancelled: CancellationException) {
@@ -191,11 +202,13 @@ internal class MunicipalitySearchViewModel(
             } catch (_: Exception) {
                 StationDetailState.Failed(selection, networkError = false)
             }
+            if (detailState.value === loading) detailState.value = result
         }
     }
 
     fun closeStation() {
         detailRequest?.cancel()
+        detailRequest = null
         detailState.value = null
     }
 

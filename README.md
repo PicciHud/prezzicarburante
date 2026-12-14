@@ -5,7 +5,7 @@ An open-source Android app to find and compare fuel prices across Italy, using p
 
 - **Municipality.** Search for petrol, diesel, LPG or methane. The list and debug map show stations returned by MIMIT with a position inside or on the selected [ISTAT boundary](docs/DATA_SOURCES.md#municipal-result-filter). The app reports excluded stations. This search uses no radius and needs no location permission.
 - **Nearby.** “Vicino a me” opens the filters, including a 5–50 km radius that can cross municipal borders. Only “Cerca vicino a me” can request foreground location. Precise access requires a new fix. With approximate access the app can use a fix up to ten minutes old and shows its age. Distances are calculated locally. MIMIT receives areas and filters, which can reveal the vicinity. The phone’s coordinates and radius stay on the device.
-- **Results.** Sort by lowest matching price or, for nearby searches, by distance. Tap a station for details or open its coordinates in an external maps app using “Indicazioni”. Room restores the last complete search offline with its original time and filters. Opening the app does not refresh prices or request location.
+- **Results.** Sort by lowest matching price or, for nearby searches, by distance. Tap a station to see its search offers offline. Only “Carica dettaglio completo” and “Riprova” send its ID to MIMIT to fetch all offers and their available validity dates. “Indicazioni” opens the station coordinates in an external maps app. Room restores the last complete search offline with its original time and filters. Opening the app does not refresh prices or request location.
 
 ## Debug map
 
@@ -19,7 +19,7 @@ Each station has a small coloured dot. Tap a price or an isolated dot to see its
 
 The station card shows the station, available address and last communication time. It pairs each price with its service mode, cheapest first, using the map colours. “Entrambi” indicates that both modes are present. Drag the handle down or tap the close icon, the same station or empty space to clear the selection. Only “Indicazioni” sends the station coordinates to an external maps app.
 
-With one station card open, tap “Lista” or use Back to find the highlighted station in the current list. This works locally. Tapping the list row sends the station ID to MIMIT for full details and offer validity dates.
+With one station card open, tap “Lista” or use Back to find the highlighted station in the current list. Both the highlight and opening the list row work locally.
 
 In the list detail dialog, “Mostra sulla mappa” opens the selected station’s card on the map when it has a matching marker. The map keeps the full search area and shows the offers from that search. Opening the “Mappa” tab directly starts without a selection.
 

@@ -2,11 +2,15 @@
 
 ## Current handoff
 
-**14 December 2026 · `feature/map` · List to Map awaiting verification.** The approved [“Mostra sulla mappa” action](DATA_SOURCES.md#list-to-map-selection) opens the matching station sheet from the debug list detail dialog. It keeps the standard notice, full search bounds and search offers. The list tap still requests full details from MIMIT.
+**14 December 2026 · `feature/map` · Explicit station detail awaiting verification.** Both lists open the [station dialog](SPEC.md#station-detail) with local search data. Only “Carica dettaglio completo” and “Riprova” send the station ID to MIMIT. Closing the dialog discards full details. Map selection and directions remain separate actions.
 
-**Checks.** Extended `:app:checkMapSearchResults` for availability, duplicate IDs, coincident points, invalid locations, missing amounts, selection priority and round trips. An independent Python replay matched 146 station-to-marker round trips across the complete and partial Arese fixtures in both sort orders. String references, debug resource isolation and all six source map assets passed static checks. Kotlin and Android verification remain pending.
+**Checks.** Extended the offline Room suite to count detail requests for both search modes and cover repeated taps, failure, retry, cancellation, reopening and unchanged saved data. Static checks covered string references and the detail request path. Kotlin and device checks are pending.
 
-**Next.** Run the [verification commands](#verification-commands) and the [List to Map checks](#list-to-map-device-checks). Wait for the owner's “avanti” before another phase.
+**Next.** Run the [verification commands](#verification-commands) and the [station detail checks](#station-detail-device-checks). Wait for the owner's “avanti” before another phase.
+
+**List to Map at `ff56706`.** The owner reported a passing build, tests and correct behaviour on the phone for [“Mostra sulla mappa”](DATA_SOURCES.md#list-to-map-selection). The action opens the matching station sheet from the debug list detail dialog. It keeps the standard notice, full search bounds and search offers.
+
+**Checks.** Extended `:app:checkMapSearchResults` for availability, duplicate IDs, coincident points, invalid locations, missing amounts, selection priority and round trips. An independent Python replay matched 146 station-to-marker round trips across the complete and partial Arese fixtures in both sort orders. String references, debug resource isolation and all six source map assets passed static checks.
 
 **Map to List at `9cf2293`.** The owner reported a passing build, tests and correct behaviour on the phone for the [direct return](DATA_SOURCES.md#map-to-list-selection). No individual task or lint counts were supplied.
 
@@ -413,11 +417,17 @@ If Android cannot find the target app but the test APK is present, repeat only `
 13. In a dense municipality verify individual coloured dots, the minimum star, no numbered circles and no counts beside prices. Tap a price near other dots for its card. Tap among close dots to open the chooser. Compare rows, prices, ties, missing values and units with the list. Repeat with nearby results sorted by distance. The chooser should stay price-ordered and never include the blue reference.
 14. Pick a non-first row. Confirm the correct card, highlight and directions. Close it and repeat with coincident points if available. Check that tapping the same set again or moving the map dismisses the chooser. Zoom in and tap a now isolated point for its card. Check rapid taps, a replacement search, clipping near the blue reference, landscape, large text and both themes. Report only anonymous outcomes.
 
+### Station detail device checks
+
+1. Open a municipality result and a nearby result. Repeat offline with a restored search. Check “Dati dell’ultima ricerca”, the last communication time, filtered offers and disclosure. Wait and rotate. Expect no loading message or network error on opening.
+2. Tap “Carica dettaglio completo” offline. Check that the search data remain visible after failure. Reconnect and verify that loading waits for “Riprova”. Check all returned offers and their validity dates or missing values. Close and reopen the same row. Expect the original search offers.
+3. Try a double tap and rotate during loading. Close during loading and open another row. Check that no previous response replaces it. Check “Indicazioni” and [“Mostra sulla mappa”](#list-to-map-device-checks) directly from the local dialog and try switching to the map during loading. Report only anonymous outcomes.
+
 ### List to Map device checks
 
 1. Use a public municipality with several results. Reset the map notice in Settings. Open a row in List, tap “Mostra sulla mappa” and decline the notice. Expect the same list without the detail dialog. Opening “Mappa” directly should have no pending selection.
 2. Repeat through the detail dialog and accept. Check full framing, the selected price and ring, the matching station sheet and compact credits. Compare its offers with the search filters. Check an overlapping station if available. Use Back with the sheet open and verify the [highlighted row](#map-to-list-device-checks).
-3. Close the sheet and move the map. The sheet should stay closed. Check normal tab entry, rotation and a background round trip after selection. Try the button after a failed offline detail lookup, then reconnect and retry map startup. Check “Indicazioni” separately.
+3. Close the sheet and move the map. The sheet should stay closed. Check normal tab entry, rotation and a background round trip after selection. Try the button after “Carica dettaglio completo” fails offline, then reconnect and retry map startup. Check “Indicazioni” separately.
 4. If comfortable sharing the area with the provider, repeat for nearby results ordered by distance and for a restored search. Check that the restored search has no blue reference. Check both themes and large text. Share only anonymized outcomes.
 
 ### Map to List device checks

@@ -102,17 +102,19 @@ Each municipality result shows “Ultima comunicazione dell’impianto” once b
 
 Whenever a filter or sorting option changes, the List and Map must display the same results. This is already implied in the Map section, but making it explicit helps prevent implementations with separate states.
 
-The list reads Room on launch and restores the filters and results of the last complete search in either mode, including an empty search. A search requires explicit submission to contact MIMIT. Editing filters in List preserves the saved search. Changing a search preference in [Settings](#settings) removes it. The acquisition time is displayed separately from the MIMIT station communication time. An unsuccessful refresh keeps the saved data available under its original criteria. Station details are fetched on demand.
+The list reads Room on launch and restores the filters and results of the last complete search in either mode, including an empty search. A search requires explicit submission to contact MIMIT. Editing filters in List preserves the saved search. Changing a search preference in [Settings](#settings) removes it. The acquisition time is displayed separately from the MIMIT station communication time. An unsuccessful refresh keeps the saved data available under its original criteria. Opening a station uses the current search results.
 
 ### Station detail
 
-Tapping a result immediately displays its filtered offers under “Dati dell’ultima ricerca”, including when the list was restored offline. While the dialog is open, the app requests the full detail by station ID. If the request fails, the search offers and available directions remain visible and “Riprova” retries the detail request.
+Tapping a municipality or nearby result opens the dialog locally, including after offline restoration. “Dati dell’ultima ricerca” shows the station’s last communication time and filtered offers. Reopening the same station restores this view even after a successful lookup.
+
+“Carica dettaglio completo” requests all offers. The accompanying notice explains that the request sends the station ID to MIMIT. During loading, a progress message replaces the button and the search data remain visible. If the request fails, the search offers and available directions remain visible. Only tapping “Riprova” sends another request.
 
 A successful response replaces the search offers with every offer returned for the station, including other fuels and service modes. The dialog shows the source fuel label, service mode, price and the offer’s own `validityDate` as “In vigore dal” in Italian local time (`Europe/Rome`), to the minute. Missing prices and validity dates in the full detail have separate unavailable labels. Fuels outside the verified unit mapping show the amount in euros. Closing the dialog returns to the same search results and scroll position.
 
 “Indicazioni” appears when the station has valid coordinates. Tapping it opens the station in the user's maps app. If Android cannot find a compatible app, the dialog stays open and displays a message.
 
-**Debug only.** “Mostra sulla mappa” appears below the address when the active search has one mappable result for this station with matching offers. It is available while detail loads and after a detail failure. The action closes the dialog and opens the [map](#map) through its usual privacy notice. “Indicazioni” remains a separate external action.
+**Debug only.** “Mostra sulla mappa” appears below the address when the active search has one mappable result for this station with matching offers. It works directly from the local data, during loading and after success or failure. The action closes the dialog and opens the [map](#map) through its usual privacy notice. “Indicazioni” remains a separate external action.
 
 ### Map
 
@@ -128,7 +130,7 @@ A successful response replaces the search offers with every offer returned for t
 
 Each row shows the title, available address, lowest matching offer and service mode. Rows use ascending price order, with missing prices last. Tap a row to open that station's card at its actual position without moving the camera. The chooser does not highlight a station until one is selected. Tap the same set of dots, tap empty space, use the close icon or drag the handle down to dismiss. Panning, zooming or resizing the map closes the chooser. An individual card remains open during pan and zoom.
 
-**Map to List.** With one station card open, tap “Lista” or use Back. The [matching row](DATA_SOURCES.md#map-to-list-selection) has a border and “Selezionato sulla mappa”. The list scrolls once if needed to show the card. Closing the map card before leaving or returning with the chooser open preserves the previous scroll position without highlighting a row. No dialog opens and no station ID is sent until the user taps a list row.
+**Map to List.** With one station card open, tap “Lista” or use Back. The [matching row](DATA_SOURCES.md#map-to-list-selection) has a border and “Selezionato sulla mappa”. The list scrolls once if needed to show the card. Closing the map card before leaving or returning with the chooser open preserves the previous scroll position without highlighting a row. The dialog opens only when the user taps a row. The [full detail](#station-detail) requires a separate action.
 
 The highlight follows the station when sorting nearby results. It lasts for the current visit to List and clears on a different station tap, a change of search mode or filters, a new search, a settings reset or activity recreation. Opening the “Mappa” tab directly starts with no selected station.
 

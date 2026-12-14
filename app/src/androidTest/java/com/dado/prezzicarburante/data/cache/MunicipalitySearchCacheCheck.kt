@@ -16,7 +16,9 @@ import com.dado.prezzicarburante.feature.search.ServiceMode
 import com.dado.prezzicarburante.feature.search.StationDetailState
 import com.dado.prezzicarburante.feature.search.searchDefaults
 import java.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -51,10 +53,12 @@ internal suspend fun verifySearchCache(
             requests++
             response
         }
-        var detailResponse = OspzHttpResponse(503, "")
+        var detailRequests = 0
+        var detailResponse: suspend () -> OspzHttpResponse = { OspzHttpResponse(503, "") }
         val stationSource = OspzStationDetail { id ->
             check(id == 30892L)
-            detailResponse
+            detailRequests++
+            detailResponse()
         }
         suspend fun reopen(boundary: (String) -> MunicipalityBoundary = loadBoundary): MunicipalitySearchViewModel {
             val vm = MunicipalitySearchViewModel(repository, { catalogue }, boundary, source, stationSource)
@@ -87,6 +91,9 @@ internal suspend fun verifySearchCache(
         val saved = search.state.first { it.savedAt != null }
         check(requestedFuel == "3-1" && saved.fuel == SearchFuel.Methane && saved.mode == ServiceMode.Self)
         check(saved.stations?.single()?.fuels?.single()?.price?.value == 2065L)
+        search.openStation(checkNotNull(saved.stations).single())
+        check(search.detail.value is StationDetailState.Local && detailRequests == 0)
+        search.closeStation()
 
         response = OspzHttpResponse(503, "")
         val offline = reopen()
@@ -94,23 +101,54 @@ internal suspend fun verifySearchCache(
         check(requests == 1 && offline.state.value == saved)
         val selection = checkNotNull(offline.state.value.stations).single()
         offline.openStation(selection)
+        val preview = offline.detail.value as StationDetailState.Local
+        check(preview.station == selection && detailRequests == 0)
+        offline.loadStationDetail(preview)
+        offline.loadStationDetail(preview)
         check(offline.detail.value == StationDetailState.Loading(selection))
         val unavailable = offline.detail.filterIsInstance<StationDetailState.Failed>().first()
         check(unavailable.networkError && unavailable.station == selection)
+        offline.loadStationDetail(preview)
+        check(offline.detail.value === unavailable && detailRequests == 1)
 
-        detailResponse = OspzHttpResponse(200, """
-            {"id":30892,"name":"Iper Station Arese","fuels":[
-              {"fuelId":1,"name":"Benzina","isSelf":true,"price":1.875,"validityDate":"2026-12-07T22:43:14Z"},
-              {"fuelId":3,"name":"Metano","isSelf":true,"price":2.065,"validityDate":"2026-12-07T06:58:36Z"}]}
-        """.trimIndent())
-        offline.openStation(unavailable.station)
+        detailResponse = {
+            OspzHttpResponse(200, """
+                {"id":30892,"name":"Iper Station Arese","fuels":[
+                  {"fuelId":1,"name":"Benzina","isSelf":true,"price":1.875,"validityDate":"2026-12-07T22:43:14Z"},
+                  {"fuelId":3,"name":"Metano","isSelf":true,"price":2.065,"validityDate":"2026-12-07T06:58:36Z"}]}
+            """.trimIndent())
+        }
+        offline.loadStationDetail(unavailable)
         check(offline.detail.value == StationDetailState.Loading(selection))
         val complete = offline.detail.filterIsInstance<StationDetailState.Ready>().first()
         check(complete.station.fuels.map { it.fuelId } == listOf(1L, 3L))
         check(complete.station.fuels.last().validityDate == Instant.parse("2026-12-07T06:58:36Z"))
         check(selection.location != null && complete.station.location == selection.location)
+        offline.loadStationDetail(complete)
+        check(offline.detail.value === complete && detailRequests == 2)
         offline.closeStation()
         check(offline.detail.value == null && reopen().state.value == saved)
+
+        val started = CompletableDeferred<Unit>()
+        val cancelled = CompletableDeferred<Unit>()
+        detailResponse = {
+            started.complete(Unit)
+            try {
+                awaitCancellation()
+            } finally {
+                cancelled.complete(Unit)
+            }
+        }
+        offline.openStation(selection)
+        val reopened = offline.detail.value as StationDetailState.Local
+        offline.loadStationDetail(preview)
+        check(reopened.station == selection && offline.detail.value === reopened && detailRequests == 2)
+        offline.loadStationDetail(reopened)
+        started.await()
+        offline.closeStation()
+        cancelled.await()
+        offline.loadStationDetail(reopened)
+        check(offline.detail.value == null && detailRequests == 3)
 
         offline.search()
         val failed = offline.state.first { it.status == SearchStatus.NetworkError }
