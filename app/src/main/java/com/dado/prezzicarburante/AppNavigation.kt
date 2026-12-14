@@ -89,7 +89,7 @@ internal fun AppNavigation(
             sections.SaveableStateProvider(section.name) {
                 when (section) {
                     AppSection.List -> MunicipalitySearchScreen(search, nearby, onNearby)
-                    AppSection.Map -> map?.screen?.invoke { section = AppSection.List }
+                    AppSection.Map -> map?.screen?.invoke { destinationSection = AppSection.List }
                     AppSection.Settings -> settingsContent()
                 }
             }
