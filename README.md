@@ -23,7 +23,11 @@ The initial view fits all stations with usable positions, including isolated one
 
 ## Settings
 
-“Impostazioni” controls theme, fuel, service mode and nearby radius. LPG has a separate service preference that starts at “Servito”. Select LPG in Settings to change it. Petrol, diesel and methane share the general preference. Changing a filter for a single search leaves both preferences intact. A saved fuel or service change updates editable forms without results. Reopen “Vicino a me” to use a new preferred radius. Changing settings currently keeps the displayed results and the last search saved for offline use. [Preferences DataStore](docs/DATA_SOURCES.md#settings-storage) saves choices in private storage excluded from backup. “Informazioni” includes version information, the GPL-3.0-or-later license and data credits.
+Changing the preferred fuel, service mode or nearby radius in “Impostazioni” clears both search forms, the results in List and Map and the last search saved for offline use. The new defaults apply immediately. The app waits for you to start another search.
+
+Changing the theme, resetting the map notice or selecting the same value preserves the search. Filters chosen in List apply to that search only. LPG has its own service preference, initially “Servito”. Petrol, diesel and methane share a separate preference.
+
+[Preferences DataStore](docs/DATA_SOURCES.md#settings-storage) saves choices in private storage excluded from backup. “Informazioni” includes the app version, GPL-3.0-or-later license and data credits.
 
 See the [current handoff and planned changes](docs/NOTES.md#current-handoff).
 

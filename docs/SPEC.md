@@ -68,7 +68,7 @@ A compact dropdown offers Both, Self-service and Full-service. Both is the gener
 
 Municipality results always use ascending price. A nonempty nearby list offers “Ordina per prezzo crescente” (default) or “Ordina per distanza crescente” above the stations. Price order uses each station’s lowest matching offer, with missing prices last. Distance order uses unrounded distances and keeps price order for exact ties.
 
-Sorting works locally on current, partial and restored lists. It preserves filters, coverage warnings, saved time and prices. The selection survives rotation and further searches in the same ViewModel. A fresh launch starts in price order. Sorting by price-to-distance ratio requires separate approval.
+Sorting works locally on current, partial and restored lists. It preserves filters, coverage warnings, saved time and prices. The selection survives rotation and further searches in the same ViewModel. A fresh launch or a [search reset](#settings) starts in price order. Sorting by price-to-distance ratio requires separate approval.
 
 ## Price Quality and Reliability
 
@@ -87,7 +87,7 @@ Cases to handle: missing prices, non-numeric or out-of-range values, duplicates 
 - The owner deferred the launcher icon to visual refinement before release. Review an adaptive design, including a monochrome layer for themed icons, with the owner before implementation.
 - Avoid: "Liquid Glass" effects, excessive transparency and blur, iOS aesthetics, and too many buttons or filters.
 - The bottom navigation bar shows “Lista” and “Impostazioni”. Debug adds “Mappa” between them. The selected section survives rotation. Back from the map returns to the list.
-- Back from Settings returns to the previous list. Switching tabs preserves filters, results, sorting and scroll position. Back closes an open station dialog first, then returns from nearby search to the municipality form. Back at the main list follows Android behaviour.
+- Back from Settings returns to the previous list. Switching tabs preserves filters, results, sorting and scroll position unless a [search preference changes](#settings). Back closes an open station dialog first, then returns from nearby search to the municipality form. Back at the main list follows Android behaviour.
 - Leaving the list interrupts pending location acquisition. Returning to the list starts no location lookup or new search.
 
 ### List (Home Screen)
@@ -102,7 +102,7 @@ Each municipality result shows “Ultima comunicazione dell’impianto” once b
 
 Whenever a filter or sorting option changes, the List and Map must display the same results. This is already implied in the Map section, but making it explicit helps prevent implementations with separate states.
 
-The list reads Room on launch and restores the filters and results of the last complete search in either mode, including an empty search. A search requires explicit submission to contact MIMIT. Editing the form preserves the saved search. The acquisition time is displayed separately from the MIMIT station communication time. An unsuccessful refresh keeps the saved data available under its original criteria. Station details are fetched on demand.
+The list reads Room on launch and restores the filters and results of the last complete search in either mode, including an empty search. A search requires explicit submission to contact MIMIT. Editing filters in List preserves the saved search. Changing a search preference in [Settings](#settings) removes it. The acquisition time is displayed separately from the MIMIT station communication time. An unsuccessful refresh keeps the saved data available under its original criteria. Station details are fetched on demand.
 
 ### Station detail
 
@@ -170,9 +170,10 @@ The service dropdown edits the LPG preference when the preferred fuel is LPG. It
 
 Changes save automatically using [Preferences DataStore](DATA_SOURCES.md#settings-storage). The theme changes as soon as the save succeeds. A read failure offers “Riprova”. A write failure keeps the confirmed value and displays an error on that row. Selecting a value again retries the write. The app waits for the first settings read before offering a search. On a read error the initial defaults remain available and the user can retry in Settings.
 
-- Fresh forms use the saved fuel and its service mode. On an editable municipality or nearby form without results, a newly saved fuel or applicable service mode takes effect immediately, even after an earlier manual choice for that field. Keep the typed or selected municipality and unrelated manual choices. Switching between LPG and other fuels applies the corresponding service preference.
-- A later manual choice still overrides the preference for that search. Editing the town starts a new query. Keep the radius on an open nearby form. Reopening nearby search uses the latest preferred radius. The nearby sort order remains a session choice.
-- Refreshing an open search or retrying it uses its displayed filters. A settings change never submits a request, starts a location lookup or overwrites Room. Current and restored results, including empty lists, retain their filters and acquisition time. The [requested search reset](NOTES.md#current-handoff) is pending.
+- Saving a different preferred fuel, service mode (including LPG) or nearby radius clears both forms, current results in List and Map, and the offline search, including an empty one. This also applies when changing the radius during a municipality search.
+- The active form stays open with the new defaults. The municipality field is empty. Nearby search returns to price order with the preferred radius and no location reference. A new search or location lookup requires explicit submission.
+- Changing the theme or map notice, reselecting a value or failing to save a preference preserves the search. A manual filter in List affects only that search.
+- During the [reset](DATA_SOURCES.md#search-reset), Settings stays visible. If clearing fails, “Riprova” retries it. An interrupted reset resumes on startup before List or Map can show the previous results.
 
 “Informazioni” appears below the preferences, including when a settings read fails. It shows the app name and installed version name, or “Versione di sviluppo” when unavailable, with links to the source repository and GPL-3.0-or-later license. It credits MIMIT for Osservaprezzi carburanti and the administrative registries, and ISTAT for the municipality catalogue and administrative boundaries. The descriptions are available offline. Tapping a link opens the external handler. If Android cannot open the link, the app displays a message. See the [MIMIT reuse findings](DATA_SOURCES.md#published-api-examples-and-current-portal-service) and the bundled [catalogue](../app/src/main/assets/municipalities/NOTICE.txt) and [boundary](../app/src/main/assets/nearby/NOTICE.txt) notices.
 

@@ -2,11 +2,13 @@
 
 ## Current handoff
 
-**14 December 2026 · `feature/map` · Verified map behaviour.** At `0a6ad48` the owner reported a successful build, passing Settings and Room suites, and working coloured dots and bottom chooser on the phone. The report did not separately confirm manual draft filter checks, lint or APK asset verification.
+**14 December 2026 · `feature/map` · Search reset verified.** Commit `5294492` implemented the [approved reset](SPEC.md#settings) for changes to fuel, service mode or radius, including the saved Room search. The first debug and release builds failed because the map exit callback assigned to a read-only value. Commit `3a018f2` fixed the callback by updating the saved navigation destination.
 
-**Requested search reset [DA CONFERMARE].** The owner wants changes in Settings to clear the search. No reset has been implemented or tested. At `66ef7e4` the [draft update](SPEC.md#settings) changed fuel and service on editable forms without results. It preserves current and restored results. [Room](DATA_SOURCES.md#settings-storage) still restores the last complete search after a restart.
+**Owner report.** After the fix the owner reported success for the [build, asset checks and device suites](#verification-commands) and the [manual checks](#search-defaults) in both search modes, including offline restart. No separate lint counts were supplied. At `0a6ad48` the owner had also confirmed the coloured dots and bottom chooser on the phone.
 
-**Next [DA CONFERMARE].** Confirm which changes trigger the reset (search preferences only or also theme and map notice) and whether it removes the offline snapshot. Wait for authorization to edit code. After implementation, run the [strict build, asset checks, in-place APK updates and device suites](#verification-commands). On the phone, test both search modes, check List and Map after a change, then reopen offline to check persistence. Verify that opening Settings without a change or a failed save preserves the search. No automatic location lookup or search should start.
+**Verification scope.** The Settings suite covers effective changes, retries and reopening with a [pending reset](DATA_SOURCES.md#search-reset). Room checks cover cancellation, clearing and reopening. Separate in-memory SQLite checks against schema v3 passed for cascading deletes, rollback and repeated removal of empty and populated searches. No manual process interruption was reported.
+
+**Next.** No outstanding reset work. Wait for the owner's “avanti” before another phase.
 
 **Earlier checks.** At `0b3af53` the owner confirmed a successful build, both device suites, the station card and directions on the phone. At `e5183d9` the owner reported success for step 3D without separate test results. At `fe9a5f6` the owner confirmed a successful build, both device suites and correct prices and colours on the phone. Individual lint, Gradle and APK asset results were not reported separately. The owner previously reported passing tests at `b0dc46e` and a successful build, both suites and phone checks at `16a0d24`.
 
@@ -28,7 +30,7 @@
 
 **Attribution follow-up at `eb678cd`.** Moved the full three-link footer to “Impostazioni” → “Informazioni” → “Attribuzioni della mappa”. Two [compact links](DATA_SOURCES.md#map-attribution) remain above the map. No change to map notice, assets, provider URLs or release navigation.
 
-**Settings follow-up.** The owner observed the general mode next to LPG and requested a separate saved preference. This supersedes the read-only row in `b5ced11`. The [DataStore key](DATA_SOURCES.md#settings-storage) defaults to “Servito”. Expanded the Settings suite for missing and invalid values, write failure, retry, reopening and independent mode choices. The Room suite also checks both search forms with a custom LPG preference. Saved searches retain their original modes.
+**Settings follow-up.** The owner observed the general mode next to LPG and requested a separate saved preference. This supersedes the read-only row in `b5ced11`. The [DataStore key](DATA_SOURCES.md#settings-storage) defaults to “Servito”. Expanded the Settings suite for missing and invalid values, write failure, retry, reopening and independent mode choices. The Room suite also checks both search forms with a custom LPG preference. Restoration uses the original mode while the snapshot exists. A subsequent [search preference change](#search-defaults) removes that snapshot.
 
 **Device checks for `04dede8`.** The owner reported successful in-place installs and a passing Settings suite. The helper stopped at Room. Room passed separately on the same installation with the expected message and success code. A second combined run stopped again. The original generic failure does not identify a cause.
 
@@ -42,7 +44,7 @@
 
 **3F device report.** At `f10126a` the owner confirmed the build, both device suites, group behaviour, the group list, credits and LPG preferences. The owner requested a readability comparison before deciding whether to keep the visual treatment. The pre-grouping revision was `63f5306`. A separate illustration used the same public Arese sample and simplified ISTAT background for both variants. It was not a device capture. That comparison did not change the app.
 
-**Search preference follow-up at `66ef7e4`.** The owner chose immediate fuel and mode updates for [drafts without results](SPEC.md#settings). Previously an open nearby form ignored changes and municipal manual flags could mask later preferences. Updated both ViewModels and extended the Room checks. A separate Python model checked 15,552 combinations of previous defaults, new defaults and draft values. This does not execute Kotlin.
+**Earlier draft behaviour at `66ef7e4`, superseded by `5294492`.** Fuel and mode changes applied to drafts without results. Previously an open nearby form ignored changes and municipal manual flags could mask later preferences. Updated both ViewModels and extended the Room checks. A separate Python model checked 15,552 combinations of previous defaults, new defaults and draft values. This does not execute Kotlin.
 
 **3F follow-up at `0a6ad48`.** The owner chose [individual dots with a chooser on ambiguous taps](DATA_SOURCES.md#map-station-clusters). Reinstated the pre-grouping price layout and small dots. Tapping a price or an isolated dot opens one card. Multiple exposed dots within the existing 24 dp tap radius open the price-ordered chooser. Removed the numbered drawing, its space reservations and count labels from the map. Updated the settings guide. No changes to search filters, storage, permissions, networking or release code in this step.
 
@@ -390,7 +392,7 @@ If Android cannot find the target app but the test APK is present, repeat only `
 1. If a municipality search was saved before the update, launch offline first. Verify filters, original time, eligible rows or the specific explanation. A saved nearby search should reopen unchanged. No location prompt should appear on startup.
 2. With location access disabled, search Udine for standard petrol and self-service. Compare the list, prices and map counts after consent. If the public response is unchanged, 34 of 36 stations qualify and the Cervignano and Pozzuolo points are absent from the list and the map. Counts can change with MIMIT data. Recheck a paired municipality and an empty search.
 3. Reopen offline after a mixed result. The eligible rows and acquisition time should survive. Counts from the earlier live response should be gone. A failed refresh should retain matching checked rows. Change filters and confirm that stale rows and warnings clear.
-4. Check a municipality with geographically separated stations. Verify all eligible stations fit on opening, counting grouped and isolated stations. Zoom in to compare overlapping prices. Check rotation, tab switches, both compact credits, offline failure and retry. Confirm “Mostra tutti”, its warning and “Diagnostica” are absent, including on failure.
+4. Check a municipality with geographically separated stations. Verify all eligible stations fit on opening, including isolated stations. Zoom in to compare overlapping prices. Check rotation, tab switches, both compact credits, offline failure and retry. Confirm “Mostra tutti”, its warning and “Diagnostica” are absent, including on failure.
 5. Confirm no radius in municipality search, no diamond or municipal legend and retained notice choice. Open “Vicino a me” and check [defaults and overrides](#search-defaults). Check Back without submitting, then reopen. No location access or previous municipal markers should appear in nearby mode before submission.
 6. Submit with “Cerca vicino a me”. Verify denial and retry. In an area suitable for sharing with the provider, check the precise blue dot or approximate ring. A restored search must show no position marker.
 7. Compare prices against the list for all service filters. Check stars for all tied minima, larger minimum dots, the colour progression, grey missing prices and the settings guide. Check a single price level where available. Pan the cheapest station off screen, zoom and change nearby sort order. Remaining markers must retain their colours. Verify contrast and label spacing in light and dark themes.
@@ -452,7 +454,7 @@ The owner approved manual constructor injection and manual Compose navigation. T
 
 At `f6329fc` the Gradle daemon log recorded a successful 26-second build. Lint reported zero errors and six warnings. The Gradle problems report still lists the plugin's `Configuration.setVisible` deprecation. The owner reported both instrumentation suites passing with code `-1` and successful manual checks. At that commit the three saved search preferences had no effect on searches.
 
-To repeat the navigation checks, use a saved nearby list offline. Sort by distance, scroll down and open settings. Change all four values, including a theme different from the system. Check the system bar icons, rotate and return using Back. Repeat using the list tab. Verify the mode, filters, results, timestamp, sort and scroll position. Check Back from a station detail and from nearby search. Repeat tab switching with an edited municipality form and the keyboard open.
+To repeat the navigation checks, use a saved nearby list offline. Sort by distance, scroll down and open settings. Change only the theme. Check the system bar icons, rotate and return using Back. Repeat using the list tab. Verify the mode, filters, results, timestamp, sort and scroll position. Check Back from a station detail and from nearby search. Repeat tab switching with an edited municipality form and the keyboard open.
 
 Check persistence after a cold start. Switching sections must not submit a new search. Open settings during location acquisition and check that returning shows an interruption without a new lookup. The Room suite now also checks cancellation, late permission callbacks and preservation of partial and restored results when leaving the list.
 
@@ -464,12 +466,12 @@ At `2d9e751` the owner reported a successful 32-second build and both in-place A
 
 The local Gradle report lists the [six requested tasks](#settings-repository-checks), 15 diagnostics for the plugin's deprecated `Configuration.setVisible` call and one Kotlin warning for an unnecessary safe call in `PairedMunicipalitySearchCheck.kt` at line 73. The test line dates to `0f4c4d0`. Debug lint reported zero errors and six warnings.
 
-To repeat the checks, keep a search with different filters, update both APKs in place and run both instrumentation suites.
+To repeat the [device checks](#verification-commands), update both APKs in place and run both suites. Use a fresh complete search before each reset test.
 
-1. Offline, set “Benzina”, “Self-service” and 5 km. Return to the saved list and check the original results, filters and time, including after a cold start. No location request should start.
-2. Open a municipality draft without results. Select a town and a manual fuel, then change the preferred fuel in Settings. Return directly to List and check that the new fuel and original town are visible. Change only the relevant service preference after a manual choice. Check that the mode updates immediately and the fuel stays selected.
-3. Repeat with “Vicino a me” open before submission, using both the List tab and Back. Check changes to and from LPG, its separate mode and a manual radius. The radius should stay unchanged. Confirm no permission prompt or lookup before “Cerca vicino a me”.
-4. Change preferences with nearby results open. Check that the open list retains its criteria. Return to the municipality screen and reopen “Vicino a me” to verify the new radius. Override it manually and check the next request.
+1. With results visible, change only the theme, reset the map notice or reselect a saved preference. Verify the list and offline snapshot survive.
+2. In each search mode, separately change the preferred fuel, service mode (including LPG) and radius in Settings. Return to List. Check that the active form uses the new defaults, the town is cleared and nearby sorting starts by price. Neither List nor Map should show earlier results.
+3. Reopen offline. Check that the cleared search stays absent and the preferences persist. No location prompt or search should start automatically.
+4. Override a filter in List. Check that the saved preference is unchanged. Submitting a new complete search should restore normal offline saving.
 
 ## Settings packages
 

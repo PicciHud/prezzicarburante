@@ -563,7 +563,7 @@ The Room processor requests Guava 33.2.1-jre. A KSP-only dependency constraint s
 
 ### Approved extension to nearby searches
 
-The owner approved keeping only the last complete search across both modes. A complete search with zero matches replaces the snapshot. Partial results and their warnings stay in memory. Failed or cancelled searches preserve the snapshot. The [nearby outcome](#nearby-area-requests) now identifies which searches qualify for saving.
+The owner approved keeping only the last complete search across both modes. A complete search with zero matches replaces the snapshot. Partial results and their warnings stay in memory. Failed or cancelled searches preserve the snapshot. A separate [search reset](#search-reset) removes it. The [nearby outcome](#nearby-area-requests) now identifies which searches qualify for saving.
 
 Room v3 keeps the single search row and all primary keys. A null `radiusKm` identifies a municipality search with region, province and town. A supported radius identifies a nearby search with all municipality fields null. Only nearby stations carry `distanceKm`, the unrounded distance at search time. Public station coordinates remain available for directions. The device coordinates used to calculate distances must never be written to storage. Station identities and distances can still reveal the area of interest.
 
@@ -587,7 +587,7 @@ SHA-256 digests of 21 module files, 11 AARs and two JARs matched the published G
 
 The owner approved `androidx.datastore:datastore-preferences:1.3.0` for the original four [settings](SPEC.md#settings). The activity creates the settings ViewModel with a repository backed by this dependency. [AndroidX release notes](https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0) list the stable release dated 21 October 2026. Its [Google Maven POM](https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences/1.3.0/datastore-preferences-1.3.0.pom) declares Apache-2.0, [compatible with GPLv3](https://apache.org/licenses/GPL-compatibility.html). The [Android guide](https://developer.android.com/topic/libraries/architecture/datastore) describes asynchronous, transactional key-value storage using coroutines and Flow. This fits the small set of preferences without changing Room v3.
 
-**Approved storage boundaries.** Use one DataStore instance for the preferences file in the application’s private `noBackupFilesDir`. The [default preferences directory](https://developer.android.com/reference/kotlin/androidx/datastore/preferences/package-summary) is under `filesDir`. Android [excludes the no-backup directory from Auto Backup](https://developer.android.com/identity/data/autobackup). Store only theme, preferred fuel, default radius and service mode. Keep the last complete search in Room and device coordinates in memory. Add no permissions, sensitive data or optional Tink encryption module. Handle preference read and write errors separately from search and cache errors.
+**Approved storage boundaries.** Use one DataStore instance for the preferences file in the application’s private `noBackupFilesDir`. The [default preferences directory](https://developer.android.com/reference/kotlin/androidx/datastore/preferences/package-summary) is under `filesDir`. Android [excludes the no-backup directory from Auto Backup](https://developer.android.com/identity/data/autobackup). Limit stored values to the [settings keys](#settings-storage), including the map notice choice in debug and a temporary reset flag. Keep the last complete search in Room and device coordinates in memory. Add no permissions, sensitive data or optional Tink encryption module. Handle preference read and write errors separately from search and cache errors.
 
 **Dependency checks on 12 December 2026.** The review covered Google Maven and Maven Central. [OSV](https://osv.dev/) batch queries returned no matching advisories for the following 23 Maven coordinates at the versions checked.
 
@@ -616,7 +616,7 @@ The 23 new or updated coordinates matched the verification metadata additions at
 
 ### Settings storage
 
-`SettingsDataStore.open(context)` lazily creates one [Preferences DataStore](https://developer.android.com/reference/kotlin/androidx/datastore/preferences/core/PreferenceDataStoreFactory) for `settings.preferences_pb` directly in the application's `noBackupFilesDir`. The repository receives the store as a constructor argument. It has no dependency on the search UI or Room. Each setter updates only its own key in one edit.
+`SettingsDataStore.open(context)` lazily creates one [Preferences DataStore](https://developer.android.com/reference/kotlin/androidx/datastore/preferences/core/PreferenceDataStoreFactory) for `settings.preferences_pb` directly in the application's `noBackupFilesDir`. The repository receives the store as a constructor argument. It has no dependency on the search UI or Room. Each setter writes its preference and any required reset flag in one edit.
 
 | Key | Type | Stored values | Default |
 | --- | --- | --- | --- |
@@ -625,15 +625,21 @@ The 23 new or updated coordinates matched the verification metadata additions at
 | `radius_km` | Int | 5, 10, 15, 20, 50 | 10 |
 | `service_mode` | String | Petrol, diesel and methane. Both `x`, self-service `1`, attended `0` | `x` |
 | `lpg_service_mode` | String | LPG only. Both `x`, self-service `1`, attended `0` | `0` |
+| `search_reset_pending` | Boolean | True until the [search reset](#search-reset) completes | Absent |
 | `openfreemap_notice_v1` (debug) | Boolean | Explicit [remembered map choice](#map-notice-preference) | Absent |
 
-The owner requested a separate [LPG preset](#lpg-and-methane-service-modes). Older installations have no LPG key. They start with attended service even if the existing general preference is self-service. Selecting a preferred fuel only changes `fuel_id`. The mode dropdown reads and writes the key for the displayed fuel group. Each mode has its own write error and retry. Both modes are part of `SearchDefaults`, so switching to LPG in a search also uses its saved choice when another fuel is preferred. For [editable drafts](SPEC.md#settings) the two search ViewModels compare consecutive confirmed values. A fuel change replaces the draft fuel. A change to the applicable mode or a switch across the LPG boundary selects the new mode. Unrelated mode changes leave the draft alone. The municipality form clears manual flags only for replaced fields. The nearby form keeps its open radius and sort. A non-null result list, even empty, protects the displayed filters. Pending requests, retry states and restored results retain their criteria. No Room migration or extra permission is needed.
-
-At `0a6ad48`, changing preferences does not clear the Room snapshot. `LastSearchRepository` exposes read and save operations. `LastSearchDao.replace` calls `clearSearch` inside the replacement transaction. Deleting the parent row cascades to its stations and offers. The [requested reset](NOTES.md#current-handoff) is pending.
+The [LPG preset](#lpg-and-methane-service-modes) defaults to attended service, including on older installations. Selecting a preferred fuel leaves both saved modes intact. The dropdown edits the mode for the selected fuel group. Both modes are part of `SearchDefaults`, so switching to LPG in List uses its own saved choice.
 
 Missing, unknown or incorrectly typed values use the corresponding default in memory. Other fields are preserved. Reads never write defaults back. The radius setter rejects unsupported input before writing. A read I/O failure, including a corrupt file, emits `SettingsRead.ReadError` and ends that collection. Collect again to retry. A write I/O failure returns `SettingsWrite.WriteError`. Neither path resets the file. Coroutine cancellation propagates.
 
 The [device check](NOTES.md#settings-repository-checks) uses a separate temporary file in the application cache. Each test store's coroutine job is cancelled and joined before the next instance opens the same file. At `2fe4ce9` the owner reported that both the isolated settings check and the Room check passed. The saved search remained available offline. At `f6329fc` the owner reported that the [settings screen checks](NOTES.md#settings-navigation) passed. The app maps confirmed preferred fuel IDs and service codes to search filters in memory. An explicit search still determines which criteria can be saved to Room. At `2d9e751` the owner confirmed that the [search defaults checks](NOTES.md#search-defaults) passed and preferences persisted.
+
+### Search reset
+
+1. `SettingsRepository` compares the decoded preferences before and after the edit. A change to fuel, either service mode or radius sets `search_reset_pending`. Theme, map notice and same-value edits leave the search alone. A failed preference write commits neither change.
+2. While the flag is set, navigation displays Settings. `SettingsViewModel` serializes the reset with queued writes and reads the latest confirmed preferences. The search models wait for initial restoration, close station details and cancel and join active searches before clearing both forms, the nearby origin and the in-memory snapshot.
+3. `LastSearchRepository.clear()` deletes the single Room v3 parent row. Foreign keys cascade to stations and offers. The repository clears its saved criteria. No schema migration is required.
+4. Only then does DataStore remove the flag. The two stores have separate transactions. Repeating the deletion is safe if the app stops between them. A failure during clearing or acknowledgement offers “Riprova”. See the [device checks](NOTES.md#search-defaults).
 
 ### In-app credits
 
