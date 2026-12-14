@@ -169,8 +169,47 @@ internal suspend fun verifyNearbySearchCache(
         val lpgSelf = runSearch(SearchFuel.Lpg)
         check(lpgSelf.mode == ServiceMode.Self && lpgSelf.savedAt != null)
         verifyNearbyRestore(dao, catalogue, lpgSelf)
+        // Reset live results, manual overrides, the nearby origin and both forms together.
+        reply = { if (it == "MI") milan else empty }
+        val visible = runSearch()
+        check(visible.origin != null && visible.savedAt != null)
+        val next = defaults.copy(fuel = SearchFuel.Lpg, lpgMode = ServiceMode.Both, radiusKm = 15)
+        town.resetSearches(next, vm)
+        check(town.state.value == SearchForm(fuel = SearchFuel.Lpg, mode = ServiceMode.Both))
+        check(vm.state.value == NearbyForm(15, SearchFuel.Lpg, ServiceMode.Both, NearbyStatus.Idle))
+        check(cache.savedCriteria.value == null && dao.read() == null)
+
+        // A cancelled request must not refill the cleared slot.
+        val inFlight = CompletableDeferred<Unit>()
+        val stopped = CompletableDeferred<Unit>()
+        reply = {
+            inFlight.complete(Unit)
+            try {
+                awaitCancellation()
+            } finally {
+                stopped.complete(Unit)
+            }
+        }
+        vm.changeRadius(5)
+        start()
+        inFlight.await()
+        town.resetSearches(defaults, vm)
+        stopped.await()
+        check(dao.read() == null && vm.state.value == initial)
+
         cache.save(municipality, emptyList())
         check(dao.read() == previous)
+        vm.leave()
+        val restoring = MunicipalitySearchViewModel(cache, { catalogue }, { error("Empty result needs no boundary") })
+        restoring.resetSearches(next, vm)
+        check(restoring.state.value == SearchForm(fuel = SearchFuel.Lpg, mode = ServiceMode.Both))
+        check(vm.state.value == NearbyForm(15, SearchFuel.Lpg, ServiceMode.Both))
+        check(dao.read() == null)
+        restoring.changeTown("Arese")
+        restoring.selectMunicipality("015009")
+        restoring.changeFuel(SearchFuel.Petrol)
+        restoring.changeMode(ServiceMode.Both)
+        check(restoring.state.value.selected != null && restoring.state.value.stations == null)
     }
 }
 

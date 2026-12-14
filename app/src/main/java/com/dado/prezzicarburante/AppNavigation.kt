@@ -44,12 +44,14 @@ internal fun AppNavigation(
     nearby: NearbySearchViewModel,
     onNearby: () -> Unit,
     map: MapTab?,
+    resetting: Boolean,
     settingsContent: @Composable () -> Unit,
 ) {
-    var section by rememberSaveable { mutableStateOf(AppSection.List) }
+    var destinationSection by rememberSaveable { mutableStateOf(AppSection.List) }
+    val section = if (resetting) AppSection.Settings else destinationSection
     val sections = rememberSaveableStateHolder()
     val focus = LocalFocusManager.current
-    BackHandler(enabled = section != AppSection.List) { section = AppSection.List }
+    BackHandler(enabled = section != AppSection.List) { destinationSection = AppSection.List }
 
     val colors = MaterialTheme.colorScheme
     Scaffold(
@@ -68,7 +70,7 @@ internal fun AppNavigation(
                             if (section != destination) {
                                 focus.clearFocus()
                                 if (section == AppSection.List) nearby.onListHidden()
-                                section = destination
+                                destinationSection = destination
                             }
                         },
                         icon = { Icon(painterResource(icon), contentDescription = null) },

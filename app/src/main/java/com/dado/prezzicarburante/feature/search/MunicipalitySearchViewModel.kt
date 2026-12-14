@@ -19,8 +19,10 @@ import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -124,6 +126,18 @@ internal class MunicipalitySearchViewModel(
                 }
             }
         }
+    }
+
+    suspend fun resetSearches(value: SearchDefaults, nearby: NearbySearchViewModel) {
+        // A cold start may still be restoring either form. Drain old writes before clearing Room.
+        state.first { it.status != SearchStatus.Restoring }
+        closeStation()
+        request?.cancelAndJoin()
+        nearby.reset(value)
+        defaults = value
+        lastSaved = null
+        form.value = SearchForm(catalogueUnavailable = catalogue == null).withDefaults(value)
+        cache.clear()
     }
 
     fun updateDefaults(value: SearchDefaults) {

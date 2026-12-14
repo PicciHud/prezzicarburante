@@ -88,7 +88,11 @@ class MainActivity : ComponentActivity() {
             val status = state.status
             var searchReady by remember { mutableStateOf(false) }
             LaunchedEffect(defaults, status) {
-                if (defaults != null) {
+                if (status == SettingsStatus.Resetting) {
+                    settings.finishSearchReset { saved ->
+                        search.resetSearches(saved.searchDefaults(), nearby)
+                    }
+                } else if (defaults != null) {
                     search.updateDefaults(defaults)
                     nearby.updateDefaults(defaults)
                 }
@@ -103,7 +107,8 @@ class MainActivity : ComponentActivity() {
                     window.insetsController?.setSystemBarsAppearance(if (lightSurface) mask else 0, mask)
                 }
                 if (searchReady) {
-                    AppNavigation(search, nearby, ::startNearby, map) {
+                    val resetting = status == SettingsStatus.Resetting || status == SettingsStatus.ResetError
+                    AppNavigation(search, nearby, ::startNearby, map, resetting) {
                         SettingsScreen(state, settings, map?.information)
                     }
                 } else {

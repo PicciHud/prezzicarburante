@@ -54,6 +54,23 @@ internal suspend fun verifySettingsViewModel() = withContext(Dispatchers.Main) {
             val saved = AppSettings(ThemePreference.System, PreferredFuel.Lpg, 20, PreferredServiceMode.Self)
             check(model.state.first { it.settings == saved }.writeErrors.isEmpty())
             check(store.writes == 5)
+            var clears = 0
+            suspend fun completeReset() {
+                model.state.first { it.status == SettingsStatus.Resetting }
+                model.finishSearchReset { confirmed ->
+                    check(confirmed == model.state.value.settings)
+                    clears++
+                }
+                model.state.first { it.status == SettingsStatus.Ready }
+            }
+            completeReset()
+            check(clears == 1)
+            model.changeFuel(saved.fuel)
+            model.changeTheme(ThemePreference.Light)
+            model.state.first { it.settings?.theme == ThemePreference.Light }
+            check(model.state.value.status == SettingsStatus.Ready)
+            model.changeTheme(ThemePreference.System)
+            model.state.first { it.settings == saved }
             val lpg = checkNotNull(model.state.value.settings).searchDefaults()
             check(lpg.initialMode == ServiceMode.Served && lpg.mode == ServiceMode.Self)
             for (mode in PreferredServiceMode.entries) {
@@ -67,6 +84,15 @@ internal suspend fun verifySettingsViewModel() = withContext(Dispatchers.Main) {
             model.changeRadius(15)
             val updated = saved.copy(radiusKm = 15)
             check(model.state.first { it.settings == updated }.writeErrors == failed.writeErrors)
+            model.finishSearchReset { throw IOException("Simulated Room failure") }
+            check(model.state.value.status == SettingsStatus.ResetError)
+            model.retryReset()
+            store.failNextWrite = true
+            model.finishSearchReset { clears++ }
+            check(model.state.value.status == SettingsStatus.ResetError)
+            model.retryReset()
+            completeReset()
+            check(clears == 3)
             model.changeTheme(ThemePreference.Light)
             val recovered = updated.copy(theme = ThemePreference.Light)
             model.state.first { it.settings == recovered && it.writeErrors.isEmpty() }
@@ -81,25 +107,33 @@ internal suspend fun verifySettingsViewModel() = withContext(Dispatchers.Main) {
             val writesBefore = store.writes
             check(repository.setFuel(PreferredFuel.Methane) == SettingsWrite.Saved)
             val external = model.state.first { it.settings?.fuel == PreferredFuel.Methane }
-            check(external == initial.copy(settings = recovered.copy(fuel = PreferredFuel.Methane)))
+            check(external == initial.copy(
+                status = SettingsStatus.Resetting, settings = recovered.copy(fuel = PreferredFuel.Methane),
+            ))
             check(checkNotNull(external.settings).searchDefaults().initialMode == ServiceMode.Self)
             check(store.writes == writesBefore + 1)
+            completeReset()
 
             model.changeFuel(PreferredFuel.Lpg)
             model.state.first { it.settings == recovered }
+            completeReset()
             store.failNextWrite = true
             model.changeLpgMode(PreferredServiceMode.Both)
             val lpgError = model.state.first { SettingsField.LpgMode in it.writeErrors }
             check(lpgError.settings == recovered && SettingsField.Mode !in lpgError.writeErrors)
+            check(lpgError.status == SettingsStatus.Ready)
             model.changeLpgMode(PreferredServiceMode.Both)
             val custom = recovered.copy(lpgMode = PreferredServiceMode.Both)
             model.state.first { it.settings == custom && it.writeErrors.isEmpty() }
             check(custom.searchDefaults().initialMode == ServiceMode.Both)
+            completeReset()
             model.changeFuel(PreferredFuel.Petrol)
             val petrol = model.state.first { it.settings == custom.copy(fuel = PreferredFuel.Petrol) }
             check(checkNotNull(petrol.settings).searchDefaults().initialMode == ServiceMode.Self)
+            completeReset()
             model.changeFuel(PreferredFuel.Lpg)
             model.state.first { it.settings == custom }
+            completeReset()
         }
     } finally {
         model.viewModelScope.cancel()

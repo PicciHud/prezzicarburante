@@ -13,6 +13,7 @@ import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -56,6 +57,14 @@ internal class NearbySearchViewModel(
     private var requestedPrecision = false
     private var acceptedApproximate = false
     private var defaults = AppSettings().searchDefaults()
+
+    suspend fun reset(value: SearchDefaults) {
+        request?.cancelAndJoin()
+        defaults = value
+        val visible = form.value.status != NearbyStatus.Hidden
+        val fresh = newForm(NearbySort.Price)
+        form.value = if (visible) fresh.copy(status = NearbyStatus.Idle) else fresh
+    }
 
     fun updateDefaults(value: SearchDefaults) {
         val previous = defaults

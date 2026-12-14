@@ -47,12 +47,17 @@ internal object SettingsRepositoryCheck {
                     if (state == initial) check(repository.setTheme(saved.theme) == SettingsWrite.Saved)
                 }.toList()
                 check(updates == listOf(initial, SettingsRead.Loaded(defaults.copy(theme = saved.theme))))
+                check(repository.setFuel(defaults.fuel) == SettingsWrite.Saved)
+                repository.expect(defaults.copy(theme = saved.theme))
                 check(repository.setFuel(saved.fuel) == SettingsWrite.Saved)
-                repository.expect(defaults.copy(theme = saved.theme, fuel = saved.fuel))
+                repository.expect(defaults.copy(theme = saved.theme, fuel = saved.fuel), pending = true)
+                repository.acknowledgeSearchReset()
                 check(repository.setRadiusKm(saved.radiusKm) == SettingsWrite.Saved)
-                repository.expect(saved.copy(mode = defaults.mode))
+                repository.expect(saved.copy(mode = defaults.mode), pending = true)
+                repository.acknowledgeSearchReset()
                 check(repository.setMode(saved.mode) == SettingsWrite.Saved)
-                repository.expect(saved)
+                repository.expect(saved, pending = true)
+                repository.acknowledgeSearchReset()
                 check(store.data.first().asMap().size == 4)
                 val notice = MapNoticeRepository(store)
                 withContext(Dispatchers.Main) {
@@ -111,7 +116,8 @@ internal object SettingsRepositoryCheck {
                 store.edit { it[intPreferencesKey("service_mode")] = 1 }
                 repository.expect(AppSettings())
                 check(repository.setMode(PreferredServiceMode.Served) == SettingsWrite.Saved)
-                repository.expect(AppSettings(mode = PreferredServiceMode.Served))
+                repository.expect(AppSettings(mode = PreferredServiceMode.Served), pending = true)
+                repository.acknowledgeSearchReset()
             }
 
             // Older installations have only the general mode. Saving an LPG override must not change it.
@@ -121,13 +127,17 @@ internal object SettingsRepositoryCheck {
                 val repository = SettingsRepository(store)
                 repository.expect(general)
                 check(repository.setLpgMode(PreferredServiceMode.Both) == SettingsWrite.Saved)
-                repository.expect(independent)
+                repository.expect(independent, pending = true)
             }
             withStore(file) { store ->
                 val repository = SettingsRepository(store)
+                // Interrupted before clearing Room. A fresh reader must resume the same reset.
+                repository.expect(independent, pending = true)
+                repository.acknowledgeSearchReset()
                 repository.expect(independent)
                 check(repository.setMode(PreferredServiceMode.Self) == SettingsWrite.Saved)
-                repository.expect(independent.copy(mode = PreferredServiceMode.Self))
+                repository.expect(independent.copy(mode = PreferredServiceMode.Self), pending = true)
+                repository.acknowledgeSearchReset()
                 store.edit { it[stringPreferencesKey("lpg_service_mode")] = "unknown" }
                 repository.expect(AppSettings(mode = PreferredServiceMode.Self))
                 store.edit { it[intPreferencesKey("lpg_service_mode")] = 1 }
@@ -161,8 +171,8 @@ internal object SettingsRepositoryCheck {
         }
     }
 
-    private suspend fun SettingsRepository.expect(expected: AppSettings) {
+    private suspend fun SettingsRepository.expect(expected: AppSettings, pending: Boolean = false) {
         val actual = settings.first()
-        check(actual == SettingsRead.Loaded(expected)) { "Expected $expected, got $actual" }
+        check(actual == SettingsRead.Loaded(expected, pending)) { "Expected $expected, got $actual" }
     }
 }

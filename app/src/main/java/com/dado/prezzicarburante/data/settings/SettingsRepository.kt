@@ -2,6 +2,7 @@ package com.dado.prezzicarburante.data.settings
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -13,7 +14,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
 internal sealed interface SettingsRead {
-    data class Loaded(val settings: AppSettings) : SettingsRead
+    data class Loaded(val settings: AppSettings, val resetPending: Boolean = false) : SettingsRead
     data object ReadError : SettingsRead
 }
 
@@ -24,6 +25,7 @@ private val fuelKey = longPreferencesKey("fuel_id")
 private val radiusKey = intPreferencesKey("radius_km")
 private val modeKey = stringPreferencesKey("service_mode")
 private val lpgModeKey = stringPreferencesKey("lpg_service_mode")
+private val resetKey = booleanPreferencesKey("search_reset_pending")
 private val defaults = AppSettings()
 
 private fun Preferences.decode(): AppSettings {
@@ -44,7 +46,9 @@ private fun Preferences.decode(): AppSettings {
 
 internal class SettingsRepository(private val store: DataStore<Preferences>) {
     val settings: Flow<SettingsRead> = store.data
-        .map<Preferences, SettingsRead> { SettingsRead.Loaded(it.decode()) }
+        .map<Preferences, SettingsRead> {
+            SettingsRead.Loaded(it.decode(), it.asMap()[resetKey] == true)
+        }
         .catch { error ->
             if (error !is IOException) throw error
             emit(SettingsRead.ReadError)
@@ -63,8 +67,17 @@ internal class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setLpgMode(mode: PreferredServiceMode) = save(lpgModeKey, mode.code)
 
+    suspend fun acknowledgeSearchReset() {
+        store.edit { it.remove(resetKey) }
+    }
+
     private suspend fun <T> save(key: Preferences.Key<T>, value: T): SettingsWrite = try {
-        store.edit { it[key] = value }
+        store.edit { values ->
+            val previous = values.decode()
+            values[key] = value
+            // Commit the reset request with the preference so an interrupted Room clear can resume.
+            if (key != themeKey && previous != values.decode()) values[resetKey] = true
+        }
         SettingsWrite.Saved
     } catch (_: IOException) {
         SettingsWrite.WriteError

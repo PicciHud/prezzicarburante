@@ -178,5 +178,11 @@ class LastSearchCacheCheck : Instrumentation() {
         } finally {
             reopened.close()
         }
+        val afterReset = open(file)
+        try {
+            check(afterReset.lastSearchDao().read() == null)
+        } finally {
+            afterReset.close()
+        }
     }
 }

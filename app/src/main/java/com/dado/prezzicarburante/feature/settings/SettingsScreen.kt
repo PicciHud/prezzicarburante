@@ -38,11 +38,15 @@ internal fun SettingsScreen(
         Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.headlineMedium)
         when (state.status) {
             SettingsStatus.Loading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+            SettingsStatus.ResetError -> {
+                SettingsError(R.string.settings_reset_error)
+                Button(onClick = viewModel::retryReset) { Text(stringResource(R.string.search_retry)) }
+            }
             SettingsStatus.ReadError -> {
                 SettingsError(R.string.settings_read_error)
                 Button(onClick = viewModel::retryRead) { Text(stringResource(R.string.search_retry)) }
             }
-            SettingsStatus.Ready -> {
+            SettingsStatus.Ready, SettingsStatus.Resetting -> {
                 val settings = checkNotNull(state.settings)
                 SettingsGroup(R.string.settings_appearance) {
                     PreferenceRow(
@@ -83,6 +87,7 @@ internal fun SettingsScreen(
                         )
                     }
                 }
+                if (state.status == SettingsStatus.Resetting) LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text(
                     stringResource(R.string.settings_autosave),
                     style = MaterialTheme.typography.bodyMedium,

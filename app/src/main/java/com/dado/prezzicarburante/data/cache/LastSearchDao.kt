@@ -35,7 +35,7 @@ internal abstract class LastSearchDao {
     protected abstract suspend fun readOffers(): List<LastSearchOffer>
 
     @Query("DELETE FROM last_search WHERE id = 1")
-    protected abstract suspend fun clearSearch()
+    abstract suspend fun clearSearch()
 
     @Insert
     protected abstract suspend fun insertSearch(search: LastSearch)

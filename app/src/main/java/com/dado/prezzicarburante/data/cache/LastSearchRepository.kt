@@ -49,6 +49,11 @@ internal class LastSearchRepository(private val dao: LastSearchDao) {
         return SavedSearch(snapshot.search, stations, distances)
     }
 
+    suspend fun clear() {
+        dao.clearSearch()
+        lastWrite.value = null
+    }
+
     suspend fun save(
         criteria: LastSearch,
         stations: List<OspzStation>,
