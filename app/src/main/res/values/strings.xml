@@ -59,10 +59,12 @@
     <string name="search_all_excluded">Nessun impianto verificabile nel comune selezionato.</string>
     <plurals name="search_outside">
         <item quantity="one">%1$d impianto escluso perché fuori dal comune.</item>
+        <item quantity="many">%1$d impianti esclusi perché fuori dal comune.</item>
         <item quantity="other">%1$d impianti esclusi perché fuori dal comune.</item>
     </plurals>
     <plurals name="search_unavailable">
         <item quantity="one">%1$d impianto escluso per coordinate mancanti o non valide.</item>
+        <item quantity="many">%1$d impianti esclusi per coordinate mancanti o non valide.</item>
         <item quantity="other">%1$d impianti esclusi per coordinate mancanti o non valide.</item>
     </plurals>
     <string name="search_network_error">Impossibile completare la ricerca. Controlla la connessione e riprova.</string>
