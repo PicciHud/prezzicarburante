@@ -30,7 +30,9 @@
 
 **Local artifacts.** The available debug APK matched the ISTAT boundaries, catalogue, notice and all six map assets. The boundary asset was stored uncompressed. The available debug lint XML showed zero errors and six warnings, including two `MissingQuantity` warnings for Italian `many` in `search_outside` and `search_unavailable` in addition to the four earlier categories. These artifacts alone do not verify a build of the current commit.
 
-**Next [DA CONFERMARE].** Confirm the strict build, Kotlin checks and manual phone results for the follow-ups. Run the [verification commands and device checks](#verification-commands), especially `:app:checkMapSearchResults` and checks 8–12. Verify the LPG preset and overrides in both forms, including after switching fuel, restoring a saved LPG self-service search and retrying. Wait for the owner's “avanti” before 3F (clustering). List synchronization remains separate. The first release version and version code formula are still open.
+**3F analysis.** The [offline comparison](DATA_SOURCES.md#station-clustering-study) suggests grouping nearby screen points at 40 dp and displaying the count and lowest price. No app changes yet. A price-ordered bottom sheet would allow selection even for identical coordinates.
+
+**Next [DA CONFERMARE].** Confirm the group tap behaviour before implementation. Confirm the strict build, Kotlin checks and manual phone results for the 3E follow-ups using the [verification commands and device checks](#verification-commands), especially `:app:checkMapSearchResults` and checks 8–12. List synchronization remains separate. The first release version and version code formula are still open.
 
 ## Repository privacy review
 

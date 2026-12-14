@@ -956,6 +956,20 @@ The [preview](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPre
 
 Draw visible dots first. Place the selected label first, then the remaining labels in price order above their anchors or below near the top edge. Keep labels inside the view and skip those that would overlap a reserved rectangle. This costs one projection per station and up to one rectangle comparison per previously accepted label for each visible candidate. Large searches may affect frame rate. The [device checks](NOTES.md#debug-map-price-markers) cover movement and dense results. Coincident stations can share a visible dot. Clustering remains separate work.
 
+#### Station clustering study
+
+**Step 3F, analysis only.** The current overlay already has projected screen positions and markers ordered by minimum price and station ID. A local grouping pass can reuse both without changing map styles, provider requests, dependencies or the saved search. Keep the search-wide price scale, missing-price rules and minimum ties. Exclude the nearby reference and the invisible municipal centre from grouping.
+
+An offline Python model used the [public Arese fixtures](../app/src/test/fixtures/nearby/arese) for standard petrol in both modes. It found 39 distinct IDs within an approximate 5 km of the public reference using Web Mercator distances scaled by the cosine of the reference latitude. This approximation only selects the simulation sample. The app keeps its existing distance filter. Fit the projected points into two synthetic viewports with a margin of 10% of the shorter side on each edge. In ascending price and ID order, join the nearest existing anchor within the chosen screen distance or create a new anchor at the station. Anchors stay fixed for that pass, so each represents its cheapest member. This avoids merging a long chain of points through intermediate neighbours.
+
+| Distance | Anchors at 360 × 540 dp | Anchors at 640 × 300 dp | Largest group in either view |
+| --- | ---: | ---: | ---: |
+| 32 dp | 21 | 19 | 5 |
+| 40 dp | 18 | 15 | 6 |
+| 48 dp | 13 | 12 | 9 |
+
+All six simulations retained each station exactly once and preserved price order and the minimum in each group. Counts include single stations. They precede label placement and do not measure Android rendering, gesture handling or performance. The proposed 40 dp distance reduced the number of anchors while keeping the largest group smaller than at 48 dp. Zoom can separate distinct positions, but coincident stations need another way to reach each individual card.
+
 #### Map station selection
 
 **Step 3D, debug only.** The [overlay](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPriceOverlay.kt) registers a MapLibre `OnMapClickListener`. Inspection of the pinned 13.8.0 OpenGL AAR confirmed that the gesture detector dispatches map clicks from `onSingleTapConfirmed`. The app adds no touch interceptor. It projects the callback point back to view pixels using `toScreenLocation` and ignores callbacks before a visible frame, during a pending camera redraw or after release. A failed tap projection leaves the preview running.
