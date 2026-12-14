@@ -72,4 +72,4 @@ perform this search.
 
 The settings suite checks the repository and ViewModel using isolated test storage. The default Room suite uses disposable databases to check v1 and v2 migrations to v3, transaction rollback, empty results, failed refreshes and offline restoration. It also exercises search defaults and location cancellation with simulated inputs.
 
-Follow the [in-place update and device commands](docs/NOTES.md#verification-commands) to preserve existing data. The helper reports only the outcome of each suite.
+Follow the [in-place update and device commands](docs/NOTES.md#verification-commands) to preserve existing data. The helper stops on the first failure and reports a fixed category. Share only the summary. To repeat the sequence without reinstalling, run `python3 -B tools/check_map_device.py suites`.

@@ -83,11 +83,55 @@ def device(script, *, sandbox=False, timeout=20):
             ["adb", "shell", command], stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, timeout=timeout, check=False,
         )
-    except (OSError, subprocess.TimeoutExpired):
-        return "unknown"
+    except subprocess.TimeoutExpired:
+        return "timeout"
+    except OSError:
+        return "adb_unavailable"
     if result.returncode:
-        return "unknown"
+        return "shell_failed"
     return result.stdout.strip().decode("ascii", errors="replace")
+
+
+SUITE_ERRORS = {
+    "timeout": "ADB timed out after 120 seconds",
+    "adb_unavailable": "could not start ADB",
+    "shell_failed": "ADB connection or device shell failed",
+    "launch": "instrumentation failed to start",
+    "aborted": "instrumentation aborted",
+    "crash": "instrumentation process crashed",
+    "command": "instrumentation command failed",
+    "test_timeout": "test coroutine timed out",
+    "assertion": "test assertion failed",
+    "exception": "test raised an exception or error",
+    "result": "unsuccessful instrumentation result",
+    "incomplete": "missing final instrumentation code",
+    "marker": "missing test success message",
+}
+
+
+def suite_script(suite, expected):
+    # Keep exception messages and stack traces on the device, even on a nonzero exit.
+    script = f'out=$(am instrument -w -r -e suite {suite} {RUNNER} 2>&1)\n'
+    script += r'''
+status=$?
+case "$out" in
+    *"Process crashed"*) echo crash; exit 0 ;;
+    *"INSTRUMENTATION_FAILED"*) echo launch; exit 0 ;;
+    *"INSTRUMENTATION_ABORTED"*) echo aborted; exit 0 ;;
+esac
+if [ "$status" -ne 0 ]; then echo command; exit 0; fi
+case "$out" in
+    *TimeoutCancellationException*) echo test_timeout; exit 0 ;;
+    *AssertionError*|*"IllegalStateException: Check failed."*) echo assertion; exit 0 ;;
+    *Exception:*|*Error:*) echo exception; exit 0 ;;
+    *"INSTRUMENTATION_CODE: -1") ;;
+    *"INSTRUMENTATION_CODE:"*) echo result; exit 0 ;;
+    *) echo incomplete; exit 0 ;;
+esac
+'''
+    for marker in expected:
+        script += f'case "$out" in *"{marker}"*) ;; *) echo marker; exit 0 ;; esac\n'
+    return script + "echo passed"
 
 
 def suites():
@@ -96,12 +140,10 @@ def suites():
         "room": ["Last search cache check passed."],
     }
     for suite, expected in checks.items():
-        required = expected + ["INSTRUMENTATION_CODE: -1"]
-        script = f'out=$(am instrument -w -r -e suite {suite} {RUNNER} 2>&1) || exit 1\n'
-        for marker in required:
-            script += f'case "$out" in *"{marker}"*) ;; *) exit 1 ;; esac\n'
-        if device(script + "echo passed", timeout=120) != "passed":
-            print(f"{suite}: failed or unavailable. Stop before continuing.")
+        outcome = device(suite_script(suite, expected), timeout=120)
+        if outcome != "passed":
+            reason = SUITE_ERRORS.get(outcome, "unrecognized device response")
+            print(f"{suite}: {reason}. Stop before continuing.")
             return 1
         print(f"{suite}: passed")
     return 0

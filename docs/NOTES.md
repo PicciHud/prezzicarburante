@@ -2,7 +2,7 @@
 
 ## Current handoff
 
-**13 December 2026 · `feature/map` · 3E follow-up.** At `0b3af53` the owner confirmed a successful build, both device suites, the station card and directions on the phone. At `e5183d9` the owner reported success for step 3D without separate test results. At `fe9a5f6` the owner confirmed a successful build, both device suites and correct prices and colours on the phone. Individual lint, Gradle and APK asset results were not reported separately. The owner previously reported passing tests at `b0dc46e` and a successful build, both suites and phone checks at `16a0d24`.
+**14 December 2026 · `feature/map` · 3E follow-up.** At `0b3af53` the owner confirmed a successful build, both device suites, the station card and directions on the phone. At `e5183d9` the owner reported success for step 3D without separate test results. At `fe9a5f6` the owner confirmed a successful build, both device suites and correct prices and colours on the phone. Individual lint, Gradle and APK asset results were not reported separately. The owner previously reported passing tests at `b0dc46e` and a successful build, both suites and phone checks at `16a0d24`.
 
 - **3C.2b.** [Separate search controls](SPEC.md#separation-of-search-modes) keep the radius in the nearby form. Only “Cerca vicino a me” submits a location search. The municipal centre remains invisible. The precise dot and approximate ring remain blue.
 - **3C.2c.** The [map](SPEC.md#map) now fits every eligible station with a usable position and the optional reference. The [municipal filter](#municipal-filter-handoff) already checks membership, so a valid isolated station remains in the first view. Removed the reduced fit, “Mostra tutti”, its warning and the temporary diagnostic panel, camera sampling, resources and zero-pair flag. The owner explicitly approved deleting `MapDiagnostics.kt`. Zero pairs still count as unavailable. The consent flow, credits, permissions, assets and Room schema are unchanged.
@@ -24,7 +24,11 @@
 
 **Settings follow-up.** The owner observed the general mode next to LPG and requested a separate saved preference. This supersedes the read-only row in `b5ced11`. The [DataStore key](DATA_SOURCES.md#settings-storage) defaults to “Servito”. Expanded the Settings suite for missing and invalid values, write failure, retry, reopening and independent mode choices. The Room suite also checks both search forms with a custom LPG preference. Saved searches retain their original modes.
 
-**Next [DA CONFERMARE].** Build, lint, Kotlin checks, APK contents, both suites and phone results for the follow-ups remain pending. Run the [verification commands and device checks](#verification-commands), especially `:app:checkMapSearchResults` and checks 8–12. Verify the LPG preset and overrides in both forms, including after switching fuel, restoring a saved LPG self-service search and retrying. Wait for the owner's “avanti” before 3F (clustering). List synchronization remains separate. The first release version and version code formula are still open.
+**Device checks for `04dede8`.** The owner reported successful in-place installs and a passing Settings suite. The helper stopped at Room. Room passed separately on the same installation with the expected message and success code. A second combined run stopped again. The original generic failure does not identify a cause. No change to Android code, the test APK or data storage.
+
+**Local artifacts.** The available debug APK matched the ISTAT boundaries, catalogue, notice and all six map assets. The boundary asset was stored uncompressed. The available debug lint XML showed zero errors and six warnings, including two `MissingQuantity` warnings for Italian `many` in `search_outside` and `search_unavailable` in addition to the four earlier categories. These artifacts alone do not verify a build of the current commit.
+
+**Next [DA CONFERMARE].** Confirm the combined run, strict build, Kotlin checks and manual phone results for the follow-ups. Run the [verification commands and device checks](#verification-commands), especially `:app:checkMapSearchResults` and checks 8–12. Verify the LPG preset and overrides in both forms, including after switching fuel, restoring a saved LPG self-service search and retrying. Wait for the owner's “avanti” before 3F (clustering). List synchronization remains separate. The first release version and version code formula are still open.
 
 ## Repository privacy review
 
@@ -358,6 +362,8 @@ adb install -r -t app/build/outputs/apk/debug/app-debug.apk &&
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk &&
 python3 -B tools/check_map_device.py suites
 ```
+
+To repeat just the sequence, run `python3 -B tools/check_map_device.py suites` without reinstalling. The [helper](../tools/check_map_device.py) checks Settings first, then Room. Each requires all expected messages and a final success code. It stops on the first failure without retrying. The device filters instrumentation output before returning a fixed category. Share only the summary. Test the filters offline with `python3 -B tools/test_map_device.py`.
 
 1. If a municipality search was saved before the update, launch offline first. Verify filters, original time, eligible rows or the specific explanation. A saved nearby search should reopen unchanged. No location prompt should appear on startup.
 2. With location access disabled, search Udine for standard petrol and self-service. Compare the list, prices and map counts after consent. If the public response is unchanged, 34 of 36 stations qualify and the Cervignano and Pozzuolo points are absent from the list and the map. Counts can change with MIMIT data. Recheck a paired municipality and an empty search.
