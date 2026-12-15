@@ -3,17 +3,14 @@ package com.dado.prezzicarburante
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
-import android.view.WindowInsetsController
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -91,17 +87,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
             PrezziCarburanteTheme(state.settings?.theme ?: ThemePreference.System) {
-                val lightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-                SideEffect {
-                    val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                        WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                    window.insetsController?.setSystemBarsAppearance(if (lightSurface) mask else 0, mask)
-                }
                 if (searchReady) {
                     AppNavigation(search, nearby, ::startNearby, map, state.resetPending) {
                         SettingsScreen(state, settings, map?.information)
                     }
                 } else {
+                    SystemBarAppearance(settingsVisible = false)
                     Surface {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                     }

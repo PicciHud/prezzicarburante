@@ -92,7 +92,7 @@ Cases to handle: missing prices, non-numeric or out-of-range values, duplicates 
 
 ### List (Home Screen)
 
-In “Lista”, a scrolling header with the app icon and “Prezzi Carburante” precedes both search forms. The municipality form pairs “Cerca comune” with “Vicino a me”. The hint or selected area and any offline suggestions follow the field. The nearby form pairs “Ricerca” and a magnifying glass with the radius selector. “Ricerca” returns to the previous municipality form without submitting a request. The top row and the fuel and service menus share two equal-width columns, aligned icons and a minimum height of 56 dp. Each pair stacks vertically when width or text scale requires it. Menus mark the selected option. The combined service filter reads “Self + Servito” in both forms and retains the same meaning as “Entrambi” in Settings and on the map.
+In “Lista”, a scrolling header with the app icon and “Prezzi Carburante” precedes both search forms. The municipality form pairs “Cerca comune” with “Vicino a me”. The hint or selected area and any offline suggestions follow the field. The nearby form pairs “Ricerca” and a magnifying glass with the radius selector. “Ricerca” returns to the previous municipality form without submitting a request. The top row and the fuel and service menus share two equal-width columns, aligned icons and a minimum height of 56 dp. Each pair stacks vertically when width or text scale requires it. Menus mark the selected option. Both forms and Settings use “Self + Servito” for the combined service choice. The map retains “Entrambi”.
 
 The full-width search button reads “Cerca” or “Cerca vicino a me”. Municipality errors that allow a retry change “Cerca” to “Riprova”. Search privacy information is available in [Settings](#settings). These controls scroll with the results. Petrol is the initial fuel unless a saved preference or restored search supplies another value. After selecting a suggestion, the user submits the search with the search button. The keyboard’s Done action dismisses input. The screen shows progress, an empty result, retryable errors or stations sorted by their lowest available price for the selected fuel, with service modes and prices in EUR/litre or EUR/kg for CNG. Rotation retains the form and search state.
 
@@ -175,18 +175,20 @@ Keep compact [linked credits](DATA_SOURCES.md#map-attribution) for © OpenMapTil
 
 ### Settings
 
-“Impostazioni” groups the theme under “Aspetto” and the three search preferences under “Preferenze di ricerca”. Each row shows the saved value and opens a menu of choices.
+“Impostazioni” has a fixed green header with a white title and back arrow. The arrow and Android Back share the return action to List. The status bar uses light icons above the green header in both themes. The bottom navigation stays in place.
+
+Rounded cards group the theme under “Aspetto” and nearby radius, preferred fuel and service mode under “Preferenze di ricerca”, in that order. Each row opens the existing choice menu. An icon and label appear on the left, with the saved value and a dropdown indicator on the right. When space is limited the value wraps below the label. “Sistema” follows the device theme.
 
 | Preference | Choices | Initial default |
 | --- | --- | --- |
 | Theme | System, light, dark | System |
-| Preferred fuel | Petrol, diesel, LPG, methane | Petrol |
 | Nearby radius | 5, 10, 15, 20, 50 km | 10 km |
+| Preferred fuel | Petrol, diesel, LPG, methane | Petrol |
 | Service mode | Both, self-service, full-service | Both, except “Servito” for LPG |
 
-The service dropdown edits the LPG preference when the preferred fuel is LPG. It starts at “Servito”, including on existing installations. Selecting “Self-service” or “Entrambi” here saves that choice for future LPG searches. Switching back to petrol, diesel or methane shows the separate general preference. A manual override in either search form affects only the search.
+The service dropdown edits the LPG preference when the preferred fuel is LPG. It starts at “Servito”, including on existing installations. Selecting “Self-service” or “Self + Servito” here saves that choice for future LPG searches. Switching back to petrol, diesel or methane shows the separate general preference. A manual override in either search form affects only the search.
 
-Changes save automatically using [Preferences DataStore](DATA_SOURCES.md#settings-storage). The autosave notice stays in place during a search reset. A progress bar appears in the gap above it only for resets lasting longer than 300 ms. The theme changes as soon as the save succeeds. A read failure offers “Riprova”. A write failure keeps the confirmed value and displays an error on that row. Selecting a value again retries the write. The app waits for the first settings read before offering a search. If the first read fails, the municipality form explains that the saved search is unavailable. The user can submit new searches with the initial defaults or tap “Riprova” in Settings. List and Map cannot show the previous search, even if an identical municipality search fails offline.
+Changes save automatically using [Preferences DataStore](DATA_SOURCES.md#settings-storage). A compact notice below the search preferences explains automatic saving, search clearing and the separate LPG mode. It stays in place during a search reset. A progress bar appears in the gap above it only for resets lasting longer than 300 ms. The theme changes as soon as the save succeeds. A read failure offers “Riprova”. A write failure keeps the confirmed value and displays an error on that row. Selecting a value again retries the write. The app waits for the first settings read before offering a search. If the first read fails, the municipality form explains that the saved search is unavailable. The user can submit new searches with the initial defaults or tap “Riprova” in Settings. List and Map cannot show the previous search, even if an identical municipality search fails offline.
 
 If the retry confirms that no reset is pending, restore the saved search when the initial form is untouched and the nearby form is closed. Keep an active search or draft in place. In a municipality draft, apply recovered preferences only to fuel and service fields the user has left unchanged. An open nearby form keeps its displayed fuel, service mode and radius. Reopening it uses the recovered preferences and any manual municipality choices. A confirmed pending reset takes priority and clears both forms and Room.
 

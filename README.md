@@ -27,7 +27,9 @@ Opening “Mappa” directly starts without a selection and fits all stations wi
 
 ## Settings
 
-Changing the preferred fuel, service mode or nearby radius in “Impostazioni” clears both search forms, the results in List and Map and the last search saved for offline use. The new defaults apply immediately. The app waits for you to start another search.
+In [“Impostazioni”](docs/SPEC.md#settings), “Aspetto” controls the theme. “Preferenze di ricerca” lists the nearby radius, preferred fuel and service mode. “Self + Servito” includes both modes.
+
+Changing the preferred fuel, service mode or nearby radius clears both search forms, the results in List and Map and the last search saved for offline use. The new defaults apply immediately. The app waits for you to start another search.
 
 Changing the theme, resetting the map notice or selecting the same value preserves the search. Filters chosen in List apply to that search only. LPG has its own service preference, initially “Servito”. Petrol, diesel and methane share a separate preference.
 

@@ -1,5 +1,6 @@
 package com.dado.prezzicarburante
 
+import android.view.WindowInsetsController
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -13,6 +14,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,7 +22,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
@@ -29,6 +33,7 @@ import com.dado.prezzicarburante.feature.search.MapListSelection
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchScreen
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
+import com.dado.prezzicarburante.feature.settings.SettingsHeader
 
 internal class MapTab(
     val label: Int,
@@ -41,6 +46,23 @@ internal class MapTab(
 )
 
 private enum class AppSection { List, Map, Settings }
+
+@Composable
+internal fun SystemBarAppearance(settingsVisible: Boolean) {
+    val view = LocalView.current
+    val lightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    SideEffect {
+        val status = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+        val navigation = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        // The Settings header extends behind the status bar and stays dark in both themes.
+        val appearance = when {
+            !lightSurface -> 0
+            settingsVisible -> navigation
+            else -> status or navigation
+        }
+        view.windowInsetsController?.setSystemBarsAppearance(appearance, status or navigation)
+    }
+}
 
 @Composable
 internal fun AppNavigation(
@@ -69,11 +91,16 @@ internal fun AppNavigation(
         destinationSection = destination
     }
 
-    BackHandler(enabled = section != AppSection.List) { navigate(AppSection.List) }
+    val backToList = { navigate(AppSection.List) }
+    BackHandler(enabled = section != AppSection.List, onBack = backToList)
+    SystemBarAppearance(settingsVisible = section == AppSection.Settings)
 
     val colors = MaterialTheme.colorScheme
     Scaffold(
         containerColor = colors.surface,
+        topBar = {
+            if (section == AppSection.Settings) SettingsHeader(onBack = backToList)
+        },
         bottomBar = {
             NavigationBar(containerColor = colors.surface) {
                 AppSection.entries.forEach { destination ->

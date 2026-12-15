@@ -1,13 +1,18 @@
 package com.dado.prezzicarburante.feature.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -16,15 +21,44 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.nearby.nearbyRadiiKm
 import com.dado.prezzicarburante.data.settings.PreferredFuel
 import com.dado.prezzicarburante.data.settings.PreferredServiceMode
 import com.dado.prezzicarburante.data.settings.ThemePreference
 import com.dado.prezzicarburante.feature.search.SearchFuel
-import com.dado.prezzicarburante.feature.search.ServiceMode
 import kotlinx.coroutines.delay
+
+@Composable
+internal fun SettingsHeader(onBack: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        color = if (colors.surface.luminance() > 0.5f) colors.primary else colors.onPrimary,
+        contentColor = Color.White,
+    ) {
+        Row(
+            Modifier.fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .heightIn(min = 64.dp).padding(start = 4.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    painterResource(R.drawable.ic_settings_back),
+                    contentDescription = stringResource(R.string.settings_back), tint = Color.White,
+                )
+            }
+            Text(
+                stringResource(R.string.nav_settings), Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
 
 @Composable
 internal fun SettingsScreen(
@@ -36,7 +70,6 @@ internal fun SettingsScreen(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.headlineMedium)
         when (state.status) {
             SettingsStatus.Loading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
             SettingsStatus.ResetError -> {
@@ -51,7 +84,7 @@ internal fun SettingsScreen(
                 val settings = checkNotNull(state.settings)
                 SettingsGroup(R.string.settings_appearance) {
                     PreferenceRow(
-                        R.string.settings_theme, settings.theme, ThemePreference.entries,
+                        R.string.settings_theme, R.drawable.ic_settings_theme, settings.theme, ThemePreference.entries,
                         SettingsField.Theme in state.writeErrors, { theme ->
                             stringResource(when (theme) {
                                 ThemePreference.System -> R.string.settings_theme_system
@@ -63,27 +96,33 @@ internal fun SettingsScreen(
                 }
                 SettingsGroup(R.string.settings_search) {
                     PreferenceRow(
-                        R.string.settings_fuel, settings.fuel, PreferredFuel.entries,
+                        R.string.settings_radius, R.drawable.ic_search_target, settings.radiusKm, nearbyRadiiKm.toList(),
+                        SettingsField.Radius in state.writeErrors,
+                        { stringResource(R.string.nearby_radius_km, it) }, viewModel::changeRadius,
+                    )
+                    PreferenceDivider()
+                    PreferenceRow(
+                        R.string.settings_fuel, R.drawable.ic_search_fuel, settings.fuel, PreferredFuel.entries,
                         SettingsField.Fuel in state.writeErrors, { fuel ->
                             stringResource(SearchFuel.entries.single { it.portalId == fuel.portalId }.label)
                         }, viewModel::changeFuel,
                     )
-                    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                    PreferenceRow(
-                        R.string.settings_radius, settings.radiusKm, nearbyRadiiKm.toList(),
-                        SettingsField.Radius in state.writeErrors,
-                        { stringResource(R.string.nearby_radius_km, it) }, viewModel::changeRadius,
-                    )
-                    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                    PreferenceDivider()
                     val lpg = settings.fuel == PreferredFuel.Lpg
                     val field = if (lpg) SettingsField.LpgMode else SettingsField.Mode
                     key(field) {
                         PreferenceRow(
-                            R.string.settings_mode,
+                            R.string.settings_mode, R.drawable.ic_search_service,
                             if (lpg) settings.lpgMode else settings.mode,
                             PreferredServiceMode.entries,
                             field in state.writeErrors,
-                            { mode -> stringResource(ServiceMode.entries.single { it.code == mode.code }.label) },
+                            { mode ->
+                                stringResource(when (mode) {
+                                    PreferredServiceMode.Both -> R.string.search_mode_both
+                                    PreferredServiceMode.Self -> R.string.mode_self
+                                    PreferredServiceMode.Served -> R.string.mode_served
+                                })
+                            },
                             if (lpg) viewModel::changeLpgMode else viewModel::changeMode,
                         )
                     }
@@ -101,11 +140,20 @@ internal fun SettingsScreen(
 @Composable
 private fun AutosaveNotice(resetting: Boolean) {
     Box(Modifier.fillMaxWidth()) {
-        Text(
-            stringResource(R.string.settings_autosave),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_settings_info), contentDescription = null,
+                modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                stringResource(R.string.settings_autosave),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (resetting) {
             // Use the existing gap above the notice only for longer resets.
             var showProgress by remember { mutableStateOf(false) }
@@ -120,20 +168,39 @@ private fun AutosaveNotice(resetting: Boolean) {
 
 @Composable
 private fun SettingsGroup(title: Int, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val colors = MaterialTheme.colorScheme
+    val background = if (colors.surface.luminance() > 0.5f) Color.White
+        else colors.onSurface.copy(alpha = 0.07f).compositeOver(colors.surface)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            stringResource(title), modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+            stringResource(title), modifier = Modifier.padding(start = 4.dp).semantics { heading() },
+            style = MaterialTheme.typography.titleLarge, fontSize = 20.sp,
+            fontWeight = FontWeight.Bold, color = colors.onSurface,
         )
-        Surface(shape = MaterialTheme.shapes.large, tonalElevation = 2.dp) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = background, contentColor = colors.onSurface,
+            shadowElevation = 1.dp,
+            border = BorderStroke(1.dp, colors.onSurface.copy(alpha = 0.09f)),
+        ) {
             Column(content = content)
         }
     }
 }
 
 @Composable
+private fun PreferenceDivider() {
+    HorizontalDivider(
+        Modifier.padding(start = 52.dp, end = 16.dp),
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
+    )
+}
+
+@Composable
 private fun <T> PreferenceRow(
     title: Int,
+    icon: Int,
     selected: T,
     options: List<T>,
     writeError: Boolean,
@@ -143,15 +210,29 @@ private fun <T> PreferenceRow(
     var expanded by remember { mutableStateOf(false) }
     Box {
         Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button) { expanded = true }.padding(16.dp),
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { expanded = true }
+                .heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-                Text(label(selected), color = MaterialTheme.colorScheme.primary)
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(title), Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        label(selected), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium,
+                    )
+                }
                 if (writeError) SettingsError(R.string.settings_write_error)
             }
-            Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null)
+            Spacer(Modifier.width(6.dp))
+            Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, modifier = Modifier.size(20.dp))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
