@@ -17,6 +17,7 @@ import com.dado.prezzicarburante.data.map.fileName
 import com.dado.prezzicarburante.data.map.openMapSession
 import com.dado.prezzicarburante.data.map.renderMapStyle
 import com.dado.prezzicarburante.data.map.reviewedMapStyle
+import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.feature.search.SearchFuel
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -28,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
@@ -114,6 +116,14 @@ internal class MapPreview(
         if (content === data && !loading) prices?.selectFromList(items, index)
     }
 
+    fun stationMeasured(data: Content, items: List<MapPriceMarker>, index: Int, height: Int) {
+        if (content === data) prices?.stationMeasured(items, index, height)
+    }
+
+    fun recentre() {
+        if (!loading) prices?.recentre()
+    }
+
     fun chooseStation(data: Content, items: List<MapPriceMarker>, index: Int) {
         if (content === data) prices?.chooseStation(items, index)
     }
@@ -122,13 +132,14 @@ internal class MapPreview(
         if (content === data) prices?.clearSelection()
     }
 
-    fun mount(context: Context, data: Content): FrameLayout {
+    fun mount(context: Context, data: Content, station: StationCoordinates?): FrameLayout {
         val frame = FrameLayout(context)
         frame.isSaveFromParentEnabled = false
         if (data !== content) return frame
         try {
             val bounds = LatLngBounds.from(area.north, area.east, area.south, area.west)
-            val camera = CameraPosition.Builder().target(bounds.center).zoom(INITIAL_ZOOM_LIMIT).build()
+            val requested = station?.let { LatLng(it.latitude, it.longitude) }
+            val camera = CameraPosition.Builder().target(requested ?: bounds.center).zoom(INITIAL_ZOOM_LIMIT).build()
             val options = data.session.options.camera(camera).textureMode(true)
                 .attributionEnabled(false).logoEnabled(false)
             val overlay = MapPriceOverlay(context) {
@@ -186,8 +197,9 @@ internal class MapPreview(
                             val inset = minOf(map.width, map.height) / 10
                             val fit = checkNotNull(ready.getCameraForLatLngBounds(bounds, IntArray(4) { inset }))
                             check(fit.target != null && fit.zoom.isFinite() && fit.zoom >= 0.0)
-                            val position = CameraPosition.Builder(fit)
-                                .zoom(minOf(fit.zoom, INITIAL_ZOOM_LIMIT)).build()
+                            val position = CameraPosition.Builder(fit).apply {
+                                if (requested != null) target(requested)
+                            }.zoom(minOf(fit.zoom, INITIAL_ZOOM_LIMIT)).build()
                             ready.moveCamera(CameraUpdateFactory.newCameraPosition(position))
                         }
                         overlay.attach(ready)

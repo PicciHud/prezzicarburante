@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -50,9 +51,10 @@ internal fun MapStationSheet(
     fuel: SearchFuel,
     scale: MarkerPriceScale,
     onClose: () -> Unit,
+    onHeight: (Int) -> Unit,
 ) {
     val context = LocalContext.current
-    MapBottomSheet(onClose) {
+    MapBottomSheet(onClose, Modifier.onSizeChanged { onHeight(it.height) }) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             StationHeading(station, onClose)
             Spacer(Modifier.height(8.dp))
@@ -123,7 +125,7 @@ internal fun MapClusterSheet(
 }
 
 @Composable
-private fun MapBottomSheet(onClose: () -> Unit, content: @Composable () -> Unit) {
+private fun MapBottomSheet(onClose: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val visible = remember { MutableTransitionState(false).apply { targetState = true } }
     val threshold = with(LocalDensity.current) { 48.dp.toPx() }
     var drag by remember { mutableFloatStateOf(0f) }
@@ -134,7 +136,7 @@ private fun MapBottomSheet(onClose: () -> Unit, content: @Composable () -> Unit)
             enter = slideInVertically(animationSpec = tween(220)) { it },
         ) {
             Surface(
-                modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().heightIn(max = limit)
+                modifier = modifier.widthIn(max = 480.dp).fillMaxWidth().heightIn(max = limit)
                     .graphicsLayer { translationY = drag }.semantics { liveRegion = LiveRegionMode.Polite },
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                 color = MaterialTheme.colorScheme.surface,

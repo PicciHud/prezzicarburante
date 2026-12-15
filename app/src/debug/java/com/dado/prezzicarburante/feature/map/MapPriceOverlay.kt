@@ -8,7 +8,10 @@ import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.View
 import com.dado.prezzicarburante.R
+import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.feature.search.SearchFuel
+import org.maplibre.android.camera.CameraUpdate
+import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 
@@ -36,6 +39,8 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
     private var pixels = DoubleArray(0)
     private var layout = MarkerLayout(0)
     private var selection = MarkerSelection(0)
+    private var sheetHeight = 0
+    private var padded = false
     private var frameReady = false
     private var onPick: ((List<Int>) -> Unit)? = null
 
@@ -81,6 +86,43 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
         if (markers === items && selection.selectFromList(index)) publishSelection()
     }
 
+    fun stationMeasured(items: List<MapPriceMarker>, index: Int, heightPx: Int) {
+        if (markers !== items || selection.selected != index) return
+        sheetHeight = heightPx
+        if (selection.takeListFocus(index, heightPx)) centreOn(items[index].point)
+    }
+
+    fun recentre() {
+        val point = reference?.point ?: return
+        if (selection.picked.size > 1) clearSelection()
+        centreOn(point)
+    }
+
+    private fun centreOn(point: StationCoordinates) {
+        padded = sheetHeight > 0
+        moveCamera {
+            val target = LatLng(point.latitude, point.longitude)
+            CameraUpdateFactory.newLatLngPadding(target, 0.0, 0.0, 0.0, sheetHeight.toDouble())
+        }
+    }
+
+    private fun resetSheet() {
+        sheetHeight = 0
+        if (!padded) return
+        padded = false
+        moveCamera { CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, 0.0) }
+    }
+
+    private fun moveCamera(update: () -> CameraUpdate) {
+        try {
+            map?.moveCamera(update())
+        } catch (_: RuntimeException) {
+            onFailure()
+        } catch (_: LinkageError) {
+            onFailure()
+        }
+    }
+
     fun chooseStation(items: List<MapPriceMarker>, index: Int) {
         if (markers === items && selection.choose(index)) publishSelection()
     }
@@ -91,6 +133,7 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
     }
 
     private fun publishSelection() {
+        resetSheet()
         frameReady = false
         onPick?.invoke(selection.picked)
         invalidate()
@@ -130,6 +173,7 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
         pixels = DoubleArray(coordinates.size)
         frameReady = false
         selection = MarkerSelection(items.size)
+        resetSheet()
         layout = MarkerLayout(count)
         val styles = items.priceStyles()
         labels = items.mapIndexed { i, marker ->

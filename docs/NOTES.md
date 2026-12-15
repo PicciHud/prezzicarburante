@@ -2,7 +2,11 @@
 
 ## Current handoff
 
-**15 December 2026 · `feature/map` · Draft recovery (P3) awaiting verification.** The review at `7b995c0` found that a successful settings retry could overwrite draft filters after a failed first read. With no pending reset, the [retry](DATA_SOURCES.md#search-reset) now preserves manual municipality choices and all filters on an open nearby form. A confirmed reset still clears both forms and Room.
+**15 December 2026 · `feature/map` · Map centring awaiting verification.** The owner reported that the station sheet could cover the selected marker after “Mostra sulla mappa”. The [list action](DATA_SOURCES.md#list-to-map-selection) now centres that station above the measured sheet. Direct tab entry fits the stations around the municipal centre or nearby reference when available. “Ricentra” returns to the original nearby search point without a new location request.
+
+**Checks.** Extended `:app:checkMapSearchResults` for centred bounds and one-time focus after sheet measurement. An independent calculation verified centring and containment for 5,000 synthetic areas. The pinned SDK signatures, text resources, six source assets and five device-helper tests passed local checks. The Kotlin checks and actual camera placement await the owner’s [device checks](#list-to-map-device-checks).
+
+**Draft recovery (P3) at `20e215b`.** The owner reported a passing build, tests and correct behaviour on the phone. The review at `7b995c0` found that a successful settings retry could overwrite draft filters after a failed first read. With no pending reset, the [retry](DATA_SOURCES.md#search-reset) now preserves manual municipality choices and all filters on an open nearby form. A confirmed reset still clears both forms and Room.
 
 **Checks.** The Room suite simulates a failed first read with a populated snapshot. It retries after a fuel choice alone, a municipality selection with manual filters, an open nearby draft with LPG and a custom radius, and an interrupted reset. It checks the forms, map inputs, saved row and preference writes.
 
@@ -24,7 +28,7 @@
 
 **Checks.** Extended the offline Room suite to count detail requests for both search modes and cover repeated taps, failure, retry, cancellation, reopening and unchanged saved data. Static checks covered string references and the detail request path.
 
-**List to Map at `ff56706`.** The owner reported a passing build, tests and correct behaviour on the phone for [“Mostra sulla mappa”](DATA_SOURCES.md#list-to-map-selection). The action opens the matching station sheet from the debug list detail dialog. It keeps the standard notice, full search bounds and search offers.
+**List to Map at `ff56706`.** The owner reported a passing build, tests and correct behaviour on the phone for [“Mostra sulla mappa”](DATA_SOURCES.md#list-to-map-selection). The action opens the matching station sheet from the debug list detail dialog. That version kept the full search framing, superseded by the [station centring change](#current-handoff).
 
 **Checks.** Extended `:app:checkMapSearchResults` for availability, duplicate IDs, coincident points, invalid locations, missing amounts, selection priority and round trips. An independent Python replay matched 146 station-to-marker round trips across the complete and partial Arese fixtures in both sort orders. String references, debug resource isolation and all six source map assets passed static checks.
 
@@ -84,7 +88,7 @@ The review at `6066986` identified two failure paths by code inspection. The own
 
 **Remaining before merge, subject to owner approval**
 
-1. Verify [draft recovery](#current-handoff) and the existing reset behaviour on the updated build.
+1. Verify [station centring and nearby recentering](#list-to-map-device-checks) on the updated build.
 2. Review the other [lint decisions](#owner-decisions-after-the-lint-review) and the [overlay warning](#debug-map-price-markers) separately.
 3. Review the final changes and documentation and extend the [redacted history scan](#repository-privacy-review) to the new commits. The owner handles push and merge. Keep MapLibre debug-only.
 
@@ -459,9 +463,9 @@ If Android cannot find the target app but the test APK is present, repeat only `
 ### List to Map device checks
 
 1. Use a public municipality with several results. Reset the map notice in Settings. Open a row in List, tap “Mostra sulla mappa” and decline the notice. Expect the same list without the detail dialog. Opening “Mappa” directly should have no pending selection.
-2. Repeat through the detail dialog and accept. Check full framing, the selected price and ring, the matching station sheet and compact credits. Compare its offers with the search filters. Check an overlapping station if available. Use Back with the sheet open and verify the [highlighted row](#map-to-list-device-checks).
-3. Close the sheet and move the map. The sheet should stay closed. Check normal tab entry, rotation and a background round trip after selection. Try the button after “Carica dettaglio completo” fails offline, then reconnect and retry map startup. Check “Indicazioni” separately.
-4. If comfortable sharing the area with the provider, repeat for nearby results ordered by distance and for a restored search. Check that the restored search has no blue reference. Check both themes and large text. Share only anonymized outcomes.
+2. Repeat through the detail dialog and accept. Choose a station near the edge of the results. Check that the selected ring is centred in the map space above the matching sheet. Verify the selected price and compact credits. Pan with the sheet open and check that the camera stays where released. Compare its offers with the search filters. Check an overlapping station if available. Use Back with the sheet open and verify the [highlighted row](#map-to-list-device-checks).
+3. Close the sheet and move the map. The sheet should stay closed. Open the tab directly and check that all stations fit around the municipality centre with no selection or “Ricentra” button. Check rotation and a background round trip after selection. Try the button after “Carica dettaglio completo” fails offline, then reconnect and retry map startup. Check “Indicazioni” separately.
+4. If comfortable sharing the area with the provider, repeat for nearby results ordered by distance and for a restored search. On direct entry with an active search, check the centred blue point or ring. Pan and change zoom, then tap “Ricentra” with and without a station sheet. Verify the original search point returns to the visible centre at the current zoom without a new location request. Check that the restored search has no blue reference or button. Check both themes and large text. Share only anonymized outcomes.
 
 ### Map to List device checks
 

@@ -17,7 +17,10 @@ import com.dado.prezzicarburante.feature.search.SearchStatus
 import com.dado.prezzicarburante.feature.search.ServiceMode
 import com.dado.prezzicarburante.feature.search.filterNearbyStations
 import java.io.File
+import kotlin.math.abs
+import kotlin.math.ln
 import kotlin.math.pow
+import kotlin.math.sin
 
 object MapSearchResultsCheck {
     @JvmStatic
@@ -34,7 +37,20 @@ object MapSearchResultsCheck {
         checkSelection()
         checkAmbiguousTaps()
         checkCentre(town)
-        println("Offline map results passed for active lists, coverage, reference points, full bounds, prices, colours, contrast, label placement, ambiguous taps, selection, station cards and both selection directions.")
+        println("Offline map results passed for active lists, coverage, reference points, centred bounds, prices, colours, contrast, label placement, ambiguous taps, selection, station cards and both selection directions.")
+    }
+
+    private fun checkCamera(results: MapSearchResults, centre: StationCoordinates) {
+        val original = checkNotNull(results.mapArea())
+        val area = checkNotNull(results.cameraArea())
+        check(area.west <= original.west && area.east >= original.east)
+        check(area.south <= original.south && area.north >= original.north)
+        fun projected(latitude: Double): Double {
+            val s = sin(Math.toRadians(latitude))
+            return ln((1 + s) / (1 - s)) / 2
+        }
+        check(abs((area.east + area.west) / 2 - centre.longitude) < 1e-10)
+        check(abs((projected(area.north) + projected(area.south)) / 2 - projected(centre.latitude)) < 1e-10)
     }
 
     private fun checkCentre(town: SearchForm) {
@@ -61,6 +77,7 @@ object MapSearchResultsCheck {
             minOf(centre.latitude, fallback.latitude), minOf(centre.longitude, fallback.longitude),
         )
         check(!bounds.singlePoint && one.mapArea() == bounds)
+        checkCamera(one, centre)
         val empty = town.copy(municipalityCentre = centre, stations = emptyList())
         val noStations = checkNotNull(mapSearchResults(empty, NearbyForm()))
         check(noStations.reference == null && noStations.municipalityCentre == null && noStations.mapArea() == null)
@@ -259,6 +276,7 @@ object MapSearchResultsCheck {
         selection.dot(2, 40f, 45f)
         selection.label(0, 10f, 34f, 70f, 54f)
         tap(40f, 45f, 0) // The visible label covers the third dot.
+        check(!selection.takeListFocus(0, 200))
         tap(10f, 34f, -1) // Tap the same price again.
         tap(40f, 25f, -1) // The covered dot cannot win just outside that label.
         check(selection.tap(60f, 60f, 24f))
@@ -318,6 +336,7 @@ object MapSearchResultsCheck {
         check(selection.picked == listOf(0, 1, 2) && selection.selected == -1)
         check((0..5).map(selection::indexAt) == (0..5).toList())
         check(!selection.choose(3) && selection.choose(2))
+        check(!selection.takeListFocus(2, 200))
         check(selection.selected == 2 && selection.indexAt(0) == 2)
         check(selection.tap(50f, 50f, 24f) && selection.picked.isEmpty())
         check(!selection.choose(2))
@@ -367,7 +386,12 @@ object MapSearchResultsCheck {
         val mixed = town(points + listOf(origin, null))
         // A single isolated station used to be left outside the initial fit.
         val all = MapArea(45.0, 10.0, 45.0, 9.0)
-        check(mixed.mapArea() == all)
+        check(mixed.mapArea() == all && mixed.cameraArea() == all)
+        val asymmetric = town(points + StationCoordinates(46.0, 9.1))
+        checkCamera(asymmetric.copy(municipalityCentre = east(9.05)), east(9.05))
+        val north = StationCoordinates(46.0, 10.0)
+        checkCamera(asymmetric.copy(municipalityCentre = north), north)
+        check(zeroOnly.cameraArea() == null)
         check(mixed.stations.map { it.location } == points && mixed.missingLocationCount == 2)
         check(mixed.priceMarkers().map { it.point }.toSet() == points.toSet())
         check(mixed.copy(municipalityCentre = east(8.99)).mapArea() == all.copy(west = 8.99))
@@ -442,7 +466,13 @@ object MapSearchResultsCheck {
         val index = checkNotNull(coincident.markerIndexFor(overlapping, requested))
         val selection = MarkerSelection(overlapping.size)
         check(selection.selectFromList(index))
+        check(!selection.takeListFocus(index, 0) && !selection.takeListFocus(index + 1, 200))
+        check(selection.takeListFocus(index, 200) && !selection.takeListFocus(index, 240))
         check(coincident.listSelection(overlapping, selection.picked)?.stationId == requested)
+        selection.clear()
+        check(selection.selectFromList(index))
+        selection.clear()
+        check(!selection.takeListFocus(index, 200))
 
         // A refresh may leave the current list visible. Editing filters can clear it.
         check(mapSearchResults(town.copy(status = SearchStatus.Restoring), hidden) == null)
@@ -470,6 +500,11 @@ object MapSearchResultsCheck {
         val one = restored.copy(status = NearbyStatus.Results, origin = SearchOrigin(centre), stationsByPrice = complete.take(1))
         val active = checkNotNull(mapSearchResults(town.copy(municipalityCentre = centre), one))
         check(active.municipalityCentre == null && active.reference == MapReference(centre, ReferenceKind.Search))
+        checkCamera(active, centre)
+        checkCamera(checkNotNull(mapSearchResults(town, one.copy(
+            approximateAgeSeconds = 0, stationsByPrice = complete,
+        ))), centre)
+        check(byPrice.cameraArea() == byPrice.mapArea())
         check(active.priceMarkers().size == 1)
         val fit = checkNotNull(active.mapArea())
         check(centre.latitude in fit.south..fit.north && centre.longitude in fit.west..fit.east)

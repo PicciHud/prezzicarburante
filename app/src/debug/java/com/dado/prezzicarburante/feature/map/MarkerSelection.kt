@@ -15,8 +15,12 @@ internal class MarkerSelection(size: Int) {
     private var referenceX = 0f
     private var referenceY = 0f
     private var referenceRadius = 0f
+    private var focusFromList = false
     var picked: List<Int> = emptyList()
-        private set
+        private set(value) {
+            field = value
+            focusFromList = false
+        }
     val selected: Int get() = picked.singleOrNull() ?: -1
 
     fun clear() {
@@ -26,6 +30,14 @@ internal class MarkerSelection(size: Int) {
     fun selectFromList(index: Int): Boolean {
         if (picked.isNotEmpty() || index !in labels.indices) return false
         picked = listOf(index)
+        focusFromList = true
+        return true
+    }
+
+    // Wait for the actual sheet height. Later layouts and ordinary taps must leave the camera free.
+    fun takeListFocus(index: Int, sheetHeight: Int): Boolean {
+        if (!focusFromList || selected != index || sheetHeight <= 0) return false
+        focusFromList = false
         return true
     }
 

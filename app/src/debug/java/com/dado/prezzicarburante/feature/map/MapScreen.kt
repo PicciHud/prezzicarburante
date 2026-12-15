@@ -40,7 +40,7 @@ internal fun MapScreen(
     val accepted = decision.accepted
     var notices by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
-    val area = remember(results) { results?.mapArea() }
+    val area = remember(results) { results?.cameraArea() }
     // Keep the request through the notice and startup retries, never across replacement results.
     var target by remember { mutableStateOf(requestedStationId) }
     DisposableEffect(results, pending) {
@@ -105,14 +105,6 @@ internal fun MapScreen(
                 }
             }
         } else {
-            val referenceLabel = results.reference?.kind?.label
-                ?: if (results.radiusKm != null) R.string.map_restored_position else null
-            if (referenceLabel != null) {
-                Text(
-                    stringResource(referenceLabel), Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
             results.exclusions?.let { MunicipalityWarnings(it, Modifier.padding(horizontal = 16.dp)) }
             results.coverageWarning?.let { Text(stringResource(it), Modifier.padding(horizontal = 16.dp)) }
             if (results.missingLocationCount > 0) {
@@ -169,6 +161,7 @@ private fun ColumnScope.MapPanel(
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val markers = remember(results) { results.priceMarkers() }
+    val requestedIndex = remember(results, target) { target?.let { results.markerIndexFor(markers, it) } }
     val preview = remember(owner, context, area) {
         MapPreview(context.applicationContext, scope, MapStyle.Liberty, accepted, area)
     }
@@ -183,6 +176,23 @@ private fun ColumnScope.MapPanel(
         MapMessage(R.string.map_failed, R.string.map_failure_detail, onExit, R.string.search_retry, onRetry)
         return
     }
+    if (results.radiusKm != null) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(results.reference?.kind?.label ?: R.string.map_restored_position),
+                Modifier.weight(1f).padding(vertical = 4.dp),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (results.reference != null) {
+                TextButton(onClick = preview::recentre, enabled = !preview.loading) {
+                    Text(stringResource(R.string.map_recentre))
+                }
+            }
+        }
+    }
     // Keep the linked credits next to the map without obscuring prices or the station sheet.
     FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
         AboutLink(R.string.map_tiles, R.string.map_tiles_url, compact = true)
@@ -196,7 +206,7 @@ private fun ColumnScope.MapPanel(
                     onDispose { onSelection(null) }
                 }
                 AndroidView(
-                    factory = { preview.mount(it, data) },
+                    factory = { context -> preview.mount(context, data, requestedIndex?.let { markers[it].point }) },
                     update = {
                         preview.updatePrices(data, markers, results.fuel, results.reference) { indices ->
                             picked = indices
@@ -210,7 +220,7 @@ private fun ColumnScope.MapPanel(
                 if (!preview.loading && target != null) {
                     LaunchedEffect(data, markers, target) {
                         onTargetHandled()
-                        results.markerIndexFor(markers, target)?.let { index ->
+                        requestedIndex?.let { index ->
                             preview.selectFromList(data, markers, index)
                         }
                     }
@@ -224,9 +234,14 @@ private fun ColumnScope.MapPanel(
                                 preview.chooseStation(data, markers, index)
                             }
                         } else {
-                            val marker = markers[picked.single()]
+                            val index = picked.single()
+                            val marker = markers[index]
                             val station = remember(results, marker) { results.stationFor(marker) }
-                            if (station != null) MapStationSheet(station, results.fuel, scale, close)
+                            if (station != null) {
+                                MapStationSheet(station, results.fuel, scale, close) { height ->
+                                    preview.stationMeasured(data, markers, index, height)
+                                }
+                            }
                         }
                     }
                 }

@@ -18,7 +18,7 @@ At `e5183d9` the owner reported success for [map selection](docs/DATA_SOURCES.md
 
 At `3a018f2` the owner reported success after the search reset in `5294492` and the map exit fix. See the [handoff](docs/NOTES.md#current-handoff) for the verification scope.
 
-At `9cf2293` the owner reported a passing build, tests and phone behaviour for the [Map to List handoff](docs/DATA_SOURCES.md#map-to-list-selection). At `ff56706` the owner reported the same for [“Mostra sulla mappa”](docs/DATA_SOURCES.md#list-to-map-selection). Use the active search marker after consent and map readiness. Preserve full framing and ordinary unselected tab entry.
+At `9cf2293` the owner reported a passing build, tests and phone behaviour for the [Map to List handoff](docs/DATA_SOURCES.md#map-to-list-selection). At `ff56706` the owner reported the same for [“Mostra sulla mappa”](docs/DATA_SOURCES.md#list-to-map-selection). After consent, centre the requested search marker above the measured sheet. Ordinary tab entry starts unselected, centred on the municipality or nearby search origin when available, with all eligible stations in view. “Ricentra” uses only the in-memory search origin. The [camera changes](docs/NOTES.md#current-handoff) await device verification.
 
 Keep [station details](docs/SPEC.md#station-detail) local on opening in both lists. Only “Carica dettaglio completo” and an explicit “Riprova” send the station ID to MIMIT. Keep the full response out of Room. At `6066986` the owner reported a passing build, tests and correct behaviour on the phone.
 
@@ -26,7 +26,7 @@ Keep [station details](docs/SPEC.md#station-detail) local on opening in both lis
 
 Wait for confirmed settings before [restoring search history](docs/DATA_SOURCES.md#search-reset) or using Room after a failed municipality search. If the initial read fails, allow new searches with defaults. Keep a known pending reset locked across read failures and retries. At `87bad68` the owner reported a passing build, tests and correct behaviour on the phone. At `7b995c0` the owner reported zero lint errors and four warnings after the Italian plural fix.
 
-On a successful retry without a pending reset, preserve manual municipality filters and all filters on an open nearby form. The [draft recovery checks](docs/NOTES.md#current-handoff) await owner verification before the [final review](docs/NOTES.md#pre-merge-review-and-deferred-work).
+On a successful retry without a pending reset, preserve manual municipality filters and all filters on an open nearby form. At `20e215b` the owner reported a passing build, tests and correct behaviour on the phone. See the [pre-merge review](docs/NOTES.md#pre-merge-review-and-deferred-work).
 
 During verification of `04dede8`, the owner confirmed both device suites passed in sequence after updating the main debug APK in place. See the [device checks](docs/NOTES.md#current-handoff) for the initial launch failure and remaining manual checks. Share only fixed summaries.
 
