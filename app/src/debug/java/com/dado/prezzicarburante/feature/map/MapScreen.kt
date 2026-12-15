@@ -22,8 +22,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.map.MapStyle
 import com.dado.prezzicarburante.feature.search.MapListSelection
-import com.dado.prezzicarburante.feature.search.MunicipalityWarnings
 import com.dado.prezzicarburante.feature.search.ServiceMode
+import com.dado.prezzicarburante.feature.search.UnavailableCoordinatesWarning
+import com.dado.prezzicarburante.feature.search.unavailableWarningCount
 import com.dado.prezzicarburante.feature.settings.AboutLink
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -71,7 +72,7 @@ internal fun MapScreen(
             MapMessage(R.string.map_search_area, message, onExit = onExit) {
                 if (!pending) {
                     results?.coverageWarning?.let { Text(stringResource(it)) }
-                    results?.exclusions?.let { MunicipalityWarnings(it) }
+                    results?.exclusions?.unavailableWarningCount?.let { UnavailableCoordinatesWarning(it) }
                 }
             }
         } else if (!accepted) {
@@ -102,7 +103,9 @@ internal fun MapScreen(
                 }
             }
         } else {
-            results.exclusions?.let { MunicipalityWarnings(it, Modifier.padding(horizontal = 16.dp)) }
+            results.exclusions?.unavailableWarningCount?.let {
+                UnavailableCoordinatesWarning(it, Modifier.padding(horizontal = 16.dp))
+            }
             results.coverageWarning?.let { Text(stringResource(it), Modifier.padding(horizontal = 16.dp)) }
             if (results.missingLocationCount > 0) {
                 Text(stringResource(R.string.map_some_missing), Modifier.padding(horizontal = 16.dp))

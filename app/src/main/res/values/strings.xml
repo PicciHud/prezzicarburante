@@ -16,7 +16,7 @@
     <string name="settings_read_error">Impossibile leggere le impostazioni.</string>
     <string name="settings_write_error">Modifica non salvata. Seleziona di nuovo il valore per riprovare.</string>
     <string name="search_heading">Ricerca per comune</string>
-    <string name="search_by_town">Per comune</string>
+    <string name="search_by_town">Ricerca</string>
     <string name="search_town">Cerca comune</string>
     <string name="search_town_hint">Per una frazione, inserisci il comune di appartenenza.</string>
     <string name="search_area">%1$s · %2$s</string>
@@ -57,11 +57,6 @@
     <string name="search_boundary_error">Impossibile verificare i confini del comune. Riprova dalla lista.</string>
     <string name="search_unresolved_snapshot">Impossibile identificare il comune della ricerca salvata. Seleziona un comune e avvia una nuova ricerca.</string>
     <string name="search_all_excluded">Nessun impianto verificabile nel comune selezionato.</string>
-    <plurals name="search_outside">
-        <item quantity="one">%1$d impianto escluso perché fuori dal comune.</item>
-        <item quantity="many">%1$d impianti esclusi perché fuori dal comune.</item>
-        <item quantity="other">%1$d impianti esclusi perché fuori dal comune.</item>
-    </plurals>
     <plurals name="search_unavailable">
         <item quantity="one">%1$d impianto escluso per coordinate mancanti o non valide.</item>
         <item quantity="many">%1$d impianti esclusi per coordinate mancanti o non valide.</item>

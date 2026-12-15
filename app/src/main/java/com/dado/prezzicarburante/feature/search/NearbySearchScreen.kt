@@ -52,9 +52,9 @@ internal fun NearbySearchScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item { SearchHeader() }
         item {
             SearchPair(
-                firstFraction = 0.54f,
                 first = { modifier ->
                     SearchControl(
                         stringResource(R.string.search_by_town), R.drawable.ic_search_back, modifier,

@@ -10,11 +10,13 @@
 
 **Search controls.** Both [forms](SPEC.md#list-home-screen) now use paired controls and a full-width submit button. “Self + Servito” is the label for both service modes in the search forms only. The owner requested removal of the inline search notices. Settings previously credited MIMIT without explaining search requests. “Privacy delle ricerche” now provides that information offline under “Informazioni”. The full-detail and map notices are unchanged.
 
-**Checks.** Static checks covered resource references, vector paths, the existing search and retry actions, the width rule and calculated contrast in both themes. They do not verify Compose rendering or permission prompts.
+**Layout follow-up.** The owner requested lower, uniform search controls in both modes. A scrolling app header precedes two equal columns. In nearby search, “Ricerca” with a magnifying glass returns to municipality search. The [municipal filter](DATA_SOURCES.md#municipal-result-filter) still rejects out-of-boundary stations silently. The list and map reserve no space for an outside count. The missing or invalid coordinate warning remains.
 
-**Next step.** [DA CONFERMARE] Run the [build, lint and offline checks](#verification-commands). On the phone check long municipality names, suggestions, keyboard dismissal, both service modes, LPG, nearby radius, sorting, retry and return from the map. Try both themes and enlarged text. Verify that opening the nearby form starts no location request and that only “Cerca vicino a me” submits it. Check “Privacy delle ricerche” offline, along with the separate station detail and map notices.
+**Checks.** Static checks covered resources, the header vector against the SVG, search actions, the width rule and warning visibility. `:app:checkMunicipalityFilter` now includes outside-only and mixed cases for the visible warning. The updated Kotlin and rendering await owner verification.
 
-**App icon.** The [SVG source](assets/prezzi-carburante.svg) recreates the owner’s reference with a white background, rounded contours and subtle green gradients. The vector was rendered at 512, 256 and 48 px for visual inspection. Android resources and the manifest are unchanged. [DA CONFERMARE] Review the artwork with the owner before adapting it for the launcher.
+**Next step.** [DA CONFERMARE] Run the [build, lint and offline checks](#verification-commands). On the phone check header placement, equal control sizes, the “Ricerca” return action, long municipality names, suggestions, keyboard dismissal, both service modes, LPG, nearby radius, sorting, retry and return from the map. Check that outside counts are absent on the list and map. Try both themes and enlarged text. Verify that opening the nearby form starts no location request and that only “Cerca vicino a me” submits it. Check “Privacy delle ricerche” offline, along with the separate station detail and map notices.
+
+**App icon.** The owner approved the [SVG artwork](assets/prezzi-carburante.svg) from `ad250d3`. Both search headers use the same shapes and gradients with a transparent background. The Android launcher and manifest remain unchanged.
 
 **Open decisions.** [DA CONFERMARE] Further changes to the home screen require a separate decision. See [deferred work](#merge-checks-and-deferred-work) for the remaining accessibility, performance and release decisions.
 

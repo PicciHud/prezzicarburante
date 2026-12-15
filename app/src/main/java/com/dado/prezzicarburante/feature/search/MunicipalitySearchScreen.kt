@@ -1,26 +1,30 @@
 package com.dado.prezzicarburante.feature.search
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -89,10 +93,10 @@ internal fun MunicipalitySearchScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item { SearchHeader() }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 SearchPair(
-                    firstFraction = 0.58f,
                     first = { modifier ->
                         MunicipalityField(form, viewModel::changeTown, { focus.clearFocus() }, modifier)
                     },
@@ -162,7 +166,7 @@ internal fun MunicipalitySearchScreen(
         form.savedAt?.let { time ->
             item { Text(stringResource(R.string.search_saved_at, italianDateTimeFormat.format(time))) }
         }
-        form.exclusions?.let { item { MunicipalityWarnings(it) } }
+        form.exclusions?.unavailableWarningCount?.let { item { UnavailableCoordinatesWarning(it) } }
         form.stations?.let { stations ->
             if (stations.isEmpty()) {
                 item { StatusText(if (form.allExcluded) R.string.search_all_excluded else R.string.search_empty) }
@@ -198,22 +202,16 @@ internal fun RevealMapStation(
     }
 }
 
+// Keep out-of-bounds counts internal, without reserving a list item or map space for them.
+internal val MunicipalityExclusions.unavailableWarningCount: Int?
+    get() = unavailable.takeIf { it > 0 }
+
 @Composable
-internal fun MunicipalityWarnings(counts: MunicipalityExclusions, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        if (counts.outside > 0) {
-            Text(
-                pluralStringResource(R.plurals.search_outside, counts.outside, counts.outside),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        if (counts.unavailable > 0) {
-            Text(
-                pluralStringResource(R.plurals.search_unavailable, counts.unavailable, counts.unavailable),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-    }
+internal fun UnavailableCoordinatesWarning(count: Int, modifier: Modifier = Modifier) {
+    Text(
+        pluralStringResource(R.plurals.search_unavailable, count, count),
+        modifier = modifier, style = MaterialTheme.typography.bodyMedium,
+    )
 }
 
 @Composable
@@ -229,30 +227,38 @@ private fun MunicipalityField(
     modifier: Modifier,
 ) {
     val title = stringResource(R.string.search_town)
-    val background = searchControlColor()
-    OutlinedTextField(
-        value = form.town,
-        onValueChange = onTownChange,
-        modifier = modifier.shadow(1.dp, searchControlShape).semantics { contentDescription = title },
-        placeholder = { Text(title, style = MaterialTheme.typography.bodyMedium) },
-        leadingIcon = {
-            Icon(
-                painterResource(R.drawable.ic_search_town), contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        },
+    val enabled = !form.catalogueUnavailable
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier,
         shape = searchControlShape,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = background,
-            unfocusedContainerColor = background,
-            unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
-        ),
-        textStyle = MaterialTheme.typography.bodyMedium,
-        singleLine = true,
-        enabled = !form.catalogueUnavailable,
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { onDone() }),
-    )
+        color = searchControlColor(),
+        contentColor = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = 0.38f),
+        shadowElevation = 1.dp,
+        border = if (focused) BorderStroke(2.dp, colors.primary) else null,
+    ) {
+        val style = MaterialTheme.typography.labelLarge
+        BasicTextField(
+            value = form.town,
+            onValueChange = onTownChange,
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = title },
+            textStyle = style.copy(color = LocalContentColor.current),
+            singleLine = true,
+            enabled = enabled,
+            interactionSource = interactions,
+            cursorBrush = SolidColor(colors.primary),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
+            decorationBox = { input ->
+                SearchControlRow(R.drawable.ic_search_town, enabled) {
+                    if (form.town.isEmpty()) Text(title, Modifier.clearAndSetSemantics { }, style = style)
+                    input()
+                }
+            },
+        )
+    }
 }
 
 @Composable

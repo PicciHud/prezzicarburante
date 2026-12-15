@@ -535,12 +535,12 @@ The test checks all 606 block offsets through observed reads, no repeated block 
 | Result after offer selection | List and debug map | Room v3 on a new search |
 | --- | --- | --- |
 | No matching offers | Ordinary empty state, no geometry read | Save an empty snapshot |
-| At least one point inside or exactly on an edge or vertex | Eligible results and any exclusion counts | Save eligible stations and their matching offers |
-| Every point outside or unavailable | Distinct unverified state with counts and no map load | Keep the prior snapshot, even for the same filters |
+| At least one point inside or exactly on an edge or vertex | Eligible results and any missing or invalid coordinate warning | Save eligible stations and their matching offers |
+| Every point outside or unavailable | Distinct unverified state, no map load | Keep the prior snapshot, even for the same filters |
 | Cannot read or classify the selected territory | Boundary error without candidate rows, retry from the list | Keep the prior snapshot |
 | Incomplete pair, network or response error | Explain the error and recheck a matching saved result if available | Keep the prior snapshot |
 
-Use no buffer around the millimetre grid. The reported point and ISTAT edition determine inclusion. A valid coordinate outside the territory counts as outside. Missing coordinates, an invalid pair and exact (0, 0) count as unavailable. These counts describe excluded stations after offer selection. They do not measure all possible omissions in MIMIT. Only the resulting list feeds the map, price labels and comparison. The map consent, network limits and area disclosure still apply.
+Use no buffer around the millimetre grid. The reported point and ISTAT edition determine inclusion. A valid coordinate outside the territory counts as outside. Missing coordinates, an invalid pair and exact (0, 0) count as unavailable. The owner requested that the outside count remain internal. Only the unavailable count can produce a warning in the list or on the map. Both counts describe excluded stations after offer selection. They do not measure all possible omissions in MIMIT. Only the resulting list feeds the map, price labels and comparison. The map consent, network limits and area disclosure still apply.
 
 **Restoration.** The [repository](../app/src/main/java/com/dado/prezzicarburante/data/cache/LastSearchRepository.kt) reconstructs the saved offers. Invalid municipal coordinates become unavailable. Resolve a stored ISTAT code strictly against the current catalogue. Only an absent code permits the existing unambiguous single-town lookup by region, province and submitted town. Never infer a municipality from a name alone, a point, or one member of a predecessor pair. An unresolved snapshot supplies no rows and prompts a new selection. An identified snapshot passes through the same filter before display. No automatic request, new timestamp, rewrite or deletion occurs. This applies to launch and fallback after a failed request. Editing filters can reuse a previously checked in-memory snapshot only for identical criteria. Nearby snapshots bypass this filter. A failed transaction keeps the previous snapshot and the UI presents the checked result without a new saved time. See [verification and limitations](NOTES.md#municipal-filter-handoff).
 
@@ -904,8 +904,8 @@ The [notice ViewModel](../app/src/debug/java/com/dado/prezzicarburante/feature/m
 | Active list | Map result |
 | --- | --- |
 | No result available | `null` |
-| Municipality boundary failure, unresolved snapshot or total exclusion | No map area. Explain the specific condition and show applicable counts. |
-| Eligible municipality rows after exclusions | Keep the [municipal filter](#municipal-result-filter) counts separate from subsequent map omissions. |
+| Municipality boundary failure, unresolved snapshot or total exclusion | No map area. Explain the specific condition and show the unavailable count if positive. |
+| Eligible municipality rows after exclusions | Keep the [municipal filter](#municipal-result-filter) warning separate from subsequent map omissions. |
 | Empty result | Empty station list and zero missing locations. Preserve any coverage warning even when empty. |
 | Some or all locations missing | Keep only located stations in list order and count the omissions. An entirely unlocated result has a positive omission count. |
 
