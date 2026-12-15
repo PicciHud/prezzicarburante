@@ -84,7 +84,7 @@ Cases to handle: missing prices, non-numeric or out-of-range values, duplicates 
 ## Interface
 
 - Material Design 3, solid colors and opaque surfaces, rounded corners, clear visual hierarchy, and a green-based palette (final colors to be refined). Light, dark, and automatic themes.
-- The owner deferred the launcher icon to visual refinement before release. Review an adaptive design, including a monochrome layer for themed icons, with the owner before implementation.
+- The [app icon source](assets/prezzi-carburante.svg) uses a green location pin, a white fuel pump and a pale green shadow on a square white background. Review the adaptive launcher layout and monochrome layer for themed icons with the owner before Android integration.
 - Avoid: "Liquid Glass" effects, excessive transparency and blur, iOS aesthetics, and too many buttons or filters.
 - The bottom navigation bar shows “Lista” and “Impostazioni”. Debug adds “Mappa” between them. The selected section survives rotation. Back from the map returns to the list.
 - Back from Settings returns to the previous list. Switching tabs preserves filters, results, sorting and scroll position unless a [search preference changes](#settings). Returning with a [map card](#map) open may scroll to that station. Back closes an open station dialog first, then returns from nearby search to the municipality form. Back at the main list follows Android behaviour.

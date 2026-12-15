@@ -14,6 +14,8 @@
 
 **Next step.** [DA CONFERMARE] Run the [build, lint and offline checks](#verification-commands). On the phone check long municipality names, suggestions, keyboard dismissal, both service modes, LPG, nearby radius, sorting, retry and return from the map. Try both themes and enlarged text. Verify that opening the nearby form starts no location request and that only “Cerca vicino a me” submits it. Check “Privacy delle ricerche” offline, along with the separate station detail and map notices.
 
+**App icon.** The [SVG source](assets/prezzi-carburante.svg) recreates the owner’s reference with a white background, rounded contours and subtle green gradients. The vector was rendered at 512, 256 and 48 px for visual inspection. Android resources and the manifest are unchanged. [DA CONFERMARE] Review the artwork with the owner before adapting it for the launcher.
+
 **Open decisions.** [DA CONFERMARE] Further changes to the home screen require a separate decision. See [deferred work](#merge-checks-and-deferred-work) for the remaining accessibility, performance and release decisions.
 
 **Map merge checks.** From the repository root, the last command should return no differences between the tested revision and the merge.
