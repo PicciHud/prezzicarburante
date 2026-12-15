@@ -18,9 +18,11 @@
 
 **Settings, first visual update.** A fixed green header shares its return action with Android Back. The [Settings cards](SPEC.md#settings) show theme, then nearby radius, preferred fuel and service mode. Values can wrap below their labels. The menu uses “Self + Servito” for the combined mode. The autosave notice remains visible with the existing delayed progress indicator. The bottom navigation, information content, map controls, storage and reset logic are unchanged.
 
-**Checks.** Static checks covered resources, preference actions, LPG mode selection, reset and retry handling, the shared return action, unchanged bottom navigation and calculated header contrast. Device rendering and Gradle checks are pending.
+**Checks.** Static checks covered resources, preference actions, LPG mode selection, reset and retry handling, the shared return action, unchanged bottom navigation and calculated header contrast. At `32b404f` the owner reported a passing build, tests and correct behaviour on the phone.
 
-**Next step.** [DA CONFERMARE] Run the [build, lint and device checks](#verification-commands). Check status bar contrast when entering and leaving Settings, the arrow and Android Back, rotation, enlarged text, theme changes and the autosave notice. Verify that changing the theme preserves a saved search. Then test the search defaults, including the independent LPG mode, with a disposable search. The proposed compact information rows and map information update remain separate steps.
+**Settings, second visual update.** [“Informazioni”](SPEC.md#settings) uses compact rows. The app version is always visible. The license and source rows open external links on tap. Search privacy, MIMIT and ISTAT expand independently to reveal offline content. The debug map entries still use their original layout and actions. Static checks covered resources, the six existing URLs, local descriptions, expansion state, preference actions and the debug map slot.
+
+**Next step.** [DA CONFERMARE] Run the [build, lint and device checks](#verification-commands). In both themes, try large text and rotation with several rows open. Check the version fallback, all three offline descriptions, the external links and the offline map licenses. Confirm that the preference menus still work. The separate map information restyle awaits approval.
 
 **App icon.** The owner approved the [SVG artwork](assets/prezzi-carburante.svg) from `ad250d3`. Both search headers use the same shapes and gradients with a transparent background. The Android launcher and manifest remain unchanged.
 
@@ -549,7 +551,7 @@ The activity-scoped settings ViewModel connects the [settings screen](SPEC.md#se
 
 ## App information
 
-The owner requested “Informazioni” after the warning fixes. `feature/settings/AboutContent.kt` uses installed package metadata and `res/values/about.xml`. The current debug output metadata had an empty version name, so the UI falls back to “Versione di sviluppo”. Release versioning is unchanged. The repository link follows the public Git origin. The [credits](SPEC.md#settings) use the bundled ISTAT notices and the MIMIT dataset terms.
+The owner requested “Informazioni” after the warning fixes. `feature/settings/AboutContent.kt` uses installed package metadata and `res/values/about.xml`. The original debug output metadata had an empty version name. The compact “Versione app” row now shows “In sviluppo” in that case. Release versioning is unchanged. The repository link follows the public Git origin. The [credits](SPEC.md#settings) use the bundled ISTAT notices and the MIMIT dataset terms.
 
 At `646ae78` the owner confirmed readability in both themes, persistent preferences and offline search restoration. Five links worked. The GNU link failed on the phone and a desktop HTTPS check could not reach that host. The replacement [project license](https://github.com/PicciHud/prezzicarburante/blob/main/LICENSE) returned HTTP 200 and the raw file matched the local `LICENSE` byte for byte.
 

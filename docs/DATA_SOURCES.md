@@ -650,7 +650,7 @@ Both search models remember the recovered defaults. When history becomes availab
 
 ### In-app credits
 
-The offline [information section](SPEC.md#settings) distinguishes the [MIMIT open dataset](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) and its IODL 2.0 link from the administrative registries. It summarizes the adaptations listed in the [catalogue](../app/src/main/assets/municipalities/NOTICE.txt) and [boundary](../app/src/main/assets/nearby/NOTICE.txt) notices and links to the [Italian CC BY 4.0 deed](https://creativecommons.org/licenses/by/4.0/deed.it). Each link passes a fixed HTTPS address to an external app only on request. The address contains no search criteria or device location.
+In the offline [information section](SPEC.md#settings), expand “Prezzi e impianti” for MIMIT or “Comuni e confini” for ISTAT. The MIMIT description distinguishes the [MIMIT open dataset](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) and its IODL 2.0 link from the administrative registries. The ISTAT description summarizes the adaptations listed in the [catalogue](../app/src/main/assets/municipalities/NOTICE.txt) and [boundary](../app/src/main/assets/nearby/NOTICE.txt) notices and links to the [Italian CC BY 4.0 deed](https://creativecommons.org/licenses/by/4.0/deed.it). Each link passes a fixed HTTPS address to an external app only on request. The address contains no search criteria or device location.
 
 ## Mapping
 

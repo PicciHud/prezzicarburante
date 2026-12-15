@@ -33,7 +33,7 @@ Changing the preferred fuel, service mode or nearby radius clears both search fo
 
 Changing the theme, resetting the map notice or selecting the same value preserves the search. Filters chosen in List apply to that search only. LPG has its own service preference, initially “Servito”. Petrol, diesel and methane share a separate preference.
 
-[Preferences DataStore](docs/DATA_SOURCES.md#settings-storage) saves choices in private storage excluded from backup. “Informazioni” includes the app version, GPL-3.0-or-later license and data credits. See “Impostazioni” → “Informazioni” → “Privacy delle ricerche” for an offline explanation of the data shared with MIMIT.
+[Preferences DataStore](docs/DATA_SOURCES.md#settings-storage) saves choices in private storage excluded from backup. In “Impostazioni” → “Informazioni”, expand “Privacy delle ricerche”, “Prezzi e impianti” or “Comuni e confini” to read the privacy and data source notes offline. “Licenza” and “Codice sorgente” open the project license and repository in an external app.
 
 See the [current handoff](docs/NOTES.md#current-handoff) for the debug map merge, verification scope and deferred work.
 

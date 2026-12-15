@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
@@ -100,14 +101,14 @@ internal fun SettingsScreen(
                         SettingsField.Radius in state.writeErrors,
                         { stringResource(R.string.nearby_radius_km, it) }, viewModel::changeRadius,
                     )
-                    PreferenceDivider()
+                    SettingsDivider()
                     PreferenceRow(
                         R.string.settings_fuel, R.drawable.ic_search_fuel, settings.fuel, PreferredFuel.entries,
                         SettingsField.Fuel in state.writeErrors, { fuel ->
                             stringResource(SearchFuel.entries.single { it.portalId == fuel.portalId }.label)
                         }, viewModel::changeFuel,
                     )
-                    PreferenceDivider()
+                    SettingsDivider()
                     val lpg = settings.fuel == PreferredFuel.Lpg
                     val field = if (lpg) SettingsField.LpgMode else SettingsField.Mode
                     key(field) {
@@ -131,8 +132,7 @@ internal fun SettingsScreen(
             }
         }
         SettingsGroup(R.string.about_heading) {
-            AboutContent()
-            mapInformation?.invoke()
+            AboutContent(mapInformation)
         }
     }
 }
@@ -190,10 +190,57 @@ private fun SettingsGroup(title: Int, content: @Composable ColumnScope.() -> Uni
 }
 
 @Composable
-private fun PreferenceDivider() {
+internal fun SettingsDivider() {
     HorizontalDivider(
         Modifier.padding(start = 52.dp, end = 16.dp),
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
+    )
+}
+
+@Composable
+internal fun SettingsRow(
+    title: Int,
+    icon: Int,
+    modifier: Modifier = Modifier,
+    value: String? = null,
+    supportingContent: @Composable () -> Unit = {},
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(title), Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge)
+                if (value != null) {
+                    Text(
+                        value, style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium,
+                    )
+                }
+            }
+            supportingContent()
+        }
+        if (trailing != null) {
+            Spacer(Modifier.width(6.dp))
+            trailing()
+        }
+    }
+}
+
+@Composable
+internal fun SettingsChevron(expanded: Boolean) {
+    Icon(
+        painterResource(R.drawable.ic_expand_more), contentDescription = null,
+        modifier = Modifier.size(20.dp).rotate(if (expanded) 180f else 0f),
     )
 }
 
@@ -209,31 +256,12 @@ private fun <T> PreferenceRow(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button) { expanded = true }
-                .heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                FlowRow(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(title), Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        label(selected), style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium,
-                    )
-                }
-                if (writeError) SettingsError(R.string.settings_write_error)
-            }
-            Spacer(Modifier.width(6.dp))
-            Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, modifier = Modifier.size(20.dp))
-        }
+        SettingsRow(
+            title, icon, modifier = Modifier.clickable(role = Role.Button) { expanded = true },
+            value = label(selected),
+            supportingContent = { if (writeError) SettingsError(R.string.settings_write_error) },
+            trailing = { SettingsChevron(expanded) },
+        )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
                 val isSelected = option == selected
