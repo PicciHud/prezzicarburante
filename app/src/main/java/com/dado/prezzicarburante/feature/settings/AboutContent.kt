@@ -40,6 +40,8 @@ internal fun AboutContent() {
         AboutLink(R.string.about_gpl, R.string.about_gpl_url)
     }
     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+    AboutEntry(R.string.about_search_privacy, stringResource(R.string.about_search_data)) {}
+    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
     AboutEntry(R.string.about_prices, stringResource(R.string.about_mimit)) {
         AboutLink(R.string.about_open_data, R.string.about_open_data_url)
         AboutLink(R.string.about_iodl, R.string.about_iodl_url)

@@ -14,11 +14,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -86,41 +89,28 @@ internal fun MunicipalitySearchScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { Text(stringResource(R.string.search_heading), style = MaterialTheme.typography.headlineMedium) }
         item {
-            TextButton(
-                enabled = form.status != SearchStatus.Loading,
-                onClick = {
-                    focus.clearFocus()
-                    nearby.open(form)
-                },
-            ) { Text(stringResource(R.string.nearby_action)) }
-        }
-        item {
-            OutlinedTextField(
-                value = form.town, onValueChange = viewModel::changeTown,
-                label = { Text(stringResource(R.string.search_town)) },
-                supportingText = {
-                    val selected = form.selected
-                    val legacyTown = form.legacyTown
-                    Text(when {
-                        selected != null -> stringResource(R.string.search_area, selected.displayProvince, selected.displayRegion)
-                        legacyTown != null -> {
-                            val region = stringArrayResource(R.array.ospz_regions)
-                                .firstOrNull { it.substringBefore('|').toIntOrNull() == legacyTown.regionId }
-                                ?.substringAfter('|')
-                            val area = if (region == null) legacyTown.province
-                                else stringResource(R.string.search_area, legacyTown.province, region)
-                            stringResource(R.string.search_saved_area, area)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SearchPair(
+                    firstFraction = 0.58f,
+                    first = { modifier ->
+                        MunicipalityField(form, viewModel::changeTown, { focus.clearFocus() }, modifier)
+                    },
+                    second = { modifier ->
+                        SearchControl(
+                            stringResource(R.string.nearby_action), R.drawable.ic_search_target, modifier,
+                            enabled = form.status != SearchStatus.Loading,
+                        ) {
+                            focus.clearFocus()
+                            nearby.open(form)
                         }
-                        else -> stringResource(R.string.search_town_hint)
-                    })
-                },
-                modifier = Modifier.fillMaxWidth(), singleLine = true,
-                enabled = !form.catalogueUnavailable,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-            )
+                    },
+                )
+                Text(
+                    municipalityHint(form), modifier = Modifier.padding(horizontal = 12.dp),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         form.suggestions?.let { matches ->
             if (matches.isEmpty()) item { StatusText(R.string.search_town_no_match) }
@@ -137,18 +127,16 @@ internal fun MunicipalitySearchScreen(
         }
         if (form.catalogueUnavailable) item { StatusText(R.string.search_catalogue_unavailable) }
         item {
-            FilterPicker(R.string.search_fuel, form.fuel, SearchFuel.entries, { stringResource(it.label) }, viewModel::changeFuel)
+            SearchFilters(form.fuel, form.mode, viewModel::changeFuel, viewModel::changeMode)
         }
         item {
-            FilterPicker(R.string.search_mode, form.mode, ServiceMode.entries, { stringResource(it.label) }, viewModel::changeMode)
-        }
-        item {
-            Text(stringResource(R.string.search_privacy), style = MaterialTheme.typography.bodySmall)
-            Button(onClick = submit, enabled = form.canSearch && form.status != SearchStatus.Loading) {
-                val retry = form.status == SearchStatus.NetworkError || form.status == SearchStatus.InvalidResponse ||
-                    form.status == SearchStatus.BoundaryError
-                Text(stringResource(if (retry) R.string.search_retry else R.string.search_submit))
-            }
+            val retry = form.status == SearchStatus.NetworkError || form.status == SearchStatus.InvalidResponse ||
+                form.status == SearchStatus.BoundaryError
+            SearchButton(
+                if (retry) R.string.search_retry else R.string.search_submit,
+                enabled = form.canSearch && form.status != SearchStatus.Loading,
+                onClick = submit,
+            )
         }
         when (form.status) {
             SearchStatus.Idle, SearchStatus.Restoring -> Unit
@@ -234,26 +222,54 @@ internal fun StatusText(message: Int) {
 }
 
 @Composable
-internal fun <T> FilterPicker(
-    title: Int,
-    selected: T,
-    options: List<T>,
-    label: @Composable (T) -> String,
-    onSelect: (T) -> Unit,
+private fun MunicipalityField(
+    form: SearchForm,
+    onTownChange: (String) -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { expanded = true }) {
-            Text(stringResource(title, label(selected)))
+    val title = stringResource(R.string.search_town)
+    val background = searchControlColor()
+    OutlinedTextField(
+        value = form.town,
+        onValueChange = onTownChange,
+        modifier = modifier.shadow(1.dp, searchControlShape).semantics { contentDescription = title },
+        placeholder = { Text(title, style = MaterialTheme.typography.bodyMedium) },
+        leadingIcon = {
+            Icon(
+                painterResource(R.drawable.ic_search_town), contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        },
+        shape = searchControlShape,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = background,
+            unfocusedContainerColor = background,
+            unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+        ),
+        textStyle = MaterialTheme.typography.bodyMedium,
+        singleLine = true,
+        enabled = !form.catalogueUnavailable,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+    )
+}
+
+@Composable
+private fun municipalityHint(form: SearchForm): String {
+    val selected = form.selected
+    val legacyTown = form.legacyTown
+    return when {
+        selected != null -> stringResource(R.string.search_area, selected.displayProvince, selected.displayRegion)
+        legacyTown != null -> {
+            val region = stringArrayResource(R.array.ospz_regions)
+                .firstOrNull { it.substringBefore('|').toIntOrNull() == legacyTown.regionId }
+                ?.substringAfter('|')
+            val area = if (region == null) legacyTown.province
+                else stringResource(R.string.search_area, legacyTown.province, region)
+            stringResource(R.string.search_saved_area, area)
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(text = { Text(label(option)) }, onClick = {
-                    expanded = false
-                    onSelect(option)
-                })
-            }
-        }
+        else -> stringResource(R.string.search_town_hint)
     }
 }
 

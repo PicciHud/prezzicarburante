@@ -16,6 +16,7 @@
     <string name="settings_read_error">Impossibile leggere le impostazioni.</string>
     <string name="settings_write_error">Modifica non salvata. Seleziona di nuovo il valore per riprovare.</string>
     <string name="search_heading">Ricerca per comune</string>
+    <string name="search_by_town">Per comune</string>
     <string name="search_town">Cerca comune</string>
     <string name="search_town_hint">Per una frazione, inserisci il comune di appartenenza.</string>
     <string name="search_area">%1$s · %2$s</string>
@@ -30,7 +31,6 @@
     <string name="nearby_sort">Ordina per %1$s</string>
     <string name="nearby_sort_price">prezzo crescente</string>
     <string name="nearby_sort_distance">distanza crescente</string>
-    <string name="nearby_privacy">Per aggiornamenti più frequenti puoi scegliere la posizione precisa. L’app usa le coordinate e il raggio solo sul telefono. MIMIT riceve le aree da consultare e i filtri. Invii l’identificativo dell’impianto solo se richiedi il dettaglio completo.</string>
     <string name="nearby_permission_pending">In attesa del permesso per la posizione…</string>
     <string name="nearby_approximate_title">Posizione approssimativa</string>
     <string name="nearby_approximate_message">La posizione può risalire a 10 minuti fa. Per distanze più affidabili mentre ti sposti, attiva la posizione precisa nelle impostazioni dell’app.</string>
@@ -81,11 +81,11 @@
     <string name="price_per_litre">%1$s €/l</string>
     <string name="price_missing">Prezzo non disponibile</string>
     <string name="search_mode">Modalità: %1$s</string>
+    <string name="search_mode_both">Self + Servito</string>
     <string name="mode_both">Entrambi</string>
     <string name="mode_self">Self-service</string>
     <string name="mode_served">Servito</string>
     <string name="mode_unknown">Modalità non indicata</string>
-    <string name="search_privacy">La ricerca invia al MIMIT la località selezionata. Invii l’identificativo dell’impianto solo se richiedi il dettaglio completo.</string>
     <string name="detail_search_offers">Dati dell’ultima ricerca</string>
     <string name="detail_load">Carica dettaglio completo</string>
     <string name="detail_privacy">Consulta tutti i carburanti e le date di validità disponibili. La richiesta invia al MIMIT l’identificativo dell’impianto.</string>

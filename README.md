@@ -5,7 +5,7 @@ An open-source Android app to find and compare fuel prices across Italy, using p
 
 - **Municipality.** Search for petrol, diesel, LPG or methane. The list and debug map show stations returned by MIMIT with a position inside or on the selected [ISTAT boundary](docs/DATA_SOURCES.md#municipal-result-filter). The app reports excluded stations. This search uses no radius and needs no location permission.
 - **Nearby.** “Vicino a me” opens the filters, including a 5–50 km radius that can cross municipal borders. Only “Cerca vicino a me” can request foreground location. Precise access requires a new fix. With approximate access the app can use a fix up to ten minutes old and shows its age. Distances are calculated locally. MIMIT receives areas and filters, which can reveal the vicinity. The phone’s coordinates and radius stay on the device.
-- **Results.** Sort by lowest matching price or, for nearby searches, by distance. With “Entrambi”, [station cards](docs/SPEC.md#list-home-screen) show both self-service and attended prices when available. Tap a station to see its search offers offline. Only “Carica dettaglio completo” and “Riprova” send its ID to MIMIT to fetch all offers and their available validity dates. “Indicazioni” opens the station coordinates in an external maps app. Room restores the last complete search offline with its original time and filters after the settings check. If settings cannot be read on startup, start a new search or retry in “Impostazioni” to recover saved results. Opening the app does not refresh prices or request location.
+- **Results.** Sort by lowest matching price or, for nearby searches, by distance. With “Self + Servito”, [station cards](docs/SPEC.md#list-home-screen) show both self-service and attended prices when available. Tap a station to see its search offers offline. Only “Carica dettaglio completo” and “Riprova” send its ID to MIMIT to fetch all offers and their available validity dates. “Indicazioni” opens the station coordinates in an external maps app. Room restores the last complete search offline with its original time and filters after the settings check. If settings cannot be read on startup, start a new search or retry in “Impostazioni” to recover saved results. Opening the app does not refresh prices or request location.
 
 ## Debug map
 
@@ -31,7 +31,7 @@ Changing the preferred fuel, service mode or nearby radius in “Impostazioni”
 
 Changing the theme, resetting the map notice or selecting the same value preserves the search. Filters chosen in List apply to that search only. LPG has its own service preference, initially “Servito”. Petrol, diesel and methane share a separate preference.
 
-[Preferences DataStore](docs/DATA_SOURCES.md#settings-storage) saves choices in private storage excluded from backup. “Informazioni” includes the app version, GPL-3.0-or-later license and data credits.
+[Preferences DataStore](docs/DATA_SOURCES.md#settings-storage) saves choices in private storage excluded from backup. “Informazioni” includes the app version, GPL-3.0-or-later license and data credits. See “Impostazioni” → “Informazioni” → “Privacy delle ricerche” for an offline explanation of the data shared with MIMIT.
 
 See the [current handoff](docs/NOTES.md#current-handoff) for the debug map merge, verification scope and deferred work.
 

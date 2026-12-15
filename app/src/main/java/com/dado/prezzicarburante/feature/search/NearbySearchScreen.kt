@@ -1,7 +1,6 @@
 package com.dado.prezzicarburante.feature.search
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -9,7 +8,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,27 +52,28 @@ internal fun NearbySearchScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { Text(stringResource(R.string.nearby_action), style = MaterialTheme.typography.headlineMedium) }
         item {
-            TextButton(onClick = viewModel::leave) { Text(stringResource(R.string.search_heading)) }
-        }
-        item {
-            FilterPicker(R.string.search_fuel, form.fuel, SearchFuel.entries, { stringResource(it.label) }, viewModel::changeFuel)
-        }
-        item {
-            FilterPicker(R.string.search_mode, form.mode, ServiceMode.entries, { stringResource(it.label) }, viewModel::changeMode)
-        }
-        item {
-            FilterPicker(
-                R.string.nearby_radius, form.radiusKm, nearbyRadiiKm.toList(),
-                { stringResource(R.string.nearby_radius_km, it) }, viewModel::changeRadius,
+            SearchPair(
+                firstFraction = 0.54f,
+                first = { modifier ->
+                    SearchControl(
+                        stringResource(R.string.search_by_town), R.drawable.ic_search_back, modifier,
+                        onClick = viewModel::leave,
+                    )
+                },
+                second = { modifier ->
+                    FilterPicker(
+                        R.string.nearby_radius, R.drawable.ic_search_target, form.radiusKm, nearbyRadiiKm.toList(),
+                        { stringResource(R.string.nearby_radius_km, it) }, viewModel::changeRadius, modifier,
+                    )
+                },
             )
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.nearby_privacy), style = MaterialTheme.typography.bodySmall)
-                Button(onClick = onSearch, enabled = !form.busy) { Text(stringResource(R.string.nearby_submit)) }
-            }
+            SearchFilters(form.fuel, form.mode, viewModel::changeFuel, viewModel::changeMode)
+        }
+        item {
+            SearchButton(R.string.nearby_submit, enabled = !form.busy, onClick = onSearch)
         }
         form.approximateAgeSeconds?.let { age ->
             item { Text(stringResource(R.string.nearby_approximate_age, age / 60, age % 60)) }
@@ -106,8 +105,8 @@ internal fun NearbySearchScreen(
             if (stations.isNotEmpty()) {
                 item {
                     FilterPicker(
-                        R.string.nearby_sort, form.sort, NearbySort.entries,
-                        { stringResource(it.label) }, viewModel::changeSort,
+                        R.string.nearby_sort, R.drawable.ic_search_sort, form.sort, NearbySort.entries,
+                        { stringResource(it.label) }, viewModel::changeSort, showTitle = true,
                     )
                 }
             }
