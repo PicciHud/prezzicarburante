@@ -66,14 +66,14 @@ internal class NearbySearchViewModel(
         form.value = if (visible) fresh.copy(status = NearbyStatus.Idle) else fresh
     }
 
-    fun updateDefaults(value: SearchDefaults) {
+    fun updateDefaults(value: SearchDefaults, preserveDraft: Boolean = false) {
         val previous = defaults
         if (previous == value) return
         defaults = value
         val current = form.value
         if (current.status == NearbyStatus.Hidden) {
             form.value = newForm(current.sort)
-        } else if (current.status == NearbyStatus.Idle && current.stationsByPrice == null) {
+        } else if (!preserveDraft && current.status == NearbyStatus.Idle && current.stationsByPrice == null) {
             val fuel = if (previous.fuel != value.fuel) value.fuel else current.fuel
             val mode = value.changedMode(previous, current.fuel, fuel)
             form.value = current.copy(fuel = fuel, mode = mode ?: current.mode)

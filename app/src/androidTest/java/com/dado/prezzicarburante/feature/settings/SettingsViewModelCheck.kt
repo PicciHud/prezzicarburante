@@ -159,9 +159,19 @@ internal suspend fun verifySettingsViewModel() = withContext(Dispatchers.Main) {
     }
 }
 
-/** Reopen a populated Room snapshot with the preference write committed but the deletion interrupted. */
-internal suspend fun verifyInterruptedReset(dao: LastSearchDao, catalogue: MunicipalityCatalogue) =
+private enum class RecoveryCase { FuelOnly, MunicipalityDraft, NearbyDraft, InterruptedReset }
+
+/** Reuse the populated Room snapshot until the final retry confirms an interrupted reset. */
+internal suspend fun verifySearchSettingsRecovery(dao: LastSearchDao, catalogue: MunicipalityCatalogue) =
     withContext(Dispatchers.Main) {
+        verifyRetry(dao, catalogue, RecoveryCase.FuelOnly)
+        verifyRetry(dao, catalogue, RecoveryCase.MunicipalityDraft)
+        verifyRetry(dao, catalogue, RecoveryCase.NearbyDraft)
+        verifyRetry(dao, catalogue, RecoveryCase.InterruptedReset)
+    }
+
+private suspend fun verifyRetry(dao: LastSearchDao, catalogue: MunicipalityCatalogue, scenario: RecoveryCase) =
+    withTimeout(15_000) {
         val snapshot = checkNotNull(dao.read())
         check(snapshot.search.radiusKm != null && snapshot.stations.isNotEmpty())
         val store = ControlledSettingsStore()
@@ -170,7 +180,11 @@ internal suspend fun verifyInterruptedReset(dao: LastSearchDao, catalogue: Munic
         store.values.value = emptyPreferences()
         val repository = SettingsRepository(store)
         check(repository.setFuel(PreferredFuel.Diesel) == SettingsWrite.Saved)
-        val pending = checkNotNull(store.values.value)
+        check(repository.setMode(PreferredServiceMode.Served) == SettingsWrite.Saved)
+        check(repository.setRadiusKm(20) == SettingsWrite.Saved)
+        if (scenario != RecoveryCase.InterruptedReset) repository.acknowledgeSearchReset()
+        val saved = checkNotNull(store.values.value)
+        val writes = store.writes
         store.values.value = null
         val model = SettingsViewModel(repository)
         val cache = LastSearchRepository(dao)
@@ -179,24 +193,59 @@ internal suspend fun verifyInterruptedReset(dao: LastSearchDao, catalogue: Munic
             error("Unexpected nearby search")
         }
         try {
-            withTimeout(15_000) {
-                model.state.first { it.status == SettingsStatus.ReadError }
-                applySearchSettings(model, town, nearby)
-                val blank = town.state.first { it.status != SearchStatus.Restoring }
-                check(blank == SearchForm(status = SearchStatus.HistoryUnavailable))
-                check(nearby.state.value.status == NearbyStatus.Hidden)
-                check(mapSearchResults(blank, nearby.state.value) == null && dao.read() == snapshot)
+            model.state.first { it.status == SettingsStatus.ReadError }
+            applySearchSettings(model, town, nearby)
+            val blank = town.state.first { it.status != SearchStatus.Restoring }
+            check(blank == SearchForm(status = SearchStatus.HistoryUnavailable))
+            check(nearby.state.value.status == NearbyStatus.Hidden)
+            check(mapSearchResults(blank, nearby.state.value) == null && dao.read() == snapshot)
 
-                store.values.value = pending
-                model.retryRead()
+            when (scenario) {
+                RecoveryCase.FuelOnly -> town.changeFuel(SearchFuel.Methane)
+                RecoveryCase.NearbyDraft -> {
+                    nearby.open(blank)
+                    nearby.changeFuel(SearchFuel.Lpg)
+                    nearby.changeMode(ServiceMode.Self)
+                    nearby.changeRadius(5)
+                }
+                RecoveryCase.MunicipalityDraft, RecoveryCase.InterruptedReset -> {
+                    town.changeTown("Arese")
+                    town.selectMunicipality("015009")
+                    town.changeFuel(SearchFuel.Methane)
+                    town.changeMode(ServiceMode.Self)
+                    check(town.state.value.canSearch)
+                }
+            }
+            val townDraft = town.state.value
+            val nearbyDraft = nearby.state.value
+            store.values.value = saved
+            model.retryRead()
+            if (scenario == RecoveryCase.InterruptedReset) {
                 check(model.state.first { it.status == SettingsStatus.Resetting }.resetPending)
                 applySearchSettings(model, town, nearby)
-                check(!model.state.first { it.status == SettingsStatus.Ready }.resetPending)
-                applySearchSettings(model, town, nearby)
-                check(dao.read() == null && town.state.value == SearchForm(fuel = SearchFuel.Diesel))
-                check(nearby.state.value.fuel == SearchFuel.Diesel && nearby.state.value.status == NearbyStatus.Hidden)
-                check(mapSearchResults(town.state.value, nearby.state.value) == null)
             }
+            check(!model.state.first { it.status == SettingsStatus.Ready }.resetPending)
+            applySearchSettings(model, town, nearby)
+            if (scenario == RecoveryCase.InterruptedReset) {
+                check(dao.read() == null)
+            } else {
+                check(dao.read() == snapshot && store.writes == writes)
+            }
+            check(mapSearchResults(town.state.value, nearby.state.value) == null)
+            val defaults = SearchForm(fuel = SearchFuel.Diesel, mode = ServiceMode.Served)
+            val expectedTown = when (scenario) {
+                RecoveryCase.FuelOnly -> townDraft.copy(mode = ServiceMode.Served)
+                RecoveryCase.MunicipalityDraft -> townDraft
+                RecoveryCase.NearbyDraft, RecoveryCase.InterruptedReset -> defaults
+            }
+            check(town.state.value == expectedTown)
+            if (scenario == RecoveryCase.NearbyDraft) {
+                check(nearby.state.value == nearbyDraft)
+                nearby.leave()
+            }
+            val hidden = nearby.state.value
+            check(hidden.status == NearbyStatus.Hidden && hidden.radiusKm == 20)
+            check(hidden.fuel == defaults.fuel && hidden.mode == defaults.mode)
         } finally {
             model.viewModelScope.cancel()
             town.viewModelScope.cancel()

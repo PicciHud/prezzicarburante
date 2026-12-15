@@ -100,6 +100,14 @@ internal class MunicipalitySearchViewModel(
         }
     }
 
+    fun applyConfirmedDefaults(value: SearchDefaults, nearby: NearbySearchViewModel) {
+        // A retry can reveal existing preferences after the user has started a draft.
+        val recovering = historyAvailable == false
+        setHistoryAvailable(true, nearby)
+        updateDefaults(value, recovering)
+        nearby.updateDefaults(value, recovering)
+    }
+
     // Start only after the first settings result. A retry may restore an untouched form once.
     fun setHistoryAvailable(available: Boolean, nearby: NearbySearchViewModel? = null) {
         val first = historyAvailable == null
@@ -166,12 +174,16 @@ internal class MunicipalitySearchViewModel(
         cache.clear()
     }
 
-    fun updateDefaults(value: SearchDefaults) {
+    fun updateDefaults(value: SearchDefaults, preserveDraft: Boolean = false) {
         val previous = defaults
         defaults = value
         val current = form.value
         val editable = current.status == SearchStatus.Idle || current.status == SearchStatus.CacheReadError
         if (!editable || current.stations != null || previous == value) return
+        if (preserveDraft) {
+            form.value = current.withDefaults(value)
+            return
+        }
         val fuelChanged = previous.fuel != value.fuel
         val fuel = if (fuelChanged) value.fuel else current.fuel
         val mode = value.changedMode(previous, current.fuel, fuel)

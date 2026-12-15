@@ -9,7 +9,7 @@ import com.dado.prezzicarburante.data.municipality.MunicipalityBoundaryReader
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import com.dado.prezzicarburante.data.nearby.NearbyAreaSelector
 import com.dado.prezzicarburante.data.settings.SettingsRepositoryCheck
-import com.dado.prezzicarburante.feature.settings.verifyInterruptedReset
+import com.dado.prezzicarburante.feature.settings.verifySearchSettingsRecovery
 import com.dado.prezzicarburante.feature.settings.verifySettingsViewModel
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -166,7 +166,7 @@ class LastSearchCacheCheck : Instrumentation() {
             val dao = reopened.lastSearchDao()
             check(dao.read() == nearby)
             val catalogue = MunicipalityCatalogue.load(targetContext.assets)
-            verifyInterruptedReset(dao, catalogue)
+            verifySearchSettingsRecovery(dao, catalogue)
             check(dao.read() == null)
             val nearbyEmpty = nearby.copy(stations = emptyList(), offers = emptyList())
             dao.replace(nearbyEmpty)

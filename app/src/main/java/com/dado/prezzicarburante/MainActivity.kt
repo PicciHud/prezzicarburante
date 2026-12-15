@@ -143,12 +143,12 @@ internal suspend fun applySearchSettings(
     nearby: NearbySearchViewModel,
 ) {
     val state = settings.state.value
-    search.setHistoryAvailable(state.status == SettingsStatus.Ready, nearby)
+    if (state.status == SettingsStatus.Ready) {
+        search.applyConfirmedDefaults(checkNotNull(state.settings).searchDefaults(), nearby)
+        return
+    }
+    search.setHistoryAvailable(false, nearby)
     if (state.status == SettingsStatus.Resetting) {
         settings.finishSearchReset { saved -> search.resetSearches(saved.searchDefaults(), nearby) }
-    } else if (state.status == SettingsStatus.Ready) {
-        val defaults = checkNotNull(state.settings).searchDefaults()
-        search.updateDefaults(defaults)
-        nearby.updateDefaults(defaults)
     }
 }

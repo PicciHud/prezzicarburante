@@ -24,7 +24,9 @@ Keep [station details](docs/SPEC.md#station-detail) local on opening in both lis
 
 [Map notice revocation](docs/DATA_SOURCES.md#map-notice-preference) must remove any remembered choice even after a session granted following a read error. Keep the preview blocked if removal fails and allow retry. At `51c06b3` the owner reported a passing build, tests and correct behaviour on the phone.
 
-Wait for confirmed settings before [restoring search history](docs/DATA_SOURCES.md#search-reset) or using Room after a failed municipality search. If the initial read fails, allow new searches with defaults. Keep a known pending reset locked across read failures and retries. At `87bad68` the owner reported a passing build, tests and correct behaviour on the phone. The two Italian municipal exclusion plurals now include `many`. A fresh lint run is pending. See the [pre-merge review and deferred work](docs/NOTES.md#pre-merge-review-and-deferred-work).
+Wait for confirmed settings before [restoring search history](docs/DATA_SOURCES.md#search-reset) or using Room after a failed municipality search. If the initial read fails, allow new searches with defaults. Keep a known pending reset locked across read failures and retries. At `87bad68` the owner reported a passing build, tests and correct behaviour on the phone. At `7b995c0` the owner reported zero lint errors and four warnings after the Italian plural fix.
+
+On a successful retry without a pending reset, preserve manual municipality filters and all filters on an open nearby form. The [draft recovery checks](docs/NOTES.md#current-handoff) await owner verification before the [final review](docs/NOTES.md#pre-merge-review-and-deferred-work).
 
 During verification of `04dede8`, the owner confirmed both device suites passed in sequence after updating the main debug APK in place. See the [device checks](docs/NOTES.md#current-handoff) for the initial launch failure and remaining manual checks. Share only fixed summaries.
 

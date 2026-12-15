@@ -641,6 +641,8 @@ The [device check](NOTES.md#settings-repository-checks) uses a separate temporar
 
 A successful settings retry without a pending reset can restore the snapshot once, provided the initial form remains untouched and nearby search is closed. Check access again before publishing a delayed read. A pending reset skips restoration and clears the saved slot, including any search completed before the retry.
 
+Both search models remember the recovered defaults. When history becomes available again, the municipality draft uses its independent fuel and service edit flags. An unedited service field follows the resulting fuel's general or LPG preference. The nearby model keeps an open form intact and uses the recovered defaults for the next form. Recovering a draft leaves Room and DataStore unchanged.
+
 1. `SettingsRepository` compares the decoded preferences before and after the edit. A change to fuel, either service mode or radius sets `search_reset_pending`. Theme, map notice and same-value edits leave the search alone. A failed preference write commits neither change.
 2. Once observed, the flag keeps navigation in Settings through subsequent read errors and retries until DataStore confirms it is clear. `SettingsViewModel` serializes the reset with queued writes and reads the latest confirmed preferences. The search models wait for initial restoration, close station details and cancel and join active searches before clearing both forms, the nearby origin and the in-memory snapshot.
 3. `LastSearchRepository.clear()` deletes the single Room v3 parent row. Foreign keys cascade to stations and offers. The repository clears its saved criteria. No schema migration is required.

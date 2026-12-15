@@ -2,9 +2,13 @@
 
 ## Current handoff
 
-**14 December 2026 · `feature/map` · Italian plurals awaiting lint verification.** The previous debug report flagged missing `many` forms in `search_outside` and `search_unavailable`. Both [exclusion messages](../app/src/main/res/values/strings.xml) now use the same Italian wording and integer placeholder for `many` and `other`. Static XML checks confirmed that both reported entries are covered and all existing values are unchanged.
+**15 December 2026 · `feature/map` · Draft recovery (P3) awaiting verification.** The review at `7b995c0` found that a successful settings retry could overwrite draft filters after a failed first read. With no pending reset, the [retry](DATA_SOURCES.md#search-reset) now preserves manual municipality choices and all filters on an open nearby form. A confirmed reset still clears both forms and Room.
 
-**Next.** Run `./gradlew --dependency-verification strict :app:lint` and check that both `MissingQuantity` warnings are gone. Wait for the owner's “avanti” before the [final review](#pre-merge-review-and-deferred-work).
+**Checks.** The Room suite simulates a failed first read with a populated snapshot. It retries after a fuel choice alone, a municipality selection with manual filters, an open nearby draft with LPG and a custom radius, and an interrupted reset. It checks the forms, map inputs, saved row and preference writes.
+
+**Next.** Run the [verification commands](#verification-commands) and wait for the owner's “avanti” before the [final review](#pre-merge-review-and-deferred-work).
+
+**Italian plurals at `7b995c0`.** Both [exclusion messages](../app/src/main/res/values/strings.xml) now include `many`. The owner reported a passing lint run with zero errors and four warnings after the two `MissingQuantity` fixes.
 
 **Interrupted search reset at `87bad68`.** The owner reported a passing build, tests and correct behaviour on the phone. The app waits for confirmed settings before restoring either saved list or using the municipality fallback. A failed initial read leaves new searches available with defaults. A retry can restore an untouched form or [complete the pending reset](DATA_SOURCES.md#search-reset). Once a reset is known, further read failures keep navigation in Settings.
 
@@ -80,9 +84,9 @@ The review at `6066986` identified two failure paths by code inspection. The own
 
 **Remaining before merge, subject to owner approval**
 
-1. Confirm with lint that the two Italian `MissingQuantity` warnings are resolved.
+1. Verify [draft recovery](#current-handoff) and the existing reset behaviour on the updated build.
 2. Review the other [lint decisions](#owner-decisions-after-the-lint-review) and the [overlay warning](#debug-map-price-markers) separately.
-3. Repeat final verification, the [redacted history scan](#repository-privacy-review) and the documentation review. Gitleaks was unavailable during the review. The owner handles push and merge. Keep MapLibre debug-only.
+3. Review the final changes and documentation and extend the [redacted history scan](#repository-privacy-review) to the new commits. The owner handles push and merge. Keep MapLibre debug-only.
 
 **Deferred beyond this branch**
 
@@ -92,6 +96,8 @@ The review at `6066986` identified two failure paths by code inspection. The own
 - Before public distribution of any build containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), including FreeType, and recheck provider terms, licence notices, network behaviour and storage. Obtain explicit owner approval before enabling the release map or distributing a build containing MapLibre.
 
 ## Repository privacy review
+
+Through `7b995c0`, Gitleaks 8.30.1 reported no findings in the diffs of all 162 commits reachable from local refs, including merges, or in the 64 commits in `main..HEAD`. This scan predates the draft recovery change.
 
 On 12 December 2026, Gitleaks 8.30.1 reported no findings in the diffs of all 99 commits reachable from local refs through `f19a1cc`, including the merge. That revision anonymized public device reports and documented the GitHub noreply identity check. Earlier commits retain their original metadata and content.
 
@@ -519,7 +525,7 @@ Check persistence after a cold start. Switching sections must not submit a new s
 
 ## Search defaults
 
-`MainActivity` passes confirmed defaults to both search ViewModels. A first read error allows searches with the built-in defaults. Room and DataStore can finish in either order. The Room suite now checks defaults, explicit filter selections, the submitted municipality fuel code, partial results, retries and restored lists with and without stations.
+`MainActivity` passes confirmed defaults to both search ViewModels. A first read error allows searches with the built-in defaults. Room restoration waits for DataStore to rule out a pending reset. The Room suite checks defaults, explicit filter selections, the submitted municipality fuel code, partial results, retries and restored lists with and without stations.
 
 At `2d9e751` the owner reported a successful 32-second build and both in-place APK updates. The settings repository and ViewModel checks passed, as did the Room suite. Both instrumentation runs returned `-1`. The owner confirmed the manual checks passed and preferences persisted.
 
