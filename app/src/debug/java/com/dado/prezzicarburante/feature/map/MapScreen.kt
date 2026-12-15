@@ -290,7 +290,8 @@ internal fun StyleNotices(onClose: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(stringResource(R.string.map_notices)) },
+        icon = { Icon(painterResource(R.drawable.ic_about_license), contentDescription = null) },
+        title = { Text(stringResource(R.string.map_notices_title)) },
         text = {
             val content = text
             if (content == null) {

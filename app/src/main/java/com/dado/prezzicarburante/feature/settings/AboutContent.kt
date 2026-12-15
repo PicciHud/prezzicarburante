@@ -57,16 +57,20 @@ internal fun AboutContent(mapInformation: (@Composable () -> Unit)?) {
         R.string.about_prices, R.drawable.ic_station_pump,
         description = stringResource(R.string.about_mimit), value = stringResource(R.string.about_mimit_short),
     ) {
-        AboutLink(R.string.about_open_data, R.string.about_open_data_url)
-        AboutLink(R.string.about_iodl, R.string.about_iodl_url)
+        FlowRow {
+            AboutLink(R.string.about_open_data, R.string.about_open_data_url)
+            AboutLink(R.string.about_iodl, R.string.about_iodl_url)
+        }
     }
     SettingsDivider()
     ExpandableAboutRow(
         R.string.about_areas, R.drawable.ic_about_areas,
         description = stringResource(R.string.about_istat), value = stringResource(R.string.about_istat_short),
     ) {
-        AboutLink(R.string.about_catalogue, R.string.about_catalogue_url)
-        AboutLink(R.string.about_cc, R.string.about_cc_url)
+        FlowRow {
+            AboutLink(R.string.about_catalogue, R.string.about_catalogue_url)
+            AboutLink(R.string.about_cc, R.string.about_cc_url)
+        }
     }
     mapInformation?.invoke()
     SettingsDivider()
@@ -90,12 +94,13 @@ private fun ExternalAboutRow(title: Int, icon: Int, url: Int, value: String) {
 }
 
 @Composable
-private fun ExpandableAboutRow(
+internal fun ExpandableAboutRow(
     title: Int,
     icon: Int,
     description: String,
     value: String? = null,
-    links: (@Composable () -> Unit)? = null,
+    alwaysVisible: @Composable () -> Unit = {},
+    details: @Composable () -> Unit = {},
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val state = stringResource(if (expanded) R.string.about_expanded else R.string.about_collapsed)
@@ -107,29 +112,15 @@ private fun ExpandableAboutRow(
         }.clickable(role = Role.Button) { expanded = !expanded },
         trailing = { SettingsChevron(expanded) },
     )
+    alwaysVisible()
     if (expanded) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
             Text(
                 description, modifier = Modifier.padding(bottom = 8.dp),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (links != null) FlowRow { links() }
+            details()
         }
-    }
-}
-
-@Composable
-internal fun AboutEntry(title: Int, description: String, links: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp)) {
-        Text(
-            stringResource(title), modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Text(
-            description, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        FlowRow(Modifier.padding(horizontal = 4.dp)) { links() }
     }
 }
 

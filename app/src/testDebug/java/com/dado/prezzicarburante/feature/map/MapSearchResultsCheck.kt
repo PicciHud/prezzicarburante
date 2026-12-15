@@ -37,7 +37,34 @@ object MapSearchResultsCheck {
         checkSelection()
         checkAmbiguousTaps()
         checkCentre(town)
-        println("Offline map results passed for active lists, coverage, reference points, centred bounds, prices, colours, contrast, label placement, ambiguous taps, selection, station cards and both selection directions.")
+        checkMapConsentLabels()
+        println("Offline map results passed for active lists, coverage, reference points, centred bounds, prices, colours, contrast, label placement, ambiguous taps, selection, station cards, both selection directions and consent controls.")
+    }
+
+    private fun checkMapConsentLabels() {
+        val statuses = mapOf(
+            MapDecision.Loading to R.string.map_choice_loading,
+            MapDecision.Ask to R.string.map_choice_ask,
+            MapDecision.Session to R.string.map_choice_session,
+            MapDecision.Remembered to R.string.map_choice_remembered,
+            MapDecision.Saving to R.string.map_choice_saving,
+        )
+        val errors = mapOf(
+            MapDecision.ReadError to R.string.map_read_error,
+            MapDecision.WriteError to R.string.map_choice_write_error,
+            MapDecision.ResetError to R.string.map_reset_error,
+        )
+        for (decision in MapDecision.entries) {
+            val labels = decision.settingsLabels()
+            check(labels.status == statuses[decision] && labels.error == errors[decision])
+            check((labels.status == null) != (labels.error == null))
+            val action = when {
+                decision.accepted || decision == MapDecision.ReadError -> R.string.map_reset
+                decision == MapDecision.ResetError -> R.string.search_retry
+                else -> null
+            }
+            check(labels.reset == action)
+        }
     }
 
     private fun checkCamera(results: MapSearchResults, centre: StationCoordinates) {
