@@ -24,6 +24,7 @@ import com.dado.prezzicarburante.data.settings.PreferredServiceMode
 import com.dado.prezzicarburante.data.settings.ThemePreference
 import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.ServiceMode
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun SettingsScreen(
@@ -87,17 +88,32 @@ internal fun SettingsScreen(
                         )
                     }
                 }
-                if (state.status == SettingsStatus.Resetting) LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text(
-                    stringResource(R.string.settings_autosave),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                AutosaveNotice(resetting = state.status == SettingsStatus.Resetting)
             }
         }
         SettingsGroup(R.string.about_heading) {
             AboutContent()
             mapInformation?.invoke()
+        }
+    }
+}
+
+@Composable
+private fun AutosaveNotice(resetting: Boolean) {
+    Box(Modifier.fillMaxWidth()) {
+        Text(
+            stringResource(R.string.settings_autosave),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (resetting) {
+            // Use the existing gap above the notice only for longer resets.
+            var showProgress by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                delay(300)
+                showProgress = true
+            }
+            if (showProgress) LinearProgressIndicator(Modifier.fillMaxWidth().offset(y = (-12).dp))
         }
     }
 }
