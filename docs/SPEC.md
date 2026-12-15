@@ -52,7 +52,7 @@ Room keeps one complete search across both modes, including a successful empty r
 
 The nearby list shows the acquisition time after a successful save. Returning to the previous municipality list then shows its results without a saved label. A failed write keeps the nearby results on screen and reports the error.
 
-After the startup [settings check](#settings), a saved nearby search opens “Vicino a me” with the original fuel, service mode, radius, stations, offers and distances. “Ricerca salvata il” shows the original date and time, including for a saved empty result. When stations are present, a notice explains that the estimated distances refer to the saved search and the user may have moved. The app stores no device coordinates. Restoration works offline without requesting permission, starting location acquisition or contacting MIMIT. A new search requires an explicit action. Back or “Ricerca” opens the municipality form. [Persistence decisions](DATA_SOURCES.md#approved-extension-to-nearby-searches)
+After the startup [settings check](#settings), a saved nearby search opens “Vicino a me” with the original fuel, service mode, radius, stations, offers and distances. “Ultima ricerca” shows the original date and time, including for a saved empty result. When stations are present, a notice explains that the estimated distances refer to the saved search and the user may have moved. The app stores no device coordinates. Restoration works offline without requesting permission, starting location acquisition or contacting MIMIT. A new search requires an explicit action. Back or “Ricerca” opens the municipality form. [Persistence decisions](DATA_SOURCES.md#approved-extension-to-nearby-searches)
 
 ## Fuel Types
 
@@ -97,6 +97,8 @@ In “Lista”, a scrolling header with the app icon and “Prezzi Carburante”
 The full-width search button reads “Cerca” or “Cerca vicino a me”. Municipality errors that allow a retry change “Cerca” to “Riprova”. Search privacy information is available in [Settings](#settings). These controls scroll with the results. Petrol is the initial fuel unless a saved preference or restored search supplies another value. After selecting a suggestion, the user submits the search with the search button. The keyboard’s Done action dismisses input. The screen shows progress, an empty result, retryable errors or stations sorted by their lowest available price for the selected fuel, with service modes and prices in EUR/litre or EUR/kg for CNG. Rotation retains the form and search state.
 
 The municipality field includes the hint “Per una frazione, inserisci il comune di appartenenza.”
+
+Both forms show “Ultima ricerca · dd/MM/yyyy HH:mm” above the results when the displayed search has a saved acquisition time. The small secondary text and green clock are centred together without a background. The time uses Europe/Rome and stays unchanged on offline restoration. Partial nearby results and unsaved results have no timestamp row.
 
 Both list cards and station details show the brand as the title and the address on a separate line. A blank brand or a generic MIMIT label (“Pompe Bianche” or “Bandiera non selezionata”, including unspaced variants) falls back to the station name. If that name is also missing, the title uses the station ID.
 

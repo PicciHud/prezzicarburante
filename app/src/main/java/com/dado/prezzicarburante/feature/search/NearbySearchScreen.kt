@@ -92,7 +92,7 @@ internal fun NearbySearchScreen(
         }
         message?.let { item { StatusText(it) } }
         form.savedAt?.let { time ->
-            item { Text(stringResource(R.string.search_saved_at, italianDateTimeFormat.format(time))) }
+            item { LastSearchTime(time) }
         }
         form.stations?.let { stations ->
             if (form.status == NearbyStatus.Restored && stations.isNotEmpty()) {

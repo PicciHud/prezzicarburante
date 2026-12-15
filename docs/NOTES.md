@@ -12,9 +12,11 @@
 
 **Layout follow-up.** The owner requested lower, uniform search controls in both modes. A scrolling app header precedes two equal columns. In nearby search, “Ricerca” with a magnifying glass returns to municipality search. The [municipal filter](DATA_SOURCES.md#municipal-result-filter) still rejects out-of-boundary stations silently. The list and map reserve no space for an outside count. The missing or invalid coordinate warning remains.
 
-**Checks.** Static checks covered resources, the header vector against the SVG, search actions, the width rule and warning visibility. `:app:checkMunicipalityFilter` now includes outside-only and mixed cases for the visible warning. The updated Kotlin and rendering await owner verification.
+**Checks.** Static checks covered resources, the header vector against the SVG, search actions, the width rule and warning visibility. `:app:checkMunicipalityFilter` now includes outside-only and mixed cases for the visible warning. At `145170b` the owner reported a passing build, tests and correct behaviour on the phone. The owner chose to keep the bottom navigation unchanged.
 
-**Next step.** [DA CONFERMARE] Run the [build, lint and offline checks](#verification-commands). On the phone check header placement, equal control sizes, the “Ricerca” return action, long municipality names, suggestions, keyboard dismissal, both service modes, LPG, nearby radius, sorting, retry and return from the map. Check that outside counts are absent on the list and map. Try both themes and enlarged text. Verify that opening the nearby form starts no location request and that only “Cerca vicino a me” submits it. Check “Privacy delle ricerche” offline, along with the separate station detail and map notices.
+**Last search time.** Both [search forms](SPEC.md#list-home-screen) use the same centred clock and “Ultima ricerca” label. The existing saved acquisition time determines when the row appears. Each station retains its separate communication time.
+
+**Next step.** [DA CONFERMARE] Run the [build, lint and offline checks](#verification-commands). Verify both lists in light and dark themes with normal and enlarged text. Reopen each saved search offline and check that its original date and time remain visible.
 
 **App icon.** The owner approved the [SVG artwork](assets/prezzi-carburante.svg) from `ad250d3`. Both search headers use the same shapes and gradients with a transparent background. The Android launcher and manifest remain unchanged.
 

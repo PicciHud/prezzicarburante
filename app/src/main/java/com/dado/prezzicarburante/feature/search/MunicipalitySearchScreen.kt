@@ -164,7 +164,7 @@ internal fun MunicipalitySearchScreen(
             SearchStatus.CacheWriteError -> item { StatusText(R.string.search_cache_write_error) }
         }
         form.savedAt?.let { time ->
-            item { Text(stringResource(R.string.search_saved_at, italianDateTimeFormat.format(time))) }
+            item { LastSearchTime(time) }
         }
         form.exclusions?.unavailableWarningCount?.let { item { UnavailableCoordinatesWarning(it) } }
         form.stations?.let { stations ->

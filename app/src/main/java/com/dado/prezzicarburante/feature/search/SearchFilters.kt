@@ -14,8 +14,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dado.prezzicarburante.R
+import java.time.Instant
 
 internal val searchControlShape = RoundedCornerShape(28.dp)
 internal val searchControlHeight = 56.dp
@@ -179,5 +182,25 @@ internal fun <T> FilterPicker(
 internal fun SearchButton(label: Int, enabled: Boolean, onClick: () -> Unit) {
     Button(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = searchControlHeight), enabled = enabled) {
         Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+internal fun LastSearchTime(savedAt: Instant) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_station_clock), contentDescription = null,
+            modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            stringResource(R.string.search_saved_at, italianDateTimeFormat.format(savedAt)),
+            style = MaterialTheme.typography.bodySmall.copy(lineBreak = LineBreak.Heading),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
