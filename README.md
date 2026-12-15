@@ -21,9 +21,9 @@ The station card shows the station, available address and last communication tim
 
 With one station card open, tap “Lista” or use Back to find the highlighted station in the current list. Both the highlight and opening the list row work locally.
 
-In the list detail dialog, “Mostra sulla mappa” opens the selected station’s card on the map when it has a matching marker. The marker is centred above the card, which shows the offers from that search. Opening the “Mappa” tab directly starts without a selection.
+Both lists use the same station dialog. The compact “Carica dettaglio completo” button and its privacy notice appear below the address. If the station has a matching marker, the green “Mostra sulla mappa” button follows the offers. It centres the marker above the station card, which shows the offers from the search.
 
-Opening the tab directly fits all stations with usable positions around the municipal centre or nearby search position when available. Zoom in to separate overlapping prices. A blue dot or ring marks the precise or approximate position used for a nearby search. Tap the target at the bottom right to return to that point without requesting a new fix. Restored searches have no position or target button. Release builds have no map tab.
+Opening “Mappa” directly starts without a selection and fits all stations with usable positions around the municipal centre or nearby search position when available. Zoom in to separate overlapping prices. A blue dot or ring marks the precise or approximate position used for a nearby search. Tap the target at the bottom right to return to that point without requesting a new fix. Restored searches have no position or target button. Release builds have no map tab.
 
 ## Settings
 
@@ -33,7 +33,7 @@ Changing the theme, resetting the map notice or selecting the same value preserv
 
 [Preferences DataStore](docs/DATA_SOURCES.md#settings-storage) saves choices in private storage excluded from backup. “Informazioni” includes the app version, GPL-3.0-or-later license and data credits.
 
-See the [current handoff and planned changes](docs/NOTES.md#current-handoff).
+See the [current handoff](docs/NOTES.md#current-handoff) for the debug map merge, verification scope and deferred work.
 
 ## Android build
 

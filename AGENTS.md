@@ -10,7 +10,11 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
-The owner merged `feature/android-bootstrap` into `main` at `7ce4e44` and created `feature/map`. At `ae553df` the owner confirmed the build, Settings and Room suites, phone behaviour and persistence of the map notice choice. See the [current handoff](docs/NOTES.md#current-handoff) for pending work and the [verification commands](docs/NOTES.md#verification-commands).
+The owner merged `feature/android-bootstrap` at `7ce4e44` and `feature/map` at `0489556` into `main`. Both feature branches were removed locally and on GitHub. The merged tree matches the tested `9b856bf` tree. MapLibre remains debug-only.
+
+The next agreed step is a read-only comparison of the [home screen](docs/SPEC.md#list-home-screen) with the owner’s original mockup. Wait for approval before implementing design changes. See the [current handoff](docs/NOTES.md#current-handoff) and [verification commands](docs/NOTES.md#verification-commands).
+
+At `ae553df` the owner confirmed the build, Settings and Room suites, phone behaviour and persistence of the map notice choice.
 
 At `16a0d24` the owner reported a passing build, both device suites and correct phone behaviour for the [separate search controls](docs/SPEC.md#separation-of-search-modes). At `b0dc46e` the owner reported passing tests for the full map fit and removal of temporary controls. Keep the invisible municipal centre and blue nearby reference. At `fe9a5f6` the owner confirmed the build, both device suites and correct [price colours](docs/DATA_SOURCES.md#local-station-prices) and amounts on the phone. Preserve ties and the non-colour cue.
 
@@ -20,13 +24,13 @@ At `3a018f2` the owner reported success after the search reset in `5294492` and 
 
 At `9cf2293` the owner reported a passing build, tests and phone behaviour for the [Map to List handoff](docs/DATA_SOURCES.md#map-to-list-selection). At `ff56706` the owner reported the same for [“Mostra sulla mappa”](docs/DATA_SOURCES.md#list-to-map-selection). After consent, centre the requested search marker above the measured sheet. Ordinary tab entry starts unselected, centred on the municipality or nearby search origin when available, with all eligible stations in view. The lower-right target button uses only the in-memory search origin. Keep the offline style notices in Settings. At `003c273` the owner reported a passing build, tests and correct behaviour on the phone.
 
-Keep [station details](docs/SPEC.md#station-detail) local on opening in both lists. Only “Carica dettaglio completo” and an explicit “Riprova” send the station ID to MIMIT. Keep the privacy notice next to the explicit request. Both lists share the compact detail request below the address and the primary map action after the offers. The [nearby button change](docs/NOTES.md#current-handoff) awaits device verification. Keep the full response out of Room. At `6066986` the owner reported a passing build, tests and correct behaviour on the phone.
+Keep [station details](docs/SPEC.md#station-detail) local on opening in both lists. Only “Carica dettaglio completo” and an explicit “Riprova” send the station ID to MIMIT. Keep the privacy notice next to the explicit request. Both lists share the compact detail request below the address and the primary map action after the offers. At `9b856bf` the owner reported a passing build, tests and correct behaviour on the phone for the shared layout. Keep the full response out of Room. At `6066986` the owner reported a passing build, tests and correct behaviour on the phone.
 
 [Map notice revocation](docs/DATA_SOURCES.md#map-notice-preference) must remove any remembered choice even after a session granted following a read error. Keep the preview blocked if removal fails and allow retry. At `51c06b3` the owner reported a passing build, tests and correct behaviour on the phone.
 
 Wait for confirmed settings before [restoring search history](docs/DATA_SOURCES.md#search-reset) or using Room after a failed municipality search. If the initial read fails, allow new searches with defaults. Keep a known pending reset locked across read failures and retries. At `87bad68` the owner reported a passing build, tests and correct behaviour on the phone. At `7b995c0` the owner reported zero lint errors and four warnings after the Italian plural fix.
 
-On a successful retry without a pending reset, preserve manual municipality filters and all filters on an open nearby form. At `20e215b` the owner reported a passing build, tests and correct behaviour on the phone. See the [pre-merge review](docs/NOTES.md#pre-merge-review-and-deferred-work).
+On a successful retry without a pending reset, preserve manual municipality filters and all filters on an open nearby form. At `20e215b` the owner reported a passing build, tests and correct behaviour on the phone. See the [merge checks and deferred work](docs/NOTES.md#merge-checks-and-deferred-work).
 
 During verification of `04dede8`, the owner confirmed both device suites passed in sequence after updating the main debug APK in place. See the [device checks](docs/NOTES.md#current-handoff) for the initial launch failure and remaining manual checks. Share only fixed summaries.
 

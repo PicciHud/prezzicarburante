@@ -92,13 +92,13 @@ Cases to handle: missing prices, non-numeric or out-of-range values, duplicates 
 
 ### List (Home Screen)
 
-The current Italian-language screen uses the single municipality field and searches for the selected fuel (petrol by default). After selecting a suggestion, the user submits the search with the search button. The keyboard’s Done action dismisses input. The screen shows progress, an empty result, retryable errors or stations sorted by their lowest available price for the selected fuel, with service modes and prices in EUR/litre or EUR/kg for CNG. Rotation retains the form and search state.
+In “Lista”, the municipality form starts with “Ricerca per comune” and a “Vicino a me” text button. The municipality field and suggestions come before separate fuel and service dropdowns. The privacy notice appears above “Cerca”. These controls scroll with the results. Petrol is the initial fuel unless a saved preference or restored search supplies another value. After selecting a suggestion, the user submits the search with the search button. The keyboard’s Done action dismisses input. The screen shows progress, an empty result, retryable errors or stations sorted by their lowest available price for the selected fuel, with service modes and prices in EUR/litre or EUR/kg for CNG. Rotation retains the form and search state.
 
 The municipality field includes the hint “Per una frazione, inserisci il comune di appartenenza.”
 
-Both list cards and station details show the brand as the title and the address on a separate line. A blank brand or a generic MIMIT label (“Pompe Bianche” or “Bandiera non selezionata”, including unspaced variants) falls back to the station name. If that name is also missing, the title uses the station ID. Each list item should also show the price prominently and include distance and price reporting time when available.
+Both list cards and station details show the brand as the title and the address on a separate line. A blank brand or a generic MIMIT label (“Pompe Bianche” or “Bandiera non selezionata”, including unspaced variants) falls back to the station name. If that name is also missing, the title uses the station ID. Both modes use the same full-width card. Nearby rows add the distance. Each offer pairs its service mode on the left with its price and unit on the right. The station title and prices currently use the same Material 3 title size. Keep prices prominent and retain the service labels.
 
-Each municipality result shows “Ultima comunicazione dell’impianto” once below the address, using the station-level `insertDate` in `Europe/Rome` time to the minute. If the timestamp is absent, the card shows “Data comunicazione non disponibile”.
+Each result shows “Ultima comunicazione dell’impianto” once above the offers, using the station-level `insertDate` in `Europe/Rome` time to the minute. If the timestamp is absent, the card shows “Data comunicazione non disponibile”.
 
 Whenever a filter or sorting option changes, the List and Map must display the same results. This is already implied in the Map section, but making it explicit helps prevent implementations with separate states.
 

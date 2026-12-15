@@ -2,11 +2,25 @@
 
 ## Current handoff
 
-**15 December 2026 · `feature/map` · Nearby detail buttons awaiting verification.** Both lists now use the same [station dialog](SPEC.md#station-detail) layout. The compact secondary action and privacy notice follow the address. The green map button follows the offers when the station has a matching map marker.
+**Map work merged into `main` at `0489556`.** [PR #2](https://github.com/PicciHud/prezzicarburante/pull/2) preserved all 69 commits from `feature/map`. The owner reported a passing build, tests and correct phone behaviour at `9b856bf`, including the shared [station detail layout](SPEC.md#station-detail). The merged file tree is identical. The map remains debug-only. This documentation update requires no additional device checks.
+
+**Next step.** Compare [Lista](SPEC.md#list-home-screen) with the first panel of the owner’s original three-screen mockup in the project conversation. The image is outside Git. The owner requested analysis only. Preserve separate search modes, explicit submission, nearby-only radius and distance, service-specific offers, local detail opening and consent boundaries.
+
+**Open decisions.** [DA CONFERMARE] The layout, artwork and scope of implementation require owner approval. See [deferred work](#merge-checks-and-deferred-work) for the remaining accessibility, performance and release decisions.
+
+**Read-only checks.** From the repository root, the last command should return no differences between the tested revision and the merge. The [build and device commands](#verification-commands) apply to future code changes.
+
+```sh
+git --no-optional-locks status --short --branch
+git log -2 --first-parent --oneline main
+git diff --exit-code 9b856bf 0489556 --
+```
+
+### Map verification history
 
 **UI verification at `003c273`.** The owner reported a passing build, tests and correct behaviour on the phone. This covered the revision with the offline “Licenze” dialog in Settings, the lower-right map target, the municipal detail buttons and the stable autosave notice.
 
-**Device checks.** Compare nearby and municipality details in light and dark themes. Check the order, button colours, local offers, explicit loading and retry. Open the map from a distance-sorted nearby list and verify the selected marker. Run the [verification commands](#verification-commands) before the owner handles the merge.
+**Regression checks for future UI changes.** Compare the two dialogs in both themes. Check the action order, local offers, explicit loading and retry. Open the map from a distance-sorted nearby list and verify the selected marker.
 
 **Map centring at `28f7f80`.** The owner reported that the station sheet could cover the selected marker after “Mostra sulla mappa”. The [list action](DATA_SOURCES.md#list-to-map-selection) now centres that station above the measured sheet. Direct tab entry fits the stations around the municipal centre or nearby reference when available. “Ricentra” returns to the original nearby search point without a new location request.
 
@@ -16,7 +30,7 @@
 
 **Checks.** The Room suite simulates a failed first read with a populated snapshot. It retries after a fuel choice alone, a municipality selection with manual filters, an open nearby draft with LPG and a custom radius, and an interrupted reset. It checks the forms, map inputs, saved row and preference writes.
 
-**Next.** Run the [verification commands](#verification-commands) and wait for the owner's “avanti” before the [final review](#pre-merge-review-and-deferred-work).
+**Verification scope.** The owner reported overall success at `9b856bf`. [DA CONFERMARE] The final lint count and individual device scenarios were not reported separately.
 
 **Italian plurals at `7b995c0`.** Both [exclusion messages](../app/src/main/res/values/strings.xml) now include `many`. The owner reported a passing lint run with zero errors and four warnings after the two `MissingQuantity` fixes.
 
@@ -88,26 +102,26 @@
 
 **Checks.** Source comparison with `63f5306` matched the price formatting, placement and drawing code. The debug map resource references, documentation links, all six source map assets and five device-helper tests passed. A separate Python simulation compared 5,000 taps against a distance-based reference. The Kotlin check now covers overlapping positions, ties, missing prices, the inclusive hit radius, covered points, selection, dismissal and frame replacement.
 
-## Pre-merge review and deferred work
+## Merge checks and deferred work
 
 The review at `6066986` identified two failure paths by code inspection. The owner verified the [map notice revocation](DATA_SOURCES.md#map-notice-preference) change at `51c06b3`. The owner also reported success for the [interrupted search reset](DATA_SOURCES.md#search-reset) change at `87bad68`. Neither original failure was reported on the phone.
 
-**Remaining before merge, subject to owner approval**
+**Repository checks after cleanup**
 
-1. Verify the [shared detail buttons](#current-handoff) on the updated build.
-2. Review the other [lint decisions](#owner-decisions-after-the-lint-review) and the [overlay warning](#debug-map-price-markers) separately.
-3. Review the final changes and documentation and extend the [redacted history scan](#repository-privacy-review) to the new commits. The owner handles push and merge. Keep MapLibre debug-only.
+1. [PR #1](https://github.com/PicciHud/prezzicarburante/pull/1) merged at `7ce4e44`. PR #2 has `7ce4e44` and `9b856bf` as parents.
+2. After the owner removed both feature branches, local and remote `main` matched at `0489556`. At that check `main` was the only branch on both sides, with 168 reachable commits.
+3. The working tree was clean. `git fsck --full --no-dangling` reported no errors. See the [pre-merge history scan](#repository-privacy-review) for its exact scope.
 
-**Deferred beyond this branch**
+**Deferred beyond the map merge**
 
-- Review marker accessibility with TalkBack, label readability with larger text and rendering performance in dense areas. Preserve the list alternative, individual dots and the price-ordered chooser.
-- After merge, compare the [home screen](SPEC.md#interface) with the owner's mockup on a separate branch. Refine the search controls, price hierarchy, station cards and detail dialog, then align Map and Settings. The mockup is not tracked in the repository.
-- Review the adaptive launcher icon and monochrome layer with the owner before implementation. The first release version and version code formula remain open.
+- [DA CONFERMARE] Review marker accessibility with TalkBack, label readability with larger text and rendering performance in dense areas. Preserve the list alternative, individual dots and the price-ordered chooser.
+- [DA CONFERMARE] Decide which visual changes to implement after the [home screen comparison](#current-handoff). Keep the existing [lint decisions](#owner-decisions-after-the-lint-review) and [overlay warning](#debug-map-price-markers) separate.
+- [DA CONFERMARE] Review the adaptive launcher icon and monochrome layer with the owner before implementation. The first release version and version code formula remain open.
 - Before public distribution of any build containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), including FreeType, and recheck provider terms, licence notices, network behaviour and storage. Obtain explicit owner approval before enabling the release map or distributing a build containing MapLibre.
 
 ## Repository privacy review
 
-Through `003c273`, Gitleaks 8.30.1 reported no findings in the diffs of all 166 commits reachable from local refs, including merges, or in the 68 commits in `main..HEAD`. This scan predates the nearby detail button change.
+Through `9b856bf`, Gitleaks 8.30.1 reported no findings in the diffs of all 167 commits reachable from local refs, including merges, or in the 69 commits in `7ce4e44..9b856bf`. Both author and committer used the project alias and GitHub noreply address on all 69 commits. The scan preceded the merge commit.
 
 On 12 December 2026, Gitleaks 8.30.1 reported no findings in the diffs of all 99 commits reachable from local refs through `f19a1cc`, including the merge. That revision anonymized public device reports and documented the GitHub noreply identity check. Earlier commits retain their original metadata and content.
 
