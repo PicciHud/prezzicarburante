@@ -22,13 +22,25 @@
 
 **Settings, second visual update.** [“Informazioni”](SPEC.md#settings) uses compact rows. The app version is always visible. The license and source rows open external links on tap. Search privacy, MIMIT and ISTAT expand independently to reveal offline content. Static checks covered resources, the six existing URLs, local descriptions, expansion state, preference actions and the debug map slot. At `0ba297b` the owner reported a passing build, tests and correct behaviour on the phone.
 
-**Settings, third visual update.** The [debug map rows](SPEC.md#map) expand independently. “Attribuzioni della mappa” includes the three credits and offline licenses. “Mappa online” keeps the current choice, errors and available reset or retry action visible when collapsed. Expanding it reveals the privacy explanation, policy link and map guide. Acceptance remains exclusive to the map tab. Extended `:app:checkMapSearchResults` to check the status, error and action labels for every notice decision. Static checks covered resource references, the four unchanged HTTPS links, the first-use notice, consent actions outside the expandable content and all six source map asset hashes.
+**Settings, third visual update.** The [debug map rows](SPEC.md#map) expand independently. “Attribuzioni della mappa” includes the three credits and offline licenses. “Mappa online” keeps the current choice, errors and available reset or retry action visible when collapsed. Expanding it reveals the privacy explanation, policy link and map guide. Acceptance remains exclusive to the map tab. Extended `:app:checkMapSearchResults` to check the status, error and action labels for every notice decision. Static checks covered resource references, the four unchanged HTTPS links, the first-use notice, consent actions outside the expandable content and all six source map asset hashes. At `2e9506c` the owner reported a passing build, tests and correct behaviour on the phone.
 
-**Next step.** [DA CONFERMARE] Run the [build, lint and device checks](#verification-commands). In both themes, try large text and rotation, open the licenses offline before consent and check the credit and privacy links. Verify the session and remembered choices, revoke each with the row collapsed and confirm that the next map visit asks again.
+**Restyling status at `2e9506c`.** The local branch `codex/station-cards` contained nine commits beyond local `main` (`0489556`), including the map handoff in `4ebeca4`. `git diff --check main...HEAD` passed. The local debug lint report showed zero errors and four warnings (`AndroidGradlePluginVersion`, `GradleDependency`, `MissingApplicationIcon`, `ViewConstructor`). The report does not identify a Git revision. No remote refresh was performed.
+
+**Proposed next step.** [DA CONFERMARE] After owner approval, review the full branch diff and commit history for regressions and private data before proposing a pull request. Confirm the current remote base before merging. Start with these read-only commands against local `main`.
+
+```sh
+git --no-optional-locks status --short --branch
+git rev-list --left-right --count main...HEAD
+git log --oneline main..HEAD
+git diff --stat main...HEAD
+git diff --check main...HEAD
+```
+
+**Verification scope.** [DA CONFERMARE] The owner did not report individual task or device case results for this revision. See the [build, lint and device commands](#verification-commands) if a rerun is needed. Confirm any outstanding [UI checks](SPEC.md#ui-verification), especially large text, rotation in both themes, offline licenses before consent, external links and revocation from the collapsed row. Share only summary results.
 
 **App icon.** The owner approved the [SVG artwork](assets/prezzi-carburante.svg) from `ad250d3`. Both search headers use the same shapes and gradients with a transparent background. The Android launcher and manifest remain unchanged.
 
-**Open decisions.** [DA CONFERMARE] Further changes to the home screen require a separate decision. See [deferred work](#merge-checks-and-deferred-work) for the remaining accessibility, performance and release decisions.
+**Open decisions.** [DA CONFERMARE] Decide separately whether to restyle the station detail dialog and when to integrate the adaptive and monochrome launcher icon. See [deferred work](#merge-checks-and-deferred-work) for accessibility, performance and release decisions.
 
 **Map merge checks.** From the repository root, the last command should return no differences between the tested revision and the merge.
 
@@ -137,7 +149,7 @@ The review at `6066986` identified two failure paths by code inspection. The own
 **Deferred beyond the map merge**
 
 - [DA CONFERMARE] Review marker accessibility with TalkBack, label readability with larger text and rendering performance in dense areas. Preserve the list alternative, individual dots and the price-ordered chooser.
-- [DA CONFERMARE] Review the rest of the home screen after [search control verification](#current-handoff). Keep the existing [lint decisions](#owner-decisions-after-the-lint-review) and [overlay warning](#debug-map-price-markers) separate.
+- The [List and Settings updates](#current-handoff) preserve the existing bottom navigation. Keep the [lint decisions](#owner-decisions-after-the-lint-review) and [overlay warning](#debug-map-price-markers) separate.
 - [DA CONFERMARE] Review the adaptive launcher icon and monochrome layer with the owner before implementation. The first release version and version code formula remain open.
 - Before public distribution of any build containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), including FreeType, and recheck provider terms, licence notices, network behaviour and storage. Obtain explicit owner approval before enabling the release map or distributing a build containing MapLibre.
 
