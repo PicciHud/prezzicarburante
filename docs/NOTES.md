@@ -2,43 +2,505 @@
 
 ## Current handoff
 
-The last verified app revision is `d57a52c` on `feature/android-bootstrap`. Commit `07105a1` recorded the results. The settings and lint work is complete. No device checks remain for this scope.
+**15 December 2026 · `feature/map` · Nearby detail buttons awaiting verification.** Both lists now use the same [station dialog](SPEC.md#station-detail) layout. The compact secondary action and privacy notice follow the address. The green map button follows the offers when the station has a matching map marker.
 
-- **Implemented.** “Lista” and “Impostazioni” use manual Compose navigation. DataStore saves the theme and three search defaults. Room v3 restores the last complete search with its original filters. “Informazioni” includes the verified project license link.
-- **Verified.** The [strict debug build](#lifecycle-verification) and both nearby checks passed. The owner confirmed both instrumentation suites, offline restoration, preferences, rotation, navigation and the station destination in the external maps app. Lint reported zero errors and three warnings.
-- **Deferred.** Keep Gradle 9.8.1 and AGP 9.5.3. Keep Compose BOM 2026.09.00 with compile SDK 37.0. Revisit the BOM and SDK upgrade together. The launcher icon remains part of visual refinement before release. See the [six lint decisions](#owner-decisions-after-the-lint-review).
-- **Map review.** The owner approved the local style review and [OpenFreeMap desktop check](DATA_SOURCES.md#openfreemap-desktop-check). The [planned map](SPEC.md#map) remains unimplemented. See the [next decision](#map-review).
-- **[DA CONFERMARE] Release.** The version code formula and first release version remain open. The app build script currently declares neither `versionName` nor `versionCode`.
+**UI verification at `003c273`.** The owner reported a passing build, tests and correct behaviour on the phone. This covered the revision with the offline “Licenze” dialog in Settings, the lower-right map target, the municipal detail buttons and the stable autosave notice.
 
-No commands are due for this handoff. The [build and device commands](#settings-repository-checks) and [dependency inspection commands](#lifecycle-verification) are available for repeat checks after future changes.
+**Device checks.** Compare nearby and municipality details in light and dark themes. Check the order, button colours, local offers, explicit loading and retry. Open the map from a distance-sorted nearby list and verify the selected marker. Run the [verification commands](#verification-commands) before the owner handles the merge.
+
+**Map centring at `28f7f80`.** The owner reported that the station sheet could cover the selected marker after “Mostra sulla mappa”. The [list action](DATA_SOURCES.md#list-to-map-selection) now centres that station above the measured sheet. Direct tab entry fits the stations around the municipal centre or nearby reference when available. “Ricentra” returns to the original nearby search point without a new location request.
+
+**Checks.** Extended `:app:checkMapSearchResults` for centred bounds and one-time focus after sheet measurement. An independent calculation verified centring and containment for 5,000 synthetic areas. The pinned SDK signatures, text resources, six source assets and five device-helper tests passed local checks. See the [device checks](#list-to-map-device-checks) for the camera and selection scenarios.
+
+**Draft recovery (P3) at `20e215b`.** The owner reported a passing build, tests and correct behaviour on the phone. The review at `7b995c0` found that a successful settings retry could overwrite draft filters after a failed first read. With no pending reset, the [retry](DATA_SOURCES.md#search-reset) now preserves manual municipality choices and all filters on an open nearby form. A confirmed reset still clears both forms and Room.
+
+**Checks.** The Room suite simulates a failed first read with a populated snapshot. It retries after a fuel choice alone, a municipality selection with manual filters, an open nearby draft with LPG and a custom radius, and an interrupted reset. It checks the forms, map inputs, saved row and preference writes.
+
+**Next.** Run the [verification commands](#verification-commands) and wait for the owner's “avanti” before the [final review](#pre-merge-review-and-deferred-work).
+
+**Italian plurals at `7b995c0`.** Both [exclusion messages](../app/src/main/res/values/strings.xml) now include `many`. The owner reported a passing lint run with zero errors and four warnings after the two `MissingQuantity` fixes.
+
+**Interrupted search reset at `87bad68`.** The owner reported a passing build, tests and correct behaviour on the phone. The app waits for confirmed settings before restoring either saved list or using the municipality fallback. A failed initial read leaves new searches available with defaults. A retry can restore an untouched form or [complete the pending reset](DATA_SOURCES.md#search-reset). Once a reset is known, further read failures keep navigation in Settings.
+
+**Checks.** The Room suite combines a populated test database with a simulated settings read failure and a pending reset on retry. It checks both search forms, the map inputs, the saved row and the confirmed defaults. Other cases cover deferred restoration, empty results and failed requests with matching filters. The Settings suite covers a read failure after observing the reset flag.
+
+**Retesting.** See the [verification commands](#verification-commands) and [search reset checks](#search-defaults) for both modes. The tests simulate read errors in isolation.
+
+**Map notice revocation at `51c06b3`.** The owner reported a passing build, tests and correct behaviour on the phone. A failed first read can hide a remembered choice. After “Apri per questa sessione”, [resetting the notice](DATA_SOURCES.md#map-notice-preference) removes the key from DataStore as well as ending the session. A failed reset blocks map access in the current session until a successful retry. The saved choice can survive a restart if the user leaves before the retry succeeds.
+
+**Checks.** The Settings regression check starts with remembered consent, simulates a read error and accepts session access. It checks immediate removal and a failed removal followed by retry, including blocked acceptance, preservation of other preferences and reopening the private test store.
+
+**Explicit station detail at `6066986`.** The owner reported a passing build, tests and correct behaviour on the phone. Both lists open the [station dialog](SPEC.md#station-detail) with local search data. Only “Carica dettaglio completo” and “Riprova” send the station ID to MIMIT. Closing the dialog discards full details. Map selection and directions remain separate actions.
+
+**Checks.** Extended the offline Room suite to count detail requests for both search modes and cover repeated taps, failure, retry, cancellation, reopening and unchanged saved data. Static checks covered string references and the detail request path.
+
+**List to Map at `ff56706`.** The owner reported a passing build, tests and correct behaviour on the phone for [“Mostra sulla mappa”](DATA_SOURCES.md#list-to-map-selection). The action opens the matching station sheet from the debug list detail dialog. That version kept the full search framing, superseded by the [station centring change](#current-handoff).
+
+**Checks.** Extended `:app:checkMapSearchResults` for availability, duplicate IDs, coincident points, invalid locations, missing amounts, selection priority and round trips. An independent Python replay matched 146 station-to-marker round trips across the complete and partial Arese fixtures in both sort orders. String references, debug resource isolation and all six source map assets passed static checks.
+
+**Map to List at `9cf2293`.** The owner reported a passing build, tests and correct behaviour on the phone for the [direct return](DATA_SOURCES.md#map-to-list-selection). No individual task or lint counts were supplied.
+
+**Checks.** Extended `:app:checkMapSearchResults` for chooser dismissal and selection, absent or duplicate IDs, missing prices and positions, search modes, partial results and both nearby sort orders. A separate Python replay of the public Arese fixtures matched all 1,168 combinations of station, coverage, order and header count. String references and all six source map assets passed static checks. These checks do not run Kotlin or verify scrolling on Android.
+
+**Search reset verified.** Commit `5294492` implemented the [approved reset](SPEC.md#settings) for changes to fuel, service mode or radius, including the saved Room search. The first debug and release builds failed because the map exit callback assigned to a read-only value. Commit `3a018f2` fixed the callback by updating the saved navigation destination.
+
+**Owner report.** After the fix the owner reported success for the [build, asset checks and device suites](#verification-commands) and the [manual checks](#search-defaults) in both search modes, including offline restart. No separate lint counts were supplied. At `0a6ad48` the owner had also confirmed the coloured dots and bottom chooser on the phone.
+
+**Verification scope.** The Settings suite covers effective changes, retries and reopening with a [pending reset](DATA_SOURCES.md#search-reset). Room checks cover cancellation, clearing and reopening. Separate in-memory SQLite checks against schema v3 passed for cascading deletes, rollback and repeated removal of empty and populated searches. No manual process interruption was reported.
+
+**Earlier checks.** At `0b3af53` the owner confirmed a successful build, both device suites, the station card and directions on the phone. At `e5183d9` the owner reported success for step 3D without separate test results. At `fe9a5f6` the owner confirmed a successful build, both device suites and correct prices and colours on the phone. Individual lint, Gradle and APK asset results were not reported separately. The owner previously reported passing tests at `b0dc46e` and a successful build, both suites and phone checks at `16a0d24`.
+
+- **3C.2b.** [Separate search controls](SPEC.md#separation-of-search-modes) keep the radius in the nearby form. Only “Cerca vicino a me” submits a location search. The municipal centre remains invisible. The precise dot and approximate ring remain blue.
+- **3C.2c.** The [map](SPEC.md#map) now fits every eligible station with a usable position and the optional reference. The [municipal filter](#municipal-filter-handoff) already checks membership, so a valid isolated station remains in the first view. Removed the reduced fit, “Mostra tutti”, its warning and the temporary diagnostic panel, camera sampling, resources and zero-pair flag. The owner explicitly approved deleting `MapDiagnostics.kt`. Zero pairs still count as unavailable. The consent flow, credits, permissions, assets and Room schema are unchanged.
+- **3C.3.** The [price scale](DATA_SOURCES.md#local-station-prices) compares all known prices across the mapped results. Every minimum gets a dark green label with a star and a larger dot. Higher prices progress through light green, yellow and orange. Missing prices remain grey. The settings guide describes the scale. Search, storage, permissions, dependencies and release behaviour are unchanged.
+
+**Step 3D.** [Station selection](DATA_SOURCES.md#map-station-selection) highlights one dot and price without opening a detail request. The overlay gives that label priority during pan and zoom. Tap it again or tap empty space to clear it. The settings guide describes the gesture. No new permission, dependency, storage, network path or release feature.
+
+**3D checks.** The cached MapLibre 13.8.0 archive matched the pinned checksum. Static inspection confirmed click registration, removal, projection and single-tap dispatch. The [offline test](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) covers hit priority, toggling, collisions, hidden targets, the blue reference, frame changes and edge placement. An independent Python model matched the 20 synthetic tap expectations and checked drawing order for every selection with 1–150 markers. Resource checks and all six source map hashes passed. These checks do not run Kotlin or Android.
+
+**Step 3E.** The [card](DATA_SOURCES.md#map-station-card) shows matching offers with the lowest first, station title, available address and last communication time. It shares the existing directions action. Closing clears the highlight. The camera and credits stay in place. No change to release behaviour, permissions, dependencies or persistence.
+
+**3E checks.** Extended `:app:checkMapSearchResults` for station identity, mismatches, filters, missing values, closing, restored results, sorting and partial coverage. Static checks covered the callback, shared directions action, resources and six source map assets. A separate Python model compared 183 marker and card pairs across three service filters and both coverage cases in the public Arese fixtures. These checks do not execute the Kotlin code.
+
+**LPG follow-up at `c1e7847`.** The owner approved an editable “Servito” preset after the [service mode review](DATA_SOURCES.md#lpg-and-methane-service-modes). Updated both search forms, settings help and device checks. Methane retains all modes.
+
+**Bottom sheet follow-up.** Added a scrollable [station sheet](SPEC.md#map) with a drag handle, close icon, mode labels, coloured prices and a full-width directions action. The expanded offline check covers both-mode detection, missing prices, ties and extra offers beyond the marker range. Static checks covered resources, both new vectors, the unchanged directions payload and all six source map assets. The original phone report applies to the earlier card.
+
+**Attribution follow-up at `eb678cd`.** Moved the full three-link footer to “Impostazioni” → “Informazioni” → “Attribuzioni della mappa”. Two [compact links](DATA_SOURCES.md#map-attribution) remain above the map. No change to map notice, assets, provider URLs or release navigation.
+
+**Settings follow-up.** The owner observed the general mode next to LPG and requested a separate saved preference. This supersedes the read-only row in `b5ced11`. The [DataStore key](DATA_SOURCES.md#settings-storage) defaults to “Servito”. Expanded the Settings suite for missing and invalid values, write failure, retry, reopening and independent mode choices. The Room suite also checks both search forms with a custom LPG preference. Restoration uses the original mode while the snapshot exists. A subsequent [search preference change](#search-defaults) removes that snapshot.
+
+**Device checks for `04dede8`.** The owner reported successful in-place installs and a passing Settings suite. The helper stopped at Room. Room passed separately on the same installation with the expected message and success code. A second combined run stopped again. The original generic failure does not identify a cause.
+
+**Recovery.** With the diagnostic helper from `877223d`, the next run stopped at Settings startup. The active user check detected the test package and registered runner but did not find the target app. The local test manifests contained one matching runner and target. The owner updated only the main debug APK in place, confirmed its presence and passed Settings and Room in sequence. Why the app was unavailable and whether the earlier stops had the same cause remain unknown. No Android code or storage changes were needed.
+
+**Local artifacts.** The available debug APK matched the ISTAT boundaries, catalogue, notice and all six map assets. The boundary asset was stored uncompressed. The available debug lint XML showed zero errors and six warnings, including two `MissingQuantity` warnings for Italian `many` in `search_outside` and `search_unavailable` in addition to the four earlier categories. These artifacts alone do not verify a build of the current commit.
+
+**Original step 3F.** The owner approved [40 dp grouping](DATA_SOURCES.md#station-clustering-study) and a price-ordered bottom sheet. At `f10126a` numbered circles reserved space that could otherwise show prices.
+
+**3F checks.** Extended `:app:checkMapSearchResults` for the inclusive threshold, density, nearest anchor and ties, clipping, zoom, coincident points, missing prices, selection and label clearance. An independent Python model matched the synthetic grouping examples and a nearest-distance comparison across 500 generated frames. Repeating the [Arese simulation](DATA_SOURCES.md#station-clustering-study) retained 39 IDs with 18 and 15 anchors in the two example views. All six source asset hashes and five device-helper tests passed. These checks do not run the Kotlin code or validate the Android UI.
+
+**3F device report.** At `f10126a` the owner confirmed the build, both device suites, group behaviour, the group list, credits and LPG preferences. The owner requested a readability comparison before deciding whether to keep the visual treatment. The pre-grouping revision was `63f5306`. A separate illustration used the same public Arese sample and simplified ISTAT background for both variants. It was not a device capture. That comparison did not change the app.
+
+**Earlier draft behaviour at `66ef7e4`, superseded by `5294492`.** Fuel and mode changes applied to drafts without results. Previously an open nearby form ignored changes and municipal manual flags could mask later preferences. Updated both ViewModels and extended the Room checks. A separate Python model checked 15,552 combinations of previous defaults, new defaults and draft values. This does not execute Kotlin.
+
+**3F follow-up at `0a6ad48`.** The owner chose [individual dots with a chooser on ambiguous taps](DATA_SOURCES.md#map-station-clusters). Reinstated the pre-grouping price layout and small dots. Tapping a price or an isolated dot opens one card. Multiple exposed dots within the existing 24 dp tap radius open the price-ordered chooser. Removed the numbered drawing, its space reservations and count labels from the map. Updated the settings guide. No changes to search filters, storage, permissions, networking or release code in this step.
+
+**Checks.** Source comparison with `63f5306` matched the price formatting, placement and drawing code. The debug map resource references, documentation links, all six source map assets and five device-helper tests passed. A separate Python simulation compared 5,000 taps against a distance-based reference. The Kotlin check now covers overlapping positions, ties, missing prices, the inclusive hit radius, covered points, selection, dismissal and frame replacement.
+
+## Pre-merge review and deferred work
+
+The review at `6066986` identified two failure paths by code inspection. The owner verified the [map notice revocation](DATA_SOURCES.md#map-notice-preference) change at `51c06b3`. The owner also reported success for the [interrupted search reset](DATA_SOURCES.md#search-reset) change at `87bad68`. Neither original failure was reported on the phone.
+
+**Remaining before merge, subject to owner approval**
+
+1. Verify the [shared detail buttons](#current-handoff) on the updated build.
+2. Review the other [lint decisions](#owner-decisions-after-the-lint-review) and the [overlay warning](#debug-map-price-markers) separately.
+3. Review the final changes and documentation and extend the [redacted history scan](#repository-privacy-review) to the new commits. The owner handles push and merge. Keep MapLibre debug-only.
+
+**Deferred beyond this branch**
+
+- Review marker accessibility with TalkBack, label readability with larger text and rendering performance in dense areas. Preserve the list alternative, individual dots and the price-ordered chooser.
+- After merge, compare the [home screen](SPEC.md#interface) with the owner's mockup on a separate branch. Refine the search controls, price hierarchy, station cards and detail dialog, then align Map and Settings. The mockup is not tracked in the repository.
+- Review the adaptive launcher icon and monochrome layer with the owner before implementation. The first release version and version code formula remain open.
+- Before public distribution of any build containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), including FreeType, and recheck provider terms, licence notices, network behaviour and storage. Obtain explicit owner approval before enabling the release map or distributing a build containing MapLibre.
+
+## Repository privacy review
+
+Through `003c273`, Gitleaks 8.30.1 reported no findings in the diffs of all 166 commits reachable from local refs, including merges, or in the 68 commits in `main..HEAD`. This scan predates the nearby detail button change.
+
+On 12 December 2026, Gitleaks 8.30.1 reported no findings in the diffs of all 99 commits reachable from local refs through `f19a1cc`, including the merge. That revision anonymized public device reports and documented the GitHub noreply identity check. Earlier commits retain their original metadata and content.
+
+To repeat the check locally with the default rules and redacted output, run from the repository root with Gitleaks installed.
+
+```sh
+gitleaks git --log-opts="--all --full-history --diff-merges=first-parent" --ignore-gitleaks-allow --redact=100 .
+```
+
+This scan excludes uncommitted changes and cannot detect every secret or personal detail. Review staged changes before committing. The ignore rules cover common local files and Android artifacts. They do not protect tracked files or remove history. Keep raw reports private.
 
 ## Map review
 
 On 12 December 2026 the owner approved evaluating MapLibre Native with `AndroidView`, OpenGL ES and OpenFreeMap, then examining seven native security advisories and the feasibility of packaging Liberty and Dark. The [technical record](DATA_SOURCES.md#planned-in-app-map) covers alternatives, evidence and limits. The review changed documentation only. No Gradle tasks, APK installation or device checks were performed.
 
-The subsequent desktop check reproduced HTTP 403 with Cloudflare error 1010 using Python's default client identification. A descriptive test User-Agent yielded HTTP 200 for TileJSON and both styles. Liberty and Dark matched the reviewed templates after host substitution. Nine resource URLs returned HTTP 200 to HEAD requests. This establishes desktop reachability for the sample. Android access, decoding and rendering remain untested.
+The subsequent desktop check reproduced HTTP 403 with Cloudflare error 1010 using Python's default client identification. A descriptive test User-Agent yielded HTTP 200 for TileJSON and both styles. Liberty and Dark matched the reviewed templates after host substitution. Nine resource URLs returned HTTP 200 to HEAD requests. This establishes desktop reachability for the sample. Android access, decoding and rendering were untested at that stage.
 
-**[DA CONFERMARE] Next decision.** Decide whether to plan an isolated Android feasibility test with reviewed local styles and restricted network access, or wait for a MapLibre Android release with updated native libraries. Bundled styles reduce exposure to remote fonts while the underlying FreeType advisories remain open.
+**Approved on 12 December 2026.** The owner chose a debug-only experiment in the existing app on `feature/map`. Step 2A adds the [dependency, checksums and manifest rules](DATA_SOURCES.md#debug-map-dependency). The owner accepted residual FreeType risk for this experiment only. **Repeat the [security review](DATA_SOURCES.md#native-security-review) before public distribution of any build containing MapLibre.** The owner also approved a [first-use notice](SPEC.md#map) before contacting OpenFreeMap. No map SDK initialization, provider requests or UI changes are part of step 2A.
 
-Before any code change, agree on scope and packages. Adopting a provider or dependency, changing permissions or security configuration, and accepting residual risk require explicit approval. Preserve the verified app and its saved search. The [verification plan](DATA_SOURCES.md#map-verification-plan) applies only to future approved work.
+**First attempt at `8c4c824`.** The owner's build stopped at `:app:processDebugNavigationResources` while resolving `debugRuntimeClasspath`. The local report identified 17 missing checksums and no mismatches. The [verified SHA-256 additions](DATA_SOURCES.md#debug-map-dependency) cover every file in that report. Packaging, tests and lint did not run.
+
+**Retry at `397eed8`.** The owner passed `:app:processDebugNavigationResources`. Dependency verification stopped `:app:checkDebugDuplicateClasses` on two missing Kotlin 1.8.21 JAR checksums. The report identified no checksum mismatch or duplicate class. Both [JARs](DATA_SOURCES.md#debug-map-dependency) are now pinned.
+
+**Successful retry at `c846f9a`.** The owner's strict build passed duplicate class checking and produced both debug APKs. The two standalone nearby checks passed, including 39 stations with complete coverage, 34 with partial coverage, cancellation and the single regional request for Sardinia. Gradle reported `testDebugUnitTest NO-SOURCE`. No instrumentation run was reported. The local debug lint XML showed zero errors and the three deferred warning categories (Gradle, Compose BOM and launcher icon). See the [package inspection](DATA_SOURCES.md#debug-map-dependency) for permissions, ABIs, size and the separate native stripping warning.
+
+**Release runtime check.** At `d136e9d` the owner ran the strict dependency report below. Filtering for MapLibre, failed resolutions and build success returned only the success line. This completes the step 2A dependency checks. The command did not produce a release APK or measure its size.
+
+```sh
+./gradlew --dependency-verification strict --console=plain :app:dependencies --configuration releaseRuntimeClasspath
+```
+
+**Repeat debug checks.** The heap override applies only to the build invocation.
+
+```sh
+./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
+  --dependency-verification strict --console=plain --warning-mode all \
+  :app:assembleDebug :app:assembleDebugAndroidTest :app:test :app:lint \
+  :app:checkNearbyStations :app:checkNearbySearch
+./gradlew --dependency-verification strict --console=plain :app:dependencies --configuration debugRuntimeClasspath
+```
+
+Expect `org.maplibre.gl:android-sdk-opengl:13.8.0` only in debug, no Vulkan SDK and no `org.maplibre.gl` components in release. Check both graphs for unresolved dependencies and unexpected version changes. If strict verification stops, verify each missing file against its repository before adding any pins. Keep the report private.
+
+After a successful build, use [apkanalyzer](https://developer.android.com/tools/apkanalyzer) from the Android SDK command-line tools to check the packaged result.
+
+```sh
+apk=app/build/outputs/apk/debug/app-debug.apk
+apkanalyzer manifest permissions "$apk"
+apkanalyzer files list "$apk" | grep 'libmaplibre[.]so$'
+apkanalyzer apk file-size "$apk"
+```
+
+Expect `ACCESS_NETWORK_STATE` and no `ACCESS_WIFI_STATE`. Check that the existing Internet and location permissions remain unchanged. Compare the packaged libraries with the four AAR ABIs (arm64-v8a, armeabi-v7a, x86 and x86_64). Record the APK size and compare lint with the [verified baseline](#lifecycle-verification). Share only anonymized summaries.
+
+### Debug style checks
+
+The owner approved step 2B. [Liberty, Dark and their notices](DATA_SOURCES.md#debug-style-assets) are in `app/src/debug/assets/map`. The offline checker verified the six source files. In-memory ZIP tests accepted matching assets and rejected missing, unexpected, duplicate and modified entries. The earlier step 2A APK correctly failed the check because it predates the assets.
+
+**Verified at `5806686`.** The owner reported a successful build, both standalone nearby checks and six matching files in both source and APK. A local repeat of the checker confirmed the result. The debug lint XML showed zero errors and the three deferred warning categories. No device test was reported.
+
+To repeat the check after a [strict debug build](#map-review), run from the project root.
+
+```sh
+python3 -B tools/check_map_assets.py --apk app/build/outputs/apk/debug/app-debug.apk
+```
+
+Expect six matches for the source directory and six for the APK. No installation or provider access is required. Rendering, on-screen attribution and runtime network restrictions remain untested.
+
+### Debug OkHttp checks
+
+**First attempt at `bf06f4b`.** The owner's strict build with OkHttp 4.12.1 stopped at `:app:processDebugNavigationResources` while resolving `debugRuntimeClasspath`. The report identified one missing checksum for `kotlin-stdlib-jdk7-1.9.10.pom`. The verified SHA-256 is now pinned. This failure did not establish an OkHttp compatibility problem.
+
+**Successful build at `2684bc1`.** The owner reported a successful build and six matches for both the source and APK assets. The dependency reports confirmed [OkHttp 5.5.1](DATA_SOURCES.md#debug-okhttp-dependency) and its Android variant on both debug classpaths. Gradle selected 5.5.1 over MapLibre's 4.12.0 request at runtime. The release runtime report found no OkHttp dependency. Local checks confirmed the APK assets and the same three deferred lint warnings with no errors.
+
+To repeat these checks, run the [strict debug build, tests and lint](#map-review), then the [asset check](#debug-style-checks) and inspect dependency selection from the project root.
+
+```sh
+for configuration in debugCompileClasspath debugRuntimeClasspath releaseRuntimeClasspath; do
+  ./gradlew --dependency-verification strict --console=plain :app:dependencyInsight \
+    --configuration "$configuration" --dependency com.squareup.okhttp3 || break
+done
+```
+
+**Device results on 13 December 2026.** The owner had uninstalled the previous app before installing both APKs built at `2684bc1`. The [settings and Room suites](#settings-repository-checks) both returned success (code `-1`). The settings repository, settings ViewModel and last-search cache checks passed. The owner also confirmed normal operation and that settings persisted after closing and reopening the app. The Room suite uses disposable databases. This run could not test retention of the previous installation's data.
+
+**Next in-place update.** Keep the app installed, save a complete search and note the selected preferences. After updating, launch from a stopped state with connectivity and location disabled. Check that the preferences and search are restored without a permission prompt or a new location lookup. This offline scenario was not separately confirmed for `2684bc1`.
+
+### Debug map resource checks
+
+The owner approved step 2C.2 on 13 December 2026. The [policy](DATA_SOURCES.md#debug-map-resource-policy) lives in the debug source set under `data.map`. The [standalone JVM check](../app/src/testDebug/java/com/dado/prezzicarburante/data/map/MapResourcePolicyCheck.kt) reads the two bundled styles, checks their source declarations and font stacks, and exercises allowed and rejected requests. It uses the previously observed tile version and a synthetic alternative to check that one session cannot use another version. No provider connection, device, SDK initialization or installation is required.
+
+All six source assets matched the reviewed hashes. An offline Python comparison checked the patterns against both styles, the observed vector template, tile coordinate formats and all 256 glyph blocks for each listed face. At `13b125a` the owner reported a successful build and a passing `:app:checkMapResourcePolicy`. No separate lint counts or device checks were reported.
+
+### Debug map HTTP checks
+
+The owner approved step 2C.3 on 13 December 2026. The [HTTP client](DATA_SOURCES.md#debug-map-http-client) is confined to debug. The [JVM check](../app/src/testDebug/java/com/dado/prezzicarburante/data/map/MapHttpClientCheck.kt) supplies an in-memory transport to the application interceptor logic. It exercises request isolation, header filtering, status and media types, length mismatches, gzip expansion, TileJSON, sprite indexes, PNG framing and PBF envelopes. It does not initialize MapLibre, open sockets or run the Android network stack. The actual TLS connection, redirects on the wire, cancellation, timeout behaviour and rendering remain untested.
+
+Static checks confirmed the six source asset hashes, the standalone task entry point and the absence of app calls to `openMapSession`. An independent Python check inspected the synthetic JSON, PNG and gzip examples.
+
+**Verified at `028f477`.** The owner reported a successful build with passing `:app:checkMapResourcePolicy`, `:app:checkMapHttpClient`, `:app:checkNearbyStations` and `:app:checkNearbySearch`. These standalone tasks run separately from `:app:test`. Gradle reported `NO-SOURCE` for `:app:testDebugUnitTest`. The local debug lint XML contained no errors and only the three deferred warnings. No installation or rendering test was reported.
+
+### Debug map storage review
+
+The [step 2C.4 review](DATA_SOURCES.md#debug-map-storage-and-logging-review) at `f3f8d9a` identified early database initialization and automatic legacy cache cleanup. The owner approved the [scoped directory lookup and privacy controls](DATA_SOURCES.md#debug-map-privacy-controls) on 13 December 2026. They apply only to debug. The app has no entry point that invokes them yet.
+
+Static inspection confirmed the 20 method and callback signatures used from the pinned MapLibre archive, the order of the checks before TileJSON and the six reviewed asset hashes. The dependency declarations and manifests are unchanged.
+
+The [JVM check](../app/src/testDebug/java/com/dado/prezzicarburante/data/map/MapPrivacyCheck.kt) uses isolated files in the Gradle task's temporary directory and a simulated SDK. It checks misplaced databases and sidecars, directory mismatches, refusal of the notice, setup order, repeated entry, initialization outside the guard, error paths, pending callbacks, cancellation and concurrent callers. It never uses the phone, MapLibre native libraries or a provider connection.
+
+**Verified at `e50cc77`.** The owner reported a successful build and passing resource policy, HTTP, privacy and both nearby checks. The local debug lint report showed zero errors and the three deferred warning categories. All six reviewed assets matched the sources and the existing debug APK. No device test was reported.
+
+**Future device checks.** Verify cold and warm starts, declined and accepted notices, the actual database path, zero ambient caching, no offline regions, and no files in the default locations. Check journal and log output for sensitive values after success and failure. Report anonymized results only. Confirm that the list remains available on failure. Keep the current installation for the [offline restoration check](#debug-okhttp-checks).
+
+### Debug map session checks
+
+The owner approved step 2C.5 on 13 December 2026. The [combined JVM check](../app/src/testDebug/java/com/dado/prezzicarburante/data/map/MapSessionCheck.kt) exercises the [session opening sequence](DATA_SOURCES.md#debug-map-session-check) with the bundled styles, a simulated SDK and an in-memory implementation of OkHttp calls. It checks that privacy failures prevent metadata access and that invalid responses or cancellation prevent creation of the rendering client.
+
+At `bd4999f` the owner reported a successful build and passing `:app:checkMapSession`. The available debug lint XML showed zero errors and the three deferred warning categories. No rendering test was reported.
+
+### Debug map preview
+
+The owner approved step 2D on 13 December 2026. The [debug preview](DATA_SOURCES.md#debug-map-preview) uses `feature.map` with AndroidView, the public Arese test point and the two local styles. The [notice](SPEC.md#map) is per activity session and can be reset in Settings. No change was made to permissions, dependencies, Room or DataStore.
+
+The owner reported a successful build, a passing `:app:checkMapSession` and six matching files in both source and APK at `63d7b12`. Local checks confirmed the [debug package and lint results](DATA_SOURCES.md#debug-map-package-verification). Release Kotlin compilation is included in the repeat command below. A fresh release APK was not verified.
+
+For step 2D, run all six standalone tasks explicitly. Gradle can report `NO-SOURCE` for `:app:testDebugUnitTest` because these checks have their own entry points. No installation, location or provider connection is required.
+
+```sh
+./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
+  --dependency-verification strict --console=plain --warning-mode all \
+  :app:checkMapResourcePolicy :app:checkMapHttpClient :app:checkMapPrivacy :app:checkMapSession \
+  :app:compileReleaseKotlin \
+  :app:assembleDebug :app:assembleDebugAndroidTest \
+  :app:test :app:lint :app:checkNearbyStations :app:checkNearbySearch
+```
+
+Repeat the [APK asset check](#debug-style-checks) after the build. Do not infer successful Android rendering from a passing JVM check.
+
+### Debug map device checks
+
+**Step 2E approved on 13 December 2026.** The owner reported that the Settings and Room suites passed and confirmed that the saved search and preferences survived the in-place update. The owner also reported that the manual map checks passed. The [storage and log observations](DATA_SOURCES.md#debug-map-package-verification) matched expectations at both checkpoints.
+
+**Readability follow-up.** The owner found the Dark style difficult to read and requested a light map even in dark mode. The [debug preview](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) now always selects Liberty. At `26cc538` the owner reported a successful build, six verified assets and correct light rendering with light, dark and system themes. The local asset check also matched all six files in source and APK. The available debug lint report showed zero errors and the three deferred warnings.
+
+**Original step 2E procedure.** The following checks apply to the two debug APKs from `63d7b12`. The [owner-run helper](../tools/check_map_device.py) needs Python 3 and one authorized ADB target. The helper is independent of the APKs. No rebuild is needed for the helper alone. Keep raw logs, screenshots, paths and device details private.
+
+1. Keep the existing app installed. Save a complete municipality search for a public reference such as Arese and note the preferences privately. Disable connectivity and location. Update both APKs [in place](https://developer.android.com/tools/adb) and run the existing Settings and Room suites. Stop if installation or either suite fails. Do not uninstall, grant permissions or clear app data to work around an error.
+
+```sh
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk &&
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk &&
+python3 -B tools/check_map_device.py suites
+```
+
+2. Open the updated app offline. Confirm that settings, the previous list and its filters are restored. Read “Licenze” offline in Settings under map credits. Open “Mappa” and choose “Torna alla lista”. Check that the list is unchanged and there was no location prompt. With the app still open, run the following check before the first acceptance on this installation.
+
+```sh
+python3 -B tools/check_map_device.py before
+```
+
+3. Expect no map directory or database on this first run. Stop on a storage conflict or log match. If already accepted on this installation, report that the baseline is unavailable. Resetting consent does not remove a database. Do not delete anything to recreate the baseline.
+4. Keep location disabled. Accept the notice while offline, check the failure and return path, then reconnect and retry at the public Arese reference point. Loading reveals the IP address and viewed area to OpenFreeMap or its CDN. Avoid personal areas. Confirm that roads and labels render in both light and dark themes. Check zoom, rotation, Back, settings, tab switches, background and return. Check the three credits and the offline notices. Opening external links is optional and contacts their respective sites. Verify that losing and restoring connectivity does not require Wi-Fi state permission.
+5. In “Impostazioni”, reset the map decision. Reopen “Mappa” and confirm that the notice appears again. Return to the list and run the following check before closing or restarting the process.
+
+```sh
+python3 -B tools/check_map_device.py after
+```
+
+6. Report only the fixed summaries and which manual checks passed or failed. Review unexpected files, retained rows or log matches before proceeding. An unavailable check remains unverified. Read the [limits of these observations](DATA_SOURCES.md#debug-map-package-verification). The subsequent approval covers the offline results function only.
+
+### Debug map search results
+
+**Step 3A approved on 13 December 2026.** The [debug function](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapSearchResults.kt) reads the active search forms. A separate Room read could show an older search because partial nearby results remain in memory. See the [selection and privacy rules](DATA_SOURCES.md#active-list-results-for-the-map). No UI, release code, dependency, permission or schema changed.
+
+The [offline check](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) uses the existing Arese fixtures. It covers restored nearby results during municipality initialization, visible results during refresh or failure, edited filters, both orderings, incomplete coverage, empty responses, missing coordinates and return to the municipality list. It constructs form values directly and does not exercise Android lifecycle or Room restoration.
+
+An independent local calculation on the fixtures matched the reference sets of 39 IDs with full coverage and 34 without VA. Ordering by price differed from ordering by distance in both cases. This only checks the input data and expectations. At `b00eace` the owner reported a successful build and passing `:app:checkMapSearchResults`. The available debug lint report showed zero errors and the three deferred warnings. Run the standalone tasks explicitly, including `:app:checkMapSearchResults` registered in the [app build script](../app/build.gradle.kts).
+
+```sh
+./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
+  --dependency-verification strict --console=plain --warning-mode all \
+  :app:assembleDebug :app:assembleDebugAndroidTest :app:compileReleaseKotlin :app:test :app:lint \
+  :app:checkNearbyStations :app:checkNearbySearch :app:checkMapResourcePolicy \
+  :app:checkMapHttpClient :app:checkMapPrivacy :app:checkMapSession :app:checkMapSearchResults
+```
+
+### Debug map camera
+
+**Step 3B, 13 December 2026.** The owner requested automatic framing. The [debug tab](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapTab.kt) observes the existing activity search models while “Mappa” is open. The [screen](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) waits for results and session acceptance before starting the [preview](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPreview.kt). The [notice](../app/src/debug/res/values/map.xml) in the map and Settings explains the nearby area disclosure. No changes were made to release, dependencies, permissions, storage or HTTP policy.
+
+The extended `:app:checkMapSearchResults` covers pending searches, missing and out-of-projection locations, single and coincident points, order-independent bounds and partial coverage. An independent fixture calculation identified the northern, eastern, southern and western stations as 60037, 8741, 36375 and 63490. Without VA only the northern limit changes, to 35748. The [camera implementation](DATA_SOURCES.md#station-camera) uses the SDK for the final fit. Offline tests cannot verify native layout or rendering.
+
+**Owner results at `8bff18a`.** The owner reported a successful build, passing `:app:checkMapSearchResults` and six verified assets. The local APK and source hashes also matched. The available debug lint report showed zero errors and the three deferred warnings. The owner confirmed nearby framing and the empty-result message with a return to the list. A municipality search showed a different continent. Station markers are outside step 3B. Other device cases remain unconfirmed.
+
+**Original issue.** The [initial investigation](DATA_SOURCES.md#municipality-framing-investigation) could not isolate the cause. The owner approved a [temporary diagnostic](#temporary-map-diagnostics) to compare the input, requested centre and initial view. The [follow-up](#municipality-framing-checks) changes the debug map only. Price markers remain pending.
+
+**Repeat procedure.** Repeat the [strict build and standalone checks](#debug-map-search-results), including the expanded `:app:checkMapSearchResults`. Verify the six assets and update in place.
+
+```sh
+python3 -B tools/check_map_assets.py --apk app/build/outputs/apk/debug/app-debug.apk &&
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+```
+
+1. Use public municipality searches. Verify that changing filters with no matching saved results offers a return to the list. Empty results should also leave the map unloaded. Check “Licenze” offline in Settings.
+2. With location disabled and usable results, read the updated notice. Decline and check the same list. Accept and verify that two distant municipalities open in their respective areas. Check a single station if available. Price markers are outside this step.
+3. Pan, zoom, rotate and switch tabs. Check the linked credits, light basemap, return to the same list, offline failure and retry after reconnection. Reset acceptance in Settings and confirm the notice reappears with usable results.
+4. Only use nearby results if comfortable disclosing that area. Keep locations, distances, screenshots and logs private. Report which cases were verified. See [step 3C](#debug-map-price-markers) for the later marker checks.
+
+### Temporary map diagnostics
+
+**Historical, step 3B.1.** At `8a1e4e5` the owner reported one extreme extent with a zero pair and two less pronounced offsets. Both centres aligned and the area fit the screen in all three cases. See the [anonymized analysis](DATA_SOURCES.md#municipality-framing-observations). Step 3C.2c removed these observations from the app.
+
+### Municipality framing checks
+
+**Historical, step 3B.2.** The owner approved [zero-pair exclusion and a narrower initial fit](DATA_SOURCES.md#initial-municipality-fit). Step 3C.2c keeps the exclusion and always uses the complete bounds.
+
+**Offline evidence.** A separate Python comparison evaluated the four-extreme strategy against trying every individual omission. Both agreed in both input orders on 11,220 small grid combinations with repeated positions, 3,000 seeded random sets and three public province fixture sets. The comparison also checked both sides of the 60% threshold and equality. This validates the decision rule independently.
+
+**Results at `2ae9670`.** The owner reported a successful build, passing `:app:checkMapSearchResults` and six verified assets. On the device the maps were correctly centred and “Mostra tutti” worked. Local inspection also matched the six source and APK assets. The available debug lint report showed only the three deferred warning categories. See the [distinction between search radius and map framing](SPEC.md#map).
+
+### Debug map price markers
+
+**Step 3C approved on 13 December 2026.** The [debug screen](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) identifies the fuel and price criterion. See the [display rules](SPEC.md#map) and [implementation and privacy review](DATA_SOURCES.md#local-station-prices).
+
+**Local evidence.** Static checks covered resource references in both variants, all six source hashes, MapLibre projection and listener signatures in the cached Android library, setup order and listener removal. An independent Python calculation on the public fixtures verified the minima and thousandth precision for 39 stations with full coverage and 34 without VA. A separate simulation checked placement bounds and spacing for 40,000 candidate labels across four viewport sizes. These checks do not execute the Kotlin or exercise the Android renderer.
+
+The [extended offline check](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) covers both service offers, individual filters, unknown service, a different fuel, missing prices, ties, formatting and unit selection. It also checks both nearby orderings, partial coverage, excluded coordinates, a distant station and label collisions, edges and resets.
+
+**Results at `917aa7a`.** The owner reported a successful build, passing `:app:checkMapSearchResults` and six verified assets. The owner confirmed correct prices and a working map on the device. Individual cases below were not reported separately. The source and available debug APK matched all six reviewed hashes on recheck. The local debug lint XML contains zero errors and four warnings. Alongside the [three deferred categories](#owner-decisions-after-the-lint-review), ViewConstructor flags the callback constructor of [MapPriceOverlay](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPriceOverlay.kt). The preview constructs it programmatically. Review the tooling constructor in a separate code step. No suppression or additional deferral was approved.
+
+**Repeat procedure.** Run the [strict build, lint and standalone checks](#debug-map-search-results) including `:app:checkMapSearchResults`, then the [APK asset check and in-place update](#debug-map-camera). Keep the installed app and its saved data.
+
+1. With location disabled, search a public municipality. Decline the notice, then reopen and accept. Compare prices with the list for “Self-service”, “Servito” and “Entrambi”. Check the minimum per station, decimal comma and units, including methane if available. Check a restored search and any missing-price or missing-location cases available.
+2. Compare a dense and a sparse result. Pan, zoom, rotate and return from the background. Check alignment after gestures stop, smoothness during movement, readable labels, distant stations in the initial view and all three credits. Check light and dark app themes. Labels may overlap dots and coincident stations may need the list.
+3. Switch results, verify the empty state and retry after a network failure. If comfortable disclosing the area, compare nearby results in both orders and any partial warning. Report only anonymous outcomes. Keep private locations, distances, screenshots and logs off the repository.
+
+### Municipality membership handoff
+
+**Step 3C.1, 13 December 2026. Documentation only.** The owner reported an outlying price after “Mostra tutti” and requested a clear separation between municipality and radius searches. The [public data review](DATA_SOURCES.md#municipality-membership-review) reproduces the discrepancy with municipal, provincial and regional requests. The current camera works on the supplied points. The existing municipality search already omits the radius. The owner also requested a [relative price colour scale](SPEC.md#map).
+
+The owner approved checking [MIMIT town membership and ISTAT containment](DATA_SOURCES.md#candidate-policies-for-municipality-searches) together. This cannot recover stations assigned to a different town. A wider query recovers some omissions and can also import misplaced points. The [initial size trial](DATA_SOURCES.md#municipal-geometry-and-size-trial) is an in-memory estimate. No new asset, dependency, endpoint, permission, storage change or production filter was introduced.
+
+1. The owner confirmed the [municipal filter rules](#municipal-filter-handoff) for missing positions, border points and old snapshots. Separate the [two search modes](SPEC.md#separation-of-search-modes) without starting location access on mode selection. Test list, map, saved search, retry and empty results together.
+2. Step 3C.3 implements the price scale over the eligible map results.
+3. Steps 3D and 3E add selection and the station card. See the [current handoff](#current-handoff) for the tap chooser and list synchronization.
+
+### Municipal compression handoff
+
+**Step 3C.1b, 13 December 2026. Documentation only.** The owner approved the [dual membership rule](SPEC.md#separation-of-search-modes) and a compression comparison. The [in-memory study](DATA_SOURCES.md#shared-municipal-boundaries) compared ten encodings of the detailed ISTAT layer. It checked the source hashes, both municipal unions, reconstruction from shared arcs, block decompression and membership of 23,882 public points. The last three millimetre-grid simplification cases were rerun after an interrupted session. No raw files or test programs were added to the repository.
+
+**Proposed choice.** Keep all vertices on a 1 mm grid. Estimated storage including indexes is 17.02 MiB. All reference memberships matched. Every smaller tested variant changed at least one point. The exact coordinate representation needs 24.02 MiB. The [package comparison](DATA_SOURCES.md#shared-municipal-boundaries) uses an existing debug APK. Final release size, random access in an installed APK and device memory use remain unverified. No new Gradle build, lint run or device test was performed.
+
+**Decision.** The owner approved the 17.02 MiB representation with all vertices rounded to millimetres. Step 3C.2 covers generation and verification only.
+
+### Municipal asset handoff
+
+**Step 3C.2, 13 December 2026.** The [generator and binary format](DATA_SOURCES.md#packaged-municipal-boundaries) use only the detailed ISTAT archive and the existing catalogue. The main asset and [notice](../app/src/main/assets/municipalities/NOTICE.txt) apply to debug and release. Gradle keeps the individually compressed blocks seekable by requesting uncompressed packaging for the dedicated extension. No new dependency, permission, HTTP request, ABI change, runtime reader, UI change or cache migration was introduced.
+
+**Desktop results.** Two generations produced the same 17,847,948 bytes. The offline verifier decoded the 606 blocks and checked 25,040 arcs, 8,872 closed rings and all 7,894 catalogue codes. All 6,968,899 reconstructed vertices matched the rounded source in order, including holes, islands and both unions. Eight tests passed for metadata and corruption, invalid offsets, decompression bounds, integer decoding, ring direction and connectivity, nesting and simulated APK entries with and without outer compression.
+
+A separate in-memory replay read only the indexed blocks for each current municipality. Using the [same public registry and projection](DATA_SOURCES.md#shared-municipal-boundaries), all 23,882 membership sets matched the detailed source. This includes 23,867 points in one municipality and 15 outside all polygons. The three public cases 55979, 35355 and 7261 matched the [Friuli observations](DATA_SOURCES.md#public-comparison-in-friuli-venezia-giulia). Block counts per municipality were three at the median, six at the 95th percentile and twelve at most. This is a desktop comparison on a single snapshot. The registry was not stored or used as a generation input.
+
+**Owner results at `4b9870e`.** The owner reported a successful strict build, tests and lint. The standalone boundary digest, catalogue, three nearby checks and five debug map checks passed. The ordinary debug unit test task reported no sources. The owner confirmed all eight Python tests, the verified geometry, uncompressed MCB1 packaging and all six map assets. Rechecking the available APK confirmed the geometry, catalogue, notice, storage method and six map assets. It measured 103,150,958 bytes for this multi-ABI debug build. Debug lint XML showed zero errors and the [same four warning categories](#debug-map-price-markers).
+
+**Repeat procedure.** From the root, run the following with the installed Android SDK. The Gradle task checks the pinned asset digest. The Python verifier checks the geometry and inspects the actual APK entries. The upstream ZIP is only needed for [regeneration or a full source comparison](DATA_SOURCES.md#packaged-municipal-boundaries).
+
+```sh
+./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
+  --dependency-verification strict --console=plain --warning-mode all \
+  :app:assembleDebug :app:assembleDebugAndroidTest :app:compileReleaseKotlin :app:test :app:lint \
+  :app:checkMunicipalityCatalogue :app:checkMunicipalityBoundaries :app:checkNearbyAreas \
+  :app:checkNearbyStations :app:checkNearbySearch :app:checkMapResourcePolicy \
+  :app:checkMapHttpClient :app:checkMapPrivacy :app:checkMapSession :app:checkMapSearchResults &&
+python3 -B tools/test_municipality_boundaries.py &&
+python3 -B tools/check_municipality_boundaries.py --apk app/build/outputs/apk/debug/app-debug.apk &&
+python3 -B tools/check_map_assets.py --apk app/build/outputs/apk/debug/app-debug.apk
+```
+
+No installation or device data is needed for the packaging check. The final release size and on-device lookup costs remain unknown.
+
+### Municipal reader handoff
+
+**13 December 2026. Reader and offline tests only.** The owner approved the next step after the packaged asset checks. The [reader and point classification](DATA_SOURCES.md#kotlin-municipal-boundary-reader) use the existing municipality data package. No search, UI, Room, settings, asset, permission or dependency changed. The new [standalone JVM check](../app/src/test/java/com/dado/prezzicarburante/data/municipality/MunicipalityBoundaryReaderCheck.kt) is registered in the [app build script](../app/build.gradle.kts). It runs separately from the ordinary test task and depends on the reviewed asset checksum.
+
+**Local evidence.** An independent desktop decoder calculated the expected geometry digest for all 7,894 codes. A second replay rounded station positions to millimetres and compared the resulting memberships against the original detailed source. All 23,882 sets agreed in the [public comparison sample](DATA_SOURCES.md#shared-municipal-boundaries). The Python replay uses the same series as the Kotlin projection and does not execute Kotlin. The existing eight Python tests passed again.
+
+**Owner results at `f1711ea`.** The owner reported a successful build, a passing `:app:checkMunicipalityBoundaryReader` and all assets verified. The available debug lint report contained only the previous four warning categories. For a targeted repeat use the following command.
+
+```sh
+./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
+  --dependency-verification strict --console=plain --warning-mode all :app:checkMunicipalityBoundaryReader
+```
+
+This task reads a local file. It cannot verify Android descriptor offsets, on-device performance or lifecycle handling.
+
+### Municipal filter handoff
+
+**Step 3C.2a, 13 December 2026.** The owner approved the [selection and persistence rules](DATA_SOURCES.md#municipal-result-filter). The same offline check now runs after offer matching and before a restored municipality result becomes visible. The [list and debug map](SPEC.md#separation-of-search-modes) share checked rows and transient exclusion counts. Total exclusion preserves the previous snapshot. Room v3, nearby searches, map consent, assets, permissions and dependencies remain unchanged.
+
+**Checks added.** The standalone [filter check](../app/src/test/java/com/dado/prezzicarburante/feature/search/MunicipalityFilterCheck.kt) covers real fixture order, one boundary load, a synthetic edge through the projected Arese reference, a point one millimetre outside, unavailable positions, total exclusion, an empty response, read failure and cancellation. The [map check](../app/src/testDebug/java/com/dado/prezzicarburante/feature/map/MapSearchResultsCheck.kt) checks counts, markers, empty and error states and isolation from nearby results. These tasks run separately from the ordinary test task.
+
+The [Room suite](../app/src/androidTest/java/com/dado/prezzicarburante/data/cache/MunicipalitySearchCacheCheck.kt) uses the installed asset with a disposable database and offline transport. It covers mixed results, total exclusion, read failure, original timestamps, legacy lookup, invalid stored coordinates, fallback and unresolved snapshots. The [paired test](../app/src/androidTest/java/com/dado/prezzicarburante/data/cache/PairedMunicipalitySearchCheck.kt) uses the reader's two interior chord probes converted to WGS84 for the synthetic records. The nearby tests guard against municipal reads during restoration.
+
+**Local evidence.** The eight Python tests passed. Rechecking the existing APK confirmed the uncompressed boundary asset, catalogue, notice and six map assets. With a separate Python replay of the projection and decoded rings, the MI fixture had three points inside Arese (12065, 30892 and 37165). Both predecessor probes fell inside the combined territory. The two public outside points in the [Udine comparison](DATA_SOURCES.md#public-comparison-in-friuli-venezia-giulia) were outside and both provincial control points were inside. These checks use the existing data and do not exercise the new Kotlin code. The APK and lint report inspected during that step predated the integration.
+
+**Owner report at `7874e88`.** The map and nearby radius worked on the phone. [DA CONFERMARE] Separate results for the full check list at that revision.
+
+### Verification commands
+
+Run from the repository root after code changes. Compare lint with the [previous four categories](#debug-map-price-markers).
+
+```sh
+./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
+  --dependency-verification strict --console=plain --warning-mode all \
+  :app:assembleDebug :app:assembleDebugAndroidTest :app:compileReleaseKotlin :app:test :app:lint \
+  :app:checkMunicipalityCatalogue :app:checkMunicipalityBoundaries \
+  :app:checkMunicipalityBoundaryReader :app:checkMunicipalityFilter \
+  :app:checkNearbyAreas :app:checkNearbyStations :app:checkNearbySearch \
+  :app:checkMapResourcePolicy :app:checkMapHttpClient :app:checkMapPrivacy \
+  :app:checkMapSession :app:checkMapSearchResults &&
+python3 -B tools/check_municipality_boundaries.py --apk app/build/outputs/apk/debug/app-debug.apk &&
+python3 -B tools/check_map_assets.py --apk app/build/outputs/apk/debug/app-debug.apk
+```
+
+Update in place and run the offline device suites. Keep the installation and its data.
+
+```sh
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk &&
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk &&
+python3 -B tools/check_map_device.py suites
+```
+
+To repeat just the sequence, run `python3 -B tools/check_map_device.py suites` without reinstalling. The [helper](../tools/check_map_device.py) checks Settings first, then Room. Each requires all expected messages and a final success code. It stops on the first failure without retrying. The device filters instrumentation output before returning a fixed category. Share only the summary. Test the filters offline with `python3 -B tools/test_map_device.py`.
+
+If Android cannot find the target app but the test APK is present, repeat only `adb install -r -t app/build/outputs/apk/debug/app-debug.apk` and rerun the suites. The helper distinguishes a missing target from missing runner information when Android supplies the corresponding [startup reason](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/am/ActivityManagerService.java#14474). A generic launch failure alone does not establish either cause. Keep app data intact.
+
+1. If a municipality search was saved before the update, launch offline first. Verify filters, original time, eligible rows or the specific explanation. A saved nearby search should reopen unchanged. No location prompt should appear on startup.
+2. With location access disabled, search Udine for standard petrol and self-service. Compare the list, prices and map counts after consent. If the public response is unchanged, 34 of 36 stations qualify and the Cervignano and Pozzuolo points are absent from the list and the map. Counts can change with MIMIT data. Recheck a paired municipality and an empty search.
+3. Reopen offline after a mixed result. The eligible rows and acquisition time should survive. Counts from the earlier live response should be gone. A failed refresh should retain matching checked rows. Change filters and confirm that stale rows and warnings clear.
+4. Check a municipality with geographically separated stations. Verify all eligible stations fit on opening, including isolated stations. Zoom in to compare overlapping prices. Check rotation, tab switches, both compact credits, offline failure and retry. Confirm “Mostra tutti”, its warning and “Diagnostica” are absent, including on failure.
+5. Confirm no radius in municipality search, no diamond or municipal legend and retained notice choice. Open “Vicino a me” and check [defaults and overrides](#search-defaults). Check Back without submitting, then reopen. No location access or previous municipal markers should appear in nearby mode before submission.
+6. Submit with “Cerca vicino a me”. Verify denial and retry. In an area suitable for sharing with the provider, check the precise blue dot or approximate ring. A restored search must show no position marker.
+7. Compare prices against the list for all service filters. Check stars for all tied minima, larger minimum dots, the colour progression, grey missing prices and the settings guide. Check a single price level where available. Pan the cheapest station off screen, zoom and change nearby sort order. Remaining markers must retain their colours. Verify contrast and label spacing in light and dark themes.
+8. Tap an individual price, then an isolated station dot, including one whose label was hidden. Check the ring, outline, price colours and minimum star. Tap again and tap empty space to clear. Test crowded and sparse views, edge labels and the blue reference. The card should open without a full detail dialog, lookup or recentering.
+9. Pan, pinch and double-tap to zoom. Verify selection follows its station without accidental changes or stale targets. Check that Back returns to the list and a recreated preview or different search opens unselected. Check the guide in Settings.
+10. Compare the card with the list for municipality and nearby results, including distance sorting and a restored search after reconnecting. Check both individual service filters and “Entrambi”, the first price against the marker, units, address and station communication time. Check missing values where available.
+11. In both themes, tap isolated dots in each half. Check that the sheet always enters from below. Compare the first badge colour and star with its marker. Check the mode beside each offer and “Entrambi” only with both present. Switch stations, close via the X and drag the handle down. Check scrolling in landscape and with larger text, gestures outside the sheet and the two compact links above the map. Check that the old footer is gone, all three full credits open from Settings and “Licenze” works offline. Press “Indicazioni” and verify the external destination. If no map handler is installed, check the error. After a lifecycle stop expect a fresh preview.
+12. Set petrol to self-service in Settings, then select LPG. Without a prior LPG preference expect “Servito”. Change it to “Entrambi”, reopen the app and check it persisted. Switch to methane and back to LPG. Confirm “Self-service” and “Entrambi” respectively. Start a fresh municipality search and a fresh nearby search. Check switching to LPG, changing the radius and overriding the mode once. Confirm Settings remains unchanged. Save a complete LPG search using a manual override, reopen offline and verify the original filter and results. Report only anonymous outcomes. Do not send locations, logs or screenshots.
+
+13. In a dense municipality verify individual coloured dots, the minimum star, no numbered circles and no counts beside prices. Tap a price near other dots for its card. Tap among close dots to open the chooser. Compare rows, prices, ties, missing values and units with the list. Repeat with nearby results sorted by distance. The chooser should stay price-ordered and never include the blue reference.
+14. Pick a non-first row. Confirm the correct card, highlight and directions. Close it and repeat with coincident points if available. Check that tapping the same set again or moving the map dismisses the chooser. Zoom in and tap a now isolated point for its card. Check rapid taps, a replacement search, clipping near the blue reference, landscape, large text and both themes. Report only anonymous outcomes.
+
+### Station detail device checks
+
+1. Open a municipality result and a nearby result. Repeat offline with a restored search. Check “Dati dell’ultima ricerca”, the last communication time, filtered offers and disclosure. Wait and rotate. Expect no loading message or network error on opening.
+2. Tap “Carica dettaglio completo” offline. Check that the search data remain visible after failure. Reconnect and verify that loading waits for “Riprova”. Check all returned offers and their validity dates or missing values. Close and reopen the same row. Expect the original search offers.
+3. Try a double tap and rotate during loading. Close during loading and open another row. Check that no previous response replaces it. Check “Indicazioni” and [“Mostra sulla mappa”](#list-to-map-device-checks) directly from the local dialog and try switching to the map during loading. Report only anonymous outcomes.
+
+### List to Map device checks
+
+1. Use a public municipality with several results. Reset the map notice in Settings. Open a row in List, tap “Mostra sulla mappa” and decline the notice. Expect the same list without the detail dialog. Opening “Mappa” directly should have no pending selection.
+2. Repeat through the detail dialog and accept. Choose a station near the edge of the results. Check that the selected ring is centred in the map space above the matching sheet. Verify the selected price and compact credits. Pan with the sheet open and check that the camera stays where released. Compare its offers with the search filters. Check an overlapping station if available. Use Back with the sheet open and verify the [highlighted row](#map-to-list-device-checks).
+3. Close the sheet and move the map. The sheet should stay closed. Open the tab directly and check that all stations fit around the municipality centre with no selection or target button. Check rotation and a background round trip after selection. Try the button after “Carica dettaglio completo” fails offline, then reconnect and retry map startup. Check “Indicazioni” separately.
+4. If comfortable sharing the area with the provider, repeat for nearby results ordered by distance and for a restored search. On direct entry with an active search, check the centred blue point or ring. Pan and change zoom, then tap the lower-right target button with and without a station sheet. Verify the original search point returns to the visible centre at the current zoom without a new location request. Check that the restored search has no blue reference or button. Check both themes and large text. Share only anonymized outcomes.
+
+### Map to List device checks
+
+1. Use a public municipality with several results. Select a station outside the previous list viewport and tap “Lista”. Check the correct title, address, border and “Selezionato sulla mappa” without a detail dialog. Scroll away and verify there is no second jump.
+2. Repeat with Back, a fully visible row and a non-first choice from an ambiguous tap. Close the card or leave the chooser open before returning. Expect no highlight or automatic scroll in those two cases.
+3. If comfortable sharing the area with the provider, repeat with nearby results sorted by distance, including a restored search. Change the sort order in List and check that the highlight follows the station. Verify that changing a filter, starting a search or resetting preferences removes it. Reopening Map starts unselected.
+4. Check light and dark themes. Tap a list row and confirm the usual detail dialog still works. Report only anonymous outcomes.
+
+### Map usability handoff
+
+At `ae553df` the owner reported a successful build, both device suites passing and correct phone behaviour, including [notice persistence](DATA_SOURCES.md#map-notice-preference). That version centred the three attribution links in a full-width footer, since replaced by [compact map credits](DATA_SOURCES.md#map-attribution). Settings retains help and reset. The nearby origin stays in memory only. See [current decisions](#current-handoff) before changing any marker or control.
+
+**Historical centre check.** A Python replay of the [reference algorithm](DATA_SOURCES.md#map-reference-points) found an interior point for every municipality. The signed centroid worked for 7,731 and the fallback for 163. This tested the geometry independently of Kotlin. The six map source assets matched their pins.
 
 ## Current implementation
 
-- On `feature/android-bootstrap`, precise access still requires a new fix from GPS, fused or network within 30 seconds. The owner approved a separate approximate path. After a short explanation, the app can use a fused or network fix up to ten minutes old. If none is available, it listens for up to six seconds. [Location selection and checks](DATA_SOURCES.md#nearby-area-requests)
+- As implemented on `feature/android-bootstrap`, precise access requires a new fix from GPS, fused or network within 30 seconds. The owner approved a separate approximate path. After a short explanation, the app can use a fused or network fix up to ten minutes old. If none is available, it listens for up to six seconds. [Location selection and checks](DATA_SOURCES.md#nearby-area-requests)
 - The owner reported successful build, tests and lint for the earlier strategy at `7566400`.
 - Commit `ad1853a` removed the temporary location diagnostics from both build variants. The device timings below predate that cleanup.
 
 ## Earlier device observations
 
-The owner tested on LineageOS 24 with microG and reported using position.xyz as the location provider. “Ricerca della posizione approssimativa…” remained visible for about 30 seconds, followed by “Posizione non disponibile” and the two-minute recency requirement. A repeat produced the same error. The app did not reach “Ricerca in corso…” on these attempts.
-
-The navigation app appeared to locate the phone immediately. Returning to “Vicino a me” still gave inconsistent results. Searches felt very fast once a position was available. After closing and reopening the app, a previous position sometimes appeared to be reused. Testing indoors and just outside the window made little difference.
+Two approximate lookups timed out after about 30 seconds under the earlier two-minute recency limit. Neither reached the station search. Reuse of a previous position after relaunch was suspected but unconfirmed.
 
 On `2978e35`, the owner reported a slow search after switching to 50 km. All [five recorded lookups](DATA_SOURCES.md#nearby-area-requests) selected a position. In the last lookup a usable fix was already available, but the app waited 30 seconds for a newer one and then used the original fix. The trace ends before area selection.
 
 On `a6ba32f`, two approximate lookups received only fixes older than eight minutes from fused and network. Both timed out. The owner approved precise access to investigate repeated lookups.
 
-On `f8349bb`, the owner reported faster acquisition. With precise access, network supplied a new fix on both attempts. The lookups took 5,132 ms and 4,943 ms. All three subscriptions stopped on each attempt. [Device timings](DATA_SOURCES.md#nearby-area-requests)
+On `f8349bb`, the owner reported faster acquisition. With precise access, network supplied a new fix on both attempts. Both lookups took about five seconds. All three subscriptions stopped on each attempt. [Device timings](DATA_SOURCES.md#nearby-area-requests)
 
 On `9bbbefd`, the owner reported that all tests passed. After closing and reopening the app, the owner saw saved municipality results but no previous nearby results. That version kept nearby results in the search ViewModel only.
 
@@ -67,30 +529,30 @@ The owner approved manual constructor injection and manual Compose navigation. T
 
 At `f6329fc` the Gradle daemon log recorded a successful 26-second build. Lint reported zero errors and six warnings. The Gradle problems report still lists the plugin's `Configuration.setVisible` deprecation. The owner reported both instrumentation suites passing with code `-1` and successful manual checks. At that commit the three saved search preferences had no effect on searches.
 
-To repeat the navigation checks, use a saved nearby list offline. Sort by distance, scroll down and open settings. Change all four values, including a theme different from the system. Check the system bar icons, rotate and return using Back. Repeat using the list tab. Verify the mode, filters, results, timestamp, sort and scroll position. Check Back from a station detail and from nearby search. Repeat tab switching with an edited municipality form and the keyboard open.
+To repeat the navigation checks, use a saved nearby list offline. Sort by distance, scroll down and open settings. Change only the theme. Check the system bar icons, rotate and return using Back. Repeat using the list tab. Verify the mode, filters, results, timestamp, sort and scroll position. Check Back from a station detail and from nearby search. Repeat tab switching with an edited municipality form and the keyboard open.
 
 Check persistence after a cold start. Switching sections must not submit a new search. Open settings during location acquisition and check that returning shows an interruption without a new lookup. The Room suite now also checks cancellation, late permission callbacks and preservation of partial and restored results when leaving the list.
 
 ## Search defaults
 
-`MainActivity` passes confirmed defaults to both search ViewModels. A first read error allows searches with the built-in defaults. Room and DataStore can finish in either order. The Room suite now checks defaults, explicit filter selections, the submitted municipality fuel code, partial results, retries and restored lists with and without stations.
+`MainActivity` passes confirmed defaults to both search ViewModels. A first read error allows searches with the built-in defaults. Room restoration waits for DataStore to rule out a pending reset. The Room suite checks defaults, explicit filter selections, the submitted municipality fuel code, partial results, retries and restored lists with and without stations.
 
 At `2d9e751` the owner reported a successful 32-second build and both in-place APK updates. The settings repository and ViewModel checks passed, as did the Room suite. Both instrumentation runs returned `-1`. The owner confirmed the manual checks passed and preferences persisted.
 
 The local Gradle report lists the [six requested tasks](#settings-repository-checks), 15 diagnostics for the plugin's deprecated `Configuration.setVisible` call and one Kotlin warning for an unnecessary safe call in `PairedMunicipalitySearchCheck.kt` at line 73. The test line dates to `0f4c4d0`. Debug lint reported zero errors and six warnings.
 
-To repeat the checks, keep a search with different filters, update both APKs in place and run both instrumentation suites.
+To repeat the [device checks](#verification-commands), update both APKs in place and run both suites. Use a fresh complete search before each reset test.
 
-1. Offline, set “Benzina”, “Self-service” and 5 km. Return to the saved list and check the original results, filters and time, including after a cold start. No location request should start.
-2. Return to the municipality screen if needed. Edit the town and check the preferred fuel and mode. Select a different fuel manually, then change the preferred mode. Only the untouched field should follow the new setting.
-3. From the municipality screen start “Vicino a me”. Verify the actual filters and radius. When filters differ from the municipality result, check the nearby summary before submission.
-4. Change preferences with nearby results open. Check that the open list retains its criteria. Return to the municipality screen and verify the new radius. Override it manually and check the next request.
+1. With results visible, change only the theme, reset the map notice or reselect a saved preference. Verify the list and offline snapshot survive.
+2. In each search mode, separately change the preferred fuel, service mode (including LPG) and radius in Settings. Return to List. Check that the active form uses the new defaults, the town is cleared and nearby sorting starts by price. Neither List nor Map should show earlier results.
+3. Reopen offline. Check that the cleared search stays absent and the preferences persist. No location prompt or search should start automatically.
+4. Override a filter in List. Check that the saved preference is unchanged. Submitting a new complete search should restore normal offline saving.
 
 ## Settings packages
 
 The owner approved the following packages under `com.dado.prezzicarburante` in the existing app module:
 
-- `data.settings` in `src/main`: `AppSettings.kt` holds the four preferences and defaults. `SettingsDataStore.kt` owns one application-scoped instance in `noBackupFilesDir`. `SettingsRepository.kt` exposes a Flow and updates individual preferences, distinguishing read and write errors. Keep storage independent of Compose and the resource-backed enums in `feature.search`. Map stable fuel and service codes at the feature boundary.
+- `data.settings` in `src/main`: `AppSettings.kt` holds the preferences and defaults, including the separate LPG mode. `SettingsDataStore.kt` owns one application-scoped instance in `noBackupFilesDir`. `SettingsRepository.kt` exposes a Flow and updates individual preferences, distinguishing read and write errors. Keep storage independent of Compose and the resource-backed enums in `feature.search`. Map stable fuel and service codes at the feature boundary.
 - `data.settings` in `src/androidTest`: `SettingsRepositoryCheck.kt` runs against a separate temporary file. Check defaults, individual updates, reopening the file, invalid values and read/write failures. The single instrumentation entry point delegates to this check only when requested.
 - `feature.settings` in `src/main` contains `SettingsViewModel.kt`. `SettingsScreen.kt` displays the four selectors and read/write errors. Theme selection is applied in `ui.theme`.
 
@@ -157,7 +619,7 @@ On the device, update in place. Check that the restored search remains available
 
 ## Settings repository checks
 
-At `0f0bc4e` the owner reported that the debug app installed on the FP4. Gradle reported no connected devices during `:app:installDebugAndroidTest`. Separately, the generated test manifest listed `SettingsRepositoryCheck` twice and omitted `LastSearchCacheCheck`. Both classes were in the test DEX. The owner approved using `LastSearchCacheCheck` as the sole instrumentation entry point. With no suite argument or with `-e suite room`, it runs the original Room checks. With `-e suite settings`, it runs only the settings check. Other suite names fail explicitly.
+At `0f0bc4e` the owner reported that the debug app installed on the test device. Gradle reported no connected devices during `:app:installDebugAndroidTest`. Separately, the generated test manifest listed `SettingsRepositoryCheck` twice and omitted `LastSearchCacheCheck`. Both classes were in the test DEX. The owner approved using `LastSearchCacheCheck` as the sole instrumentation entry point. With no suite argument or with `-e suite room`, it runs the original Room checks. With `-e suite settings`, it runs only the settings check. Other suite names fail explicitly.
 
 At `2fe4ce9` the Gradle report and daemon log confirmed that the six tasks below completed successfully in 6 seconds with a 2 GiB heap. Debug lint reported zero errors and six warnings. The packaged test manifest contained only `LastSearchCacheCheck` and both classes were present in the DEX. The owner installed the rebuilt test APK, reported both success messages with result code `-1` and confirmed that the saved search remained available offline.
 
@@ -170,7 +632,7 @@ To repeat the build checks independently of the device connection, run the follo
   :app:checkNearbyStations :app:checkNearbySearch
 ```
 
-With the FP4 listed as `device` by `adb devices -l`, update both APKs in place. Keep the saved search. Run the settings and Room suites separately.
+With the test device listed as `device` by `adb devices -l`, update both APKs in place. Keep the saved search. Run the settings and Room suites separately.
 
 ```sh
 adb install -r -t app/build/outputs/apk/debug/app-debug.apk &&

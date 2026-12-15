@@ -11,7 +11,8 @@
     <string name="settings_fuel">Carburante preferito</string>
     <string name="settings_radius">Raggio di ricerca nelle vicinanze</string>
     <string name="settings_mode">Modalità di rifornimento</string>
-    <string name="settings_autosave">Le modifiche si salvano automaticamente su questo dispositivo. La ricerca salvata mantiene i filtri originali.</string>
+    <string name="settings_autosave">Le modifiche si salvano automaticamente. Cambiare carburante, modalità o raggio cancella la ricerca in corso e quella salvata. Il GPL ha una modalità separata, inizialmente «Servito».</string>
+    <string name="settings_reset_error">Preferenze salvate. Impossibile completare la cancellazione della ricerca. Riprova per continuare.</string>
     <string name="settings_read_error">Impossibile leggere le impostazioni.</string>
     <string name="settings_write_error">Modifica non salvata. Seleziona di nuovo il valore per riprovare.</string>
     <string name="search_heading">Ricerca per comune</string>
@@ -23,13 +24,13 @@
     <string name="search_catalogue_unavailable">Impossibile leggere il catalogo dei comuni.</string>
     <string name="search_paired_incomplete">Ricerca incompleta: impossibile ottenere i dati di entrambi i comuni di origine.</string>
     <string name="nearby_action">Vicino a me</string>
-    <string name="nearby_filters">Vicino a me · %1$s · %2$s</string>
+    <string name="nearby_submit">Cerca vicino a me</string>
     <string name="nearby_radius">Raggio: %1$s</string>
     <string name="nearby_radius_km">%1$d km</string>
     <string name="nearby_sort">Ordina per %1$s</string>
     <string name="nearby_sort_price">prezzo crescente</string>
     <string name="nearby_sort_distance">distanza crescente</string>
-    <string name="nearby_privacy">Per aggiornamenti più frequenti puoi scegliere la posizione precisa. L’app usa le coordinate e il raggio solo sul telefono. MIMIT riceve le aree da consultare e i filtri. Aprendo un impianto invii il suo identificativo.</string>
+    <string name="nearby_privacy">Per aggiornamenti più frequenti puoi scegliere la posizione precisa. L’app usa le coordinate e il raggio solo sul telefono. MIMIT riceve le aree da consultare e i filtri. Invii l’identificativo dell’impianto solo se richiedi il dettaglio completo.</string>
     <string name="nearby_permission_pending">In attesa del permesso per la posizione…</string>
     <string name="nearby_approximate_title">Posizione approssimativa</string>
     <string name="nearby_approximate_message">La posizione può risalire a 10 minuti fa. Per distanze più affidabili mentre ti sposti, attiva la posizione precisa nelle impostazioni dell’app.</string>
@@ -37,9 +38,9 @@
     <string name="nearby_approximate_age">Posizione approssimativa rilevata %1$d min e %2$d s prima della ricerca.</string>
     <string name="nearby_permission_denied">Permesso di posizione negato. Puoi usare la ricerca per comune o consentire la posizione nelle impostazioni dell’app.</string>
     <string name="nearby_locating">Ricerca della posizione…</string>
-    <string name="nearby_location_unavailable">Posizione aggiornata non disponibile. Verifica che la posizione sia attiva e riprova con «Vicino a me».</string>
-    <string name="nearby_interrupted">Localizzazione interrotta. Tocca «Vicino a me» per riprovare.</string>
-    <string name="nearby_search_failed">Impossibile completare la ricerca nelle vicinanze. Tocca «Vicino a me» per riprovare.</string>
+    <string name="nearby_location_unavailable">Posizione aggiornata non disponibile. Verifica che la posizione sia attiva e riprova con «Cerca vicino a me».</string>
+    <string name="nearby_interrupted">Localizzazione interrotta. Tocca «Cerca vicino a me» per riprovare.</string>
+    <string name="nearby_search_failed">Impossibile completare la ricerca nelle vicinanze. Tocca «Cerca vicino a me» per riprovare.</string>
     <string name="nearby_empty">Nessun impianto trovato nel raggio scelto con questi filtri.</string>
     <string name="nearby_distance">Circa %1$.1f km in linea d’aria</string>
     <string name="nearby_saved_distances">Le distanze sono stime calcolate al momento della ricerca salvata. La tua posizione potrebbe essere cambiata.</string>
@@ -50,8 +51,22 @@
     <string name="search_loading">Ricerca in corso…</string>
     <string name="search_saved_at">Ricerca salvata il %1$s</string>
     <string name="search_cache_read_error">Impossibile leggere la ricerca salvata. Puoi avviare una nuova ricerca.</string>
+    <string name="search_history_unavailable">Ricerca salvata non disponibile. Riprova in Impostazioni o avvia una nuova ricerca.</string>
     <string name="search_cache_write_error">Ricerca completata, ma il salvataggio sul dispositivo non è riuscito.</string>
     <string name="search_empty">Nessun impianto trovato in questo comune con i filtri selezionati.</string>
+    <string name="search_boundary_error">Impossibile verificare i confini del comune. Riprova dalla lista.</string>
+    <string name="search_unresolved_snapshot">Impossibile identificare il comune della ricerca salvata. Seleziona un comune e avvia una nuova ricerca.</string>
+    <string name="search_all_excluded">Nessun impianto verificabile nel comune selezionato.</string>
+    <plurals name="search_outside">
+        <item quantity="one">%1$d impianto escluso perché fuori dal comune.</item>
+        <item quantity="many">%1$d impianti esclusi perché fuori dal comune.</item>
+        <item quantity="other">%1$d impianti esclusi perché fuori dal comune.</item>
+    </plurals>
+    <plurals name="search_unavailable">
+        <item quantity="one">%1$d impianto escluso per coordinate mancanti o non valide.</item>
+        <item quantity="many">%1$d impianti esclusi per coordinate mancanti o non valide.</item>
+        <item quantity="other">%1$d impianti esclusi per coordinate mancanti o non valide.</item>
+    </plurals>
     <string name="search_network_error">Impossibile completare la ricerca. Controlla la connessione e riprova.</string>
     <string name="search_data_error">Risposta del servizio non valida. Riprova più tardi.</string>
     <string name="station_fallback">Impianto %1$d</string>
@@ -70,8 +85,10 @@
     <string name="mode_self">Self-service</string>
     <string name="mode_served">Servito</string>
     <string name="mode_unknown">Modalità non indicata</string>
-    <string name="search_privacy">La ricerca invia al MIMIT la località selezionata. Aprendo un impianto invii il suo identificativo.</string>
+    <string name="search_privacy">La ricerca invia al MIMIT la località selezionata. Invii l’identificativo dell’impianto solo se richiedi il dettaglio completo.</string>
     <string name="detail_search_offers">Dati dell’ultima ricerca</string>
+    <string name="detail_load">Carica dettaglio completo</string>
+    <string name="detail_privacy">Consulta tutti i carburanti e le date di validità disponibili. La richiesta invia al MIMIT l’identificativo dell’impianto.</string>
     <string name="detail_loading">Caricamento del dettaglio completo…</string>
     <string name="detail_network_error">Impossibile caricare il dettaglio. Controlla la connessione e riprova.</string>
     <string name="detail_empty">Nessuna offerta disponibile per questo impianto.</string>

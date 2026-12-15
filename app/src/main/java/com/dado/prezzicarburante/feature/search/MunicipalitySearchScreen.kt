@@ -1,10 +1,13 @@
 package com.dado.prezzicarburante.feature.search
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -29,6 +33,7 @@ import java.text.NumberFormat
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.flow.first
 
 internal val italianDateTimeFormat: DateTimeFormatter =
     DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.ITALY).withZone(ZoneId.of("Europe/Rome"))
@@ -37,21 +42,36 @@ internal val italianDateTimeFormat: DateTimeFormatter =
 internal fun MunicipalitySearchScreen(
     viewModel: MunicipalitySearchViewModel,
     nearby: NearbySearchViewModel,
-    onNearby: (SearchFuel, ServiceMode) -> Unit,
+    onNearby: () -> Unit,
+    selection: MapListSelection?,
+    clearSelection: () -> Unit,
+    mapAction: @Composable (Long) -> Unit,
 ) {
     val form by viewModel.state.collectAsState()
     val focus = LocalFocusManager.current
     val submit = {
         focus.clearFocus()
+        clearSelection()
         viewModel.search()
     }
     val detail by viewModel.detail.collectAsState()
-    detail?.let { StationDetailDialog(it, viewModel::closeStation, viewModel::openStation) }
-    val listState = rememberLazyListState()
     val nearbyForm by nearby.state.collectAsState()
+    detail?.let { StationDetailDialog(it, viewModel::closeStation, viewModel::loadStationDetail, mapAction) }
+    val listState = rememberLazyListState()
+    val selectedIndex = remember(selection, form, nearbyForm) { selection?.rowIndex(form, nearbyForm) }
+    if (selection != null && selectedIndex == null) {
+        LaunchedEffect(selection) { clearSelection() }
+    }
+    val openStation: (OspzStation) -> Unit = { station ->
+        if (selection != null && selection.stationId != station.id) clearSelection()
+        viewModel.openStation(station)
+    }
     if (nearbyForm.status != NearbyStatus.Hidden) {
         BackHandler(enabled = detail == null, onBack = nearby::leave)
-        NearbySearchScreen(nearbyForm, nearby, onNearby, viewModel::openStation)
+        NearbySearchScreen(nearbyForm, nearby, onSearch = {
+            clearSelection()
+            onNearby()
+        }, openStation = openStation, selection = selection, selectedIndex = selectedIndex)
         return
     }
     if (form.status == SearchStatus.Restoring) {
@@ -60,6 +80,7 @@ internal fun MunicipalitySearchScreen(
         }
         return
     }
+    RevealMapStation(listState, selection, selectedIndex, form.stations.orEmpty().size)
     LazyColumn(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding(),
         state = listState,
@@ -67,6 +88,15 @@ internal fun MunicipalitySearchScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { Text(stringResource(R.string.search_heading), style = MaterialTheme.typography.headlineMedium) }
+        item {
+            TextButton(
+                enabled = form.status != SearchStatus.Loading,
+                onClick = {
+                    focus.clearFocus()
+                    nearby.open(form)
+                },
+            ) { Text(stringResource(R.string.nearby_action)) }
+        }
         item {
             OutlinedTextField(
                 value = form.town, onValueChange = viewModel::changeTown,
@@ -116,21 +146,9 @@ internal fun MunicipalitySearchScreen(
         item {
             Text(stringResource(R.string.search_privacy), style = MaterialTheme.typography.bodySmall)
             Button(onClick = submit, enabled = form.canSearch && form.status != SearchStatus.Loading) {
-                val retry = form.status == SearchStatus.NetworkError || form.status == SearchStatus.InvalidResponse
+                val retry = form.status == SearchStatus.NetworkError || form.status == SearchStatus.InvalidResponse ||
+                    form.status == SearchStatus.BoundaryError
                 Text(stringResource(if (retry) R.string.search_retry else R.string.search_submit))
-            }
-        }
-        item {
-            val next = nearbyForm.forNewSearch(form)
-            if (next.fuel != form.fuel || next.mode != form.mode) {
-                Text(
-                    stringResource(R.string.nearby_filters, stringResource(next.fuel.label), stringResource(next.mode.label)),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-            }
-            NearbyControls(next, nearby::changeRadius, enabled = form.status != SearchStatus.Loading) {
-                focus.clearFocus()
-                onNearby(next.fuel, next.mode)
             }
         }
         when (form.status) {
@@ -148,20 +166,65 @@ internal fun MunicipalitySearchScreen(
                     else -> R.string.search_data_error
                 })
             }
+            SearchStatus.BoundaryError -> item { StatusText(R.string.search_boundary_error) }
+            SearchStatus.UnresolvedSnapshot -> item { StatusText(R.string.search_unresolved_snapshot) }
             SearchStatus.CacheReadError -> item { StatusText(R.string.search_cache_read_error) }
+            SearchStatus.HistoryUnavailable -> item { StatusText(R.string.search_history_unavailable) }
             SearchStatus.CacheWriteError -> item { StatusText(R.string.search_cache_write_error) }
         }
         form.savedAt?.let { time ->
             item { Text(stringResource(R.string.search_saved_at, italianDateTimeFormat.format(time))) }
         }
+        form.exclusions?.let { item { MunicipalityWarnings(it) } }
         form.stations?.let { stations ->
             if (stations.isEmpty()) {
-                item { StatusText(R.string.search_empty) }
+                item { StatusText(if (form.allExcluded) R.string.search_all_excluded else R.string.search_empty) }
             } else {
-                items(stations) { station ->
-                    StationCard(station, form.fuel) { viewModel.openStation(station) }
+                itemsIndexed(stations) { index, station ->
+                    val label = if (index == selectedIndex) selection?.label else null
+                    StationCard(station, form.fuel, selectionLabel = label) { openStation(station) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun RevealMapStation(
+    state: LazyListState,
+    selection: MapListSelection?,
+    selectedIndex: Int?,
+    stationCount: Int,
+) {
+    if (selection == null || selectedIndex == null) return
+    // Both lists end with station rows. Count the measured header items, including optional warnings.
+    // Do this only on return, so sorting or scrolling by hand cannot trigger a second jump.
+    LaunchedEffect(selection) {
+        val layout = snapshotFlow { state.layoutInfo }.first { it.totalItemsCount >= stationCount }
+        val target = layout.totalItemsCount - stationCount + selectedIndex
+        val visible = layout.visibleItemsInfo.firstOrNull { it.index == target }
+        if (visible == null || visible.offset < layout.viewportStartOffset ||
+            visible.offset + visible.size > layout.viewportEndOffset
+        ) {
+            state.scrollToItem(target)
+        }
+    }
+}
+
+@Composable
+internal fun MunicipalityWarnings(counts: MunicipalityExclusions, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        if (counts.outside > 0) {
+            Text(
+                pluralStringResource(R.plurals.search_outside, counts.outside, counts.outside),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        if (counts.unavailable > 0) {
+            Text(
+                pluralStringResource(R.plurals.search_unavailable, counts.unavailable, counts.unavailable),
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }
@@ -224,18 +287,37 @@ internal fun stationTitle(station: OspzStation): String {
 }
 
 @Composable
-internal fun StationCard(station: OspzStation, selectedFuel: SearchFuel, distanceKm: Double? = null, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+internal fun stationCommunication(station: OspzStation): String =
+    station.insertDate?.let { date ->
+        stringResource(R.string.station_last_communication, italianDateTimeFormat.format(date))
+    } ?: stringResource(R.string.station_communication_missing)
+
+@Composable
+internal fun StationCard(
+    station: OspzStation,
+    selectedFuel: SearchFuel,
+    distanceKm: Double? = null,
+    selectionLabel: Int? = null,
+    onClick: () -> Unit,
+) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        border = if (selectionLabel != null) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+    ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (selectionLabel != null) {
+                Text(
+                    stringResource(selectionLabel), style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             Text(stationTitle(station), style = MaterialTheme.typography.titleMedium)
             station.address?.takeIf { it.isNotBlank() }?.let { Text(it) }
             distanceKm?.let {
                 Text(stringResource(R.string.nearby_distance, it), style = MaterialTheme.typography.bodyMedium)
             }
-            val communication = station.insertDate?.let { date ->
-                stringResource(R.string.station_last_communication, italianDateTimeFormat.format(date))
-            } ?: stringResource(R.string.station_communication_missing)
-            Text(communication, style = MaterialTheme.typography.bodySmall)
+            Text(stationCommunication(station), style = MaterialTheme.typography.bodySmall)
             for (fuel in station.fuels) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(modeLabel(fuel.isSelf)))

@@ -17,4 +17,5 @@ internal data class AppSettings(
     val fuel: PreferredFuel = PreferredFuel.Petrol,
     val radiusKm: Int = 10,
     val mode: PreferredServiceMode = PreferredServiceMode.Both,
+    val lpgMode: PreferredServiceMode = PreferredServiceMode.Served,
 )

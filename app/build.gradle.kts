@@ -1,3 +1,6 @@
+import java.security.MessageDigest
+import java.util.HexFormat
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
@@ -19,6 +22,11 @@ android {
     }
 
     sourceSets.getByName("androidTest").assets.directories.add("schemas")
+
+    // The municipal boundary index addresses individually compressed blocks.
+    androidResources {
+        noCompress.add("mcb")
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -47,6 +55,9 @@ dependencies {
     implementation(libs.serialization.json)
     implementation(libs.ktor.client.android)
     implementation(libs.compose.material3)
+    debugImplementation(libs.maplibre.opengl)
+    // MapLibre requests OkHttp 4.12.0 at runtime. Use the patched Android client on both debug classpaths.
+    debugImplementation(libs.okhttp)
 }
 
 // The standalone checks have their own JavaExec entry points.
@@ -57,6 +68,114 @@ tasks.withType<Test>().configureEach {
     exclude("**/NearbyStationFilterCheckKt*.class")
     exclude("**/NearbySearchCheck*.class")
     exclude("**/MunicipalityCatalogueCheckKt*.class")
+    exclude("**/MunicipalityBoundaryReaderCheck*.class")
+    exclude("**/MunicipalityFilterCheck*.class")
+    exclude("**/MapResourcePolicyCheckKt*.class")
+    exclude("**/MapHttpClientCheck*.class")
+    exclude("**/MapPrivacyCheck*.class")
+    exclude("**/MapSessionCheck*.class")
+    exclude("**/MapSearchResultsCheck*.class")
+}
+
+tasks.register<JavaExec>("checkMapSearchResults") {
+    group = "verification"
+    description = "Check map results against the active list using offline station fixtures."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.feature.map.MapSearchResultsCheck")
+    val samples = layout.projectDirectory.dir("src/test/fixtures/nearby/arese")
+    inputs.dir(samples)
+    args(samples.asFile.absolutePath)
+}
+
+tasks.register<JavaExec>("checkMapSession") {
+    group = "verification"
+    description = "Check map session setup, isolation and cancellation using offline responses."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.data.map.MapSessionCheck")
+    val styles = layout.projectDirectory.dir("src/debug/assets/map")
+    inputs.files(styles.file("liberty.json"), styles.file("dark.json"))
+    args(styles.asFile.absolutePath)
+}
+
+tasks.register<JavaExec>("checkMapPrivacy") {
+    group = "verification"
+    description = "Check map storage and privacy setup offline using isolated fixtures and a simulated SDK."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.data.map.MapPrivacyCheck")
+    args(temporaryDir.absolutePath)
+}
+
+tasks.register<JavaExec>("checkMapHttpClient") {
+    group = "verification"
+    description = "Exercise the debug map HTTP checks with in-memory requests and responses."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.data.map.MapHttpClientCheck")
+}
+
+tasks.register<JavaExec>("checkMapResourcePolicy") {
+    group = "verification"
+    description = "Check debug map resource rules against both bundled styles without network access."
+    dependsOn("compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.data.map.MapResourcePolicyCheckKt")
+    val styles = layout.projectDirectory.dir("src/debug/assets/map")
+    inputs.files(styles.file("liberty.json"), styles.file("dark.json"))
+    args(styles.asFile.absolutePath)
+}
+
+val checkMunicipalityBoundaries = tasks.register("checkMunicipalityBoundaries") {
+    group = "verification"
+    description = "Verify the reviewed offline ISTAT municipal boundary asset."
+    val asset = layout.projectDirectory.file("src/main/assets/municipalities/boundaries.mcb").asFile
+    inputs.file(asset)
+    doLast {
+        val digest = MessageDigest.getInstance("SHA-256")
+        asset.inputStream().buffered().use { stream ->
+            val buffer = ByteArray(32768)
+            while (true) {
+                val count = stream.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        val expected = "ebede1f3ba54fa99307cdd8a6b6a3e901491cf0199de1f44f1564a16e4614bf7"
+        check(HexFormat.of().formatHex(digest.digest()) == expected) {
+            "Unexpected municipal boundary asset. See docs/DATA_SOURCES.md."
+        }
+        logger.lifecycle("ISTAT municipal boundary asset checksum verified.")
+    }
+}
+
+tasks.named("check") {
+    dependsOn(checkMunicipalityBoundaries)
+}
+
+tasks.register<JavaExec>("checkMunicipalityBoundaryReader") {
+    group = "verification"
+    description = "Decode all MCB1 municipalities and check public station positions offline."
+    dependsOn(checkMunicipalityBoundaries, "compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.data.municipality.MunicipalityBoundaryReaderCheck")
+    val assets = layout.projectDirectory.dir("src/main/assets/municipalities")
+    inputs.dir(assets)
+    args(assets.asFile.absolutePath)
+}
+
+tasks.register<JavaExec>("checkMunicipalityFilter") {
+    group = "verification"
+    description = "Check municipality membership, exclusions and boundary errors offline."
+    dependsOn(checkMunicipalityBoundaries, "compileDebugUnitTestKotlin")
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("com.dado.prezzicarburante.feature.search.MunicipalityFilterCheck")
+    val assets = layout.projectDirectory.dir("src/main/assets/municipalities")
+    val sample = layout.projectDirectory.file("src/test/fixtures/nearby/arese/MI.json")
+    inputs.dir(assets)
+    inputs.file(sample)
+    args(assets.asFile.absolutePath, sample.asFile.absolutePath)
 }
 
 tasks.register<JavaExec>("checkMunicipalityCatalogue") {

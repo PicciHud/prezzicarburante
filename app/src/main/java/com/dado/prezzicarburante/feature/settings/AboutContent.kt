@@ -2,6 +2,7 @@ package com.dado.prezzicarburante.feature.settings
 
 import android.content.pm.PackageManager
 import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -50,7 +52,7 @@ internal fun AboutContent() {
 }
 
 @Composable
-private fun AboutEntry(title: Int, description: String, links: @Composable () -> Unit) {
+internal fun AboutEntry(title: Int, description: String, links: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp)) {
         Text(
             stringResource(title), modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
@@ -65,11 +67,11 @@ private fun AboutEntry(title: Int, description: String, links: @Composable () ->
 }
 
 @Composable
-private fun AboutLink(label: Int, url: Int) {
+internal fun AboutLink(label: Int, url: Int, compact: Boolean = false) {
     val context = LocalContext.current
     val handler = LocalUriHandler.current
     val address = stringResource(url)
-    TextButton(onClick = {
+    val open: () -> Unit = {
         try {
             handler.openUri(address)
         } catch (_: IllegalArgumentException) {
@@ -77,5 +79,15 @@ private fun AboutLink(label: Int, url: Int) {
         } catch (_: SecurityException) {
             Toast.makeText(context, R.string.about_link_unavailable, Toast.LENGTH_LONG).show()
         }
-    }) { Text(stringResource(label)) }
+    }
+    if (compact) {
+        Text(
+            stringResource(label),
+            modifier = Modifier.clickable(role = Role.Button, onClick = open).padding(horizontal = 8.dp, vertical = 6.dp),
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelMedium,
+        )
+    } else {
+        TextButton(onClick = open) { Text(stringResource(label)) }
+    }
 }

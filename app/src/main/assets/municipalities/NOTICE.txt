@@ -10,3 +10,14 @@ https://carburanti.mise.gov.it/documenti/NoteLegali.pdf
 
 Adaptation by the Prezzi Carburante project: joined each ISTAT code to the registered
 MIMIT request identifiers, preserving official labels and the five predecessor pairs.
+
+Municipal boundaries: Istituto Nazionale di Statistica (ISTAT), Confini delle
+unità amministrative a fini statistici, detailed edition of 1 January 2026.
+https://www.istat.it/storage/cartografia/confini_amministrativi/non_generalizzati/2026/Limiti01012026.zip
+https://www.istat.it/note-legali/
+https://creativecommons.org/licenses/by/4.0/
+
+Adaptation by the Prezzi Carburante project: retained projected vertices rounded
+to millimetres, shared boundary arcs and compressed them in indexed blocks.
+Grouped Lirio with Montalto Pavese and Castegnero with Nanto to match the
+21 February 2026 catalogue. ISTAT has not endorsed this adaptation.

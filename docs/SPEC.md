@@ -6,7 +6,7 @@ Product specification. Development guidelines are defined in `AGENTS.md`, while 
 
 - Precise or approximate device location (only upon explicit user request) or city/town.
 - In the first version, no search by street address or postal code: this would require an external geocoding service (see `DATA_SOURCES.md`).
-- Selectable search radius: 5, 10, 15, 20, 50 km. The initial radius is 10 km and can be changed in [Settings](#settings).
+- Selectable radius for “Vicino a me” only: 5, 10, 15, 20, 50 km. The initial radius is 10 km and can be changed in [Settings](#settings).
 
 ### Single municipality field
 
@@ -14,13 +14,25 @@ The search form uses one “Cerca comune” field. The app bundles a versioned o
 
 Typing filters the packaged catalogue locally, including on first launch without connectivity. Up to ten suggestions match prefixes of official, Italian or other-language names. Exact matches come first. Matching ignores case, accents and apostrophe style. Each suggestion shows the official spelling, display province and region. Both Castro entries appear with their respective BG · Lombardia and LE · Puglia labels. Selecting an entry identifies the current municipality by its ISTAT code. Editing the text clears the selection. Only an explicit search on a selected entry submits the existing fuel and service-mode filters. Retain the hint about using the parent municipality for a hamlet.
 
-For the five municipalities represented by two former municipalities in MIMIT, submitting the current name searches both registered towns with the selected fuel and service mode. Two successful responses produce one price-sorted list with each station appearing once. The app saves the search under the current municipality, including when both responses are empty. If either request fails, the screen indicates that the search is incomplete and offers “Riprova” to repeat the pair. The last saved search keeps its original acquisition time. [Approved policy and municipality list](DATA_SOURCES.md#approved-search-policy-for-the-five-predecessor-pairs)
+For the five municipalities represented by two former municipalities in MIMIT, submitting the current name searches both registered towns with the selected fuel and service mode. Two successful responses produce one price-sorted list with each eligible station appearing once after the municipal check below. The app saves the search under the current municipality, including when both responses are empty. If either request fails, the screen indicates that the search is incomplete and offers “Riprova” to repeat the pair. The last saved search keeps its original acquisition time. [Approved policy and municipality list](DATA_SOURCES.md#approved-search-policy-for-the-five-predecessor-pairs)
 
 Restore the existing last saved search on launch. Offline, matching municipality and filters can display that snapshot and its acquisition time, including a saved empty result. For any other combination, explain that prices are unavailable offline and preserve the previous snapshot. A catalogue suggestion indicates a municipality can be found locally, independently of local price availability.
 
+### Separation of search modes
+
+**Step 3C.2b.** “Ricerca per comune” offers town, fuel and service mode. “Cerca” uses the selected municipality without a radius. “Vicino a me” opens a separate form without requesting permission, locating the device or starting a search. Back or “Ricerca per comune” returns to the previous form and results.
+
+**Municipality membership, step 3C.2a.** After applying the selected fuel and service filters, keep only stations returned for the selected municipality whose reported point lies inside or exactly on its [ISTAT boundary](DATA_SOURCES.md#municipal-result-filter). Apply no distance tolerance. Exclude outside points and missing or invalid coordinates, including a zero pair. The list, price comparison and debug map use the same eligible stations. A misplaced point can be excluded even if its address is correct. The check cannot recover stations assigned to another town. Nearby search continues across municipal borders.
+
+Show separate counts for outside and unavailable positions in the list and on the map. Show only applicable counts, without a dialog. An empty set of matching offers retains the normal empty message. If geography excludes every candidate, show “Nessun impianto verificabile nel comune selezionato.” with the counts. Leave the map unloaded. A boundary error hides the rows and offers “Riprova” in the list.
+
+**Last search.** Save the eligible rows or a genuine empty search. Keep the previous snapshot on total exclusion, read failure, cancellation or incomplete response. A failed write leaves eligible results and any counts visible with a save warning. Counts are temporary. Recheck saved municipality rows locally on launch and on fallback, even offline. Keep the original time and data on disk. A newly filtered snapshot contains only eligible rows, so earlier counts disappear on reopening. An older snapshot can still produce counts, including total exclusion. If the municipality cannot be identified reliably, hide its stations and ask the user to select a municipality for a new search.
+
 ### Nearby search
 
-Choose the radius (5, 10, 15, 20 or 50 km, initially 10 km) and tap “Vicino a me”. Only that action can request foreground location permission and start a nearby search. Android lets the user choose precise or approximate access. If an earlier installation already has approximate access, the first nearby search can offer an upgrade to precise access. A new nearby search from the municipality screen uses the preferred fuel, service mode and radius, with explicit selections taking priority for each field. If the nearby filters differ from those displayed for a municipality result, a summary shows the fuel and service mode before submission. In the nearby list, changing a filter clears its results. Tap “Vicino a me” to search with the new filters. If permission is denied or Android cannot supply a position, the screen explains how to retry or return to municipality search.
+The nearby form shows fuel, service mode and the preferred radius. Manual fuel and service choices on the municipality form take priority independently. Restored municipality filters alone do not override preferences. Changing a nearby filter clears the nearby results.
+
+Tap “Cerca vicino a me” to submit the displayed filters or retry. Only this action can request foreground location. Android lets the user choose precise or approximate access. If an earlier installation already has approximate access, the first nearby search can offer an upgrade to precise access. On denial or location failure, the screen explains how to retry or return to municipality search.
 
 With precise permission, each tap starts a new lookup. The app accepts only positions measured since the lookup began and waits up to 30 seconds.
 
@@ -40,7 +52,7 @@ Room keeps one complete search across both modes, including a successful empty r
 
 The nearby list shows the acquisition time after a successful save. Returning to the previous municipality list then shows its results without a saved label. A failed write keeps the nearby results on screen and reports the error.
 
-On launch, a saved nearby search opens “Vicino a me” with the original fuel, service mode, radius, stations, offers and distances. “Ricerca salvata il” shows the original date and time, including for a saved empty result. When stations are present, a notice explains that the estimated distances refer to the saved search and the user may have moved. The app stores no device coordinates. Restoration works offline without requesting permission, starting location acquisition or contacting MIMIT. A new search requires an explicit action. Back or “Ricerca per comune” opens the municipality form. [Persistence decisions](DATA_SOURCES.md#approved-extension-to-nearby-searches)
+After the startup [settings check](#settings), a saved nearby search opens “Vicino a me” with the original fuel, service mode, radius, stations, offers and distances. “Ricerca salvata il” shows the original date and time, including for a saved empty result. When stations are present, a notice explains that the estimated distances refer to the saved search and the user may have moved. The app stores no device coordinates. Restoration works offline without requesting permission, starting location acquisition or contacting MIMIT. A new search requires an explicit action. Back or “Ricerca per comune” opens the municipality form. [Persistence decisions](DATA_SOURCES.md#approved-extension-to-nearby-searches)
 
 ## Fuel Types
 
@@ -50,13 +62,13 @@ On launch, a saved nearby search opens “Vicino a me” with the original fuel,
 
 ## Fueling Mode
 
-A compact dropdown offers Both (default), Self-service and Full-service for the selected fuel. Changing the mode clears previous results and preserves the municipality and fuel. Submitting the search lists stations with matching offers and orders them by the lowest matching price.
+A compact dropdown offers Both, Self-service and Full-service. Both is the general default. In either search form, starting with LPG or switching to LPG uses its own preferred mode, initially “Servito”. The [MIMIT snapshot](DATA_SOURCES.md#lpg-and-methane-service-modes) includes self-service prices for both LPG and methane, so all three choices remain available. Manually changing the LPG mode, choosing the same fuel again or editing the radius keeps the chosen mode. Switching away from LPG returns to the general service preference. Methane follows the same rules as petrol and diesel. Changing the mode clears previous results and preserves the municipality and fuel. Submitting the search lists stations with matching offers and orders them by the lowest matching price.
 
 ## Sorting
 
 Municipality results always use ascending price. A nonempty nearby list offers “Ordina per prezzo crescente” (default) or “Ordina per distanza crescente” above the stations. Price order uses each station’s lowest matching offer, with missing prices last. Distance order uses unrounded distances and keeps price order for exact ties.
 
-Sorting works locally on current, partial and restored lists. It preserves filters, coverage warnings, saved time and prices. The selection survives rotation and further searches in the same ViewModel. A fresh launch starts in price order. Sorting by price-to-distance ratio requires separate approval.
+Sorting works locally on current, partial and restored lists. It preserves filters, coverage warnings, saved time and prices. The selection survives rotation and further searches in the same ViewModel. A fresh launch or a [search reset](#settings) starts in price order. Sorting by price-to-distance ratio requires separate approval.
 
 ## Price Quality and Reliability
 
@@ -74,15 +86,13 @@ Cases to handle: missing prices, non-numeric or out-of-range values, duplicates 
 - Material Design 3, solid colors and opaque surfaces, rounded corners, clear visual hierarchy, and a green-based palette (final colors to be refined). Light, dark, and automatic themes.
 - The owner deferred the launcher icon to visual refinement before release. Review an adaptive design, including a monochrome layer for themed icons, with the owner before implementation.
 - Avoid: "Liquid Glass" effects, excessive transparency and blur, iOS aesthetics, and too many buttons or filters.
-- The bottom navigation bar shows “Lista” and “Impostazioni”. “Mappa” will appear between them when available. The selected section survives rotation.
-- Back from Settings returns to the previous list. Switching tabs preserves filters, results, sorting and scroll position. Back closes an open station dialog first, then returns from nearby search to the municipality form. Back at the main list follows Android behaviour.
+- The bottom navigation bar shows “Lista” and “Impostazioni”. Debug adds “Mappa” between them. The selected section survives rotation. Back from the map returns to the list.
+- Back from Settings returns to the previous list. Switching tabs preserves filters, results, sorting and scroll position unless a [search preference changes](#settings). Returning with a [map card](#map) open may scroll to that station. Back closes an open station dialog first, then returns from nearby search to the municipality form. Back at the main list follows Android behaviour.
 - Leaving the list interrupts pending location acquisition. Returning to the list starts no location lookup or new search.
 
 ### List (Home Screen)
 
 The current Italian-language screen uses the single municipality field and searches for the selected fuel (petrol by default). After selecting a suggestion, the user submits the search with the search button. The keyboard’s Done action dismisses input. The screen shows progress, an empty result, retryable errors or stations sorted by their lowest available price for the selected fuel, with service modes and prices in EUR/litre or EUR/kg for CNG. Rotation retains the form and search state.
-
-Search bar for city/town, GPS button with radius selector alongside it, fuel dropdown, Self-service / Full-service filter, sorting options, and results list.
 
 The municipality field includes the hint “Per una frazione, inserisci il comune di appartenenza.”
 
@@ -92,28 +102,68 @@ Each municipality result shows “Ultima comunicazione dell’impianto” once b
 
 Whenever a filter or sorting option changes, the List and Map must display the same results. This is already implied in the Map section, but making it explicit helps prevent implementations with separate states.
 
-The list reads Room on launch and restores the filters and results of the last complete search in either mode, including an empty search. A search requires explicit submission to contact MIMIT. Editing the form preserves the saved search. The acquisition time is displayed separately from the MIMIT station communication time. An unsuccessful refresh keeps the saved data available under its original criteria. Station details are fetched on demand.
+Once Settings confirms that no reset is pending, the list reads Room and restores the filters and results of the last complete search in either mode, including an empty search. A search requires explicit submission to contact MIMIT. Editing filters in List preserves the saved search. Changing a search preference in [Settings](#settings) removes it. The acquisition time is displayed separately from the MIMIT station communication time. An unsuccessful refresh keeps the saved data available under its original criteria. Opening a station uses the current search results.
 
 ### Station detail
 
-Tapping a result immediately displays its filtered offers under “Dati dell’ultima ricerca”, including when the list was restored offline. While the dialog is open, the app requests the full detail by station ID. If the request fails, the search offers and available directions remain visible and “Riprova” retries the detail request.
+Tapping a municipality or nearby result opens the dialog locally, including after offline restoration. “Dati dell’ultima ricerca” shows the station’s last communication time and filtered offers. Reopening the same station restores this view even after a successful lookup.
+
+“Carica dettaglio completo” requests all offers. In both search modes it is a compact secondary button below the address. The accompanying notice explains that the request sends the station ID to MIMIT. During loading, a progress message replaces the button and the search data remain visible. If the request fails, the search offers and available directions remain visible. Only tapping “Riprova” sends another request.
 
 A successful response replaces the search offers with every offer returned for the station, including other fuels and service modes. The dialog shows the source fuel label, service mode, price and the offer’s own `validityDate` as “In vigore dal” in Italian local time (`Europe/Rome`), to the minute. Missing prices and validity dates in the full detail have separate unavailable labels. Fuels outside the verified unit mapping show the amount in euros. Closing the dialog returns to the same search results and scroll position.
 
 “Indicazioni” appears when the station has valid coordinates. Tapping it opens the station in the user's maps app. If Android cannot find a compatible app, the dialog stays open and displays a message.
 
+**Debug only.** “Mostra sulla mappa” appears when the active search has one mappable result for this station with matching offers. In both search modes the green primary button spans the dialog content width after the offers. It works directly from the local data, during loading and after success or failure. The action closes the dialog and opens the [map](#map) through its usual privacy notice. “Indicazioni” remains a separate external action.
+
 ### Map
 
-The current app opens an external maps app through “Indicazioni”. The following requirements describe the planned “Mappa” section. The [feasibility review](DATA_SOURCES.md#planned-in-app-map) covers the candidate renderer, provider and bundled styles. Adoption remains open.
+**Debug preview.** “Mappa” opens a [MapLibre preview](DATA_SOURCES.md#station-camera) of the area covered by the active station results. The basemap uses the light Liberty style in every theme. The surrounding controls and the rest of the app follow the selected theme. The map makes no location request. It can reuse the position of the active nearby search in memory. Reopening or recreating the preview fits the current results again. “Indicazioni” continues to open an external maps app. Release builds have no map tab.
 
-- Price markers. Use the same search criteria, fuel type, radius, and filters as the List.
-- When a station is selected: highlight it and display an information card (price, name, address, date) with a "Directions" button. The button opens the default navigation app with the station's coordinates as the destination. No built-in navigation.
-- Clustering at low zoom levels or when markers overlap; individual markers at higher zoom levels. Choose the solution based on the capabilities of the selected MapLibre version. Do not add another library without first verifying that it is necessary.
-- Consistent selection between Map and List. Proper handling of zoom, visible area, and search results.
+**First use.** The short notice explains that OpenFreeMap and its network see the IP address and can infer area and zoom. This may reveal the vicinity of a nearby search. “Torna alla lista” or Back leaves without loading. “Apri per questa sessione” lasts for the activity ViewModel, including rotation. “Apri e non mostrare più” explicitly remembers the choice on this installation. Require acceptance before the first provider request. “Impostazioni” keeps the explanation, price guide, provider policy and reset for the next opening. The notice omits search warnings and the price guide. The map shows applicable exclusion counts after acceptance. A failed preference operation displays an error.
 
-**[DA CONFERMARE] Proposed behaviour with local styles.** Load online map data only when the user opens “Mappa”. Use Liberty for light mode and Dark for dark mode. The basemap still requires connectivity. Fit the view to stations with valid coordinates and keep all results available in “Lista”. If no stations have usable coordinates, explain this without choosing an arbitrary centre. Switching tabs or moving the map should never request location or repeat the fuel search.
+**Revocation.** “Richiedi conferma al prossimo accesso” ends session access and removes any remembered choice. If removal fails, the preview stays blocked in this session. Use “Riprova” before closing the app because the previous choice may still be saved. See [storage and reset](DATA_SOURCES.md#map-notice-preference).
 
-Keep the map credits visible, including when a station card is open. Explain the provider and area disclosure before the first map request and in “Impostazioni”. If the basemap cannot load, explain the failure and keep the list, saved search and external directions available. [Privacy and network proposal](DATA_SOURCES.md#map-network-and-storage-proposal)
+“Impostazioni” → “Informazioni” → “Attribuzioni della mappa” contains full linked credits for OpenFreeMap, © OpenMapTiles and © OpenStreetMap contributors. The “Licenze” button there opens the bundled notices offline without map acceptance. If the preview cannot start, offer “Riprova” and “Torna alla lista”. The list and external directions remain available. The original [build](NOTES.md#debug-map-preview) and [device checks](NOTES.md#debug-map-device-checks) passed. At `26cc538` the owner confirmed that the map stays light with light, dark and system themes.
+
+**Price colours, step 3C.3.** A larger dark green dot and a white star on the label identify every lowest price in the mapped results. If all known prices are equal, all qualify. Higher prices progress from light green through yellow to orange according to their position in the search’s price range. Missing prices stay grey and do not affect that range. The [scale](DATA_SOURCES.md#local-station-prices) covers the entire result, including points outside the current view and labels hidden by overlap. Panning, zooming and sorting preserve colours. For partial coverage, the comparison includes only returned results. “Impostazioni” explains the symbols.
+
+**Nearby dots, step 3F follow-up.** Each station keeps its own dot. Tap a visible price or an isolated dot to open its station card. Away from prices, if the tap reaches multiple exposed dot centres within 24 dp, the [scrollable chooser](DATA_SOURCES.md#map-station-clusters) opens. There are no numbered circles or counts on the map.
+
+Each row shows the title, available address, lowest matching offer and service mode. Rows use ascending price order, with missing prices last. Tap a row to open that station's card at its actual position without moving the camera. The chooser does not highlight a station until one is selected. Tap the same set of dots, tap empty space, use the close icon or drag the handle down to dismiss. Panning, zooming or resizing the map closes the chooser. An individual card remains open during pan and zoom.
+
+**Map to List.** With one station card open, tap “Lista” or use Back. The [matching row](DATA_SOURCES.md#map-to-list-selection) has a border and “Selezionato sulla mappa”. The list scrolls once if needed to show the card. Closing the map card before leaving or returning with the chooser open preserves the previous scroll position without highlighting a row. The dialog opens only when the user taps a row. The [full detail](#station-detail) requires a separate action.
+
+The highlight follows the station when sorting nearby results. It lasts for the current visit to List and clears on a different station tap, a change of search mode or filters, a new search, a settings reset or activity recreation. Opening the “Mappa” tab directly starts with no selected station.
+
+**List to Map.** After “Mostra sulla mappa”, the [requested station](DATA_SOURCES.md#list-to-map-selection) is highlighted and its sheet opens once the map is ready. Centre the station once in the visible area above the sheet, using the initial zoom of the search. Other stations can fall outside this view. The user can then pan and zoom freely. The sheet shows the matching search offers even if the full detail displayed other prices or fuels. Coincident stations open directly by identity. Closing the sheet clears the selection as usual. Declining the notice returns to List without reopening the dialog.
+
+**Shared results, step 3A.** The [debug results function](NOTES.md#debug-map-search-results) follows the active list, including its filtered offers, order and partial coverage warning. Municipal exclusions are counted before map selection. A separate map warning covers any remaining rows outside the supported projection.
+
+**Map references.** Opening the tab directly fits all eligible stations with usable positions and any reference. References never affect counts or prices. A map requires usable station results.
+
+- **Nearby.** A blue dot marks the precise position used for the search. A hollow blue ring marks an approximate fix. Neither tracks movement. A round white target button at the bottom right returns to the search position at the current zoom. It sits above an open sheet. Its accessibility label distinguishes approximate fixes. No position legend appears above the live map. It closes a multi-station chooser. It does not update the position or repeat the search. A restored search has no saved position or button.
+- **Municipality.** When available, the [indicative centre](DATA_SOURCES.md#map-reference-points) is the centre of the initial view. It has no marker or legend and reserves no space among price labels.
+
+**Camera integration, step 3C.2c.** While a search is pending, wait before loading the map. With no search, an empty result or no usable coordinates, explain the situation and offer a return to “Lista” without loading map resources. Preserve coverage warnings, including on an empty partial response. Indicate when some stations are visible only in the list.
+
+After acceptance, ordinary tab entry centres on the municipality or nearby search position. Without a reference, centre on the station bounds. Fit once per new view or changed bounds. Use initial zoom 14 for a single point or coincident stations. Panning and zooming remain free after the initial fit. Switching tabs or moving the map never requests location or repeats the fuel search. The original [device check](NOTES.md#debug-map-camera) found incorrect framing for municipality results. Nearby framing and the empty state worked in the reported cases.
+
+Both searches use [one set of bounds](DATA_SOURCES.md#station-camera). A distant eligible station can widen the initial view. The municipal filter determines eligibility before the fit. There is no separate expansion action, isolated-station warning or diagnostic panel. The exclusion counts, partial coverage warnings and retry action remain available when applicable.
+
+**Price markers, step 3C.** The heading identifies the fuel and service choice. Every projected station in the viewport gets a dot at its actual position. Its [price label](DATA_SOURCES.md#local-station-prices) shows the lowest available price for the selected fuel and service filter. With “Entrambi”, “Minimo per impianto” means the lowest matching offer at each station. Use three decimal places and €/kg for methane or €/l for the other fuels. A white dash on grey indicates a missing price. Prices belong to the displayed search, including restored results. Use “Lista” for full station details and offer validity dates.
+
+When space is limited, give the selected label priority, then prefer lower prices. Pan or zoom in to separate nearby labels. Labels can hide other dots. Tap coincident dots to choose between stations, or use “Lista” if a marker is obscured. The initial view can contain more stations than there is room for price labels. See the [original price checks](NOTES.md#debug-map-price-markers) and [current device checks](NOTES.md#verification-commands).
+
+**Station selection, step 3D.** Tap an individual price or an isolated station dot to select it. A navy and white outline highlights the label and a ring marks the point. The price, colour and any minimum star stay unchanged. Tap another station to switch, or tap the selection again or empty space to clear it. A visible price takes precedence over dots beneath it. The blue position reference is never a station target. [Selection](DATA_SOURCES.md#map-station-selection) stays with the marker during pan and zoom and resets on replacement of the results or recreation of the preview. Back still returns to “Lista”. The list keeps its own detail view.
+
+**Station card, step 3E follow-up.** Selecting a station slides a [scrollable sheet](DATA_SOURCES.md#map-station-card) up from the bottom of the map just above navigation. The camera stays in place. The sheet can cover a low marker. Pan the exposed map or close the sheet to see it again. The sheet uses the list title, address when available and last station communication time.
+
+Show the matching prices in large coloured badges with units and service labels, cheapest first. The first uses the marker colour and minimum star. “Entrambi” appears only when the returned offers include both self-service and attended service. An unspecified service keeps its own label. Missing prices follow known ones and appear on grey. Use the same missing price and date messages as the list.
+
+Drag the handle down or tap the close icon to clear selection. The original tap shortcuts still work. Switching stations replaces the sheet. The full-width “Indicazioni” button with an arrow opens an external app with the station coordinates. A missing handler shows the existing error. If Android stops the preview, returning starts a fresh preview without a selection.
+
+Keep compact [linked credits](DATA_SOURCES.md#map-attribution) for © OpenMapTiles and © OpenStreetMap at the upper right edge of the map, including with a station sheet open. Allow wrapping with larger text. Provide offline access to the [style notices](../app/src/debug/assets/map/NOTICE.txt) from the map credits in Settings. Keep fuel data attribution separate. Make the same privacy information available in “Impostazioni”. If the basemap cannot load, explain the failure and keep the list, saved search and external directions available. [Privacy and network proposal](DATA_SOURCES.md#map-network-and-storage-proposal)
 
 ### Settings
 
@@ -124,13 +174,18 @@ Keep the map credits visible, including when a station card is open. Explain the
 | Theme | System, light, dark | System |
 | Preferred fuel | Petrol, diesel, LPG, methane | Petrol |
 | Nearby radius | 5, 10, 15, 20, 50 km | 10 km |
-| Service mode | Both, self-service, full-service | Both |
+| Service mode | Both, self-service, full-service | Both, except “Servito” for LPG |
 
-Changes save automatically using [Preferences DataStore](DATA_SOURCES.md#settings-storage). The theme changes as soon as the save succeeds. A read failure offers “Riprova”. A write failure keeps the confirmed value and displays an error on that row. Selecting a value again retries the write. The app waits for the first settings read before offering a search. On a read error the initial defaults remain available and the user can retry in Settings.
+The service dropdown edits the LPG preference when the preferred fuel is LPG. It starts at “Servito”, including on existing installations. Selecting “Self-service” or “Entrambi” here saves that choice for future LPG searches. Switching back to petrol, diesel or methane shows the separate general preference. A manual override in either search form affects only the search.
 
-- A fresh municipality form uses the preferred fuel and service mode. Editing the town after a search starts a new query. A manual selection on the pending form takes priority for that field, even when made before typing the town.
-- A new “Vicino a me” search starts from the municipality screen. Returning there from nearby results resets the radius to the latest preference. The nearby sort order remains a session choice.
-- Refreshing an open search or retrying it uses its displayed filters. A settings change never submits a request, starts a location lookup or overwrites Room. Current and restored results, including empty lists, retain their filters and acquisition time.
+Changes save automatically using [Preferences DataStore](DATA_SOURCES.md#settings-storage). The autosave notice stays in place during a search reset. A progress bar appears in the gap above it only for resets lasting longer than 300 ms. The theme changes as soon as the save succeeds. A read failure offers “Riprova”. A write failure keeps the confirmed value and displays an error on that row. Selecting a value again retries the write. The app waits for the first settings read before offering a search. If the first read fails, the municipality form explains that the saved search is unavailable. The user can submit new searches with the initial defaults or tap “Riprova” in Settings. List and Map cannot show the previous search, even if an identical municipality search fails offline.
+
+If the retry confirms that no reset is pending, restore the saved search when the initial form is untouched and the nearby form is closed. Keep an active search or draft in place. In a municipality draft, apply recovered preferences only to fuel and service fields the user has left unchanged. An open nearby form keeps its displayed fuel, service mode and radius. Reopening it uses the recovered preferences and any manual municipality choices. A confirmed pending reset takes priority and clears both forms and Room.
+
+- Saving a different preferred fuel, service mode (including LPG) or nearby radius clears both forms, current results in List and Map, and the offline search, including an empty one. This also applies when changing the radius during a municipality search.
+- The active form stays open with the new defaults. The municipality field is empty. Nearby search returns to price order with the preferred radius and no location reference. A new search or location lookup requires explicit submission.
+- Changing the theme or map notice, reselecting a value or failing to save a preference preserves the search. A manual filter in List affects only that search.
+- During the [reset](DATA_SOURCES.md#search-reset), Settings stays visible even if another preference read fails or the user retries it. If clearing fails, “Riprova” retries it. An interrupted reset resumes on startup before List or Map can show the previous results.
 
 “Informazioni” appears below the preferences, including when a settings read fails. It shows the app name and installed version name, or “Versione di sviluppo” when unavailable, with links to the source repository and GPL-3.0-or-later license. It credits MIMIT for Osservaprezzi carburanti and the administrative registries, and ISTAT for the municipality catalogue and administrative boundaries. The descriptions are available offline. Tapping a link opens the external handler. If Android cannot open the link, the app displays a message. See the [MIMIT reuse findings](DATA_SOURCES.md#published-api-examples-and-current-portal-service) and the bundled [catalogue](../app/src/main/assets/municipalities/NOTICE.txt) and [boundary](../app/src/main/assets/nearby/NOTICE.txt) notices.
 

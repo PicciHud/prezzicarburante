@@ -24,9 +24,14 @@ import com.dado.prezzicarburante.data.settings.PreferredServiceMode
 import com.dado.prezzicarburante.data.settings.ThemePreference
 import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.ServiceMode
+import kotlinx.coroutines.delay
 
 @Composable
-internal fun SettingsScreen(state: SettingsState, viewModel: SettingsViewModel) {
+internal fun SettingsScreen(
+    state: SettingsState,
+    viewModel: SettingsViewModel,
+    mapInformation: (@Composable () -> Unit)? = null,
+) {
     Column(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -34,11 +39,15 @@ internal fun SettingsScreen(state: SettingsState, viewModel: SettingsViewModel) 
         Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.headlineMedium)
         when (state.status) {
             SettingsStatus.Loading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+            SettingsStatus.ResetError -> {
+                SettingsError(R.string.settings_reset_error)
+                Button(onClick = viewModel::retryReset) { Text(stringResource(R.string.search_retry)) }
+            }
             SettingsStatus.ReadError -> {
                 SettingsError(R.string.settings_read_error)
                 Button(onClick = viewModel::retryRead) { Text(stringResource(R.string.search_retry)) }
             }
-            SettingsStatus.Ready -> {
+            SettingsStatus.Ready, SettingsStatus.Resetting -> {
                 val settings = checkNotNull(state.settings)
                 SettingsGroup(R.string.settings_appearance) {
                     PreferenceRow(
@@ -66,21 +75,46 @@ internal fun SettingsScreen(state: SettingsState, viewModel: SettingsViewModel) 
                         { stringResource(R.string.nearby_radius_km, it) }, viewModel::changeRadius,
                     )
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                    PreferenceRow(
-                        R.string.settings_mode, settings.mode, PreferredServiceMode.entries,
-                        SettingsField.Mode in state.writeErrors, { mode ->
-                            stringResource(ServiceMode.entries.single { it.code == mode.code }.label)
-                        }, viewModel::changeMode,
-                    )
+                    val lpg = settings.fuel == PreferredFuel.Lpg
+                    val field = if (lpg) SettingsField.LpgMode else SettingsField.Mode
+                    key(field) {
+                        PreferenceRow(
+                            R.string.settings_mode,
+                            if (lpg) settings.lpgMode else settings.mode,
+                            PreferredServiceMode.entries,
+                            field in state.writeErrors,
+                            { mode -> stringResource(ServiceMode.entries.single { it.code == mode.code }.label) },
+                            if (lpg) viewModel::changeLpgMode else viewModel::changeMode,
+                        )
+                    }
                 }
-                Text(
-                    stringResource(R.string.settings_autosave),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                AutosaveNotice(resetting = state.status == SettingsStatus.Resetting)
             }
         }
-        SettingsGroup(R.string.about_heading) { AboutContent() }
+        SettingsGroup(R.string.about_heading) {
+            AboutContent()
+            mapInformation?.invoke()
+        }
+    }
+}
+
+@Composable
+private fun AutosaveNotice(resetting: Boolean) {
+    Box(Modifier.fillMaxWidth()) {
+        Text(
+            stringResource(R.string.settings_autosave),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (resetting) {
+            // Use the existing gap above the notice only for longer resets.
+            var showProgress by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                delay(300)
+                showProgress = true
+            }
+            if (showProgress) LinearProgressIndicator(Modifier.fillMaxWidth().offset(y = (-12).dp))
+        }
     }
 }
 

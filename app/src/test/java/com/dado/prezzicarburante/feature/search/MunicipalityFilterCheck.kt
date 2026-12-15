@@ -1,0 +1,72 @@
+package com.dado.prezzicarburante.feature.search
+
+import com.dado.prezzicarburante.data.mimit.OspzJsonReader
+import com.dado.prezzicarburante.data.mimit.StationCoordinates
+import com.dado.prezzicarburante.data.municipality.MunicipalityBoundary
+import com.dado.prezzicarburante.data.municipality.MunicipalityBoundaryReader
+import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
+import java.io.File
+import java.io.IOException
+import java.io.RandomAccessFile
+import java.time.Instant
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
+
+internal object MunicipalityFilterCheck {
+    @JvmStatic
+    fun main(args: Array<String>) = runBlocking {
+        val dir = File(args[0])
+        val catalogue = dir.resolve("catalogue.json").inputStream().use { MunicipalityCatalogue.read(it) }
+        fun form(code: String) = SearchForm(selected = checkNotNull(catalogue.findByIstatCode(code)))
+        val rows = OspzJsonReader.readArea(File(args[1]).readText())
+        val offers = SearchFuel.Petrol.matchingStations(rows, ServiceMode.Both)
+        val station = offers.single { it.id == 30892L }
+        val arese = form("015009")
+        RandomAccessFile(dir.resolve("boundaries.mcb"), "r").use { file ->
+            val reader = MunicipalityBoundaryReader(file.length()) { offset, count ->
+                file.seek(offset.toLong())
+                ByteArray(count).also { file.readFully(it) }
+            }
+            // Exercise the filter on a wider fixture. Production passes only the requested town rows.
+            var reads = 0
+            val result = arese.withCheckedStations(offers) { code ->
+                reads++
+                reader.read(code)
+            }
+            val ids = setOf(12065L, 30892L, 37165L)
+            check(reads == 1 && result.stations == offers.filter { it.id in ids })
+            check(result.stations?.size == 3 && !result.allExcluded)
+            val outside = station.copy(location = StationCoordinates(45.82927, 13.331759))
+            val zero = station.copy(location = StationCoordinates(0.0, 0.0))
+            val missing = station.copy(location = null)
+            val udine = form("030129")
+            val inside = station.copy(location = StationCoordinates(46.02313061916407, 13.2724928855896))
+            val mixed = udine.withCheckedStations(listOf(outside, inside, zero, missing), loadBoundary = reader::read)
+            check(mixed.stations == listOf(inside) && mixed.exclusions == MunicipalityExclusions(1, 2))
+            val old = mixed.copy(savedAt = Instant.EPOCH)
+            val excluded = old.withCheckedStations(listOf(outside, missing), loadBoundary = reader::read)
+            check(excluded.allExcluded && excluded.exclusions == MunicipalityExclusions(1, 1))
+            check(excluded.savedAt == null && excluded.status == SearchStatus.Idle)
+            val empty = old.withCheckedStations(emptyList()) { error("No points to classify") }
+            check(empty == udine.copy(stations = emptyList()) && !empty.allExcluded)
+            val failed = old.withCheckedStations(listOf(inside)) { throw IOException() }
+            check(failed == udine.copy(status = SearchStatus.BoundaryError))
+            try {
+                old.withCheckedStations(listOf(inside)) { throw CancellationException() }
+                error("Cancellation swallowed")
+            } catch (_: CancellationException) {
+                // Expected.
+            }
+        }
+
+        // Place the projected Arese reference exactly on an edge, then one millimetre outside.
+        fun edge(x: Long): MunicipalityBoundary {
+            val y = 5045359377L
+            val ring = longArrayOf(x, y - 10, x, y + 10, x + 10, y + 10, x + 10, y - 10, x, y - 10)
+            return MunicipalityBoundary(listOf(listOf(ring)))
+        }
+        check(arese.withCheckedStations(listOf(station)) { edge(504159000L) }.stations == listOf(station))
+        check(arese.withCheckedStations(listOf(station)) { edge(504159001L) }.allExcluded)
+        println("Offline municipality checks passed for eligibility, boundaries, exclusions, errors and cancellation.")
+    }
+}

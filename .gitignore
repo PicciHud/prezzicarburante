@@ -1,7 +1,74 @@
+# Android Studio, Gradle and Kotlin
 .gradle/
 .kotlin/
 .idea/
 build/
-local.properties
 *.iml
 *.hprof
+
+# Local configuration and credentials
+local.properties
+local.*.properties
+*.local.properties
+*.local.json
+.env
+.env.*
+*.env
+.netrc
+credentials/
+credentials.*
+*.credentials.json
+*-credentials.json
+*_credentials.json
+secrets/
+secrets.*
+*.secrets.properties
+service-account*.json
+google-services.json
+
+# Signing material and private keys
+*.jks
+*.jks.*
+*.keystore
+*.keystore.*
+*.p12
+*.pfx
+*.pkcs12
+*.pem
+*.key
+*.pk8
+*.p8
+key.properties
+keystore.properties
+signing.properties
+
+# Logs, device captures and local scanner reports
+*.log
+*.log.*
+logs/
+*.logcat
+*.logcat.*
+[Ll]ogcat/
+[Ll]ogcat*.txt
+*-[Ll]ogcat*.txt
+*_[Ll]ogcat*.txt
+bugreport*.txt
+bugreport*.zip
+gitleaks-report.*
+
+# SQLite databases, journals and app preferences
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+shared_prefs/
+*.preferences_pb
+*.preferences_pb.*
+
+# Android packages and signing sidecars
+*.apk
+*.apks
+*.aab
+*.idsig

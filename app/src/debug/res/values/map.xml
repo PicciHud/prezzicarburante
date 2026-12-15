@@ -1,0 +1,50 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="it">
+    <string name="nav_map">Mappa</string>
+    <string name="map_show_station">Mostra sulla mappa</string>
+    <string name="map_selected_station">Selezionato sulla mappa</string>
+    <string name="map_preview">Anteprima mappa</string>
+    <string name="map_price_title">%1$s · %2$s</string>
+    <string name="map_minimum">Minimo per impianto</string>
+    <string name="map_lowest_price">★ %1$s</string>
+    <plurals name="map_group_title">
+        <item quantity="one">%1$d distributore</item>
+        <item quantity="many">%1$d distributori</item>
+        <item quantity="other">%1$d distributori</item>
+    </plurals>
+    <string name="map_price_missing">—</string>
+    <string name="map_search_area">Area della ricerca</string>
+    <string name="map_start_search">Per vedere la zona degli impianti, esegui una ricerca in Lista.</string>
+    <string name="map_no_locations">Nessun impianto nei risultati ha coordinate utilizzabili sulla mappa. Puoi consultarli in Lista.</string>
+    <string name="map_some_missing">Alcuni impianti sono visibili solo in Lista perché mancano coordinate utilizzabili.</string>
+    <string name="map_incomplete">Nessun impianto da inquadrare nei dati ricevuti.</string>
+    <string name="map_notice_title">Mappa online</string>
+    <string name="map_notice">OpenFreeMap e la sua rete vedono il tuo indirizzo IP e possono dedurre zona e zoom. Con «Vicino a me» la zona può rivelare dove ti trovi. Le coordinate GPS restano sul dispositivo.</string>
+    <string name="map_trial">La stella su verde scuro indica il prezzo più basso della ricerca, anche a pari merito. Salendo di prezzo si passa dal verde chiaro al giallo e poi all’arancione. Il trattino su sfondo grigio indica un prezzo mancante. Con «Entrambi» vedi il minimo per impianto.\n\nTocca un prezzo o un punto per vedere le offerte. Se tocchi più punti vicini, scegli il distributore nell’elenco ordinato per prezzo. Ingrandisci la mappa per distinguere i punti. «Indicazioni» apre un’app esterna con le coordinate dell’impianto. Per chiudere, trascina la maniglia verso il basso o tocca la X, lo stesso impianto o uno spazio libero.</string>
+    <string name="map_decision">Puoi cambiare scelta in Impostazioni.</string>
+    <string name="map_continue">Apri per questa sessione</string>
+    <string name="map_remember">Apri e non mostrare più</string>
+    <string name="map_read_error">Impossibile leggere la scelta salvata.</string>
+    <string name="map_write_error">Scelta non salvata. Riprova o apri per questa sessione.</string>
+    <string name="map_reset_error">Scelta non cancellata. Riprova prima di chiudere l’app.</string>
+    <string name="map_recentre">Ricentra sulla posizione della ricerca</string>
+    <string name="map_recentre_approximate">Ricentra sulla posizione approssimativa della ricerca</string>
+    <string name="map_restored_position">La posizione di partenza non viene salvata.</string>
+    <string name="map_reset">Richiedi conferma al prossimo accesso</string>
+    <string name="map_back">Torna alla lista</string>
+    <string name="map_loading">Caricamento della mappa…</string>
+    <string name="map_failed">Mappa non disponibile</string>
+    <string name="map_failure_detail">Non è stato possibile caricare la mappa. Puoi riprovare o tornare alla lista. La ricerca salvata resta disponibile.</string>
+    <string name="map_policy">Privacy di OpenFreeMap</string>
+    <string name="map_notices">Licenze</string>
+    <string name="map_notices_error">Impossibile leggere le licenze della mappa.</string>
+    <string name="map_credits">Attribuzioni della mappa</string>
+    <string name="map_credits_description">OpenFreeMap fornisce la mappa basata sullo schema OpenMapTiles e sui dati di OpenStreetMap (ODbL).</string>
+    <string name="map_osm_short" translatable="false">© OpenStreetMap</string>
+    <string name="map_provider" translatable="false">OpenFreeMap</string>
+    <string name="map_tiles" translatable="false">© OpenMapTiles</string>
+    <string name="map_osm" translatable="false">© OpenStreetMap contributors</string>
+    <string name="map_provider_url" translatable="false">https://openfreemap.org/</string>
+    <string name="map_tiles_url" translatable="false">https://openmaptiles.org/</string>
+    <string name="map_osm_url" translatable="false">https://www.openstreetmap.org/copyright</string>
+    <string name="map_policy_url" translatable="false">https://openfreemap.org/privacy/</string>
+</resources>

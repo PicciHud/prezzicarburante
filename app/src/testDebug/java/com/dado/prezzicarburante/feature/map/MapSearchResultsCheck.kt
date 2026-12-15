@@ -1,0 +1,592 @@
+package com.dado.prezzicarburante.feature.map
+
+import com.dado.prezzicarburante.R
+import com.dado.prezzicarburante.data.mimit.OspzJsonReader
+import com.dado.prezzicarburante.data.mimit.OspzStation
+import com.dado.prezzicarburante.data.mimit.StationCoordinates
+import com.dado.prezzicarburante.data.municipality.MunicipalityBoundary
+import com.dado.prezzicarburante.data.municipality.MunicipalityPosition
+import com.dado.prezzicarburante.feature.search.MunicipalityExclusions
+import com.dado.prezzicarburante.feature.search.NearbyForm
+import com.dado.prezzicarburante.feature.search.NearbySort
+import com.dado.prezzicarburante.feature.search.NearbyStatus
+import com.dado.prezzicarburante.feature.search.SearchForm
+import com.dado.prezzicarburante.feature.search.SearchFuel
+import com.dado.prezzicarburante.feature.search.SearchOrigin
+import com.dado.prezzicarburante.feature.search.SearchStatus
+import com.dado.prezzicarburante.feature.search.ServiceMode
+import com.dado.prezzicarburante.feature.search.filterNearbyStations
+import java.io.File
+import kotlin.math.abs
+import kotlin.math.ln
+import kotlin.math.pow
+import kotlin.math.sin
+
+object MapSearchResultsCheck {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        val directory = File(args.single())
+        fun read(province: String) = OspzJsonReader.readArea(directory.resolve("$province.json").readText())
+        val milan = read("MI")
+        val partial = milan + read("MB")
+        val town = checkMunicipality(milan)
+        checkNearby(town, partial, partial + read("VA"))
+        checkFraming(milan.take(7))
+        checkPrices(milan)
+        checkLayout()
+        checkSelection()
+        checkAmbiguousTaps()
+        checkCentre(town)
+        println("Offline map results passed for active lists, coverage, reference points, centred bounds, prices, colours, contrast, label placement, ambiguous taps, selection, station cards and both selection directions.")
+    }
+
+    private fun checkCamera(results: MapSearchResults, centre: StationCoordinates) {
+        val original = checkNotNull(results.mapArea())
+        val area = checkNotNull(results.cameraArea())
+        check(area.west <= original.west && area.east >= original.east)
+        check(area.south <= original.south && area.north >= original.north)
+        fun projected(latitude: Double): Double {
+            val s = sin(Math.toRadians(latitude))
+            return ln((1 + s) / (1 - s)) / 2
+        }
+        check(abs((area.east + area.west) / 2 - centre.longitude) < 1e-10)
+        check(abs((projected(area.north) + projected(area.south)) / 2 - projected(centre.latitude)) < 1e-10)
+    }
+
+    private fun checkCentre(town: SearchForm) {
+        // Synthetic rings around the public Arese probe, including a hole around the centroid.
+        val x = 504159000L
+        val y = 5045359377L
+        fun ring(r: Long) = longArrayOf(
+            x - r, y - r, x - r, y + r, x + r, y + r, x + r, y - r, x - r, y - r,
+        )
+        val solid = MunicipalityBoundary(listOf(listOf(ring(1000000))))
+        val centre = checkNotNull(municipalityCentre(solid))
+        check(solid.classify(centre) == MunicipalityPosition.Inside)
+        val hole = longArrayOf(x, y - 100000, x + 100000, y, x, y + 100000, x - 100000, y, x, y - 100000)
+        val cut = MunicipalityBoundary(listOf(listOf(ring(1000000), hole)))
+        check(cut.classify(centre) == MunicipalityPosition.Outside)
+        val fallback = checkNotNull(municipalityCentre(cut))
+        check(cut.classify(fallback) == MunicipalityPosition.Inside)
+        val current = checkNotNull(mapSearchResults(town.copy(municipalityCentre = centre), NearbyForm()))
+        check(current.reference == null && current.municipalityCentre == centre)
+        check(current.priceMarkers() == checkNotNull(mapSearchResults(town, NearbyForm())).priceMarkers())
+        val one = current.copy(stations = listOf(current.stations.first().copy(location = fallback)))
+        val bounds = MapArea(
+            maxOf(centre.latitude, fallback.latitude), maxOf(centre.longitude, fallback.longitude),
+            minOf(centre.latitude, fallback.latitude), minOf(centre.longitude, fallback.longitude),
+        )
+        check(!bounds.singlePoint && one.mapArea() == bounds)
+        checkCamera(one, centre)
+        val empty = town.copy(municipalityCentre = centre, stations = emptyList())
+        val noStations = checkNotNull(mapSearchResults(empty, NearbyForm()))
+        check(noStations.reference == null && noStations.municipalityCentre == null && noStations.mapArea() == null)
+        check(mapSearchResults(town, NearbyForm(status = NearbyStatus.Idle)) == null)
+    }
+
+    private fun checkPrices(sample: List<OspzStation>) {
+        val station = sample.first()
+        val self = station.fuels.single { it.isSelf == true }
+        val served = station.fuels.single { it.isSelf == false }
+        val selfPrice = checkNotNull(self.price).value
+        val servedPrice = checkNotNull(served.price).value
+        check(selfPrice != servedPrice)
+        fun markers(
+            mode: ServiceMode, rows: List<OspzStation> = listOf(station), fuel: SearchFuel = SearchFuel.Petrol,
+        ) = checkNotNull(mapSearchResults(SearchForm(fuel = fuel, mode = mode, stations = rows), NearbyForm()))
+            .priceMarkers()
+
+        check(markers(ServiceMode.Both).single().thousandths == minOf(selfPrice, servedPrice))
+        check(markers(ServiceMode.Self).single().thousandths == selfPrice)
+        check(markers(ServiceMode.Served).single().thousandths == servedPrice)
+        check(markers(ServiceMode.Both, fuel = SearchFuel.Diesel).isEmpty())
+        val unknown = station.copy(fuels = listOf(self.copy(isSelf = null)))
+        check(markers(ServiceMode.Both, listOf(unknown)).single().thousandths == selfPrice)
+        check(markers(ServiceMode.Self, listOf(unknown)).isEmpty())
+        val noSelf = station.copy(fuels = listOf(self.copy(price = null), served))
+        check(markers(ServiceMode.Both, listOf(noSelf)).single().thousandths == servedPrice)
+        check(markers(ServiceMode.Self, listOf(noSelf)).single().thousandths == null)
+        val unavailable = sample[1].copy(fuels = listOf(self.copy(price = null)))
+        val tied = sample[2].copy(fuels = station.fuels)
+        val rows = listOf(unavailable, station, tied)
+        val sorted = markers(ServiceMode.Both, rows)
+        check(sorted == markers(ServiceMode.Both, rows.reversed()))
+        check(sorted.map { it.id } == listOf(station.id, tied.id).sorted() + unavailable.id)
+        val styles = sorted.priceStyles()
+        check(styles[0].isMinimum && styles[0] == styles[1])
+        check(!styles[2].isMinimum && styles[2].background == 0xFF454C52.toInt())
+        checkPriceScale(sorted.first(), styles[2])
+
+        val form = SearchForm(fuel = SearchFuel.Petrol, mode = ServiceMode.Both, stations = rows)
+        val results = checkNotNull(mapSearchResults(form, NearbyForm()))
+        check(canShowOnMap(form, NearbyForm(), unavailable.id))
+        check(!canShowOnMap(form.copy(stations = rows + unavailable), NearbyForm(), unavailable.id))
+        check(!canShowOnMap(form.copy(fuel = SearchFuel.Diesel), NearbyForm(), station.id))
+        check(!canShowOnMap(form.copy(mode = ServiceMode.Served), NearbyForm(), unavailable.id))
+        check(results.markerIndexFor(sorted, unavailable.id) == sorted.lastIndex)
+        check(results.markerIndexFor(sorted.dropLast(1), unavailable.id) == null)
+        check(results.markerIndexFor(sorted + sorted.last(), unavailable.id) == null)
+        val stale = sorted.last().copy(point = StationCoordinates(0.0, 0.0))
+        check(results.markerIndexFor(listOf(stale), unavailable.id) == null)
+        // Identical projections keep both minimum ties and the missing price selectable in order.
+        val selection = MarkerSelection(sorted.size)
+        for (i in sorted.indices) selection.dot(i, 50f, 50f)
+        check(selection.tap(50f, 50f, 24f))
+        val members = selection.picked.map { checkNotNull(results.stationFor(sorted[it])) }
+        check(members.map { it.id } == sorted.map { it.id })
+        check(members.map { it.fuels.first().price?.value } == sorted.map { it.thousandths })
+        // Only a validated individual card can return to List, including a missing-price station.
+        check(results.listSelection(sorted, selection.picked) == null)
+        check(!selection.selectFromList(0))
+        check(selection.choose(sorted.lastIndex))
+        val selected = checkNotNull(results.listSelection(sorted, selection.picked))
+        check(selected.stationId == unavailable.id && selected.rowIndex(form, NearbyForm()) == 0)
+        check(selected.rowIndex(form.copy(stations = rows + unavailable), NearbyForm()) == null)
+        check(selected.rowIndex(form.copy(status = SearchStatus.Loading), NearbyForm()) == null)
+        check(selected.rowIndex(SearchForm(), NearbyForm()) == null)
+        check(selected.rowIndex(form, NearbyForm(status = NearbyStatus.Idle)) == null)
+        check(results.copy(stations = listOf(station)).listSelection(sorted, selection.picked) == null)
+        check(results.listSelection(sorted, listOf(sorted.size)) == null)
+        selection.clear()
+        check(results.listSelection(sorted, selection.picked) == null)
+        check(!selection.selectFromList(-1) && !selection.selectFromList(sorted.size))
+        check(selection.selectFromList(sorted.lastIndex))
+        check(selection.indexAt(0) == sorted.lastIndex && selection.selected == sorted.lastIndex)
+        check(!selection.selectFromList(0))
+        check(selection.tap(50f, 50f, 24f) && selection.picked.isEmpty())
+        val marker = sorted.single { it.id == station.id }
+        val ordered = listOf(self, served).sortedBy { checkNotNull(it.price).value }
+        check(results.stationFor(marker) == station.copy(fuels = ordered))
+        check(results.stationFor(sorted.last()) == unavailable)
+        check(results.copy(stations = rows.reversed()).stationFor(marker) == results.stationFor(marker))
+        check(results.copy(stations = listOf(tied)).stationFor(marker) == null)
+        check(results.copy(stations = listOf(station, station)).stationFor(marker) == null)
+        check(results.stationFor(marker.copy(point = StationCoordinates(0.0, 0.0))) == null)
+        check(results.stationFor(marker.copy(thousandths = null)) == null)
+        check(results.copy(fuel = SearchFuel.Diesel).stationFor(marker) == null)
+        val selfOnly = results.copy(mode = ServiceMode.Self)
+        val servedOnly = results.copy(mode = ServiceMode.Served)
+        check(selfOnly.stationFor(marker.copy(thousandths = selfPrice))?.fuels == listOf(self))
+        check(servedOnly.stationFor(marker.copy(thousandths = servedPrice))?.fuels == listOf(served))
+        val mixed = results.copy(stations = listOf(noSelf.copy(address = null, insertDate = null)))
+        val card = checkNotNull(mixed.stationFor(mixed.priceMarkers().single()))
+        check(card.address == null && card.insertDate == null && card.fuels == listOf(served, self.copy(price = null)))
+        val unspecified = results.copy(stations = listOf(unknown))
+        check(unspecified.stationFor(unspecified.priceMarkers().single()) == unknown)
+        check(station.hasBothModes() && card.hasBothModes())
+        check(!unknown.hasBothModes() && !unavailable.hasBothModes())
+        check(!station.copy(fuels = listOf(self, self)).hasBothModes())
+        check(!station.copy(fuels = listOf(served, self.copy(isSelf = null))).hasBothModes())
+        val sheetScale = MarkerPriceScale(sorted)
+        check(sheetScale.style(ordered.first().price?.value) == styles.first())
+        check(sheetScale.style(ordered.last().price?.value).background == 0xFFFF923D.toInt())
+        check(sheetScale.style(null) == styles.last())
+
+        val format = MarkerPriceFormat()
+        for (price in listOf(selfPrice, servedPrice)) {
+            check(format.amount(price) == "${price / 1000},${(price % 1000).toString().padStart(3, '0')}")
+        }
+        for (fuel in SearchFuel.entries) {
+            val unit = if (fuel == SearchFuel.Methane) R.string.price_per_kg else R.string.price_per_litre
+            check(fuel.priceFormat == unit)
+        }
+    }
+
+    private fun checkPriceScale(marker: MapPriceMarker, missing: MarkerStyle) {
+        fun at(value: Long?) = marker.copy(thousandths = value)
+        check(emptyList<MapPriceMarker>().priceStyles().isEmpty())
+        check(listOf(at(null), at(null)).priceStyles() == listOf(missing, missing))
+        val minimum = listOf(marker).priceStyles().single()
+        check(minimum.isMinimum && minimum.background == 0xFF00643E.toInt())
+
+        // Synthetic offsets exercise the entire scale and integer precision near the price limit.
+        val base = Long.MAX_VALUE - 1000L
+        val samples = (0..1000).map { at(base + it) }
+        val scale = samples.priceStyles()
+        check(scale.first() == minimum && scale.drop(1).none { it.isMinimum })
+        check(scale[1].background == 0xFF84D68A.toInt())
+        check(scale[250].background == 0xFFC2D96E.toInt())
+        check(scale[500].background == 0xFFFFDC52.toInt())
+        check(scale[750].background == 0xFFFFB748.toInt())
+        check(scale.last().background == 0xFFFF923D.toInt())
+        val sheet = MarkerPriceScale(listOf(samples.first(), samples[500]))
+        check(sheet.style(base) == minimum)
+        check(sheet.style(base + 250) == scale[500])
+        check(sheet.style(base + 750) == scale.last())
+        check(MarkerPriceScale(listOf(at(null))).style(null) == missing)
+        val mixed = listOf(samples.last(), samples[250], samples.first(), at(null), samples.first(), samples[750])
+        val expected = listOf(scale.last(), scale[250], minimum, missing, minimum, scale[750])
+        check(mixed.priceStyles() == expected)
+        check(mixed.reversed().priceStyles() == expected.reversed())
+        check(samples.takeLast(2).priceStyles() == listOf(minimum, scale.last()))
+
+        fun luminance(color: Int): Double {
+            check((color ushr 24) == 255)
+            fun linear(shift: Int): Double {
+                val channel = ((color ushr shift) and 255) / 255.0
+                return if (channel <= 0.04045) channel / 12.92 else ((channel + 0.055) / 1.055).pow(2.4)
+            }
+            return 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
+        }
+        for (style in scale + missing) {
+            val text = luminance(style.foreground)
+            val fill = luminance(style.background)
+            check((maxOf(text, fill) + 0.05) / (minOf(text, fill) + 0.05) >= 4.5)
+        }
+    }
+
+    private fun checkLayout() {
+        val layout = MarkerLayout(4)
+        fun place(x: Float, y: Float, width: Float = 60f) =
+            layout.place(x, y, width, 20f, 5f, 200f, 100f)
+        layout.reservePoint(50f, 60f, 12f)
+        check(place(50f, 60f) && layout.top + 20f < 48f)
+        layout.reset()
+        check(place(50f, 60f) && layout.left == 20f && layout.top == 35f)
+        check(!place(50f, 60f) && !place(110f, 60f))
+        check(place(115f, 60f))
+        check(!place(-1f, 50f) && !place(100f, Float.NaN) && !place(100f, 101f))
+        layout.reset()
+        check(place(50f, 60f))
+        check(place(199f, 3f) && layout.left == 135f && layout.top == 8f)
+        check(place(1f, 99f) && layout.left == 5f)
+        check(!place(100f, 50f, width = 199f))
+        layout.reset()
+        check(layout.place(50f, 60f, 60f, 20f, 6f, 200f, 100f, anchorGap = 16f))
+        check(layout.top == 24f)
+        layout.reset()
+        check(layout.place(50f, 5f, 60f, 20f, 6f, 200f, 100f, anchorGap = 16f))
+        check(layout.top == 21f)
+    }
+
+    private fun checkSelection() {
+        val selection = MarkerSelection(4)
+        fun tap(x: Float, y: Float, expected: Int) {
+            val changed = selection.selected != expected
+            check(selection.tap(x, y, 24f) == changed && selection.selected == expected)
+            val order = (0..3).map(selection::indexAt)
+            check(order.sorted() == (0..3).toList())
+            if (expected >= 0) check(order.first() == expected)
+            check(order.filter { it != expected } == (0..3).filter { it != expected })
+        }
+
+        tap(10f, 10f, -1)
+        selection.dot(0, 40f, 60f)
+        selection.dot(1, 80f, 60f)
+        selection.dot(2, 40f, 45f)
+        selection.label(0, 10f, 34f, 70f, 54f)
+        tap(40f, 45f, 0) // The visible label covers the third dot.
+        check(!selection.takeListFocus(0, 200))
+        tap(10f, 34f, -1) // Tap the same price again.
+        tap(40f, 25f, -1) // The covered dot cannot win just outside that label.
+        check(selection.tap(60f, 60f, 24f))
+        check(selection.picked == listOf(0, 1) && selection.selected == -1)
+        check(selection.tap(61f, 60f, 24f) && selection.picked.isEmpty())
+        tap(80f, 60f, 1)
+        tap(104f, 60f, -1)
+        tap(104.1f, 60f, -1)
+        tap(104f, 60f, 1)
+        tap(Float.NaN, 60f, 1)
+        tap(150f, 60f, -1)
+
+        // Only a price that survived collision handling gets a label target.
+        selection.beginFrame()
+        val layout = MarkerLayout(2)
+        for (i in 0..1) {
+            val x = 70f + 25f * i
+            selection.dot(i, x, 80f)
+            if (layout.place(x, 80f, 60f, 20f, 6f, 200f, 120f)) {
+                selection.label(i, layout.left, layout.top, layout.left + 60f, layout.top + 20f)
+            }
+        }
+        tap(120f, 55f, -1)
+        tap(95f, 80f, 1) // The second dot is still visible and can take priority.
+        selection.beginFrame()
+        check(selection.selected == 1)
+        selection.dot(1, 150f, 100f)
+        tap(95f, 80f, -1) // Previous frame coordinates are gone.
+        tap(150f, 100f, 1)
+        selection.dot(0, 150f, 100f)
+        tap(150f, 100f, -1) // Selected dot was on top.
+        check(selection.tap(150f, 100f, 24f) && selection.picked == listOf(0, 1))
+        selection.clear()
+
+        selection.beginFrame()
+        selection.reference(90f, 90f, 15f)
+        selection.dot(3, 90f, 90f)
+        selection.label(3, 60f, 45f, 120f, 65f)
+        tap(90f, 90f, -1)
+        tap(90f, 110f, -1)
+        tap(90f, 55f, 3)
+        selection.clear()
+        check(selection.selected == -1 && selection.indexAt(0) == 0)
+        check(MarkerSelection(4).selected == -1)
+    }
+
+    private fun checkAmbiguousTaps() {
+        val selection = MarkerSelection(6)
+        selection.dot(0, 74f, 50f) // Exactly at the edge of the tap.
+        selection.dot(1, 50f, 50f)
+        selection.dot(2, 50f, 50f)
+        selection.dot(3, 74.1f, 50f)
+        selection.dot(4, 70f, 70f) // Outside the circular target.
+        selection.dot(5, 96f, 50f) // A neighbour of 0, outside the tap.
+        selection.label(1, 20f, 18f, 80f, 44f)
+        check(selection.tap(50f, 50f, 24f))
+        check(selection.picked == listOf(0, 1, 2) && selection.selected == -1)
+        check((0..5).map(selection::indexAt) == (0..5).toList())
+        check(!selection.choose(3) && selection.choose(2))
+        check(!selection.takeListFocus(2, 200))
+        check(selection.selected == 2 && selection.indexAt(0) == 2)
+        check(selection.tap(50f, 50f, 24f) && selection.picked.isEmpty())
+        check(!selection.choose(2))
+
+        // A visible label identifies one station, even if several dots are within reach.
+        check(selection.tap(50f, 43f, 24f) && selection.selected == 1)
+        check(selection.tap(50f, 43f, 24f) && selection.picked.isEmpty())
+        check(selection.tap(50f, 50f, 48f) && selection.picked == (0..5).toList())
+        check(selection.tap(50f, 43f, 24f) && selection.selected == 1)
+        selection.clear()
+
+        // Blue reference and a covering label exclude their hidden dots from nearby taps.
+        selection.beginFrame()
+        selection.reference(20f, 50f, 15f)
+        selection.dot(0, 20f, 50f)
+        selection.dot(1, 40f, 50f)
+        selection.dot(2, 60f, 50f)
+        selection.label(1, 55f, 45f, 90f, 55f)
+        check(!selection.tap(20f, 50f, 24f))
+        check(selection.tap(40f, 50f, 24f) && selection.selected == 1)
+        selection.clear()
+        selection.beginFrame()
+        selection.dot(4, 50f, 50f)
+        check(selection.tap(50f, 50f, 24f) && selection.selected == 4)
+        check(!selection.tap(Float.NaN, 50f, 24f) && selection.selected == 4)
+        check(selection.tap(150f, 150f, 24f) && selection.picked.isEmpty())
+    }
+
+    private fun checkFraming(sample: List<OspzStation>) {
+        fun town(points: List<StationCoordinates?>): MapSearchResults {
+            val rows = points.mapIndexed { i, point -> sample[i].copy(location = point) }
+            val form = SearchForm(stations = rows)
+            val results = checkNotNull(mapSearchResults(form, NearbyForm()))
+            check(form.stations == rows && rows.map { it.location } == points)
+            return results
+        }
+        fun east(longitude: Double) = StationCoordinates(45.0, longitude)
+        val origin = StationCoordinates(0.0, 0.0)
+        val zeroOnly = town(listOf(origin, origin, null))
+        check(zeroOnly.mapArea() == null && zeroOnly.missingLocationCount == 3)
+        check(zeroOnly.priceMarkers().isEmpty())
+        check(town(listOf(east(0.0), StationCoordinates(0.0, 9.0))).stations.size == 2)
+
+        val group = listOf(east(9.0), east(9.05), east(9.1), east(9.2))
+        val isolated = east(10.0)
+        val points = group + isolated
+        val mixed = town(points + listOf(origin, null))
+        // A single isolated station used to be left outside the initial fit.
+        val all = MapArea(45.0, 10.0, 45.0, 9.0)
+        check(mixed.mapArea() == all && mixed.cameraArea() == all)
+        val asymmetric = town(points + StationCoordinates(46.0, 9.1))
+        checkCamera(asymmetric.copy(municipalityCentre = east(9.05)), east(9.05))
+        val north = StationCoordinates(46.0, 10.0)
+        checkCamera(asymmetric.copy(municipalityCentre = north), north)
+        check(zeroOnly.cameraArea() == null)
+        check(mixed.stations.map { it.location } == points && mixed.missingLocationCount == 2)
+        check(mixed.priceMarkers().map { it.point }.toSet() == points.toSet())
+        check(mixed.copy(municipalityCentre = east(8.99)).mapArea() == all.copy(west = 8.99))
+        check(town(points.reversed()).mapArea() == all)
+        check(town(points + isolated).mapArea() == all)
+        check(town(List(4) { group.first() } + isolated).mapArea() == all)
+        check(town(List(5) { group.first() }).mapArea() == all.copy(east = 9.0))
+
+        for (point in listOf(east(8.0), isolated, StationCoordinates(46.0, 9.1), StationCoordinates(44.0, 9.1))) {
+            val area = checkNotNull(town(group + point).mapArea())
+            check(point.latitude in area.south..area.north && point.longitude in area.west..area.east)
+        }
+    }
+
+    private fun checkMunicipality(sample: List<OspzStation>): SearchForm {
+        val hidden = NearbyForm()
+        check(mapSearchResults(SearchForm(), hidden) == null)
+        val empty = checkNotNull(mapSearchResults(SearchForm(fuel = SearchFuel.Diesel, stations = emptyList()), hidden))
+        check(empty.fuel == SearchFuel.Diesel)
+        check(empty.stations.isEmpty() && empty.missingLocationCount == 0 && empty.coverageWarning == null)
+        check(empty.mapArea() == null && empty.municipalityMessage == null)
+        val exclusions = MunicipalityExclusions(outside = 2, unavailable = 1)
+        val excluded = SearchForm(stations = emptyList(), exclusions = exclusions)
+        val rejected = checkNotNull(mapSearchResults(excluded, hidden))
+        check(rejected.mapArea() == null && rejected.priceMarkers().isEmpty())
+        check(rejected.exclusions == exclusions && rejected.municipalityMessage == R.string.search_all_excluded)
+        for ((status, message) in listOf(
+            SearchStatus.BoundaryError to R.string.search_boundary_error,
+            SearchStatus.UnresolvedSnapshot to R.string.search_unresolved_snapshot,
+        )) {
+            val result = checkNotNull(mapSearchResults(SearchForm(status = status), hidden))
+            check(result.municipalityMessage == message && result.mapArea() == null)
+        }
+
+        val fuel = SearchFuel.Petrol
+        val offers = fuel.matchingStations(sample, ServiceMode.Self).filter { it.location != null }.take(3)
+        check(offers.size == 3)
+        val filtered = checkNotNull(mapSearchResults(excluded.copy(stations = offers), hidden))
+        check(filtered.exclusions == exclusions && filtered.municipalityMessage == null)
+        check(filtered.stations == offers && filtered.priceMarkers().map { it.id }.toSet() == offers.map { it.id }.toSet())
+        val missing = offers[1].copy(location = null)
+        val rows = listOf(offers.first(), missing, offers.last())
+        val town = SearchForm(fuel = fuel, mode = ServiceMode.Self, stations = rows)
+        val visible = checkNotNull(mapSearchResults(town, hidden))
+        check(visible.fuel == fuel && visible.mode == ServiceMode.Self && visible.radiusKm == null)
+        check(visible.stations == listOf(offers.first(), offers.last()) && visible.missingLocationCount == 1)
+        check(visible.coverageWarning == null && town.stations == rows && rows.size == 3)
+        val markers = visible.priceMarkers()
+        val last = markers.indexOfFirst { it.id == rows.last().id }
+        check(canShowOnMap(town, hidden, rows.last().id))
+        check(visible.markerIndexFor(markers, rows.last().id) == last)
+        check(!canShowOnMap(town, hidden, missing.id))
+        check(!canShowOnMap(town.copy(status = SearchStatus.Loading), hidden, rows.last().id))
+        check(!canShowOnMap(town, NearbyForm(status = NearbyStatus.Idle), rows.last().id))
+        check(visible.listSelection(markers, listOf(last))?.rowIndex(town, hidden) == rows.lastIndex)
+        val unavailable = checkNotNull(mapSearchResults(town.copy(stations = listOf(missing)), hidden))
+        check(unavailable.stations.isEmpty() && unavailable.missingLocationCount == 1)
+        check(unavailable.mapArea() == null)
+        val polar = offers.first().copy(location = StationCoordinates(90.0, 0.0))
+        check(!canShowOnMap(town.copy(stations = listOf(polar)), hidden, polar.id))
+        val first = offers.first()
+        val point = checkNotNull(first.location)
+        val one = checkNotNull(mapSearchResults(town.copy(stations = listOf(first, polar)), hidden))
+        val single = checkNotNull(one.mapArea())
+        check(single.singlePoint && single.north == point.latitude && single.east == point.longitude)
+        check(one.missingLocationCount == 1)
+        val same = listOf(first, offers.last().copy(location = point))
+        val coincident = checkNotNull(mapSearchResults(town.copy(stations = same), hidden))
+        check(coincident.mapArea() == single)
+        val overlapping = coincident.priceMarkers()
+        val requested = same.last().id
+        val index = checkNotNull(coincident.markerIndexFor(overlapping, requested))
+        val selection = MarkerSelection(overlapping.size)
+        check(selection.selectFromList(index))
+        check(!selection.takeListFocus(index, 0) && !selection.takeListFocus(index + 1, 200))
+        check(selection.takeListFocus(index, 200) && !selection.takeListFocus(index, 240))
+        check(coincident.listSelection(overlapping, selection.picked)?.stationId == requested)
+        selection.clear()
+        check(selection.selectFromList(index))
+        selection.clear()
+        check(!selection.takeListFocus(index, 200))
+
+        // A refresh may leave the current list visible. Editing filters can clear it.
+        check(mapSearchResults(town.copy(status = SearchStatus.Restoring), hidden) == null)
+        check(mapSearchPending(town.copy(status = SearchStatus.Restoring), hidden))
+        check(mapSearchPending(town.copy(status = SearchStatus.Loading), hidden))
+        check(!mapSearchPending(town.copy(status = SearchStatus.NetworkError), hidden))
+        for (status in listOf(SearchStatus.Loading, SearchStatus.NetworkError, SearchStatus.CacheWriteError)) {
+            check(mapSearchResults(town.copy(status = status), hidden) == visible)
+        }
+        check(mapSearchResults(town.copy(fuel = SearchFuel.Diesel, stations = null), hidden) == null)
+        return town
+    }
+
+    private fun checkNearby(town: SearchForm, withoutVarese: List<OspzStation>, candidates: List<OspzStation>) {
+        val centre = checkNotNull(withoutVarese.single { it.id == 30892L }.location)
+        fun nearbyRows(sample: List<OspzStation>) =
+            filterNearbyStations(sample, centre, 5, SearchFuel.Petrol, ServiceMode.Both)
+
+        val complete = nearbyRows(candidates)
+        val restored = NearbyForm(radiusKm = 5, status = NearbyStatus.Restored, stationsByPrice = complete)
+        check(mapSearchPending(town, NearbyForm(status = NearbyStatus.Searching)))
+        check(!mapSearchPending(town.copy(status = SearchStatus.Restoring), restored))
+        val byPrice = checkNotNull(mapSearchResults(town.copy(status = SearchStatus.Restoring), restored))
+        check(mapSearchResults(town.copy(exclusions = MunicipalityExclusions(1, 2)), restored) == byPrice)
+        val one = restored.copy(status = NearbyStatus.Results, origin = SearchOrigin(centre), stationsByPrice = complete.take(1))
+        val active = checkNotNull(mapSearchResults(town.copy(municipalityCentre = centre), one))
+        check(active.municipalityCentre == null && active.reference == MapReference(centre, ReferenceKind.Search))
+        checkCamera(active, centre)
+        checkCamera(checkNotNull(mapSearchResults(town, one.copy(
+            approximateAgeSeconds = 0, stationsByPrice = complete,
+        ))), centre)
+        check(byPrice.cameraArea() == byPrice.mapArea())
+        check(active.priceMarkers().size == 1)
+        val fit = checkNotNull(active.mapArea())
+        check(centre.latitude in fit.south..fit.north && centre.longitude in fit.west..fit.east)
+        check(mapSearchResults(town, one.copy(approximateAgeSeconds = 0))?.reference?.kind == ReferenceKind.Approximate)
+        check(byPrice.reference == null && mapSearchResults(town, one.copy(status = NearbyStatus.Restored))?.reference == null)
+        check(byPrice.stations.size == 39 && byPrice.stations == complete.map { it.station })
+        check(byPrice.mode == ServiceMode.Both && byPrice.fuel == SearchFuel.Petrol && byPrice.radiusKm == 5)
+        check(byPrice.missingLocationCount == 0 && byPrice.coverageWarning == null)
+        val sorted = restored.copy(sort = NearbySort.Distance)
+        val byDistance = checkNotNull(mapSearchResults(town, sorted))
+        check(byDistance.stations == complete.sortedBy { it.distanceKm }.map { it.station })
+        check(byDistance.stations != byPrice.stations)
+        val markers = byPrice.priceMarkers()
+        check(markers.size == 39 && markers == byDistance.priceMarkers())
+        for ((index, marker) in markers.withIndex()) {
+            val card = checkNotNull(byPrice.stationFor(marker))
+            check(card == byDistance.stationFor(marker))
+            check(canShowOnMap(town, restored, card.id) && canShowOnMap(town, sorted, card.id))
+            check(!canShowOnMap(town, sorted.copy(status = NearbyStatus.Searching), card.id))
+            check(byDistance.markerIndexFor(markers, card.id) == index)
+            val selected = checkNotNull(byDistance.listSelection(markers, listOf(index)))
+            check(selected.rowIndex(town, restored) == byPrice.stations.indexOfFirst { it.id == marker.id })
+            check(selected.rowIndex(town, sorted) == byDistance.stations.indexOfFirst { it.id == marker.id })
+            check(selected.rowIndex(town, NearbyForm()) == null)
+            check(selected.rowIndex(town, sorted.copy(status = NearbyStatus.Searching)) == null)
+            check(card.id == marker.id && card.location == marker.point)
+            check(card.fuels.first().price?.value == marker.thousandths)
+        }
+        val styles = markers.priceStyles()
+        check(styles == byDistance.priceMarkers().priceStyles())
+        check(markers.indices.all { styles[it].isMinimum == (markers[it].thousandths == markers.first().thousandths) })
+        check(markers.map { it.thousandths } == complete.map { row ->
+            row.station.fuels.mapNotNull { it.price?.value }.minOrNull()
+        })
+        // Independently identified extrema of the public 5 km reference set.
+        fun location(id: Long) = checkNotNull(candidates.single { it.id == id }.location)
+        val bounds = MapArea(
+            north = location(60037).latitude, east = location(8741).longitude,
+            south = location(36375).latitude, west = location(63490).longitude,
+        )
+        check(!bounds.singlePoint && byPrice.mapArea() == bounds)
+        check(byDistance.mapArea() == byPrice.mapArea())
+        check(mapSearchResults(town, sorted.copy(status = NearbyStatus.CacheWriteError)) == byDistance)
+
+        val first = complete.first()
+        val missing = first.copy(station = first.station.copy(location = null))
+        val mixed = restored.copy(stationsByPrice = listOf(missing, complete.last()))
+        val mapped = checkNotNull(mapSearchResults(town, mixed))
+        check(mapped.stations == listOf(complete.last().station) && mapped.missingLocationCount == 1)
+        val origin = first.copy(station = first.station.copy(location = StationCoordinates(0.0, 0.0)))
+        check(!canShowOnMap(town, restored.copy(stationsByPrice = listOf(origin)), origin.station.id))
+        val zero = checkNotNull(mapSearchResults(town, restored.copy(stationsByPrice = listOf(origin))))
+        check(zero.mapArea() == null && zero.missingLocationCount == 1)
+
+        val partial = sorted.copy(
+            status = NearbyStatus.Results,
+            stationsByPrice = nearbyRows(withoutVarese),
+            coverageWarning = R.string.nearby_partial_coverage,
+        )
+        val limited = checkNotNull(mapSearchResults(town, partial))
+        check(limited.stations.size == 34 && limited.stations == checkNotNull(partial.stations).map { it.station })
+        check(limited.coverageWarning == R.string.nearby_partial_coverage)
+        check(limited.priceMarkers().size == 34)
+        val partialPick = checkNotNull(limited.listSelection(limited.priceMarkers(), listOf(1)))
+        check(canShowOnMap(town, partial, partialPick.stationId))
+        check(limited.markerIndexFor(limited.priceMarkers(), partialPick.stationId) == 1)
+        val partialIndex = checkNotNull(partialPick.rowIndex(town, partial))
+        check(limited.stations[partialIndex].id == partialPick.stationId)
+        check(markers.count { limited.stationFor(it) != null } == 34)
+        check(limited.mapArea() == bounds.copy(north = location(35748).latitude))
+        val empty = partial.copy(stationsByPrice = emptyList())
+        for (warning in listOf(null, R.string.nearby_partial_coverage, R.string.nearby_sardinia_unavailable)) {
+            val result = checkNotNull(mapSearchResults(town, empty.copy(coverageWarning = warning)))
+            check(result.stations.isEmpty() && result.missingLocationCount == 0 && result.coverageWarning == warning)
+            check(result.mapArea() == null)
+        }
+
+        // Hidden is the only nearby state in which the municipality list can be used.
+        for (status in NearbyStatus.entries.filter { it != NearbyStatus.Hidden }) {
+            check(mapSearchResults(town, NearbyForm(status = status)) == null)
+        }
+        val returned = checkNotNull(mapSearchResults(town, partial.copy(status = NearbyStatus.Hidden)))
+        check(returned == mapSearchResults(town, NearbyForm()))
+    }
+}

@@ -27,17 +27,18 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.dado.prezzicarburante.data.cache.LastSearchDatabase
 import com.dado.prezzicarburante.data.cache.LastSearchRepository
+import com.dado.prezzicarburante.data.municipality.MunicipalityBoundaryReader
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import com.dado.prezzicarburante.data.nearby.NearbyAreaSelector
 import com.dado.prezzicarburante.data.nearby.currentLocation
 import com.dado.prezzicarburante.data.settings.SettingsDataStore
 import com.dado.prezzicarburante.data.settings.SettingsRepository
 import com.dado.prezzicarburante.data.settings.ThemePreference
+import com.dado.prezzicarburante.feature.map.addMapModel
+import com.dado.prezzicarburante.feature.map.createMapTab
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbySearch
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
-import com.dado.prezzicarburante.feature.search.SearchFuel
-import com.dado.prezzicarburante.feature.search.ServiceMode
 import com.dado.prezzicarburante.feature.search.searchDefaults
 import com.dado.prezzicarburante.feature.settings.SettingsScreen
 import com.dado.prezzicarburante.feature.settings.SettingsStatus
@@ -55,33 +56,39 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val app = applicationContext
         val cache = LastSearchRepository(LastSearchDatabase.open(app).lastSearchDao())
+        // The map tab is created before either search model. Release keeps no map references.
+        var map: MapTab? = null
         val factory = viewModelFactory {
+            addMapModel(app)
             initializer {
-                MunicipalitySearchViewModel(cache, { MunicipalityCatalogue.load(app.assets) }, restoreNearby = nearby::restore)
+                MunicipalitySearchViewModel(
+                    cache, { MunicipalityCatalogue.load(app.assets) },
+                    loadBoundary = { MunicipalityBoundaryReader.load(app.assets, it) },
+                    centreForMap = map?.municipalityCentre,
+                )
             }
             initializer {
-                NearbySearchViewModel(cache, { currentLocation(app) }, { NearbySearch(NearbyAreaSelector.load(app.assets)) })
+                NearbySearchViewModel(cache, { currentLocation(app) }, retainOrigin = map != null) {
+                    NearbySearch(NearbyAreaSelector.load(app.assets))
+                }
             }
             initializer {
                 SettingsViewModel(SettingsRepository(SettingsDataStore.open(app)))
             }
         }
         val models = ViewModelProvider(this, factory)
+        map = createMapTab(models)
         nearby = models[NearbySearchViewModel::class.java]
         val search = models[MunicipalitySearchViewModel::class.java]
         val settings = models[SettingsViewModel::class.java]
         setContent {
             val state by settings.state.collectAsState()
-            val defaults = state.settings?.searchDefaults()
-            val status = state.status
             var searchReady by remember { mutableStateOf(false) }
-            LaunchedEffect(defaults, status) {
-                if (defaults != null) {
-                    search.updateDefaults(defaults)
-                    nearby.updateDefaults(defaults)
+            LaunchedEffect(state.settings?.searchDefaults(), state.status) {
+                if (state.status != SettingsStatus.Loading) {
+                    applySearchSettings(settings, search, nearby)
+                    searchReady = true
                 }
-                // Wait only for the initial read. A read error must still allow searching and retrying.
-                if (status != SettingsStatus.Loading) searchReady = true
             }
             PrezziCarburanteTheme(state.settings?.theme ?: ThemePreference.System) {
                 val lightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
@@ -91,7 +98,9 @@ class MainActivity : ComponentActivity() {
                     window.insetsController?.setSystemBarsAppearance(if (lightSurface) mask else 0, mask)
                 }
                 if (searchReady) {
-                    AppNavigation(search, nearby, ::startNearby) { SettingsScreen(state, settings) }
+                    AppNavigation(search, nearby, ::startNearby, map, state.resetPending) {
+                        SettingsScreen(state, settings, map?.information)
+                    }
                 } else {
                     Surface {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -111,9 +120,8 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private fun startNearby(fuel: SearchFuel, mode: ServiceMode) {
-        if (nearby.state.value.busy) return
-        nearby.prepare(fuel, mode)
+    private fun startNearby() {
+        if (!nearby.prepare()) return
         val coarse = Manifest.permission.ACCESS_COARSE_LOCATION
         val fine = Manifest.permission.ACCESS_FINE_LOCATION
         if (nearby.needsPermissionRequest(hasLocationPermission(fine), hasLocationPermission(coarse))) {
@@ -126,5 +134,21 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         if (!isChangingConfigurations) nearby.stopLocating()
         super.onStop()
+    }
+}
+
+internal suspend fun applySearchSettings(
+    settings: SettingsViewModel,
+    search: MunicipalitySearchViewModel,
+    nearby: NearbySearchViewModel,
+) {
+    val state = settings.state.value
+    if (state.status == SettingsStatus.Ready) {
+        search.applyConfirmedDefaults(checkNotNull(state.settings).searchDefaults(), nearby)
+        return
+    }
+    search.setHistoryAvailable(false, nearby)
+    if (state.status == SettingsStatus.Resetting) {
+        settings.finishSearchReset { saved -> search.resetSearches(saved.searchDefaults(), nearby) }
     }
 }
