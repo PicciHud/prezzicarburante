@@ -2,7 +2,11 @@
 
 ## Current handoff
 
-**15 December 2026 · `feature/map` · Map centring awaiting verification.** The owner reported that the station sheet could cover the selected marker after “Mostra sulla mappa”. The [list action](DATA_SOURCES.md#list-to-map-selection) now centres that station above the measured sheet. Direct tab entry fits the stations around the municipal centre or nearby reference when available. “Ricentra” returns to the original nearby search point without a new location request.
+**15 December 2026 · `feature/map` · Final UI changes awaiting verification.** The offline “Licenze” dialog is now in Settings under map credits. The live nearby legend has been replaced by a round target button above the lower-right map edge or an open sheet. The municipal dialog places the smaller detail action and privacy notice before the offers and the green map action after them. Nearby details retain their order. The reset indicator no longer displaces the autosave text and appears only after 300 ms.
+
+**Device checks.** Verify those controls in both themes, including a nearby chooser, a station sheet and a restored search. Change the theme, fuel, service mode and radius. Check that the autosave message stays in place, the correct preferences persist and search resets still follow the saved fields. Run the [verification commands](#verification-commands) before the owner handles the merge.
+
+**Map centring at `28f7f80`.** The owner reported that the station sheet could cover the selected marker after “Mostra sulla mappa”. The [list action](DATA_SOURCES.md#list-to-map-selection) now centres that station above the measured sheet. Direct tab entry fits the stations around the municipal centre or nearby reference when available. “Ricentra” returns to the original nearby search point without a new location request.
 
 **Checks.** Extended `:app:checkMapSearchResults` for centred bounds and one-time focus after sheet measurement. An independent calculation verified centring and containment for 5,000 synthetic areas. The pinned SDK signatures, text resources, six source assets and five device-helper tests passed local checks. The Kotlin checks and actual camera placement await the owner’s [device checks](#list-to-map-device-checks).
 
@@ -88,7 +92,7 @@ The review at `6066986` identified two failure paths by code inspection. The own
 
 **Remaining before merge, subject to owner approval**
 
-1. Verify [station centring and nearby recentering](#list-to-map-device-checks) on the updated build.
+1. Verify [station centring and nearby recentering](#list-to-map-device-checks) and the [final UI changes](#current-handoff) on the updated build.
 2. Review the other [lint decisions](#owner-decisions-after-the-lint-review) and the [overlay warning](#debug-map-price-markers) separately.
 3. Review the final changes and documentation and extend the [redacted history scan](#repository-privacy-review) to the new commits. The owner handles push and merge. Keep MapLibre debug-only.
 
@@ -256,7 +260,7 @@ adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.
 python3 -B tools/check_map_device.py suites
 ```
 
-2. Open the updated app offline. Confirm that settings, the previous list and its filters are restored. Open “Mappa”, read “Licenze” offline and choose “Torna alla lista”. Check that the list is unchanged and there was no location prompt. With the app still open, run the following check before the first acceptance on this installation.
+2. Open the updated app offline. Confirm that settings, the previous list and its filters are restored. Read “Licenze” offline in Settings under map credits. Open “Mappa” and choose “Torna alla lista”. Check that the list is unchanged and there was no location prompt. With the app still open, run the following check before the first acceptance on this installation.
 
 ```sh
 python3 -B tools/check_map_device.py before
@@ -305,7 +309,7 @@ python3 -B tools/check_map_assets.py --apk app/build/outputs/apk/debug/app-debug
 adb install -r -t app/build/outputs/apk/debug/app-debug.apk
 ```
 
-1. Use public municipality searches. Verify that changing filters with no matching saved results offers a return to the list. Empty results should also leave the map unloaded. Check “Licenze” offline.
+1. Use public municipality searches. Verify that changing filters with no matching saved results offers a return to the list. Empty results should also leave the map unloaded. Check “Licenze” offline in Settings.
 2. With location disabled and usable results, read the updated notice. Decline and check the same list. Accept and verify that two distant municipalities open in their respective areas. Check a single station if available. Price markers are outside this step.
 3. Pan, zoom, rotate and switch tabs. Check the linked credits, light basemap, return to the same list, offline failure and retry after reconnection. Reset acceptance in Settings and confirm the notice reappears with usable results.
 4. Only use nearby results if comfortable disclosing that area. Keep locations, distances, screenshots and logs private. Report which cases were verified. See [step 3C](#debug-map-price-markers) for the later marker checks.
@@ -464,8 +468,8 @@ If Android cannot find the target app but the test APK is present, repeat only `
 
 1. Use a public municipality with several results. Reset the map notice in Settings. Open a row in List, tap “Mostra sulla mappa” and decline the notice. Expect the same list without the detail dialog. Opening “Mappa” directly should have no pending selection.
 2. Repeat through the detail dialog and accept. Choose a station near the edge of the results. Check that the selected ring is centred in the map space above the matching sheet. Verify the selected price and compact credits. Pan with the sheet open and check that the camera stays where released. Compare its offers with the search filters. Check an overlapping station if available. Use Back with the sheet open and verify the [highlighted row](#map-to-list-device-checks).
-3. Close the sheet and move the map. The sheet should stay closed. Open the tab directly and check that all stations fit around the municipality centre with no selection or “Ricentra” button. Check rotation and a background round trip after selection. Try the button after “Carica dettaglio completo” fails offline, then reconnect and retry map startup. Check “Indicazioni” separately.
-4. If comfortable sharing the area with the provider, repeat for nearby results ordered by distance and for a restored search. On direct entry with an active search, check the centred blue point or ring. Pan and change zoom, then tap “Ricentra” with and without a station sheet. Verify the original search point returns to the visible centre at the current zoom without a new location request. Check that the restored search has no blue reference or button. Check both themes and large text. Share only anonymized outcomes.
+3. Close the sheet and move the map. The sheet should stay closed. Open the tab directly and check that all stations fit around the municipality centre with no selection or target button. Check rotation and a background round trip after selection. Try the button after “Carica dettaglio completo” fails offline, then reconnect and retry map startup. Check “Indicazioni” separately.
+4. If comfortable sharing the area with the provider, repeat for nearby results ordered by distance and for a restored search. On direct entry with an active search, check the centred blue point or ring. Pan and change zoom, then tap the lower-right target button with and without a station sheet. Verify the original search point returns to the visible centre at the current zoom without a new location request. Check that the restored search has no blue reference or button. Check both themes and large text. Share only anonymized outcomes.
 
 ### Map to List device checks
 

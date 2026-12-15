@@ -13,9 +13,9 @@ import com.dado.prezzicarburante.feature.search.ServiceMode
 import org.maplibre.android.constants.GeometryConstants.MAX_MERCATOR_LATITUDE
 import org.maplibre.android.constants.GeometryConstants.MIN_MERCATOR_LATITUDE
 
-internal enum class ReferenceKind(val label: Int) {
-    Search(R.string.map_position),
-    Approximate(R.string.map_approximate_position),
+internal enum class ReferenceKind(val recentreLabel: Int) {
+    Search(R.string.map_recentre),
+    Approximate(R.string.map_recentre_approximate),
 }
 
 internal data class MapReference(val point: StationCoordinates, val kind: ReferenceKind) {

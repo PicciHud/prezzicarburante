@@ -2,13 +2,17 @@ package com.dado.prezzicarburante.feature.map
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -38,7 +42,6 @@ internal fun MapScreen(
     onSelection: (MapListSelection?) -> Unit,
 ) {
     val accepted = decision.accepted
-    var notices by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     val area = remember(results) { results?.cameraArea() }
     // Keep the request through the notice and startup retries, never across replacement results.
@@ -47,20 +50,14 @@ internal fun MapScreen(
         onDispose { target = null }
     }
     Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                if (results != null && area != null && !pending && accepted) {
-                    val mode = if (results.mode == ServiceMode.Both) R.string.map_minimum else results.mode.label
-                    stringResource(R.string.map_price_title, stringResource(results.fuel.label), stringResource(mode))
-                } else stringResource(R.string.map_preview),
-                Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
-            )
-            TextButton(onClick = { notices = true }) { Text(stringResource(R.string.map_notices)) }
-        }
+        Text(
+            if (results != null && area != null && !pending && accepted) {
+                val mode = if (results.mode == ServiceMode.Both) R.string.map_minimum else results.mode.label
+                stringResource(R.string.map_price_title, stringResource(results.fuel.label), stringResource(mode))
+            } else stringResource(R.string.map_preview),
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
+        )
         if (pending || area == null || results == null) {
             val message = when {
                 pending -> R.string.search_loading
@@ -118,7 +115,6 @@ internal fun MapScreen(
             }
         }
     }
-    if (notices) StyleNotices { notices = false }
 }
 
 @Composable
@@ -176,22 +172,12 @@ private fun ColumnScope.MapPanel(
         MapMessage(R.string.map_failed, R.string.map_failure_detail, onExit, R.string.search_retry, onRetry)
         return
     }
-    if (results.radiusKm != null) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(results.reference?.kind?.label ?: R.string.map_restored_position),
-                Modifier.weight(1f).padding(vertical = 4.dp),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (results.reference != null) {
-                TextButton(onClick = preview::recentre, enabled = !preview.loading) {
-                    Text(stringResource(R.string.map_recentre))
-                }
-            }
-        }
+    if (results.radiusKm != null && results.reference == null) {
+        Text(
+            stringResource(R.string.map_restored_position),
+            Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
     // Keep the linked credits next to the map without obscuring prices or the station sheet.
     FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
@@ -202,6 +188,7 @@ private fun ColumnScope.MapPanel(
         preview.content?.let { data ->
             key(data) {
                 var picked by remember(results) { mutableStateOf(emptyList<Int>()) }
+                var sheetHeight by remember(results, picked) { mutableIntStateOf(0) }
                 DisposableEffect(results) {
                     onDispose { onSelection(null) }
                 }
@@ -225,12 +212,32 @@ private fun ColumnScope.MapPanel(
                         }
                     }
                 }
+                if (!preview.loading && results.reference != null) {
+                    val bottom = with(LocalDensity.current) { sheetHeight.toDp() }
+                    Surface(
+                        onClick = preview::recentre,
+                        modifier = Modifier.align(Alignment.BottomEnd)
+                            .padding(end = 16.dp, bottom = bottom + 16.dp).size(48.dp),
+                        shape = CircleShape,
+                        color = Color.White,
+                        contentColor = Color.Black,
+                        shadowElevation = 4.dp,
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_map_recentre),
+                            contentDescription = stringResource(results.reference.kind.recentreLabel),
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
+                }
                 if (picked.isNotEmpty()) {
                     val scale = remember(markers) { MarkerPriceScale(markers) }
                     val close = { preview.clearSelection(data) }
                     key(picked) {
                         if (picked.size > 1) {
-                            MapClusterSheet(results, markers, picked, scale, close) { index ->
+                            MapClusterSheet(
+                                results, markers, picked, scale, close, onHeight = { sheetHeight = it },
+                            ) { index ->
                                 preview.chooseStation(data, markers, index)
                             }
                         } else {
@@ -239,6 +246,7 @@ private fun ColumnScope.MapPanel(
                             val station = remember(results, marker) { results.stationFor(marker) }
                             if (station != null) {
                                 MapStationSheet(station, results.fuel, scale, close) { height ->
+                                    sheetHeight = height
                                     preview.stationMeasured(data, markers, index, height)
                                 }
                             }
@@ -264,7 +272,7 @@ private fun ColumnScope.MapPanel(
 }
 
 @Composable
-private fun StyleNotices(onClose: () -> Unit) {
+internal fun StyleNotices(onClose: () -> Unit) {
     val assets = LocalContext.current.assets
     val unavailable = stringResource(R.string.map_notices_error)
     val text by produceState<String?>(null, assets, unavailable) {

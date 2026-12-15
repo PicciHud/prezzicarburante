@@ -26,9 +26,8 @@
     <string name="map_read_error">Impossibile leggere la scelta salvata.</string>
     <string name="map_write_error">Scelta non salvata. Riprova o apri per questa sessione.</string>
     <string name="map_reset_error">Scelta non cancellata. Riprova prima di chiudere l’app.</string>
-    <string name="map_position">Punto blu · Posizione al momento della ricerca</string>
-    <string name="map_recentre">Ricentra</string>
-    <string name="map_approximate_position">Anello blu · Posizione approssimativa della ricerca</string>
+    <string name="map_recentre">Ricentra sulla posizione della ricerca</string>
+    <string name="map_recentre_approximate">Ricentra sulla posizione approssimativa della ricerca</string>
     <string name="map_restored_position">La posizione di partenza non viene salvata.</string>
     <string name="map_reset">Richiedi conferma al prossimo accesso</string>
     <string name="map_back">Torna alla lista</string>

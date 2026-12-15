@@ -54,7 +54,7 @@ internal fun MapStationSheet(
     onHeight: (Int) -> Unit,
 ) {
     val context = LocalContext.current
-    MapBottomSheet(onClose, Modifier.onSizeChanged { onHeight(it.height) }) {
+    MapBottomSheet(onClose, onHeight) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             StationHeading(station, onClose)
             Spacer(Modifier.height(8.dp))
@@ -89,9 +89,10 @@ internal fun MapClusterSheet(
     members: List<Int>,
     scale: MarkerPriceScale,
     onClose: () -> Unit,
+    onHeight: (Int) -> Unit,
     onChoose: (Int) -> Unit,
 ) {
-    MapBottomSheet(onClose) {
+    MapBottomSheet(onClose, onHeight) {
         LazyColumn {
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -125,7 +126,7 @@ internal fun MapClusterSheet(
 }
 
 @Composable
-private fun MapBottomSheet(onClose: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun MapBottomSheet(onClose: () -> Unit, onHeight: (Int) -> Unit, content: @Composable () -> Unit) {
     val visible = remember { MutableTransitionState(false).apply { targetState = true } }
     val threshold = with(LocalDensity.current) { 48.dp.toPx() }
     var drag by remember { mutableFloatStateOf(0f) }
@@ -136,7 +137,8 @@ private fun MapBottomSheet(onClose: () -> Unit, modifier: Modifier = Modifier, c
             enter = slideInVertically(animationSpec = tween(220)) { it },
         ) {
             Surface(
-                modifier = modifier.widthIn(max = 480.dp).fillMaxWidth().heightIn(max = limit)
+                modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().heightIn(max = limit)
+                    .onSizeChanged { onHeight(it.height) }
                     .graphicsLayer { translationY = drag }.semantics { liveRegion = LiveRegionMode.Polite },
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                 color = MaterialTheme.colorScheme.surface,

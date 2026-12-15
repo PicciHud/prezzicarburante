@@ -658,7 +658,7 @@ The offline [information section](SPEC.md#settings) distinguishes the [MIMIT ope
 
 Reviewed on 13 December 2026. [OpenFreeMap](https://openfreemap.org/) makes its own credit optional. The [OpenMapTiles design licence](https://github.com/openmaptiles/openmaptiles/blob/master/LICENSE.md) calls for visible credit with a link when using the short project name and recommends a corner for interactive maps. The [OSMF interactive map guidance](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines) accepts adjacent attribution and the short form “© OpenStreetMap” linked to [copyright and ODbL information](https://www.openstreetmap.org/copyright).
 
-The debug app disables the SDK attribution control and provides its own links. The [map](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) keeps © OpenMapTiles and © OpenStreetMap along the upper right edge, outside the marker and sheet overlays. The [information section](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapTab.kt) lists all three sources with full credits in place of the previous large footer. Opening Settings does not start a map session. The links use fixed HTTPS targets on explicit taps. Bundled style notices remain available from “Licenze”.
+The debug app disables the SDK attribution control and provides its own links. The [map](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) keeps © OpenMapTiles and © OpenStreetMap along the upper right edge, outside the marker and sheet overlays. The [information section](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapTab.kt) lists all three sources with full credits in place of the previous large footer. Opening Settings does not start a map session. The links use fixed HTTPS targets on explicit taps. The “Licenze” button in that same Settings entry opens the bundled style notices offline.
 
 ### Current station directions
 
@@ -748,7 +748,7 @@ The two templates total 103,304 bytes before compression. Bundling them allows r
 - Retain the [repository MIT notice](https://github.com/hyperknot/openfreemap-styles/blob/006ea5796803ba2df4330888836cb0a8f17473b4/LICENSE.md) for Zsolt Ero and both styles' BSD-3-Clause notices, conditions and disclaimers. Avoid any suggestion of endorsement.
 - [Liberty](https://github.com/hyperknot/openfreemap-styles/blob/006ea5796803ba2df4330888836cb0a8f17473b4/styles/liberty/LICENSE.md) credits Mapbox Open Styles and OSM Bright under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) and OpenMapTiles design under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Preserve both credits and the OSM Liberty attribution.
 - [Dark](https://github.com/hyperknot/openfreemap-styles/blob/006ea5796803ba2df4330888836cb0a8f17473b4/styles/dark/LICENSE.md) credits MapTiler.com and OpenMapTiles contributors, and CartoDB Basemaps by Stamen and Paul Norman for CartoDB Inc. Preserve the CC BY 4.0 design and CC BY 3.0 predecessor credits. Link the licences and identify changes to each style.
-- Keep [map attribution](#map-attribution) visible with local styles and detailed design credits accessible from the map. Keep the MIMIT overlay and its IODL 2.0 credits separate.
+- Keep [map attribution](#map-attribution) visible with local styles and detailed design credits accessible from the map credits in Settings. Keep the MIMIT overlay and its IODL 2.0 credits separate.
 - The repository identifies Noto Sans under SIL OFL 1.1, Maki icons under CC0 and the arrow and Natural Earth data as public domain. The inherited Liberty notice mentions Roboto, but the reviewed templates request Noto Sans. Review individual rights again before bundling any fonts, glyphs, sprites or map data.
 
 #### Debug style assets
@@ -923,7 +923,7 @@ The [preview](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPre
 
 For ordinary tab entry, expand each axis symmetrically around the municipality centre or nearby origin in Web Mercator space. Both extremes remain visible. If there is no reference or the expanded bounds would cross the projection limits, retain the original bounds. A [requested station](#list-to-map-selection) overrides the camera target before the style loads.
 
-“Ricentra” uses the existing precise or approximate reference and keeps the current zoom. A station sheet contributes its measured height as bottom padding. A chooser closes on movement. A restored nearby result has no reference and offers no such action. Recentring can cause normal tile requests revealing the area to the provider.
+The lower-right target button uses the existing precise or approximate reference and keeps the current zoom. A station sheet contributes its measured height as bottom padding. A chooser closes on movement. A restored nearby result has no reference and offers no such action. Recentring can cause normal tile requests revealing the area to the provider.
 
 Camera changes during interaction do not alter the search. New bounds or a recreated view trigger a fresh fit. No camera state is saved. The pinned SDK archive exposes the required bounds, camera and update methods. See the [verification plan and limits](NOTES.md#debug-map-camera).
 

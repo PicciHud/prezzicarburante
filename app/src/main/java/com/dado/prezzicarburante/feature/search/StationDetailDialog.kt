@@ -6,11 +6,13 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,6 +32,7 @@ internal fun StationDetailDialog(
     onClose: () -> Unit,
     onLoad: (StationDetailState) -> Unit,
     mapAction: @Composable (Long) -> Unit,
+    municipality: Boolean,
 ) {
     val station = state.station
     AlertDialog(
@@ -41,7 +44,11 @@ internal fun StationDetailDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 station.address?.takeIf { it.isNotBlank() }?.let { Text(it) }
-                mapAction(station.id)
+                if (municipality) {
+                    DetailRequest(state, onLoad, compact = true)
+                } else {
+                    mapAction(station.id)
+                }
                 if (state !is StationDetailState.Ready) {
                     Text(stringResource(R.string.detail_search_offers), style = MaterialTheme.typography.titleSmall)
                     Text(stationCommunication(station), style = MaterialTheme.typography.bodySmall)
@@ -50,22 +57,10 @@ internal fun StationDetailDialog(
                 for (offer in station.fuels) {
                     StationOffer(offer, showValidity = state is StationDetailState.Ready)
                 }
-                when (state) {
-                    is StationDetailState.Local -> {
-                        Button(onClick = { onLoad(state) }, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.detail_load))
-                        }
-                    }
-                    is StationDetailState.Loading -> Text(stringResource(R.string.detail_loading))
-                    is StationDetailState.Failed -> {
-                        val error = if (state.networkError) R.string.detail_network_error else R.string.search_data_error
-                        Text(stringResource(error))
-                        TextButton(onClick = { onLoad(state) }) { Text(stringResource(R.string.search_retry)) }
-                    }
-                    is StationDetailState.Ready -> Unit
-                }
-                if (state is StationDetailState.Local || state is StationDetailState.Failed) {
-                    Text(stringResource(R.string.detail_privacy), style = MaterialTheme.typography.bodySmall)
+                if (municipality) {
+                    mapAction(station.id)
+                } else {
+                    DetailRequest(state, onLoad, compact = false)
                 }
             }
         },
@@ -74,6 +69,36 @@ internal fun StationDetailDialog(
             station.location?.let { DirectionsButton(it) }
         },
     )
+}
+
+@Composable
+private fun DetailRequest(state: StationDetailState, onLoad: (StationDetailState) -> Unit, compact: Boolean) {
+    when (state) {
+        is StationDetailState.Local -> {
+            if (compact) {
+                FilledTonalButton(
+                    onClick = { onLoad(state) },
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                ) {
+                    Text(stringResource(R.string.detail_load), style = MaterialTheme.typography.labelMedium)
+                }
+            } else {
+                Button(onClick = { onLoad(state) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.detail_load))
+                }
+            }
+        }
+        is StationDetailState.Loading -> Text(stringResource(R.string.detail_loading))
+        is StationDetailState.Failed -> {
+            val error = if (state.networkError) R.string.detail_network_error else R.string.search_data_error
+            Text(stringResource(error))
+            TextButton(onClick = { onLoad(state) }) { Text(stringResource(R.string.search_retry)) }
+        }
+        is StationDetailState.Ready -> Unit
+    }
+    if (state is StationDetailState.Local || state is StationDetailState.Failed) {
+        Text(stringResource(R.string.detail_privacy), style = MaterialTheme.typography.bodySmall)
+    }
 }
 
 @Composable

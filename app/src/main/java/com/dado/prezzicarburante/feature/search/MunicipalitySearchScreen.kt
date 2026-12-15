@@ -55,9 +55,14 @@ internal fun MunicipalitySearchScreen(
         viewModel.search()
     }
     val detail by viewModel.detail.collectAsState()
-    detail?.let { StationDetailDialog(it, viewModel::closeStation, viewModel::loadStationDetail, mapAction) }
-    val listState = rememberLazyListState()
     val nearbyForm by nearby.state.collectAsState()
+    detail?.let {
+        StationDetailDialog(
+            it, viewModel::closeStation, viewModel::loadStationDetail, mapAction,
+            municipality = nearbyForm.status == NearbyStatus.Hidden,
+        )
+    }
+    val listState = rememberLazyListState()
     val selectedIndex = remember(selection, form, nearbyForm) { selection?.rowIndex(form, nearbyForm) }
     if (selection != null && selectedIndex == null) {
         LaunchedEffect(selection) { clearSelection() }
