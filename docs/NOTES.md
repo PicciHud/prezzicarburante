@@ -2,13 +2,15 @@
 
 ## Current handoff
 
-**15 December 2026 · `feature/map` · Final UI changes awaiting verification.** The offline “Licenze” dialog is now in Settings under map credits. The live nearby legend has been replaced by a round target button above the lower-right map edge or an open sheet. The municipal dialog places the smaller detail action and privacy notice before the offers and the green map action after them. Nearby details retain their order. The reset indicator no longer displaces the autosave text and appears only after 300 ms.
+**15 December 2026 · `feature/map` · Nearby detail buttons awaiting verification.** Both lists now use the same [station dialog](SPEC.md#station-detail) layout. The compact secondary action and privacy notice follow the address. The green map button follows the offers when the station has a matching map marker.
 
-**Device checks.** Verify those controls in both themes, including a nearby chooser, a station sheet and a restored search. Change the theme, fuel, service mode and radius. Check that the autosave message stays in place, the correct preferences persist and search resets still follow the saved fields. Run the [verification commands](#verification-commands) before the owner handles the merge.
+**UI verification at `003c273`.** The owner reported a passing build, tests and correct behaviour on the phone. This covered the revision with the offline “Licenze” dialog in Settings, the lower-right map target, the municipal detail buttons and the stable autosave notice.
+
+**Device checks.** Compare nearby and municipality details in light and dark themes. Check the order, button colours, local offers, explicit loading and retry. Open the map from a distance-sorted nearby list and verify the selected marker. Run the [verification commands](#verification-commands) before the owner handles the merge.
 
 **Map centring at `28f7f80`.** The owner reported that the station sheet could cover the selected marker after “Mostra sulla mappa”. The [list action](DATA_SOURCES.md#list-to-map-selection) now centres that station above the measured sheet. Direct tab entry fits the stations around the municipal centre or nearby reference when available. “Ricentra” returns to the original nearby search point without a new location request.
 
-**Checks.** Extended `:app:checkMapSearchResults` for centred bounds and one-time focus after sheet measurement. An independent calculation verified centring and containment for 5,000 synthetic areas. The pinned SDK signatures, text resources, six source assets and five device-helper tests passed local checks. The Kotlin checks and actual camera placement await the owner’s [device checks](#list-to-map-device-checks).
+**Checks.** Extended `:app:checkMapSearchResults` for centred bounds and one-time focus after sheet measurement. An independent calculation verified centring and containment for 5,000 synthetic areas. The pinned SDK signatures, text resources, six source assets and five device-helper tests passed local checks. See the [device checks](#list-to-map-device-checks) for the camera and selection scenarios.
 
 **Draft recovery (P3) at `20e215b`.** The owner reported a passing build, tests and correct behaviour on the phone. The review at `7b995c0` found that a successful settings retry could overwrite draft filters after a failed first read. With no pending reset, the [retry](DATA_SOURCES.md#search-reset) now preserves manual municipality choices and all filters on an open nearby form. A confirmed reset still clears both forms and Room.
 
@@ -92,7 +94,7 @@ The review at `6066986` identified two failure paths by code inspection. The own
 
 **Remaining before merge, subject to owner approval**
 
-1. Verify [station centring and nearby recentering](#list-to-map-device-checks) and the [final UI changes](#current-handoff) on the updated build.
+1. Verify the [shared detail buttons](#current-handoff) on the updated build.
 2. Review the other [lint decisions](#owner-decisions-after-the-lint-review) and the [overlay warning](#debug-map-price-markers) separately.
 3. Review the final changes and documentation and extend the [redacted history scan](#repository-privacy-review) to the new commits. The owner handles push and merge. Keep MapLibre debug-only.
 
@@ -105,7 +107,7 @@ The review at `6066986` identified two failure paths by code inspection. The own
 
 ## Repository privacy review
 
-Through `7b995c0`, Gitleaks 8.30.1 reported no findings in the diffs of all 162 commits reachable from local refs, including merges, or in the 64 commits in `main..HEAD`. This scan predates the draft recovery change.
+Through `003c273`, Gitleaks 8.30.1 reported no findings in the diffs of all 166 commits reachable from local refs, including merges, or in the 68 commits in `main..HEAD`. This scan predates the nearby detail button change.
 
 On 12 December 2026, Gitleaks 8.30.1 reported no findings in the diffs of all 99 commits reachable from local refs through `f19a1cc`, including the merge. That revision anonymized public device reports and documented the GitHub noreply identity check. Earlier commits retain their original metadata and content.
 

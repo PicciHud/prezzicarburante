@@ -1,7 +1,6 @@
 package com.dado.prezzicarburante.feature.map
 
 import android.content.Context
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -9,10 +8,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,7 +29,6 @@ import com.dado.prezzicarburante.data.settings.SettingsDataStore
 import com.dado.prezzicarburante.feature.search.MapListSelection
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
-import com.dado.prezzicarburante.feature.search.NearbyStatus
 import com.dado.prezzicarburante.feature.settings.AboutEntry
 import com.dado.prezzicarburante.feature.settings.AboutLink
 
@@ -55,18 +51,15 @@ internal fun createMapTab(models: ViewModelProvider): MapTab? {
             val townForm by search.state.collectAsState()
             val nearbyForm by nearby.state.collectAsState()
             if (remember(townForm, nearbyForm, id) { canShowOnMap(townForm, nearbyForm, id) }) {
-                val show: () -> Unit = {
-                    if (canShowOnMap(search.state.value, nearby.state.value, id)) onShow()
-                }
-                val label: @Composable RowScope.() -> Unit = {
+                Button(
+                    onClick = {
+                        if (canShowOnMap(search.state.value, nearby.state.value, id)) onShow()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Icon(painterResource(R.drawable.ic_map), contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.map_show_station))
-                }
-                if (nearbyForm.status == NearbyStatus.Hidden) {
-                    Button(onClick = show, modifier = Modifier.fillMaxWidth(), content = label)
-                } else {
-                    OutlinedButton(onClick = show, modifier = Modifier.fillMaxWidth(), content = label)
                 }
             }
         },

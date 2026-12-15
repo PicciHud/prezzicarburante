@@ -108,13 +108,13 @@ Once Settings confirms that no reset is pending, the list reads Room and restore
 
 Tapping a municipality or nearby result opens the dialog locally, including after offline restoration. “Dati dell’ultima ricerca” shows the station’s last communication time and filtered offers. Reopening the same station restores this view even after a successful lookup.
 
-“Carica dettaglio completo” requests all offers. In municipality details it is a compact secondary button below the address. In nearby details it follows the search offers. The accompanying notice explains that the request sends the station ID to MIMIT. During loading, a progress message replaces the button and the search data remain visible. If the request fails, the search offers and available directions remain visible. Only tapping “Riprova” sends another request.
+“Carica dettaglio completo” requests all offers. In both search modes it is a compact secondary button below the address. The accompanying notice explains that the request sends the station ID to MIMIT. During loading, a progress message replaces the button and the search data remain visible. If the request fails, the search offers and available directions remain visible. Only tapping “Riprova” sends another request.
 
 A successful response replaces the search offers with every offer returned for the station, including other fuels and service modes. The dialog shows the source fuel label, service mode, price and the offer’s own `validityDate` as “In vigore dal” in Italian local time (`Europe/Rome`), to the minute. Missing prices and validity dates in the full detail have separate unavailable labels. Fuels outside the verified unit mapping show the amount in euros. Closing the dialog returns to the same search results and scroll position.
 
 “Indicazioni” appears when the station has valid coordinates. Tapping it opens the station in the user's maps app. If Android cannot find a compatible app, the dialog stays open and displays a message.
 
-**Debug only.** “Mostra sulla mappa” appears when the active search has one mappable result for this station with matching offers. In municipality details the green primary button follows the offers. In nearby details the outlined button remains below the address. It works directly from the local data, during loading and after success or failure. The action closes the dialog and opens the [map](#map) through its usual privacy notice. “Indicazioni” remains a separate external action.
+**Debug only.** “Mostra sulla mappa” appears when the active search has one mappable result for this station with matching offers. In both search modes the green primary button spans the dialog content width after the offers. It works directly from the local data, during loading and after success or failure. The action closes the dialog and opens the [map](#map) through its usual privacy notice. “Indicazioni” remains a separate external action.
 
 ### Map
 
