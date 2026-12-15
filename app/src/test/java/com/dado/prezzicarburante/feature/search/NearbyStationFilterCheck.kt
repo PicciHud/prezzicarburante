@@ -43,8 +43,32 @@ fun main(args: Array<String>) {
     }
     for ((province, expected) in expectedByProvince) verify(province, provinces.getValue(province), expected)
     verify("Province union", provinces.values.flatten(), areseMilanIds + areseVareseIds)
+    verifyStationCards(provinces)
     verifyEdgeCases()
     println("Arese 30892, petrol, both modes: exactly 39 IDs within 5 km (MI 34, MB 0, VA 5).")
+}
+
+private fun verifyStationCards(provinces: Map<String, List<OspzStation>>) {
+    for (generic in listOf(null, " ", "Pompe Bianche", "POMPEBIANCHE", "Bandiera non selezionata", "BandieraNonSelezionata")) {
+        check(displayBrand(generic) == null && stationInitials(generic) == null)
+    }
+    check(displayBrand(" Eni ") == "Eni" && stationInitials(" Eni ") == "E")
+    check(stationInitials("IP") == "IP" && stationInitials("Q8") == "Q8")
+    check(stationInitials("Tamoil Italia") == "TI")
+
+    val station = provinces.getValue("MI").single { it.id == 3503L }
+    val self = station.fuels.single { it.isSelf == true }
+    val served = station.fuels.single { it.isSelf == false }
+    fun offers(mode: ServiceMode) = SearchFuel.Petrol.matchingStations(listOf(station), mode).single().cardOffers()
+    check(offers(ServiceMode.Both) == listOf(self, served))
+    check(offers(ServiceMode.Self) == listOf(self))
+    check(offers(ServiceMode.Served) == listOf(served))
+    check(station.fuels == listOf(served, self))
+
+    val tied = provinces.getValue("VA").single { it.id == 38725L }
+    check(tied.cardOffers().map { it.isSelf } == listOf(true, true, false, false))
+    val unknown = served.copy(isSelf = null, price = null)
+    check(station.copy(fuels = listOf(unknown, self)).cardOffers() == listOf(self, unknown))
 }
 
 private fun verifyEdgeCases() {

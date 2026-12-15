@@ -2,13 +2,17 @@
 
 ## Current handoff
 
-**Map work merged into `main` at `0489556`.** [PR #2](https://github.com/PicciHud/prezzicarburante/pull/2) preserved all 69 commits from `feature/map`. The owner reported a passing build, tests and correct phone behaviour at `9b856bf`, including the shared [station detail layout](SPEC.md#station-detail). The merged file tree is identical. The map remains debug-only. This documentation update requires no additional device checks.
+**Map work merged into `main` at `0489556`.** [PR #2](https://github.com/PicciHud/prezzicarburante/pull/2) preserved all 69 commits from `feature/map`. The owner reported a passing build, tests and correct phone behaviour at `9b856bf`, including the shared [station detail layout](SPEC.md#station-detail). The merged file tree is identical. The map remains debug-only.
 
-**Next step.** Compare [Lista](SPEC.md#list-home-screen) with the first panel of the owner’s original three-screen mockup in the project conversation. The image is outside Git. The owner requested analysis only. Preserve separate search modes, explicit submission, nearby-only radius and distance, service-specific offers, local detail opening and consent boundaries.
+**Station cards.** The owner approved the [shared result card](SPEC.md#list-home-screen) for municipality and nearby searches based on the first panel of the original mockup outside Git. The card now uses brand initials and a pump for independent stations. It keeps all matching offers, with self-service first, and shows the station communication time in the footer. The nearby distance remains a straight-line estimate. Search filters, map selection, local detail opening and consent boundaries are unchanged.
 
-**Open decisions.** [DA CONFERMARE] The layout, artwork and scope of implementation require owner approval. See [deferred work](#merge-checks-and-deferred-work) for the remaining accessibility, performance and release decisions.
+**Checks.** Static review covered both list call sites, vector XML, resource references and calculated contrast in both themes. The recorded nearby fixtures include 586 of 1,106 stations with both service modes. The offline `:app:checkNearbyStations` task now covers initials, generic brands, service filters, repeated prices and an unknown service mode with a missing price.
 
-**Read-only checks.** From the repository root, the last command should return no differences between the tested revision and the merge. The [build and device commands](#verification-commands) apply to future code changes.
+**Next step.** [DA CONFERMARE] The owner still needs to run the [build, lint and offline checks](#verification-commands) and verify both lists on the phone. Check single and dual offers, units, independent stations, long addresses, the nearby distance and the footer in light and dark themes with normal and enlarged text. Check that tapping opens local details and that returning from the map still highlights the selected station.
+
+**Open decisions.** [DA CONFERMARE] Further changes to the home screen require a separate decision. See [deferred work](#merge-checks-and-deferred-work) for the remaining accessibility, performance and release decisions.
+
+**Map merge checks.** From the repository root, the last command should return no differences between the tested revision and the merge.
 
 ```sh
 git --no-optional-locks status --short --branch
@@ -115,7 +119,7 @@ The review at `6066986` identified two failure paths by code inspection. The own
 **Deferred beyond the map merge**
 
 - [DA CONFERMARE] Review marker accessibility with TalkBack, label readability with larger text and rendering performance in dense areas. Preserve the list alternative, individual dots and the price-ordered chooser.
-- [DA CONFERMARE] Decide which visual changes to implement after the [home screen comparison](#current-handoff). Keep the existing [lint decisions](#owner-decisions-after-the-lint-review) and [overlay warning](#debug-map-price-markers) separate.
+- [DA CONFERMARE] Review the rest of the home screen after [station card verification](#current-handoff). Keep the existing [lint decisions](#owner-decisions-after-the-lint-review) and [overlay warning](#debug-map-price-markers) separate.
 - [DA CONFERMARE] Review the adaptive launcher icon and monochrome layer with the owner before implementation. The first release version and version code formula remain open.
 - Before public distribution of any build containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), including FreeType, and recheck provider terms, licence notices, network behaviour and storage. Obtain explicit owner approval before enabling the release map or distributing a build containing MapLibre.
 

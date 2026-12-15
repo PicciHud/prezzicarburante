@@ -96,9 +96,13 @@ In “Lista”, the municipality form starts with “Ricerca per comune” and a
 
 The municipality field includes the hint “Per una frazione, inserisci il comune di appartenenza.”
 
-Both list cards and station details show the brand as the title and the address on a separate line. A blank brand or a generic MIMIT label (“Pompe Bianche” or “Bandiera non selezionata”, including unspaced variants) falls back to the station name. If that name is also missing, the title uses the station ID. Both modes use the same full-width card. Nearby rows add the distance. Each offer pairs its service mode on the left with its price and unit on the right. The station title and prices currently use the same Material 3 title size. Keep prices prominent and retain the service labels.
+Both list cards and station details show the brand as the title and the address on a separate line. A blank brand or a generic MIMIT label (“Pompe Bianche” or “Bandiera non selezionata”, including unspaced variants) falls back to the station name. If that name is also missing, the title uses the station ID.
 
-Each result shows “Ultima comunicazione dell’impianto” once above the offers, using the station-level `insertDate` in `Europe/Rome` time to the minute. If the timestamp is absent, the card shows “Data comunicazione non disponibile”.
+Both searches use the same rounded, full-width card. A tile beside the title shows up to two brand initials, retaining short codes such as IP and Q8. Independent stations and missing or generic brands use a pump icon. Only nearby results include the approximate straight-line distance. The whole card opens the detail dialog.
+
+The card shows every offer matching the active fuel and service filters. With “Entrambi”, self-service offers come first, followed by attended offers and then any offers of unknown mode. Each service label stays with its amount and unit. Both prices have equal emphasis in the theme’s primary green. A missing price keeps its text label. Offers move from the right of the station information to below it when space is limited or the font is enlarged. This presentation order leaves the search results and their sorting unchanged.
+
+Each result shows “Ultima comunicazione dell’impianto” once in a tinted footer with a clock icon, using the station-level `insertDate` in `Europe/Rome` time to the minute. If the timestamp is absent, the card shows “Data comunicazione non disponibile”.
 
 Whenever a filter or sorting option changes, the List and Map must display the same results. This is already implied in the Map section, but making it explicit helps prevent implementations with separate states.
 

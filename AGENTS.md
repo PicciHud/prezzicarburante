@@ -12,7 +12,7 @@ Related documents (update them at the end of each task if they change):
 
 The owner merged `feature/android-bootstrap` at `7ce4e44` and `feature/map` at `0489556` into `main`. Both feature branches were removed locally and on GitHub. The merged tree matches the tested `9b856bf` tree. MapLibre remains debug-only.
 
-The next agreed step is a read-only comparison of the [home screen](docs/SPEC.md#list-home-screen) with the owner’s original mockup. Wait for approval before implementing design changes. See the [current handoff](docs/NOTES.md#current-handoff) and [verification commands](docs/NOTES.md#verification-commands).
+The owner approved the [station card restyle](docs/SPEC.md#list-home-screen) for both lists. Use brand initials or the pump icon for independent stations. Preserve every matching offer, including both service modes when available. The shared card and offline checks await owner verification. See the [current handoff](docs/NOTES.md#current-handoff) and [verification commands](docs/NOTES.md#verification-commands).
 
 At `ae553df` the owner confirmed the build, Settings and Room suites, phone behaviour and persistence of the map notice choice.
 

@@ -1,7 +1,6 @@
 package com.dado.prezzicarburante.feature.search
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -277,53 +276,12 @@ internal fun modeLabel(isSelf: Boolean?): Int = when (isSelf) {
 }
 
 @Composable
-internal fun stationTitle(station: OspzStation): String {
-    val brand = station.brand.orEmpty().trim()
-    return when (brand.filterNot(Char::isWhitespace).lowercase(Locale.ROOT)) {
-        "", "pompebianche", "bandieranonselezionata" ->
-            station.name?.trim()?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.station_fallback, station.id)
-        else -> brand
-    }
-}
+internal fun stationTitle(station: OspzStation): String =
+    displayBrand(station.brand) ?: station.name?.trim()?.takeIf { it.isNotEmpty() }
+        ?: stringResource(R.string.station_fallback, station.id)
 
 @Composable
 internal fun stationCommunication(station: OspzStation): String =
     station.insertDate?.let { date ->
         stringResource(R.string.station_last_communication, italianDateTimeFormat.format(date))
     } ?: stringResource(R.string.station_communication_missing)
-
-@Composable
-internal fun StationCard(
-    station: OspzStation,
-    selectedFuel: SearchFuel,
-    distanceKm: Double? = null,
-    selectionLabel: Int? = null,
-    onClick: () -> Unit,
-) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        border = if (selectionLabel != null) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (selectionLabel != null) {
-                Text(
-                    stringResource(selectionLabel), style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Text(stationTitle(station), style = MaterialTheme.typography.titleMedium)
-            station.address?.takeIf { it.isNotBlank() }?.let { Text(it) }
-            distanceKm?.let {
-                Text(stringResource(R.string.nearby_distance, it), style = MaterialTheme.typography.bodyMedium)
-            }
-            Text(stationCommunication(station), style = MaterialTheme.typography.bodySmall)
-            for (fuel in station.fuels) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(modeLabel(fuel.isSelf)))
-                    Text(priceText(fuel.price, selectedFuel.priceFormat), style = MaterialTheme.typography.titleMedium)
-                }
-            }
-        }
-    }
-}
