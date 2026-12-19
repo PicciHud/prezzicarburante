@@ -4,9 +4,13 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -17,7 +21,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -62,6 +65,7 @@ internal fun SettingsHeader(onBack: () -> Unit) {
 internal fun SettingsScreen(
     state: SettingsState,
     viewModel: SettingsViewModel,
+    deviceColorsAvailable: Boolean,
     mapInformation: (@Composable () -> Unit)? = null,
 ) {
     Column(
@@ -91,6 +95,23 @@ internal fun SettingsScreen(
                             })
                         }, viewModel::changeTheme,
                     )
+                    if (deviceColorsAvailable) {
+                        SettingsDivider()
+                        SettingsRow(
+                            R.string.settings_device_colors, R.drawable.ic_settings_palette,
+                            modifier = Modifier.toggleable(
+                                value = settings.useDeviceColors,
+                                role = Role.Switch,
+                                onValueChange = viewModel::changeDeviceColors,
+                            ),
+                            supportingContent = {
+                                if (SettingsField.DeviceColors in state.writeErrors) {
+                                    SettingsError(R.string.settings_write_error)
+                                }
+                            },
+                            trailing = { Switch(checked = settings.useDeviceColors, onCheckedChange = null) },
+                        )
+                    }
                 }
                 SettingsGroup(R.string.settings_search) {
                     PreferenceRow(
@@ -248,26 +269,85 @@ private fun <T> PreferenceRow(
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        SettingsRow(
-            title, icon, modifier = Modifier.clickable(role = Role.Button) { expanded = true },
-            value = label(selected),
-            supportingContent = { if (writeError) SettingsError(R.string.settings_write_error) },
-            trailing = { SettingsChevron(expanded) },
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    SettingsRow(
+        title, icon, modifier = Modifier.clickable(role = Role.Button) { expanded = true },
+        value = label(selected),
+        supportingContent = { if (writeError) SettingsError(R.string.settings_write_error) },
+        trailing = { SettingsChevron(expanded) },
+    )
+    if (expanded) {
+        PreferenceSheet(
+            title, selected, options, label,
+            onDismiss = { expanded = false },
+            onSelect = { option ->
+                expanded = false
+                onSelect(option)
+            },
         )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                val isSelected = option == selected
-                DropdownMenuItem(
-                    modifier = Modifier.semantics { this.selected = isSelected },
-                    text = { Text(label(option)) },
-                    leadingIcon = { RadioButton(selected = isSelected, onClick = null) },
-                    onClick = {
-                        expanded = false
-                        onSelect(option)
-                    },
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun <T> PreferenceSheet(
+    title: Int,
+    selected: T,
+    options: List<T>,
+    label: @Composable (T) -> String,
+    onDismiss: () -> Unit,
+    onSelect: (T) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = colors.surface,
+        contentColor = colors.onSurface,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(title), Modifier.weight(1f).semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge,
                 )
+                FilledTonalIconButton(onClick = onDismiss) {
+                    Icon(
+                        painterResource(R.drawable.ic_settings_close),
+                        contentDescription = stringResource(R.string.settings_close_picker),
+                    )
+                }
+            }
+            Column(
+                Modifier.fillMaxWidth().selectableGroup().padding(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                options.forEachIndexed { index, option ->
+                    val active = option == selected
+                    val top = if (index == 0) 20.dp else 6.dp
+                    val bottom = if (index == options.lastIndex) 20.dp else 6.dp
+                    Surface(
+                        shape = RoundedCornerShape(top, top, bottom, bottom),
+                        color = if (active) colors.primaryContainer else colors.surfaceContainerHigh,
+                        contentColor = if (active) colors.onPrimaryContainer else colors.onSurface,
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().selectable(
+                                selected = active, role = Role.RadioButton, onClick = { onSelect(option) },
+                            ).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(label(option), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            if (active) {
+                                Spacer(Modifier.width(8.dp))
+                                Icon(painterResource(R.drawable.ic_settings_check), contentDescription = null)
+                            }
+                        }
+                    }
+                }
             }
         }
     }

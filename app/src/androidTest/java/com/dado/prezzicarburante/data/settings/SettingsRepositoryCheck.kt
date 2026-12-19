@@ -151,6 +151,33 @@ internal object SettingsRepositoryCheck {
                 repository.expect(AppSettings(mode = PreferredServiceMode.Self))
             }
 
+            // An existing store has no palette key. Changing appearance must leave search defaults intact.
+            val original = AppSettings(mode = PreferredServiceMode.Self)
+            val dynamic = original.copy(theme = ThemePreference.Dark, useDeviceColors = true)
+            withStore(file) { store ->
+                val repository = SettingsRepository(store)
+                repository.expect(original)
+                check(!original.useDeviceColors)
+                check(repository.setDeviceColors(true) == SettingsWrite.Saved)
+                repository.expect(original.copy(useDeviceColors = true))
+                check(repository.setTheme(ThemePreference.Dark) == SettingsWrite.Saved)
+                repository.expect(dynamic)
+            }
+            withStore(file) { store ->
+                val repository = SettingsRepository(store)
+                repository.expect(dynamic)
+                check(repository.setRadiusKm(20) == SettingsWrite.Saved)
+                val pending = dynamic.copy(radiusKm = 20)
+                repository.expect(pending, pending = true)
+                check(repository.setDeviceColors(false) == SettingsWrite.Saved)
+                repository.expect(pending.copy(useDeviceColors = false), pending = true)
+                repository.acknowledgeSearchReset()
+                store.edit { it[stringPreferencesKey("use_device_colors")] = "true" }
+                repository.expect(pending.copy(useDeviceColors = false))
+                check(repository.setDeviceColors(true) == SettingsWrite.Saved)
+                repository.expect(pending)
+            }
+
             // An invalid protobuf tag must surface a read error without resetting the file.
             val malformed = byteArrayOf(0)
             file.writeBytes(malformed)

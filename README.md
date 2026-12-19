@@ -27,11 +27,11 @@ Opening “Mappa” directly starts without a selection and fits all stations wi
 
 ## Settings
 
-In [“Impostazioni”](docs/SPEC.md#settings), “Aspetto” controls the theme. “Preferenze di ricerca” lists the nearby radius, preferred fuel and service mode. “Self + Servito” includes both modes.
+In [“Impostazioni”](docs/SPEC.md#settings), “Aspetto” lets you follow the system or choose light or dark mode. On compatible devices, turn on Material You to use device colors instead of the default green palette. Both choices persist across restarts. “Preferenze di ricerca” lists the nearby radius, preferred fuel and service mode. “Self + Servito” includes both modes.
 
 Changing the preferred fuel, service mode or nearby radius clears both search forms, the results in List and Map and the last search saved for offline use. The new defaults apply immediately. The app waits for you to start another search.
 
-Changing the theme, resetting the map notice or selecting the same value preserves the search. Filters chosen in List apply to that search only. LPG has its own service preference, initially “Servito”. Petrol, diesel and methane share a separate preference.
+Changing the theme or palette, resetting the map notice or selecting the same value preserves the search. Filters chosen in List apply to that search only. LPG has its own service preference, initially “Servito”. Petrol, diesel and methane share a separate preference.
 
 [Preferences DataStore](docs/DATA_SOURCES.md#settings-storage) saves choices in private storage excluded from backup. In “Impostazioni” → “Informazioni”, expand “Privacy delle ricerche”, “Prezzi e impianti” or “Comuni e confini” to read the privacy and data source notes offline. “Licenza” and “Codice sorgente” open the project license and repository in an external app.
 

@@ -104,7 +104,7 @@ Both list cards and station details show the brand as the title and the address 
 
 Both searches use the same rounded, full-width card. A tile beside the title shows up to two brand initials, retaining short codes such as IP and Q8. Independent stations and missing or generic brands use a pump icon. Only nearby results include the approximate straight-line distance. The whole card opens the detail dialog.
 
-The card shows every offer matching the active fuel and service filters. With “Self + Servito”, self-service offers come first, followed by attended offers and then any offers of unknown mode. Each service label stays with its amount and unit. Both prices have equal emphasis in the theme’s primary green. A missing price keeps its text label. Offers move from the right of the station information to below it when space is limited or the font is enlarged. This presentation order leaves the search results and their sorting unchanged.
+The card shows every offer matching the active fuel and service filters. With “Self + Servito”, self-service offers come first, followed by attended offers and then any offers of unknown mode. Each service label stays with its amount and unit. Both prices have equal emphasis in the theme’s primary color. A missing price keeps its text label. Offers move from the right of the station information to below it when space is limited or the font is enlarged. This presentation order leaves the search results and their sorting unchanged.
 
 Each result shows “Ultima comunicazione dell’impianto” once in a tinted footer with a clock icon, using the station-level `insertDate` in `Europe/Rome` time to the minute. If the timestamp is absent, the card shows “Data comunicazione non disponibile”.
 
@@ -179,18 +179,19 @@ Keep compact [linked credits](DATA_SOURCES.md#map-attribution) for © OpenMapTil
 
 “Impostazioni” has a fixed dark header with a contrasting title and back arrow. The arrow and Android Back share the return action to List. The status bar uses light icons above the header in both themes. The bottom navigation stays in place.
 
-**Planned appearance controls.** “Tema” offers “Segui il sistema”, “Chiaro” and “Scuro”. On compatible devices, “Usa i colori del dispositivo (Material You)” independently selects the system palette for the active light or dark mode. Use the green palette when disabled or unavailable. Apply both preferences immediately after saving and restore them on restart without clearing the search. Theme and service selectors will use bottom sheets with a title, close button and checked active option.
+Under “Aspetto”, “Tema” offers “Segui il sistema”, “Chiaro” and “Scuro”. On compatible devices, “Usa i colori del dispositivo (Material You)” independently selects the system palette for the active light or dark mode. The switch starts off. If the palette is unavailable, hide the switch and use the green palette. Apply both preferences immediately after saving and restore them on restart without clearing the search.
 
-Rounded cards group the theme under “Aspetto” and nearby radius, preferred fuel and service mode under “Preferenze di ricerca”, in that order. Each row opens the existing choice menu. An icon and label appear on the left, with the saved value and a dropdown indicator on the right. When space is limited the value wraps below the label. “Sistema” follows the device theme.
+“Preferenze di ricerca” groups nearby radius, preferred fuel and service in that order. The theme and all three search preferences open scrollable bottom sheets with a title, close button and options at least 56 dp tall. Highlight the active option with a check mark and color and expose its selected state to accessibility services. Selecting a value closes the sheet. Closing it without choosing leaves the preference unchanged.
 
 | Preference | Choices | Initial default |
 | --- | --- | --- |
 | Theme | System, light, dark | System |
+| Device colors | Off, on | Off |
 | Nearby radius | 5, 10, 15, 20, 50 km | 10 km |
 | Preferred fuel | Petrol, diesel, LPG, methane | Petrol |
 | Service mode | Both, self-service, full-service | Both, except “Servito” for LPG |
 
-The service dropdown edits the LPG preference when the preferred fuel is LPG. It starts at “Servito”, including on existing installations. Selecting “Self-service” or “Self + Servito” here saves that choice for future LPG searches. Switching back to petrol, diesel or methane shows the separate general preference. A manual override in either search form affects only the search.
+The service sheet edits the LPG preference when the preferred fuel is LPG. It starts at “Servito”, including on existing installations. Selecting “Self-service” or “Self + Servito” here saves that choice for future LPG searches. Switching back to petrol, diesel or methane shows the separate general preference. A manual override in either search form affects only the search.
 
 Changes save automatically using [Preferences DataStore](DATA_SOURCES.md#settings-storage). A compact notice below the search preferences explains automatic saving, search clearing and the separate LPG mode. It stays in place during a search reset. A progress bar appears in the gap above it only for resets lasting longer than 300 ms. The theme changes as soon as the save succeeds. A read failure offers “Riprova”. A write failure keeps the confirmed value and displays an error on that row. Selecting a value again retries the write. The app waits for the first settings read before offering a search. If the first read fails, the municipality form explains that the saved search is unavailable. The user can submit new searches with the initial defaults or tap “Riprova” in Settings. List and Map cannot show the previous search, even if an identical municipality search fails offline.
 
@@ -198,7 +199,7 @@ If the retry confirms that no reset is pending, restore the saved search when th
 
 - Saving a different preferred fuel, service mode (including LPG) or nearby radius clears both forms, current results in List and Map, and the offline search, including an empty one. This also applies when changing the radius during a municipality search.
 - The active form stays open with the new defaults. The municipality field is empty. Nearby search returns to price order with the preferred radius and no location reference. A new search or location lookup requires explicit submission.
-- Changing the theme or map notice, reselecting a value or failing to save a preference preserves the search. A manual filter in List affects only that search.
+- Changing the theme, device colors or map notice, reselecting a value or failing to save a preference preserves the search. A manual filter in List affects only that search.
 - During the [reset](DATA_SOURCES.md#search-reset), Settings stays visible even if another preference read fails or the user retries it. If clearing fails, “Riprova” retries it. An interrupted reset resumes on startup before List or Map can show the previous results.
 
 “Informazioni” remains available below the preferences even if reading Settings fails. “Versione app” shows the installed version name or “In sviluppo” if unavailable. “Licenza” displays GPL-3.0-or-later. “Codice sorgente” shows the app name and follows the optional debug map entries. An outward arrow marks the license and repository links.
@@ -208,6 +209,8 @@ If the retry confirms that no reset is pending, restore the saved search when th
 “Privacy delle ricerche” explains offline suggestions, the locality or areas and filters sent to MIMIT, the possible inference of the nearby search area, local handling of coordinates and radius, and explicit station ID requests. Both search forms omit the inline disclosure. The [station detail notice](#station-detail) and [first-use map notice](#map) remain in place.
 
 ## UI Verification
+
+Check each theme with device colors off and on. Change the system appearance while following the system and while forcing each mode. Restart offline with a saved search and verify both preferences, filters and saved time. Check the fallback where available. On a small screen with enlarged text, check switch labels, scrolling, checked options, dismissal, rotation and TalkBack. Verify that changing a search preference still clears the search.
 
 The owner confirmed both themes and the [license link](NOTES.md#app-information). At `d57a52c`, the owner also confirmed offline restoration, persistent preferences, rotation, navigation and the destination opened by “Indicazioni”. The following checklist is for future UI changes.
 

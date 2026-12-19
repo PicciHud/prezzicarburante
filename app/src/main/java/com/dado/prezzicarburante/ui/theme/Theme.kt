@@ -118,22 +118,22 @@ private fun deviceColors(context: Context, dark: Boolean): ColorScheme? = try {
 @Composable
 internal fun PrezziCarburanteTheme(
     theme: ThemePreference,
-    useDeviceColors: Boolean = false,
-    content: @Composable () -> Unit,
+    useDeviceColors: Boolean,
+    content: @Composable (deviceColorsAvailable: Boolean) -> Unit,
 ) {
     val dark = when (theme) {
         ThemePreference.System -> isSystemInDarkTheme()
         ThemePreference.Light -> false
         ThemePreference.Dark -> true
     }
-    val palette = if (useDeviceColors) {
-        val context = LocalContext.current
-        remember(context, LocalConfiguration.current, dark) { deviceColors(context, dark) }
-    } else null
+    val context = LocalContext.current
+    val palette = remember(context, LocalConfiguration.current, dark) { deviceColors(context, dark) }
+    val fallback = if (dark) DarkColors else LightColors
     MaterialTheme(
-        colorScheme = palette ?: if (dark) DarkColors else LightColors,
+        colorScheme = if (useDeviceColors && palette != null) palette else fallback,
         typography = AppTypography,
         shapes = AppShapes,
-        content = content,
-    )
+    ) {
+        content(palette != null)
+    }
 }
