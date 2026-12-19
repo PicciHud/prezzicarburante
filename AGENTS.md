@@ -10,7 +10,7 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
-At `02a67d1` the owner reported a passing build, tests and correct phone behaviour for Material You and the Settings sheets. At `24de78e` the owner reported the same for the shared header and bottom navigation. At `fa9a570` the owner confirmed the build, tests and phone behaviour for the [search forms](docs/SPEC.md#list-home-screen). Step 4 shares the selection sheet between Settings and search. Await [owner checks](docs/NOTES.md#current-handoff) and “avanti” before separating results from the forms. Keep the approved logo and address the map last.
+At `02a67d1` the owner reported a passing build, tests and correct phone behaviour for Material You and the Settings sheets. At `24de78e` the owner reported the same for the shared header and bottom navigation. At `fa9a570` the owner confirmed the build, tests and phone behaviour for the [search forms](docs/SPEC.md#list-home-screen). At `f8c8cb5` the owner reported a passing build, tests and correct phone behaviour for the selection sheets. Step 5 separates the forms and results with “Modifica”. Await [owner checks](docs/NOTES.md#current-handoff) and “avanti” before updating station cards. Keep the approved logo and address the map last.
 
 The owner merged `feature/android-bootstrap` at `7ce4e44` and `feature/map` at `0489556` into `main`. Both feature branches were removed locally and on GitHub. The merged tree matches the tested `9b856bf` tree. MapLibre remains debug-only.
 

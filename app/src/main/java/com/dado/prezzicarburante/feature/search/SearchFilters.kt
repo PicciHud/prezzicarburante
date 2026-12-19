@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.LineBreak
@@ -40,6 +41,58 @@ internal fun SearchHeader() {
         )
     }
 }
+
+@Composable
+internal fun SearchResultsHeader(
+    title: String,
+    area: String,
+    stationCount: Int,
+    fuel: SearchFuel,
+    mode: ServiceMode,
+    onEdit: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val count = pluralStringResource(R.plurals.search_station_count, stationCount, stationCount)
+    val editAction = stringResource(R.string.search_edit_action)
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.search_result_context, area, count),
+            style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant,
+        )
+        Text(
+            title, Modifier.semantics { heading() },
+            style = MaterialTheme.typography.headlineLarge.copy(lineBreak = LineBreak.Heading),
+        )
+        Surface(
+            onClick = onEdit,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).semantics {
+                role = Role.Button
+                onClick(label = editAction, action = null)
+            },
+            shape = MaterialTheme.shapes.large,
+            color = colors.surfaceContainerHigh,
+            contentColor = colors.onSurface,
+        ) {
+            FlowRow(
+                Modifier.fillMaxWidth().heightIn(min = searchControlHeight)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.search_summary, stringResource(fuel.label), serviceLabel(mode)),
+                    style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
+                )
+                Text(stringResource(R.string.search_edit), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun serviceLabel(mode: ServiceMode): String =
+    stringResource(if (mode == ServiceMode.Both) R.string.search_mode_both else mode.label)
 
 @Composable
 internal fun SearchModeSelector(
@@ -147,7 +200,7 @@ internal fun SearchFilters(
         second = { modifier ->
             FilterPicker(
                 R.string.settings_mode, R.string.search_mode, mode, ServiceMode.entries,
-                { stringResource(if (it == ServiceMode.Both) R.string.search_mode_both else it.label) },
+                { serviceLabel(it) },
                 onModeChange, modifier, showCaption = true,
             )
         },

@@ -55,6 +55,16 @@
     <string name="search_submit">Cerca prezzi</string>
     <string name="search_retry">Riprova</string>
     <string name="search_loading">Ricerca in corso…</string>
+    <string name="search_edit">Modifica</string>
+    <string name="search_edit_action">Modifica ricerca</string>
+    <string name="search_summary">%1$s · %2$s</string>
+    <string name="search_result_context">%1$s  /  %2$s</string>
+    <string name="search_price_order">Prezzo crescente</string>
+    <plurals name="search_station_count">
+        <item quantity="one">%1$d IMPIANTO</item>
+        <item quantity="many">%1$d IMPIANTI</item>
+        <item quantity="other">%1$d IMPIANTI</item>
+    </plurals>
     <string name="search_saved_at">Ultima ricerca · %1$s</string>
     <string name="search_cache_read_error">Impossibile leggere la ricerca salvata. Puoi avviare una nuova ricerca.</string>
     <string name="search_history_unavailable">Ricerca salvata non disponibile. Riprova in Impostazioni o avvia una nuova ricerca.</string>

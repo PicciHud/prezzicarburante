@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -16,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -56,7 +58,9 @@ internal fun MunicipalitySearchScreen(
 ) {
     val form by viewModel.state.collectAsState()
     val focus = LocalFocusManager.current
+    var editing by rememberSaveable { mutableStateOf(false) }
     val submit = {
+        editing = false
         focus.clearFocus()
         clearSelection()
         viewModel.search()
@@ -64,7 +68,7 @@ internal fun MunicipalitySearchScreen(
     val detail by viewModel.detail.collectAsState()
     val nearbyForm by nearby.state.collectAsState()
     detail?.let { StationDetailDialog(it, viewModel::closeStation, viewModel::loadStationDetail, mapAction) }
-    val listState = rememberLazyListState()
+    val formState = rememberLazyListState()
     val selectedIndex = remember(selection, form, nearbyForm) { selection?.rowIndex(form, nearbyForm) }
     if (selection != null && selectedIndex == null) {
         LaunchedEffect(selection) { clearSelection() }
@@ -74,11 +78,14 @@ internal fun MunicipalitySearchScreen(
         viewModel.openStation(station)
     }
     if (nearbyForm.status != NearbyStatus.Hidden) {
-        BackHandler(enabled = detail == null, onBack = nearby::leave)
-        NearbySearchScreen(nearbyForm, nearby, onSearch = {
-            clearSelection()
-            onNearby()
-        }, openStation = openStation, selection = selection, selectedIndex = selectedIndex)
+        NearbySearchScreen(
+            nearbyForm, nearby, handleBack = detail == null, clearSelection = clearSelection,
+            onSearch = {
+                clearSelection()
+                onNearby()
+            },
+            openStation = openStation, selection = selection, selectedIndex = selectedIndex,
+        )
         return
     }
     if (form.status == SearchStatus.Restoring) {
@@ -87,10 +94,41 @@ internal fun MunicipalitySearchScreen(
         }
         return
     }
-    RevealMapStation(listState, selection, selectedIndex, form.stations.orEmpty().size)
+    val retry = form.status == SearchStatus.NetworkError || form.status == SearchStatus.InvalidResponse ||
+        form.status == SearchStatus.BoundaryError
+    val stations = form.stations.takeUnless { form.status == SearchStatus.Loading }
+    BackHandler(enabled = editing && stations != null && detail == null) { editing = false }
+    if (stations != null && (!editing || selectedIndex != null)) {
+        if (selectedIndex != null) LaunchedEffect(selection) { editing = false }
+        SearchResultsList(selection, selectedIndex, stations.size) {
+            item {
+                SearchResultsHeader(form.town, municipalityHint(form), stations.size, form.fuel, form.mode) {
+                    clearSelection()
+                    formState.requestScrollToItem(0)
+                    editing = true
+                }
+            }
+            municipalityStatus(form)
+            if (retry) item { SearchButton(stringResource(R.string.search_retry), true, submit) }
+            form.savedAt?.let { time -> item { LastSearchTime(time) } }
+            form.exclusions?.unavailableWarningCount?.let { item { UnavailableCoordinatesWarning(it) } }
+            if (stations.isEmpty()) {
+                item { StatusText(if (form.allExcluded) R.string.search_all_excluded else R.string.search_empty) }
+            } else {
+                item {
+                    Text(stringResource(R.string.search_price_order), style = MaterialTheme.typography.titleLarge)
+                }
+                itemsIndexed(stations) { index, station ->
+                    val label = if (index == selectedIndex) selection?.label else null
+                    StationCard(station, form.fuel, selectionLabel = label) { openStation(station) }
+                }
+            }
+        }
+        return
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding(),
-        state = listState,
+        state = formState,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -122,6 +160,7 @@ internal fun MunicipalitySearchScreen(
                     headlineContent = { Text(place.officialName) },
                     supportingContent = { Text(stringResource(R.string.search_area, place.displayProvince, place.displayRegion)) },
                     modifier = Modifier.clickable {
+                        editing = true
                         viewModel.selectMunicipality(place.istatCode)
                         focus.clearFocus()
                     },
@@ -130,57 +169,75 @@ internal fun MunicipalitySearchScreen(
         }
         if (form.catalogueUnavailable) item { StatusText(R.string.search_catalogue_unavailable) }
         item {
-            SearchFilters(form.fuel, form.mode, viewModel::changeFuel, viewModel::changeMode)
+            SearchFilters(
+                form.fuel, form.mode,
+                onFuelChange = {
+                    editing = true
+                    viewModel.changeFuel(it)
+                },
+                onModeChange = {
+                    editing = true
+                    viewModel.changeMode(it)
+                },
+            )
         }
         item {
-            val retry = form.status == SearchStatus.NetworkError || form.status == SearchStatus.InvalidResponse ||
-                form.status == SearchStatus.BoundaryError
             SearchButton(
                 stringResource(if (retry) R.string.search_retry else R.string.search_submit),
                 enabled = form.canSearch && form.status != SearchStatus.Loading,
                 onClick = submit,
             )
         }
-        when (form.status) {
-            SearchStatus.Idle, SearchStatus.Restoring -> Unit
-            SearchStatus.Loading -> item {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                    StatusText(R.string.search_loading)
-                }
-            }
-            SearchStatus.NetworkError, SearchStatus.InvalidResponse -> item {
-                StatusText(when {
-                    form.selected?.requestTowns?.size == 2 -> R.string.search_paired_incomplete
-                    form.status == SearchStatus.NetworkError -> R.string.search_network_error
-                    else -> R.string.search_data_error
-                })
-            }
-            SearchStatus.BoundaryError -> item { StatusText(R.string.search_boundary_error) }
-            SearchStatus.UnresolvedSnapshot -> item { StatusText(R.string.search_unresolved_snapshot) }
-            SearchStatus.CacheReadError -> item { StatusText(R.string.search_cache_read_error) }
-            SearchStatus.HistoryUnavailable -> item { StatusText(R.string.search_history_unavailable) }
-            SearchStatus.CacheWriteError -> item { StatusText(R.string.search_cache_write_error) }
-        }
-        form.savedAt?.let { time ->
-            item { LastSearchTime(time) }
-        }
-        form.exclusions?.unavailableWarningCount?.let { item { UnavailableCoordinatesWarning(it) } }
-        form.stations?.let { stations ->
-            if (stations.isEmpty()) {
-                item { StatusText(if (form.allExcluded) R.string.search_all_excluded else R.string.search_empty) }
-            } else {
-                itemsIndexed(stations) { index, station ->
-                    val label = if (index == selectedIndex) selection?.label else null
-                    StationCard(station, form.fuel, selectionLabel = label) { openStation(station) }
-                }
+        municipalityStatus(form)
+    }
+}
+
+private fun LazyListScope.municipalityStatus(form: SearchForm) {
+    when (form.status) {
+        SearchStatus.Idle, SearchStatus.Restoring -> Unit
+        SearchStatus.Loading -> item {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                StatusText(R.string.search_loading)
             }
         }
+        SearchStatus.NetworkError, SearchStatus.InvalidResponse -> item {
+            StatusText(when {
+                form.selected?.requestTowns?.size == 2 -> R.string.search_paired_incomplete
+                form.status == SearchStatus.NetworkError -> R.string.search_network_error
+                else -> R.string.search_data_error
+            })
+        }
+        SearchStatus.BoundaryError -> item { StatusText(R.string.search_boundary_error) }
+        SearchStatus.UnresolvedSnapshot -> item { StatusText(R.string.search_unresolved_snapshot) }
+        SearchStatus.CacheReadError -> item { StatusText(R.string.search_cache_read_error) }
+        SearchStatus.HistoryUnavailable -> item { StatusText(R.string.search_history_unavailable) }
+        SearchStatus.CacheWriteError -> item { StatusText(R.string.search_cache_write_error) }
     }
 }
 
 @Composable
-internal fun RevealMapStation(
+internal fun SearchResultsList(
+    selection: MapListSelection?,
+    selectedIndex: Int?,
+    stationCount: Int,
+    content: LazyListScope.() -> Unit,
+) {
+    val state = rememberLazyListState()
+    RevealMapStation(state, selection, selectedIndex, stationCount)
+    LazyColumn(
+        state = state,
+        modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { SearchHeader() }
+        content()
+    }
+}
+
+@Composable
+private fun RevealMapStation(
     state: LazyListState,
     selection: MapListSelection?,
     selectedIndex: Int?,
