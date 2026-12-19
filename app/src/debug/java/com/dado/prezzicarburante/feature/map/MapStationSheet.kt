@@ -199,10 +199,9 @@ private fun MapBottomSheet(
                     ) {
                         Box(Modifier.size(40.dp, 4.dp).background(MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small))
                         if (showCloseButton) {
-                            OutlinedIconButton(
+                            FilledTonalIconButton(
                                 onClick = onClose,
                                 modifier = Modifier.align(Alignment.CenterEnd),
-                                colors = IconButtonDefaults.filledTonalIconButtonColors(),
                             ) {
                                 Icon(painterResource(R.drawable.ic_settings_close), stringResource(R.string.detail_close))
                             }

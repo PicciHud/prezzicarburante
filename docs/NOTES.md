@@ -4,7 +4,7 @@
 
 **UI redesign, step 9C.** At `918f5f7` the owner reported a passing build, tests and correct phone behaviour for step 9B. The [debug map card](SPEC.md#map) now shows “Dettagli” and “Indicazioni”. The shared [station detail](SPEC.md#station-detail) opens locally above the existing preview. The full request remains explicit.
 
-**Step 9C layout follow-up.** After `dabcc3f`, the owner requested an outlined close button at the upper right and price and service labels aligned with the right edge of “Indicazioni”. Check both single and multiple offers, enlarged text, dismissal and dragging.
+**Step 9C layout follow-up.** At `b0a02fb` the close button moved to the upper right and the price and service labels aligned with the right edge of “Indicazioni”. The owner then requested the same tonal close button as in station details, without an outline. Check both single and multiple offers, enlarged text, dismissal and dragging.
 
 **Step 9C verification.** Run the [verification commands](#verification-commands) and the [station detail checks](#station-detail-device-checks). Owner verification is pending. Check selection and camera continuity within the same preview. A lifecycle stop still releases the map.
 
