@@ -10,13 +10,18 @@ import android.view.View
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.feature.search.SearchFuel
+import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdate
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 
 /** MapLibre handles gestures. This sibling draws prices and resolves confirmed taps on the last frame. */
-internal class MapPriceOverlay(context: Context, private val onFailure: () -> Unit) :
+internal class MapPriceOverlay(
+    context: Context,
+    private val insets: MapInsets,
+    private val onFailure: () -> Unit,
+) :
     View(context), MapLibreMap.OnCameraMoveListener, MapLibreMap.OnCameraIdleListener, MapLibreMap.OnMapClickListener {
     private class Label(val text: String, val width: Float, val style: MarkerStyle)
 
@@ -39,6 +44,7 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
     private var pixels = DoubleArray(0)
     private var layout = MarkerLayout(0)
     private var selection = MarkerSelection(0)
+    private var initialZoom = INITIAL_ZOOM_LIMIT
     private var sheetHeight = 0
     private var padded = false
     private var frameReady = false
@@ -50,7 +56,8 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    fun attach(ready: MapLibreMap) {
+    fun attach(ready: MapLibreMap, zoom: Double) {
+        initialZoom = zoom
         map = ready
         ready.addOnCameraMoveListener(this)
         ready.addOnCameraIdleListener(this)
@@ -89,20 +96,29 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
     fun stationMeasured(items: List<MapPriceMarker>, index: Int, heightPx: Int) {
         if (markers !== items || selection.selected != index) return
         sheetHeight = heightPx
+        invalidate()
         if (selection.takeListFocus(index, heightPx)) centreOn(items[index].point)
     }
 
     fun recentre() {
         val point = reference?.point ?: return
         if (selection.picked.size > 1) clearSelection()
-        centreOn(point)
+        centreOn(point, initialZoom)
     }
 
-    private fun centreOn(point: StationCoordinates) {
+    private fun centreOn(point: StationCoordinates, zoom: Double? = null) {
         padded = sheetHeight > 0
         moveCamera {
             val target = LatLng(point.latitude, point.longitude)
-            CameraUpdateFactory.newLatLngPadding(target, 0.0, 0.0, 0.0, sheetHeight.toDouble())
+            val top = insets.top.toDouble()
+            val bottom = (insets.bottom + sheetHeight).toDouble()
+            if (zoom == null) {
+                CameraUpdateFactory.newLatLngPadding(target, 0.0, top, 0.0, bottom)
+            } else {
+                CameraUpdateFactory.newCameraPosition(
+                    CameraPosition.Builder().target(target).zoom(zoom).padding(0.0, top, 0.0, bottom).build(),
+                )
+            }
         }
     }
 
@@ -110,7 +126,7 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
         sheetHeight = 0
         if (!padded) return
         padded = false
-        moveCamera { CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, 0.0) }
+        moveCamera { CameraUpdateFactory.paddingTo(0.0, insets.top.toDouble(), 0.0, insets.bottom.toDouble()) }
     }
 
     private fun moveCamera(update: () -> CameraUpdate) {
@@ -227,6 +243,8 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
         val w = width.toFloat()
         val h = height.toFloat()
         val gap = 6 * dp
+        val minY = insets.top.toFloat()
+        val maxY = h - insets.bottom - sheetHeight
         layout.reset()
         selection.beginFrame()
         // Draw dots first so that a lower-priority station never obscures a price.
@@ -264,7 +282,7 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
             val label = labels[i]
             val selected = i == selection.selected
             val anchorGap = if (selected) 16 * dp else gap
-            if (!layout.place(x, y, label.width, heightPx, gap, w, h, anchorGap)) continue
+            if (!layout.place(x, y, label.width, heightPx, gap, w, maxY, anchorGap, minY)) continue
             val left = layout.left
             val top = layout.top
             val right = left + label.width

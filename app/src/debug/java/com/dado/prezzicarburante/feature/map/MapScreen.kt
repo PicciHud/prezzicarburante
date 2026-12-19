@@ -9,7 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.map.MapStyle
 import com.dado.prezzicarburante.feature.search.MapListSelection
+import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.ServiceMode
 import com.dado.prezzicarburante.feature.search.UnavailableCoordinatesWarning
 import com.dado.prezzicarburante.feature.search.unavailableWarningCount
@@ -33,6 +34,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun MapScreen(
     results: MapSearchResults?,
+    municipality: String,
     pending: Boolean,
     decision: MapDecision,
     requestedStationId: Long?,
@@ -51,14 +53,13 @@ internal fun MapScreen(
         onDispose { target = null }
     }
     Column(Modifier.fillMaxSize()) {
-        Text(
-            if (results != null && area != null && !pending && accepted) {
-                val mode = if (results.mode == ServiceMode.Both) R.string.map_minimum else results.mode.label
-                stringResource(R.string.map_price_title, stringResource(results.fuel.label), stringResource(mode))
-            } else stringResource(R.string.map_preview),
-            Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
-        )
+        if (pending || area == null || results == null || !accepted) {
+            Text(
+                stringResource(R.string.map_preview),
+                Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
         if (pending || area == null || results == null) {
             val message = when {
                 pending -> R.string.search_loading
@@ -103,16 +104,9 @@ internal fun MapScreen(
                 }
             }
         } else {
-            results.exclusions?.unavailableWarningCount?.let {
-                UnavailableCoordinatesWarning(it, Modifier.padding(horizontal = 16.dp))
-            }
-            results.coverageWarning?.let { Text(stringResource(it), Modifier.padding(horizontal = 16.dp)) }
-            if (results.missingLocationCount > 0) {
-                Text(stringResource(R.string.map_some_missing), Modifier.padding(horizontal = 16.dp))
-            }
             key(attempt, area) {
                 MapPanel(
-                    area, accepted, results, target, onTargetHandled = { target = null },
+                    area, accepted, results, municipality, target, onTargetHandled = { target = null },
                     onRetry = { attempt++ }, onExit = onExit, onSelection = onSelection,
                 )
             }
@@ -150,6 +144,7 @@ private fun ColumnScope.MapPanel(
     area: MapArea,
     accepted: Boolean,
     results: MapSearchResults,
+    municipality: String,
     target: Long?,
     onTargetHandled: () -> Unit,
     onRetry: () -> Unit,
@@ -175,28 +170,24 @@ private fun ColumnScope.MapPanel(
         MapMessage(R.string.map_failed, R.string.map_failure_detail, onExit, R.string.search_retry, onRetry)
         return
     }
-    if (results.radiusKm != null && results.reference == null) {
-        Text(
-            stringResource(R.string.map_restored_position),
-            Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
-    // Keep the linked credits next to the map without obscuring prices or the station sheet.
-    FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
-        AboutLink(R.string.map_tiles, R.string.map_tiles_url, compact = true)
-        AboutLink(R.string.map_osm_short, R.string.map_osm_url, compact = true)
-    }
-    Box(Modifier.fillMaxWidth().weight(1f)) {
-        preview.content?.let { data ->
+    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+        var top by remember { mutableIntStateOf(0) }
+        var bottom by remember { mutableIntStateOf(0) }
+        val data = preview.content
+        var picked by remember(data, results) { mutableStateOf(emptyList<Int>()) }
+        var sheetHeight by remember(data, results, picked) { mutableIntStateOf(0) }
+        val density = LocalDensity.current
+        val sheetOffset = with(density) { sheetHeight.toDp() }
+        val reserved = with(density) { (top + bottom).toDp() }
+        if (data != null && top > 0 && bottom > 0) {
             key(data) {
-                var picked by remember(results) { mutableStateOf(emptyList<Int>()) }
-                var sheetHeight by remember(results, picked) { mutableIntStateOf(0) }
                 DisposableEffect(results) {
                     onDispose { onSelection(null) }
                 }
                 AndroidView(
-                    factory = { context -> preview.mount(context, data, requestedIndex?.let { markers[it].point }) },
+                    factory = { context ->
+                        preview.mount(context, data, requestedIndex?.let { markers[it].point }, MapInsets(top, bottom))
+                    },
                     update = {
                         preview.updatePrices(data, markers, results.fuel, results.reference) { indices ->
                             picked = indices
@@ -215,42 +206,26 @@ private fun ColumnScope.MapPanel(
                         }
                     }
                 }
-                if (!preview.loading && results.reference != null) {
-                    val bottom = with(LocalDensity.current) { sheetHeight.toDp() }
-                    Surface(
-                        onClick = preview::recentre,
-                        modifier = Modifier.align(Alignment.BottomEnd)
-                            .padding(end = 16.dp, bottom = bottom + 16.dp).size(48.dp),
-                        shape = CircleShape,
-                        color = Color.White,
-                        contentColor = Color.Black,
-                        shadowElevation = 4.dp,
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.ic_map_recentre),
-                            contentDescription = stringResource(results.reference.kind.recentreLabel),
-                            modifier = Modifier.padding(12.dp),
-                        )
-                    }
-                }
                 if (picked.isNotEmpty()) {
                     val scale = remember(markers) { MarkerPriceScale(markers) }
                     val close = { preview.clearSelection(data) }
-                    key(picked) {
-                        if (picked.size > 1) {
-                            MapClusterSheet(
-                                results, markers, picked, scale, close, onHeight = { sheetHeight = it },
-                            ) { index ->
-                                preview.chooseStation(data, markers, index)
-                            }
-                        } else {
-                            val index = picked.single()
-                            val marker = markers[index]
-                            val station = remember(results, marker) { results.stationFor(marker) }
-                            if (station != null) {
-                                MapStationSheet(station, results.fuel, scale, close) { height ->
-                                    sheetHeight = height
-                                    preview.stationMeasured(data, markers, index, height)
+                    Box(Modifier.fillMaxSize().padding(top = reserved)) {
+                        key(picked) {
+                            if (picked.size > 1) {
+                                MapClusterSheet(
+                                    results, markers, picked, scale, close, onHeight = { sheetHeight = it },
+                                ) { index ->
+                                    preview.chooseStation(data, markers, index)
+                                }
+                            } else {
+                                val index = picked.single()
+                                val marker = markers[index]
+                                val station = remember(results, marker) { results.stationFor(marker) }
+                                if (station != null) {
+                                    MapStationSheet(station, results.fuel, scale, close) { height ->
+                                        sheetHeight = height
+                                        preview.stationMeasured(data, markers, index, height)
+                                    }
                                 }
                             }
                         }
@@ -258,6 +233,19 @@ private fun ColumnScope.MapPanel(
                 }
             }
         }
+        // Leave the links visible when the summary has to scroll on short or large-text screens.
+        val headerLimit = if (maxHeight < 360.dp || density.fontScale > 1.3f) 0.5f else 0.4f
+        MapSummary(
+            results, municipality,
+            Modifier.align(Alignment.TopCenter).heightIn(max = maxHeight * headerLimit)
+                .onSizeChanged { top = it.height },
+        )
+        MapControls(
+            results, preview,
+            Modifier.align(Alignment.BottomCenter).padding(bottom = sheetOffset)
+                .heightIn(max = (maxHeight * 0.25f).coerceAtLeast(64.dp).coerceAtMost(maxHeight * 0.35f))
+                .onSizeChanged { bottom = it.height },
+        )
         if (preview.loading) {
             Surface(
                 modifier = Modifier.align(Alignment.Center),
@@ -269,6 +257,91 @@ private fun ColumnScope.MapPanel(
                     Spacer(Modifier.width(12.dp))
                     Text(stringResource(R.string.map_loading), style = MaterialTheme.typography.bodyMedium)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MapSummary(results: MapSearchResults, municipality: String, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val area = results.radiusKm?.let { stringResource(R.string.map_nearby_area, it) } ?: municipality
+    val mode = if (results.mode == ServiceMode.Both) R.string.search_mode_both else results.mode.label
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = colors.surface,
+            shadowElevation = 4.dp,
+        ) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                FlowRow(
+                    Modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() },
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(area, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.map_price_title, stringResource(results.fuel.label), stringResource(mode)),
+                        style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant,
+                    )
+                }
+                ProvideTextStyle(MaterialTheme.typography.bodySmall) {
+                    results.exclusions?.unavailableWarningCount?.let { UnavailableCoordinatesWarning(it) }
+                    results.coverageWarning?.let { Text(stringResource(it)) }
+                    if (results.missingLocationCount > 0) Text(stringResource(R.string.map_some_missing))
+                    if (results.radiusKm != null && results.reference == null) {
+                        Text(stringResource(R.string.map_restored_position))
+                    }
+                }
+            }
+        }
+        Surface(shape = MaterialTheme.shapes.medium, color = colors.surface) {
+            FlowRow(horizontalArrangement = Arrangement.End) {
+                AboutLink(R.string.map_tiles, R.string.map_tiles_url, compact = true)
+                AboutLink(R.string.map_osm_short, R.string.map_osm_url, compact = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MapControls(results: MapSearchResults, preview: MapPreview, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) {
+            Surface(shape = MaterialTheme.shapes.large, color = colors.surface, shadowElevation = 2.dp) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    val legend = if (results.fuel == SearchFuel.Methane) R.string.map_legend_kg else R.string.map_legend_litre
+                    Text(stringResource(legend), style = MaterialTheme.typography.labelLarge)
+                    if (results.mode == ServiceMode.Both) {
+                        Text(stringResource(R.string.map_minimum), style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
+        results.reference?.let { reference ->
+            Surface(
+                onClick = preview::recentre, enabled = !preview.loading,
+                modifier = Modifier.size(48.dp), shape = CircleShape,
+                color = colors.surface, contentColor = colors.primary, shadowElevation = 4.dp,
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_map_recentre),
+                    contentDescription = stringResource(reference.kind.recentreLabel),
+                    modifier = Modifier.padding(12.dp),
+                )
             }
         }
     }

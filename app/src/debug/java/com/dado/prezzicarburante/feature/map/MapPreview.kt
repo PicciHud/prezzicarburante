@@ -132,7 +132,7 @@ internal class MapPreview(
         if (content === data) prices?.clearSelection()
     }
 
-    fun mount(context: Context, data: Content, station: StationCoordinates?): FrameLayout {
+    fun mount(context: Context, data: Content, station: StationCoordinates?, insets: MapInsets): FrameLayout {
         val frame = FrameLayout(context)
         frame.isSaveFromParentEnabled = false
         if (data !== content) return frame
@@ -142,7 +142,7 @@ internal class MapPreview(
             val camera = CameraPosition.Builder().target(requested ?: bounds.center).zoom(INITIAL_ZOOM_LIMIT).build()
             val options = data.session.options.camera(camera).textureMode(true)
                 .attributionEnabled(false).logoEnabled(false)
-            val overlay = MapPriceOverlay(context) {
+            val overlay = MapPriceOverlay(context, insets) {
                 frame.post { if (content === data) fail() }
             }
             prices = overlay
@@ -192,17 +192,18 @@ internal class MapPreview(
                     if (view !== map || content !== data) return@doOnLayout
                     try {
                         // Fit once before the local style can request any tiles.
-                        check(map.width > 0 && map.height > 0)
-                        if (!area.singlePoint) {
-                            val inset = minOf(map.width, map.height) / 10
-                            val fit = checkNotNull(ready.getCameraForLatLngBounds(bounds, IntArray(4) { inset }))
-                            check(fit.target != null && fit.zoom.isFinite() && fit.zoom >= 0.0)
-                            val position = CameraPosition.Builder(fit).apply {
-                                if (requested != null) target(requested)
-                            }.zoom(minOf(fit.zoom, INITIAL_ZOOM_LIMIT)).build()
-                            ready.moveCamera(CameraUpdateFactory.newCameraPosition(position))
+                        val fitPadding = insets.fitPadding(map.width, map.height)
+                        val fit = if (area.singlePoint) camera else {
+                            checkNotNull(ready.getCameraForLatLngBounds(bounds, fitPadding))
                         }
-                        overlay.attach(ready)
+                        check(fit.target != null)
+                        val position = CameraPosition.Builder(fit).apply {
+                            if (requested != null) target(requested)
+                            zoom(initialMapZoom(fit.zoom))
+                            padding(0.0, insets.top.toDouble(), 0.0, insets.bottom.toDouble())
+                        }.build()
+                        ready.moveCamera(CameraUpdateFactory.newCameraPosition(position))
+                        overlay.attach(ready, position.zoom)
                         ready.setStyle(Style.Builder().fromJson(data.json))
                     } catch (_: RuntimeException) {
                         frame.post { if (view === map) fail() }
@@ -254,5 +255,3 @@ internal class MapPreview(
         previous?.onDestroy()
     }
 }
-
-private const val INITIAL_ZOOM_LIMIT = 14.0

@@ -32,6 +32,7 @@ object MapSearchResultsCheck {
         val town = checkMunicipality(milan)
         checkNearby(town, partial, partial + read("VA"))
         checkFraming(milan.take(7))
+        checkMapInsets()
         checkPrices(milan)
         checkLayout()
         checkSelection()
@@ -260,6 +261,21 @@ object MapSearchResultsCheck {
             val fill = luminance(style.background)
             check((maxOf(text, fill) + 0.05) / (minOf(text, fill) + 0.05) >= 4.5)
         }
+    }
+
+    private fun checkMapInsets() {
+        val portrait = MapInsets(top = 100, bottom = 60)
+        check(portrait.fitPadding(360, 720).contentEquals(intArrayOf(36, 116, 36, 116)))
+        check(portrait.fitPadding(720, 360).contentEquals(intArrayOf(20, 100, 20, 100)))
+        check(runCatching { portrait.fitPadding(360, 160) }.isFailure)
+        check(initialMapZoom(11.25) == 11.25 && initialMapZoom(16.0) == 14.0)
+        check(runCatching { initialMapZoom(Double.NaN) }.isFailure)
+
+        val layout = MarkerLayout(2)
+        fun place(y: Float) = layout.place(100f, y, 80f, 20f, 5f, 360f, 300f, screenTop = 100f)
+        check(!place(99f) && !place(301f))
+        check(place(110f) && layout.top == 115f)
+        check(place(290f) && layout.top == 265f)
     }
 
     private fun checkLayout() {

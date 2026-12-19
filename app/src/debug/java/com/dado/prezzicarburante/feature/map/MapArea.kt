@@ -52,3 +52,22 @@ internal fun MapSearchResults.mapArea(): MapArea? {
         west = points.minOf { it.longitude },
     )
 }
+
+// Heights are measured in map pixels before mounting the native view.
+internal data class MapInsets(val top: Int, val bottom: Int) {
+    fun fitPadding(width: Int, height: Int): IntArray {
+        val available = height - top - bottom
+        require(width > 0 && available > 0)
+        val margin = minOf(width, available) / 10
+        // Fit symmetrically to preserve the geographic centre. Apply the actual offset separately.
+        val vertical = (top + bottom) / 2 + margin
+        return intArrayOf(margin, vertical, margin, vertical)
+    }
+}
+
+internal const val INITIAL_ZOOM_LIMIT = 14.0
+
+internal fun initialMapZoom(fitted: Double): Double {
+    require(fitted.isFinite() && fitted >= 0.0)
+    return minOf(fitted, INITIAL_ZOOM_LIMIT)
+}

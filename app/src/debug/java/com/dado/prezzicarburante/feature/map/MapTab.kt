@@ -66,7 +66,7 @@ internal fun createMapTab(models: ViewModelProvider): MapTab? {
             val nearbyForm by nearby.state.collectAsState()
             val results = remember(townForm, nearbyForm) { mapSearchResults(townForm, nearbyForm) }
             MapScreen(
-                results, mapSearchPending(townForm, nearbyForm), decision, stationId,
+                results, townForm.town, mapSearchPending(townForm, nearbyForm), decision, stationId,
                 notice::acceptSession, notice::remember, notice::reset, onExit,
             ) { selected = it }
         },

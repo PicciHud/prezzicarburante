@@ -4,6 +4,9 @@
     <string name="map_selected_station">Selezionato sulla mappa</string>
     <string name="map_preview">Anteprima mappa</string>
     <string name="map_price_title">%1$s · %2$s</string>
+    <string name="map_nearby_area">Vicino a me · %1$d km</string>
+    <string name="map_legend_litre">★ Prezzo minimo · €/l</string>
+    <string name="map_legend_kg">★ Prezzo minimo · €/kg</string>
     <string name="map_minimum">Minimo per impianto</string>
     <string name="map_lowest_price">★ %1$s</string>
     <plurals name="map_group_title">
@@ -33,8 +36,8 @@
     <string name="map_read_error">Impossibile leggere la scelta salvata.</string>
     <string name="map_write_error">Scelta non salvata. Riprova o apri per questa sessione.</string>
     <string name="map_reset_error">Scelta non cancellata. Riprova prima di chiudere l’app.</string>
-    <string name="map_recentre">Ricentra sulla posizione della ricerca</string>
-    <string name="map_recentre_approximate">Ricentra sulla posizione approssimativa della ricerca</string>
+    <string name="map_recentre">Ricentra sulla posizione della ricerca e ripristina lo zoom iniziale</string>
+    <string name="map_recentre_approximate">Ricentra sulla posizione approssimativa della ricerca e ripristina lo zoom iniziale</string>
     <string name="map_restored_position">La posizione di partenza non viene salvata.</string>
     <string name="map_reset">Richiedi conferma al prossimo accesso</string>
     <string name="map_back">Torna alla lista</string>
