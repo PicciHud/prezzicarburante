@@ -1,6 +1,5 @@
 package com.dado.prezzicarburante.feature.settings
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -127,7 +126,11 @@ internal fun SettingsScreen(
                 AutosaveNotice(resetting = state.status == SettingsStatus.Resetting)
             }
         }
-        SettingsGroup(R.string.about_heading) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                stringResource(R.string.about_heading), Modifier.padding(bottom = 6.dp).semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+            )
             AboutContent(mapInformation)
         }
     }
@@ -160,7 +163,7 @@ private fun AppearanceSettings(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    PreferenceIcon(R.drawable.ic_settings_palette)
+                    SettingsIcon(R.drawable.ic_settings_palette)
                     Text(
                         stringResource(R.string.settings_device_colors), Modifier.weight(1f),
                         style = MaterialTheme.typography.titleSmall,
@@ -280,26 +283,6 @@ private fun AutosaveNotice(resetting: Boolean) {
 }
 
 @Composable
-private fun SettingsGroup(title: Int, content: @Composable ColumnScope.() -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            stringResource(title), modifier = Modifier.padding(start = 4.dp).semantics { heading() },
-            style = MaterialTheme.typography.titleLarge, color = colors.onSurface,
-        )
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            color = colors.surfaceContainer, contentColor = colors.onSurface,
-            shadowElevation = 1.dp,
-            border = BorderStroke(1.dp, colors.onSurface.copy(alpha = 0.09f)),
-        ) {
-            Column(content = content)
-        }
-    }
-}
-
-@Composable
 internal fun SettingsDivider() {
     HorizontalDivider(
         Modifier.padding(start = 52.dp, end = 16.dp),
@@ -313,35 +296,48 @@ internal fun SettingsRow(
     icon: Int,
     modifier: Modifier = Modifier,
     value: String? = null,
-    supportingContent: @Composable () -> Unit = {},
+    first: Boolean = false,
+    last: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit = {},
 ) {
-    Row(
-        modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val colors = MaterialTheme.colorScheme
+    val top = if (first) 24.dp else 6.dp
+    val bottom = if (last) 24.dp else 6.dp
+    Surface(
+        shape = RoundedCornerShape(top, top, bottom, bottom),
+        color = colors.surfaceContainerHigh, contentColor = colors.onSurface,
     ) {
-        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            FlowRow(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
+        Column {
+            Row(
+                modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(title), Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge)
-                if (value != null) {
+                SettingsIcon(icon)
+                Spacer(Modifier.width(12.dp))
+                FlowRow(
+                    Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        value, style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium,
+                        stringResource(title), Modifier.padding(end = 8.dp),
+                        style = MaterialTheme.typography.titleSmall,
                     )
+                    if (value != null) {
+                        Text(
+                            value, style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant, fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+                if (trailing != null) {
+                    Spacer(Modifier.width(8.dp))
+                    trailing()
                 }
             }
-            supportingContent()
-        }
-        if (trailing != null) {
-            Spacer(Modifier.width(6.dp))
-            trailing()
+            content()
         }
     }
 }
@@ -355,7 +351,7 @@ internal fun SettingsChevron(expanded: Boolean) {
 }
 
 @Composable
-private fun PreferenceIcon(icon: Int) {
+private fun SettingsIcon(icon: Int) {
     val colors = MaterialTheme.colorScheme
     Surface(
         shape = MaterialTheme.shapes.medium,
@@ -391,7 +387,7 @@ private fun <T> PreferenceRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PreferenceIcon(icon)
+            SettingsIcon(icon)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(title), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 Text(label(selected), style = MaterialTheme.typography.titleMedium)

@@ -20,7 +20,7 @@ Debug Settings now includes the approved compact visual guide (option A). Keep i
 
 The debug licence dialog formats all four offline notices and opens HTTPS links only on explicit taps. Keep the original assets intact. Source checksum verification passed. At `e95039c` the owner reported successful checks and phone behaviour. The owner approved Settings variant C.
 
-The compact Settings header and “Aspetto” now use the active surface, direct theme choices and a separate device colour switch. The owner reported successful checks and phone behaviour at `f49591b`. Search preferences now use grouped rows and tonal icons (variant C). Build, tests, lint and phone checks for these rows are pending. Next, restyle Information and review Settings after confirmation.
+The compact Settings header and “Aspetto” now use the active surface, direct theme choices and a separate device colour switch. The owner reported successful checks and phone behaviour at `f49591b`. At `19e3561` the owner confirmed that diesel retained self-service and LPG retained attended service after restart. Information now uses grouped rows with tonal icons and inline details (variant C). Build, tests, lint and device checks are pending. Review Settings after confirmation.
 
 The owner reported success at `15522bb` for the adaptive and monochrome launcher icon. The [TV banner](docs/NOTES.md#current-handoff) uses a rounded-square logo. Keep TV support separate. The launcher mask remains system-controlled. The owner reported no separate TV test.
 

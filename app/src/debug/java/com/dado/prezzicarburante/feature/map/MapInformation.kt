@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.feature.settings.AboutLink
 import com.dado.prezzicarburante.feature.settings.ExpandableAboutRow
-import com.dado.prezzicarburante.feature.settings.SettingsDivider
 
 internal data class MapConsentLabels(
     val status: Int? = null,
@@ -39,7 +38,6 @@ internal fun MapDecision.settingsLabels(): MapConsentLabels = when (this) {
 @Composable
 internal fun MapInformation(decision: MapDecision, onReset: () -> Unit) {
     var showLicenses by rememberSaveable { mutableStateOf(false) }
-    SettingsDivider()
     ExpandableAboutRow(
         R.string.map_credits, R.drawable.ic_map,
         description = stringResource(R.string.map_credits_description),
@@ -61,7 +59,6 @@ internal fun MapInformation(decision: MapDecision, onReset: () -> Unit) {
     if (showLicenses) StyleNotices { showLicenses = false }
 
     val labels = decision.settingsLabels()
-    SettingsDivider()
     ExpandableAboutRow(
         R.string.map_notice_title, R.drawable.ic_map_online,
         description = stringResource(R.string.map_notice),

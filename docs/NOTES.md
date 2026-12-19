@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Search preferences, variant C.** Radius, fuel and service use grouped rows with tonal icons. The existing selection sheets, write errors, separate LPG mode and reset behaviour remain in place. Build, tests, lint and device checks are pending. Check wrapping, TalkBack and sheet dismissal. Verify that switching between LPG and other fuels restores the right service preference. Use a disposable search for changes that clear saved results. Next, restyle Information and review Settings.
+**Information, variant C.** Grouped rows share tonal icons with search preferences. Only the header toggles details. Check external links, logo credits, centred attribution links, offline licenses and the map guide. The consent error and reset action must remain accessible with the row collapsed. Build, tests, lint and phone checks are pending. Check wrapping, TalkBack and both themes with and without device colours before the final review.
+
+**Search preferences, variant C.** At `19e3561` the owner confirmed on the phone that diesel retained self-service and LPG retained attended service after restart. These preferences are independent and editable. No change to service selection was needed. Use a disposable search for checks that clear saved results.
 
 **Settings appearance, variant C.** The owner reported successful checks and phone behaviour at `f49591b` for the compact header, inline theme choices and independent device colour switch. The old `ic_settings_theme` drawable is retained and may trigger an unused resource warning.
 
