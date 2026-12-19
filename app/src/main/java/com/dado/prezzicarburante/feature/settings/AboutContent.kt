@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dado.prezzicarburante.R
 
@@ -143,7 +144,7 @@ internal fun externalLinkAction(url: Int): () -> Unit {
 }
 
 @Composable
-internal fun AboutLink(label: Int, url: Int, compact: Boolean = false) {
+internal fun AboutLink(label: Int, url: Int, compact: Boolean = false, textAlign: TextAlign? = null) {
     val open = externalLinkAction(url)
     if (compact) {
         Text(
@@ -151,8 +152,9 @@ internal fun AboutLink(label: Int, url: Int, compact: Boolean = false) {
             modifier = Modifier.clickable(role = Role.Button, onClick = open).padding(horizontal = 8.dp, vertical = 6.dp),
             color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.labelMedium,
+            textAlign = textAlign,
         )
     } else {
-        TextButton(onClick = open) { Text(stringResource(label)) }
+        TextButton(onClick = open) { Text(stringResource(label), textAlign = textAlign) }
     }
 }

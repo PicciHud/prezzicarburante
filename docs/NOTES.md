@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Logo credits.** At `27cb406` the owner reported successful checks and phone behaviour. All eight file links now display “Wikimedia Commons” and an external link icon. The accessibility labels include each brand. The pinned revisions and separate Costantin licence link remain unchanged. Build, tests, lint and device checks are pending. Check wrapping, TalkBack and link destinations. Next proposed step is centring the map attribution entries.
+**Map attribution alignment.** Debug Settings centres the links on each row and the lines within each label. Check narrow widths, enlarged text, all three destinations and offline “Licenze”. Build, tests, lint and device checks are pending. Next proposed step is a visual preview of “Come leggere la mappa”.
+
+**Logo credits.** At `27cb406` the owner reported successful checks and phone behaviour. All eight file links now display “Wikimedia Commons” and an external link icon. The accessibility labels include each brand. The pinned revisions and separate Costantin licence link remain unchanged. At `dff9b7b` the owner reported successful checks and phone behaviour for the revised links.
 
 **Debug map detail prices.** The owner chose option A and reported successful checks and phone behaviour at `3cfecb8`.
 

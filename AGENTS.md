@@ -14,7 +14,7 @@ The owner kept the white adaptive launcher background at `e99a830`. At `936891a`
 
 At `5f27a70` the owner reported successful checks and phone behaviour for north-up recentring. Details opened from the debug map now use the marker scale for individual search price chips (option A). Keep list details and additional MIMIT offers unchanged. At `3cfecb8` the owner reported successful checks and phone behaviour for the price chips.
 
-Settings now exposes all eight [logo credits](docs/DATA_SOURCES.md#station-brand-logos) offline in both builds. Keep the Costantin source caveat and share-alike link. The owner reported successful checks and phone behaviour at `27cb406`. The updated Wikimedia Commons buttons still need build, tests, lint and phone checks. Next, centre the map attribution entries after confirmation.
+Settings now exposes all eight [logo credits](docs/DATA_SOURCES.md#station-brand-logos) offline in both builds. Keep the Costantin source caveat and share-alike link. The owner reported successful checks and phone behaviour at `27cb406`. At `dff9b7b` the owner reported successful checks and phone behaviour for the Wikimedia Commons buttons. Debug Settings centres the map attribution links, including wrapped labels. Build, tests, lint and phone checks are pending. Next, preview the map guide after confirmation.
 
 The owner reported success at `15522bb` for the adaptive and monochrome launcher icon. The [TV banner](docs/NOTES.md#current-handoff) uses a rounded-square logo. Keep TV support separate. The launcher mask remains system-controlled. The owner reported no separate TV test.
 

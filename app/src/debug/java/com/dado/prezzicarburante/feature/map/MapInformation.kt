@@ -44,10 +44,10 @@ internal fun MapInformation(decision: MapDecision, onReset: () -> Unit) {
         R.string.map_credits, R.drawable.ic_map,
         description = stringResource(R.string.map_credits_description),
     ) {
-        FlowRow {
-            AboutLink(R.string.map_provider, R.string.map_provider_url)
-            AboutLink(R.string.map_tiles, R.string.map_tiles_url)
-            AboutLink(R.string.map_osm, R.string.map_osm_url)
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            AboutLink(R.string.map_provider, R.string.map_provider_url, textAlign = TextAlign.Center)
+            AboutLink(R.string.map_tiles, R.string.map_tiles_url, textAlign = TextAlign.Center)
+            AboutLink(R.string.map_osm, R.string.map_osm_url, textAlign = TextAlign.Center)
         }
         OutlinedButton(
             onClick = { showLicenses = true },
@@ -55,7 +55,7 @@ internal fun MapInformation(decision: MapDecision, onReset: () -> Unit) {
         ) {
             Icon(painterResource(R.drawable.ic_about_license), contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.map_notices))
+            Text(stringResource(R.string.map_notices), textAlign = TextAlign.Center)
         }
     }
     if (showLicenses) StyleNotices { showLicenses = false }
