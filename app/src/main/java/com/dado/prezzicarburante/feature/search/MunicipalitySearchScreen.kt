@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -16,10 +17,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -44,6 +47,8 @@ import kotlinx.coroutines.flow.first
 internal val italianDateTimeFormat: DateTimeFormatter =
     DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.ITALY).withZone(ZoneId.of("Europe/Rome"))
 
+private enum class MunicipalityView { Results, Edit, Form }
+
 @Composable
 internal fun MunicipalitySearchScreen(
     viewModel: MunicipalitySearchViewModel,
@@ -51,19 +56,25 @@ internal fun MunicipalitySearchScreen(
     onNearby: () -> Unit,
     selection: MapListSelection?,
     clearSelection: () -> Unit,
-    mapAction: @Composable (Long) -> Unit,
+    mapAction: @Composable (Long, Modifier) -> Unit,
 ) {
     val form by viewModel.state.collectAsState()
     val focus = LocalFocusManager.current
+    var view by rememberSaveable { mutableStateOf(MunicipalityView.Results) }
     val submit = {
+        view = MunicipalityView.Results
         focus.clearFocus()
         clearSelection()
         viewModel.search()
     }
     val detail by viewModel.detail.collectAsState()
     val nearbyForm by nearby.state.collectAsState()
-    detail?.let { StationDetailDialog(it, viewModel::closeStation, viewModel::loadStationDetail, mapAction) }
-    val listState = rememberLazyListState()
+    detail?.let {
+        StationDetailDialog(
+            it, viewModel::closeStation, viewModel::loadStationDetail, viewModel::toggleStationOffers, mapAction,
+        )
+    }
+    val formState = rememberLazyListState()
     val selectedIndex = remember(selection, form, nearbyForm) { selection?.rowIndex(form, nearbyForm) }
     if (selection != null && selectedIndex == null) {
         LaunchedEffect(selection) { clearSelection() }
@@ -73,11 +84,14 @@ internal fun MunicipalitySearchScreen(
         viewModel.openStation(station)
     }
     if (nearbyForm.status != NearbyStatus.Hidden) {
-        BackHandler(enabled = detail == null, onBack = nearby::leave)
-        NearbySearchScreen(nearbyForm, nearby, onSearch = {
-            clearSelection()
-            onNearby()
-        }, openStation = openStation, selection = selection, selectedIndex = selectedIndex)
+        NearbySearchScreen(
+            nearbyForm, nearby, handleBack = detail == null, clearSelection = clearSelection,
+            onSearch = {
+                clearSelection()
+                onNearby()
+            },
+            openStation = openStation, selection = selection, selectedIndex = selectedIndex,
+        )
         return
     }
     if (form.status == SearchStatus.Restoring) {
@@ -86,32 +100,74 @@ internal fun MunicipalitySearchScreen(
         }
         return
     }
-    RevealMapStation(listState, selection, selectedIndex, form.stations.orEmpty().size)
+    val retry = form.status == SearchStatus.NetworkError || form.status == SearchStatus.InvalidResponse ||
+        form.status == SearchStatus.BoundaryError
+    val stations = form.stations.takeUnless { form.status == SearchStatus.Loading }
+    val showingResults = stations != null && (view == MunicipalityView.Results || selectedIndex != null)
+    fun showForm(destination: MunicipalityView) {
+        clearSelection()
+        formState.requestScrollToItem(0)
+        view = destination
+    }
+    // Back from results must not create a loop with Back from an explicit edit.
+    BackHandler(enabled = detail == null && (showingResults || (view == MunicipalityView.Edit && stations != null))) {
+        if (showingResults) showForm(MunicipalityView.Form) else view = MunicipalityView.Results
+    }
+    if (stations != null && showingResults) {
+        if (selectedIndex != null) LaunchedEffect(selection) { view = MunicipalityView.Results }
+        val minimum = remember(stations) { minimumOfferPrice(stations.asSequence()) }
+        SearchResultsList(selection, selectedIndex, stations.size) {
+            item {
+                SearchResultsHeader(form.town, municipalityHint(form), stations.size, form.fuel, form.mode) {
+                    showForm(MunicipalityView.Edit)
+                }
+            }
+            municipalityStatus(form)
+            if (retry) item { SearchButton(stringResource(R.string.search_retry), true, submit) }
+            form.savedAt?.let { time -> item { LastSearchTime(time) } }
+            form.exclusions?.unavailableWarningCount?.let { item { UnavailableCoordinatesWarning(it) } }
+            if (stations.isEmpty()) {
+                item { StatusText(if (form.allExcluded) R.string.search_all_excluded else R.string.search_empty) }
+            } else {
+                item {
+                    Text(
+                        stringResource(R.string.search_price_order), Modifier.padding(vertical = 8.dp),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
+                itemsIndexed(stations) { index, station ->
+                    val label = if (index == selectedIndex) selection?.label else null
+                    StationCard(
+                        station, form.fuel, form.mode, minimum,
+                        first = index == 0, last = index == stations.lastIndex, selectionLabel = label,
+                    ) { openStation(station) }
+                }
+            }
+        }
+        return
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding(),
-        state = listState,
+        state = formState,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { SearchHeader() }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SearchPair(
-                    first = { modifier ->
-                        MunicipalityField(form, viewModel::changeTown, { focus.clearFocus() }, modifier)
-                    },
-                    second = { modifier ->
-                        SearchControl(
-                            stringResource(R.string.nearby_action), R.drawable.ic_search_target, modifier,
-                            enabled = form.status != SearchStatus.Loading,
-                        ) {
-                            focus.clearFocus()
-                            nearby.open(form)
-                        }
-                    },
-                )
+            SearchModeSelector(
+                nearby = false,
+                nearbyEnabled = form.status != SearchStatus.Loading,
+                onSwitch = {
+                    focus.clearFocus()
+                    nearby.open(form)
+                },
+            )
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MunicipalityField(form, viewModel::changeTown, { focus.clearFocus() })
                 Text(
-                    municipalityHint(form), modifier = Modifier.padding(horizontal = 12.dp),
+                    municipalityHint(form),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -120,9 +176,11 @@ internal fun MunicipalitySearchScreen(
             if (matches.isEmpty()) item { StatusText(R.string.search_town_no_match) }
             items(matches, key = { it.istatCode }) { place ->
                 ListItem(
+                    leadingContent = { Icon(painterResource(R.drawable.ic_search_back), contentDescription = null) },
                     headlineContent = { Text(place.officialName) },
                     supportingContent = { Text(stringResource(R.string.search_area, place.displayProvince, place.displayRegion)) },
                     modifier = Modifier.clickable {
+                        view = MunicipalityView.Edit
                         viewModel.selectMunicipality(place.istatCode)
                         focus.clearFocus()
                     },
@@ -131,57 +189,75 @@ internal fun MunicipalitySearchScreen(
         }
         if (form.catalogueUnavailable) item { StatusText(R.string.search_catalogue_unavailable) }
         item {
-            SearchFilters(form.fuel, form.mode, viewModel::changeFuel, viewModel::changeMode)
+            SearchFilters(
+                form.fuel, form.mode,
+                onFuelChange = {
+                    view = MunicipalityView.Edit
+                    viewModel.changeFuel(it)
+                },
+                onModeChange = {
+                    view = MunicipalityView.Edit
+                    viewModel.changeMode(it)
+                },
+            )
         }
         item {
-            val retry = form.status == SearchStatus.NetworkError || form.status == SearchStatus.InvalidResponse ||
-                form.status == SearchStatus.BoundaryError
             SearchButton(
-                if (retry) R.string.search_retry else R.string.search_submit,
+                stringResource(if (retry) R.string.search_retry else R.string.search_submit),
                 enabled = form.canSearch && form.status != SearchStatus.Loading,
                 onClick = submit,
             )
         }
-        when (form.status) {
-            SearchStatus.Idle, SearchStatus.Restoring -> Unit
-            SearchStatus.Loading -> item {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                    StatusText(R.string.search_loading)
-                }
-            }
-            SearchStatus.NetworkError, SearchStatus.InvalidResponse -> item {
-                StatusText(when {
-                    form.selected?.requestTowns?.size == 2 -> R.string.search_paired_incomplete
-                    form.status == SearchStatus.NetworkError -> R.string.search_network_error
-                    else -> R.string.search_data_error
-                })
-            }
-            SearchStatus.BoundaryError -> item { StatusText(R.string.search_boundary_error) }
-            SearchStatus.UnresolvedSnapshot -> item { StatusText(R.string.search_unresolved_snapshot) }
-            SearchStatus.CacheReadError -> item { StatusText(R.string.search_cache_read_error) }
-            SearchStatus.HistoryUnavailable -> item { StatusText(R.string.search_history_unavailable) }
-            SearchStatus.CacheWriteError -> item { StatusText(R.string.search_cache_write_error) }
-        }
-        form.savedAt?.let { time ->
-            item { LastSearchTime(time) }
-        }
-        form.exclusions?.unavailableWarningCount?.let { item { UnavailableCoordinatesWarning(it) } }
-        form.stations?.let { stations ->
-            if (stations.isEmpty()) {
-                item { StatusText(if (form.allExcluded) R.string.search_all_excluded else R.string.search_empty) }
-            } else {
-                itemsIndexed(stations) { index, station ->
-                    val label = if (index == selectedIndex) selection?.label else null
-                    StationCard(station, form.fuel, selectionLabel = label) { openStation(station) }
-                }
+        municipalityStatus(form)
+    }
+}
+
+private fun LazyListScope.municipalityStatus(form: SearchForm) {
+    when (form.status) {
+        SearchStatus.Idle, SearchStatus.Restoring -> Unit
+        SearchStatus.Loading -> item {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                StatusText(R.string.search_loading)
             }
         }
+        SearchStatus.NetworkError, SearchStatus.InvalidResponse -> item {
+            StatusText(when {
+                form.selected?.requestTowns?.size == 2 -> R.string.search_paired_incomplete
+                form.status == SearchStatus.NetworkError -> R.string.search_network_error
+                else -> R.string.search_data_error
+            })
+        }
+        SearchStatus.BoundaryError -> item { StatusText(R.string.search_boundary_error) }
+        SearchStatus.UnresolvedSnapshot -> item { StatusText(R.string.search_unresolved_snapshot) }
+        SearchStatus.CacheReadError -> item { StatusText(R.string.search_cache_read_error) }
+        SearchStatus.HistoryUnavailable -> item { StatusText(R.string.search_history_unavailable) }
+        SearchStatus.CacheWriteError -> item { StatusText(R.string.search_cache_write_error) }
     }
 }
 
 @Composable
-internal fun RevealMapStation(
+internal fun SearchResultsList(
+    selection: MapListSelection?,
+    selectedIndex: Int?,
+    stationCount: Int,
+    content: LazyListScope.() -> Unit,
+) {
+    val state = rememberLazyListState()
+    RevealMapStation(state, selection, selectedIndex, stationCount)
+    LazyColumn(
+        state = state,
+        modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        item { SearchHeader() }
+        content()
+    }
+}
+
+@Composable
+private fun RevealMapStation(
     state: LazyListState,
     selection: MapListSelection?,
     selectedIndex: Int?,
@@ -224,7 +300,6 @@ private fun MunicipalityField(
     form: SearchForm,
     onTownChange: (String) -> Unit,
     onDone: () -> Unit,
-    modifier: Modifier,
 ) {
     val title = stringResource(R.string.search_town)
     val enabled = !form.catalogueUnavailable
@@ -232,14 +307,13 @@ private fun MunicipalityField(
     val focused by interactions.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier,
-        shape = searchControlShape,
-        color = searchControlColor(),
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = colors.surfaceContainerHigh,
         contentColor = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = 0.38f),
-        shadowElevation = 1.dp,
         border = if (focused) BorderStroke(2.dp, colors.primary) else null,
     ) {
-        val style = MaterialTheme.typography.labelLarge
+        val style = MaterialTheme.typography.titleMedium
         BasicTextField(
             value = form.town,
             onValueChange = onTownChange,
@@ -252,8 +326,17 @@ private fun MunicipalityField(
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onDone() }),
             decorationBox = { input ->
-                SearchControlRow(R.drawable.ic_search_town, enabled) {
-                    if (form.town.isEmpty()) Text(title, Modifier.clearAndSetSemantics { }, style = style)
+                Box(
+                    Modifier.fillMaxWidth().heightIn(min = searchControlHeight)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (form.town.isEmpty()) {
+                        Text(
+                            title, Modifier.clearAndSetSemantics { }, style = style,
+                            color = if (enabled) colors.onSurfaceVariant else LocalContentColor.current,
+                        )
+                    }
                     input()
                 }
             },

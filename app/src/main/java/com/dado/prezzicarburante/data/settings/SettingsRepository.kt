@@ -21,10 +21,12 @@ internal sealed interface SettingsRead {
 internal enum class SettingsWrite { Saved, WriteError }
 
 private val themeKey = stringPreferencesKey("theme")
+private val deviceColorsKey = booleanPreferencesKey("use_device_colors")
 private val fuelKey = longPreferencesKey("fuel_id")
 private val radiusKey = intPreferencesKey("radius_km")
 private val modeKey = stringPreferencesKey("service_mode")
 private val lpgModeKey = stringPreferencesKey("lpg_service_mode")
+private val searchKeys = setOf<Preferences.Key<*>>(fuelKey, radiusKey, modeKey, lpgModeKey)
 private val resetKey = booleanPreferencesKey("search_reset_pending")
 private val defaults = AppSettings()
 
@@ -37,6 +39,7 @@ private fun Preferences.decode(): AppSettings {
     val lpgModeCode = values[lpgModeKey] as? String
     return AppSettings(
         theme = ThemePreference.entries.firstOrNull { it.code == themeCode } ?: defaults.theme,
+        useDeviceColors = values[deviceColorsKey] as? Boolean ?: defaults.useDeviceColors,
         fuel = PreferredFuel.entries.firstOrNull { it.portalId == fuelId } ?: defaults.fuel,
         radiusKm = (values[radiusKey] as? Int)?.takeIf { it in nearbyRadiiKm } ?: defaults.radiusKm,
         mode = PreferredServiceMode.entries.firstOrNull { it.code == modeCode } ?: defaults.mode,
@@ -55,6 +58,8 @@ internal class SettingsRepository(private val store: DataStore<Preferences>) {
         }
 
     suspend fun setTheme(theme: ThemePreference) = save(themeKey, theme.code)
+
+    suspend fun setDeviceColors(enabled: Boolean) = save(deviceColorsKey, enabled)
 
     suspend fun setFuel(fuel: PreferredFuel) = save(fuelKey, fuel.portalId)
 
@@ -76,7 +81,7 @@ internal class SettingsRepository(private val store: DataStore<Preferences>) {
             val previous = values.decode()
             values[key] = value
             // Commit the reset request with the preference so an interrupted Room clear can resume.
-            if (key != themeKey && previous != values.decode()) values[resetKey] = true
+            if (key in searchKeys && previous != values.decode()) values[resetKey] = true
         }
         SettingsWrite.Saved
     } catch (_: IOException) {

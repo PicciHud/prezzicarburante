@@ -4,15 +4,14 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -20,25 +19,25 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.nearby.nearbyRadiiKm
 import com.dado.prezzicarburante.data.settings.PreferredFuel
 import com.dado.prezzicarburante.data.settings.PreferredServiceMode
 import com.dado.prezzicarburante.data.settings.ThemePreference
 import com.dado.prezzicarburante.feature.search.SearchFuel
+import com.dado.prezzicarburante.ui.SelectionSheet
 import kotlinx.coroutines.delay
 
 @Composable
 internal fun SettingsHeader(onBack: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val light = colors.surface.luminance() > 0.5f
     Surface(
-        color = if (colors.surface.luminance() > 0.5f) colors.primary else colors.onPrimary,
-        contentColor = Color.White,
+        color = if (light) colors.primary else colors.onPrimary,
+        contentColor = if (light) colors.onPrimary else colors.primary,
     ) {
         Row(
             Modifier.fillMaxWidth()
@@ -50,12 +49,12 @@ internal fun SettingsHeader(onBack: () -> Unit) {
             IconButton(onClick = onBack) {
                 Icon(
                     painterResource(R.drawable.ic_settings_back),
-                    contentDescription = stringResource(R.string.settings_back), tint = Color.White,
+                    contentDescription = stringResource(R.string.settings_back),
                 )
             }
             Text(
                 stringResource(R.string.nav_settings), Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge,
             )
         }
     }
@@ -65,6 +64,7 @@ internal fun SettingsHeader(onBack: () -> Unit) {
 internal fun SettingsScreen(
     state: SettingsState,
     viewModel: SettingsViewModel,
+    deviceColorsAvailable: Boolean,
     mapInformation: (@Composable () -> Unit)? = null,
 ) {
     Column(
@@ -94,6 +94,23 @@ internal fun SettingsScreen(
                             })
                         }, viewModel::changeTheme,
                     )
+                    if (deviceColorsAvailable) {
+                        SettingsDivider()
+                        SettingsRow(
+                            R.string.settings_device_colors, R.drawable.ic_settings_palette,
+                            modifier = Modifier.toggleable(
+                                value = settings.useDeviceColors,
+                                role = Role.Switch,
+                                onValueChange = viewModel::changeDeviceColors,
+                            ),
+                            supportingContent = {
+                                if (SettingsField.DeviceColors in state.writeErrors) {
+                                    SettingsError(R.string.settings_write_error)
+                                }
+                            },
+                            trailing = { Switch(checked = settings.useDeviceColors, onCheckedChange = null) },
+                        )
+                    }
                 }
                 SettingsGroup(R.string.settings_search) {
                     PreferenceRow(
@@ -169,18 +186,15 @@ private fun AutosaveNotice(resetting: Boolean) {
 @Composable
 private fun SettingsGroup(title: Int, content: @Composable ColumnScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val background = if (colors.surface.luminance() > 0.5f) Color.White
-        else colors.onSurface.copy(alpha = 0.07f).compositeOver(colors.surface)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             stringResource(title), modifier = Modifier.padding(start = 4.dp).semantics { heading() },
-            style = MaterialTheme.typography.titleLarge, fontSize = 20.sp,
-            fontWeight = FontWeight.Bold, color = colors.onSurface,
+            style = MaterialTheme.typography.titleLarge, color = colors.onSurface,
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            color = background, contentColor = colors.onSurface,
+            shape = MaterialTheme.shapes.large,
+            color = colors.surfaceContainer, contentColor = colors.onSurface,
             shadowElevation = 1.dp,
             border = BorderStroke(1.dp, colors.onSurface.copy(alpha = 0.09f)),
         ) {
@@ -254,28 +268,22 @@ private fun <T> PreferenceRow(
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        SettingsRow(
-            title, icon, modifier = Modifier.clickable(role = Role.Button) { expanded = true },
-            value = label(selected),
-            supportingContent = { if (writeError) SettingsError(R.string.settings_write_error) },
-            trailing = { SettingsChevron(expanded) },
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    SettingsRow(
+        title, icon, modifier = Modifier.clickable(role = Role.Button) { expanded = true },
+        value = label(selected),
+        supportingContent = { if (writeError) SettingsError(R.string.settings_write_error) },
+        trailing = { SettingsChevron(expanded) },
+    )
+    if (expanded) {
+        SelectionSheet(
+            title, selected, options, label,
+            onDismiss = { expanded = false },
+            onSelect = { option ->
+                expanded = false
+                onSelect(option)
+            },
         )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                val isSelected = option == selected
-                DropdownMenuItem(
-                    modifier = Modifier.semantics { this.selected = isSelected },
-                    text = { Text(label(option)) },
-                    leadingIcon = { RadioButton(selected = isSelected, onClick = null) },
-                    onClick = {
-                        expanded = false
-                        onSelect(option)
-                    },
-                )
-            }
-        }
     }
 }
 

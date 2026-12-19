@@ -86,10 +86,13 @@ class MainActivity : ComponentActivity() {
                     searchReady = true
                 }
             }
-            PrezziCarburanteTheme(state.settings?.theme ?: ThemePreference.System) {
+            PrezziCarburanteTheme(
+                theme = state.settings?.theme ?: ThemePreference.System,
+                useDeviceColors = state.settings?.useDeviceColors == true,
+            ) { deviceColorsAvailable ->
                 if (searchReady) {
                     AppNavigation(search, nearby, ::startNearby, map, state.resetPending) {
-                        SettingsScreen(state, settings, map?.information)
+                        SettingsScreen(state, settings, deviceColorsAvailable, map?.information)
                     }
                 } else {
                     SystemBarAppearance(settingsVisible = false)

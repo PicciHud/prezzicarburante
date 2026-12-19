@@ -115,6 +115,9 @@ internal class MarkerLayout(capacity: Int) {
     var top = 0f
         private set
 
+    var pointerX = 0f
+        private set
+
     fun reset() {
         used = 0
         hasReference = false
@@ -130,10 +133,10 @@ internal class MarkerLayout(capacity: Int) {
 
     fun place(
         x: Float, y: Float, width: Float, height: Float, gap: Float,
-        screenWidth: Float, screenHeight: Float, anchorGap: Float = gap,
+        screenWidth: Float, screenHeight: Float, anchorGap: Float = gap, screenTop: Float = 0f,
     ): Boolean {
         val maxLeft = screenWidth - width - gap
-        if (x !in 0f..screenWidth || y !in 0f..screenHeight || maxLeft < gap) return false
+        if (x !in 0f..screenWidth || y !in screenTop..screenHeight || maxLeft < gap) return false
         left = (x - width / 2).coerceIn(gap, maxLeft)
         val right = left + width
         var above = y - anchorGap - height
@@ -143,7 +146,7 @@ internal class MarkerLayout(capacity: Int) {
             if (above < boxes[3] + gap && above + height + gap > boxes[1]) above = boxes[1] - gap - height
             if (below < boxes[3] + gap && below + height + gap > boxes[1]) below = boxes[3] + gap
         }
-        top = if (above >= gap) above else below
+        top = if (above >= screenTop + gap) above else below
         if (top + height + gap > screenHeight) return false
         val start = minOf(y, top)
         val end = maxOf(y, top + height)
@@ -154,6 +157,8 @@ internal class MarkerLayout(capacity: Int) {
             ) return false
             index += 4
         }
+        // Keep the pointer base on the straight part of a pill clamped to a screen edge.
+        pointerX = if (width > height) x.coerceIn(left + height / 2, right - height / 2) else left + width / 2
         boxes[used++] = left
         boxes[used++] = start
         boxes[used++] = right

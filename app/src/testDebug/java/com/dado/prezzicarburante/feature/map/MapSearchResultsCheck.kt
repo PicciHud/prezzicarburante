@@ -32,13 +32,36 @@ object MapSearchResultsCheck {
         val town = checkMunicipality(milan)
         checkNearby(town, partial, partial + read("VA"))
         checkFraming(milan.take(7))
+        checkMapInsets()
+        checkResizedInsets()
         checkPrices(milan)
         checkLayout()
         checkSelection()
+        checkCoveredTaps()
         checkAmbiguousTaps()
         checkCentre(town)
         checkMapConsentLabels()
-        println("Offline map results passed for active lists, coverage, reference points, centred bounds, prices, colours, contrast, label placement, ambiguous taps, selection, station cards, both selection directions and consent controls.")
+        checkUnavailableMessages(town)
+        println("Offline map results passed for active lists, coverage, reference points, centred bounds, prices, colours, contrast, label placement, ambiguous taps, selection, station cards, both selection directions, unavailable messages and consent controls.")
+    }
+
+    private fun checkUnavailableMessages(town: SearchForm) {
+        val active = checkNotNull(mapSearchResults(town, NearbyForm()))
+        check(active.stations.isNotEmpty())
+        check(mapUnavailableMessage(active, pending = true) == R.string.search_loading)
+        check(mapUnavailableMessage(null, pending = true) == R.string.search_loading)
+        check(mapUnavailableMessage(null, pending = false) == R.string.map_start_search)
+        val empty = active.copy(stations = emptyList(), missingLocationCount = 0)
+        fun message(results: MapSearchResults) = mapUnavailableMessage(results, pending = false)
+        check(message(empty) == R.string.search_empty)
+        for (error in listOf(R.string.search_boundary_error, R.string.search_unresolved_snapshot, R.string.search_all_excluded)) {
+            check(message(empty.copy(municipalityMessage = error, missingLocationCount = 1)) == error)
+        }
+        val nearby = empty.copy(radiusKm = 5)
+        check(message(nearby) == R.string.nearby_empty)
+        val partial = nearby.copy(coverageWarning = R.string.nearby_partial_coverage)
+        check(message(partial) == R.string.map_incomplete)
+        check(message(partial.copy(missingLocationCount = 1)) == R.string.map_no_locations)
     }
 
     private fun checkMapConsentLabels() {
@@ -55,6 +78,9 @@ object MapSearchResultsCheck {
             MapDecision.ResetError to R.string.map_reset_error,
         )
         for (decision in MapDecision.entries) {
+            check(decision.accepted == (decision == MapDecision.Session || decision == MapDecision.Remembered))
+            check(decision.busy == (decision == MapDecision.Loading || decision == MapDecision.Saving))
+            check(decision.canAccept == (decision in setOf(MapDecision.Ask, MapDecision.ReadError, MapDecision.WriteError)))
             val labels = decision.settingsLabels()
             check(labels.status == statuses[decision] && labels.error == errors[decision])
             check((labels.status == null) != (labels.error == null))
@@ -97,6 +123,9 @@ object MapSearchResultsCheck {
         check(cut.classify(fallback) == MunicipalityPosition.Inside)
         val current = checkNotNull(mapSearchResults(town.copy(municipalityCentre = centre), NearbyForm()))
         check(current.reference == null && current.municipalityCentre == centre)
+        check(current.recentreLabel == R.string.map_recentre_municipality)
+        check(current.recentrePoint(centre) == centre)
+        check(current.copy(municipalityCentre = null).recentrePoint(fallback) == fallback)
         check(current.priceMarkers() == checkNotNull(mapSearchResults(town, NearbyForm())).priceMarkers())
         val one = current.copy(stations = listOf(current.stations.first().copy(location = fallback)))
         val bounds = MapArea(
@@ -262,6 +291,53 @@ object MapSearchResultsCheck {
         }
     }
 
+    private fun checkMapInsets() {
+        val portrait = MapInsets(top = 100, bottom = 60)
+        check(portrait.fitPadding(360, 720).contentEquals(intArrayOf(36, 116, 36, 116)))
+        check(portrait.fitPadding(720, 360).contentEquals(intArrayOf(20, 100, 20, 100)))
+        check(runCatching { portrait.fitPadding(360, 160) }.isFailure)
+        check(initialMapZoom(11.25) == 11.25 && initialMapZoom(16.0) == 14.0)
+        check(runCatching { initialMapZoom(Double.NaN) }.isFailure)
+
+        val layout = MarkerLayout(2)
+        fun place(y: Float) = layout.place(100f, y, 80f, 20f, 5f, 360f, 300f, screenTop = 100f)
+        check(!place(99f) && !place(301f))
+        check(place(110f) && layout.top == 115f)
+        check(place(290f) && layout.top == 265f)
+    }
+
+    private fun checkResizedInsets() {
+        val original = MapInsets(top = 100, bottom = 60)
+        val resized = MapInsets(top = 120, bottom = 72)
+        check(original.paddingChange(720, 0, original) == null)
+        check(resized.paddingChange(360, 0, original) == resized)
+
+        // A sheet centred from List contributes only its latest height, never the previous padding.
+        val selected = MarkerSelection(2)
+        check(selected.selectFromList(1) && selected.takeListFocus(1, 200))
+        val previous = checkNotNull(original.paddingChange(720, 200, original))
+        check(previous == MapInsets(100, 260))
+        check(resized.paddingChange(0, 200, previous) == null)
+        check(resized.paddingChange(360, 200, previous) == null)
+        check(resized.paddingChange(360, 168, previous) == null)
+        val next = checkNotNull(resized.paddingChange(360, 100, previous))
+        check(next == MapInsets(120, 172))
+        check(resized.paddingChange(360, 100, next) == null)
+        check(resized.paddingChange(360, 88, next) == MapInsets(120, 160))
+        check(resized.paddingChange(360, 0, next) == resized)
+        selected.beginFrame()
+        check(selected.selected == 1 && !selected.takeListFocus(1, 100))
+
+        val layout = MarkerLayout(1)
+        fun place(y: Float, margins: MapInsets) = layout.place(
+            100f, y, 80f, 20f, 5f, 360f, 360f - margins.bottom, screenTop = margins.top.toFloat(),
+        )
+        check(place(110f, original))
+        layout.reset()
+        check(!place(110f, next) && !place(190f, next))
+        check(place(140f, next) && layout.top == 145f)
+    }
+
     private fun checkLayout() {
         val layout = MarkerLayout(4)
         fun place(x: Float, y: Float, width: Float = 60f) =
@@ -284,6 +360,15 @@ object MapSearchResultsCheck {
         layout.reset()
         check(layout.place(50f, 5f, 60f, 20f, 6f, 200f, 100f, anchorGap = 16f))
         check(layout.top == 21f)
+        layout.reset()
+        check(layout.place(1f, 90f, 90f, 32f, 6f, 200f, 120f, anchorGap = 22f))
+        check(layout.top == 36f && layout.pointerX == 22f)
+        check(!layout.place(50f, 90f, 90f, 32f, 6f, 200f, 120f, anchorGap = 13f))
+        check(layout.place(199f, 10f, 90f, 32f, 6f, 200f, 120f, anchorGap = 13f))
+        check(layout.top == 23f && layout.pointerX == 178f)
+        layout.reset()
+        check(layout.place(100f, 110f, 174f, 48f, 6f, 200f, 120f, anchorGap = 22f))
+        check(layout.pointerX == 100f && layout.top == 40f)
     }
 
     private fun checkSelection() {
@@ -348,6 +433,38 @@ object MapSearchResultsCheck {
         selection.clear()
         check(selection.selected == -1 && selection.indexAt(0) == 0)
         check(MarkerSelection(4).selected == -1)
+    }
+
+    private fun checkCoveredTaps() {
+        val selection = MarkerSelection(4)
+        var panelTop = 100f
+        fun tap(x: Float, y: Float) = selection.tap(x, y, 24f) { cx, cy ->
+            cy < 30f || (cy >= panelTop && cx >= 50f)
+        }
+
+        // A tap just outside a panel must not reach a hidden dot or price.
+        selection.dot(0, 60f, 100f)
+        selection.dot(1, 60f, 25f)
+        selection.label(1, 50f, 10f, 80f, 25f)
+        check(!tap(60f, 99f) && !tap(60f, 31f) && !tap(60f, 20f))
+
+        // Keep exposed neighbours in price order, including dots beside a narrow sheet.
+        selection.dot(2, 45f, 105f)
+        check(tap(60f, 99f) && selection.selected == 2)
+        check(!tap(60f, 100f) && selection.selected == 2)
+        selection.clear()
+        selection.dot(3, 60f, 90f)
+        check(tap(60f, 99f) && selection.picked == listOf(2, 3))
+        check(selection.choose(3))
+        selection.clear()
+
+        // Dragging a sheet exposes the original dots without a new camera frame.
+        panelTop = 120f
+        check(tap(60f, 99f) && selection.picked == listOf(0, 2, 3))
+        selection.clear()
+        panelTop = 100f
+        selection.label(0, 50f, 55f, 80f, 75f)
+        check(tap(60f, 65f) && selection.selected == 0) // The price itself is still visible.
     }
 
     private fun checkAmbiguousTaps() {
@@ -527,6 +644,9 @@ object MapSearchResultsCheck {
         val one = restored.copy(status = NearbyStatus.Results, origin = SearchOrigin(centre), stationsByPrice = complete.take(1))
         val active = checkNotNull(mapSearchResults(town.copy(municipalityCentre = centre), one))
         check(active.municipalityCentre == null && active.reference == MapReference(centre, ReferenceKind.Search))
+        val otherCentre = checkNotNull(complete.first { it.station.location != centre }.station.location)
+        check(active.recentrePoint(otherCentre) == centre && active.recentreLabel == R.string.map_recentre)
+        check(byPrice.recentrePoint(otherCentre) == null && byPrice.recentreLabel == null)
         checkCamera(active, centre)
         checkCamera(checkNotNull(mapSearchResults(town, one.copy(
             approximateAgeSeconds = 0, stationsByPrice = complete,
@@ -535,7 +655,10 @@ object MapSearchResultsCheck {
         check(active.priceMarkers().size == 1)
         val fit = checkNotNull(active.mapArea())
         check(centre.latitude in fit.south..fit.north && centre.longitude in fit.west..fit.east)
-        check(mapSearchResults(town, one.copy(approximateAgeSeconds = 0))?.reference?.kind == ReferenceKind.Approximate)
+        val approximate = checkNotNull(mapSearchResults(town, one.copy(approximateAgeSeconds = 0)))
+        check(approximate.reference?.kind == ReferenceKind.Approximate)
+        check(approximate.recentrePoint(otherCentre) == centre)
+        check(approximate.recentreLabel == R.string.map_recentre_approximate)
         check(byPrice.reference == null && mapSearchResults(town, one.copy(status = NearbyStatus.Restored))?.reference == null)
         check(byPrice.stations.size == 39 && byPrice.stations == complete.map { it.station })
         check(byPrice.mode == ServiceMode.Both && byPrice.fuel == SearchFuel.Petrol && byPrice.radiusKm == 5)

@@ -45,6 +45,7 @@ internal class MapPreview(
 ) : DefaultLifecycleObserver {
     class Content(val session: MapHttpSession<MapLibreMapOptions>, val json: String)
 
+    val panels = MapPanels()
     var content by mutableStateOf<Content?>(null)
         private set
     var loading by mutableStateOf(true)
@@ -56,6 +57,7 @@ internal class MapPreview(
     private var deadline: Job? = null
     private var view: MapView? = null
     private var prices: MapPriceOverlay? = null
+    private var fittedCentre: StationCoordinates? = null
     private var calls: MapRenderCalls? = null
     private var resumed = false
     private var startedView = false
@@ -107,9 +109,13 @@ internal class MapPreview(
         items: List<MapPriceMarker>,
         fuel: SearchFuel,
         reference: MapReference?,
+        insets: MapInsets,
         onPick: (List<Int>) -> Unit,
     ) {
-        if (content === data) prices?.submit(items, fuel, reference, onPick)
+        if (content !== data) return
+        val overlay = prices ?: return
+        overlay.updateInsets(insets)
+        overlay.submit(items, fuel, reference, onPick)
     }
 
     fun selectFromList(data: Content, items: List<MapPriceMarker>, index: Int) {
@@ -120,8 +126,10 @@ internal class MapPreview(
         if (content === data) prices?.stationMeasured(items, index, height)
     }
 
-    fun recentre() {
-        if (!loading) prices?.recentre()
+    fun recentre(results: MapSearchResults) {
+        if (loading) return
+        val point = results.recentrePoint(fittedCentre ?: return) ?: return
+        prices?.recentre(point)
     }
 
     fun chooseStation(data: Content, items: List<MapPriceMarker>, index: Int) {
@@ -132,7 +140,7 @@ internal class MapPreview(
         if (content === data) prices?.clearSelection()
     }
 
-    fun mount(context: Context, data: Content, station: StationCoordinates?): FrameLayout {
+    fun mount(context: Context, data: Content, station: StationCoordinates?, insets: MapInsets): FrameLayout {
         val frame = FrameLayout(context)
         frame.isSaveFromParentEnabled = false
         if (data !== content) return frame
@@ -142,7 +150,7 @@ internal class MapPreview(
             val camera = CameraPosition.Builder().target(requested ?: bounds.center).zoom(INITIAL_ZOOM_LIMIT).build()
             val options = data.session.options.camera(camera).textureMode(true)
                 .attributionEnabled(false).logoEnabled(false)
-            val overlay = MapPriceOverlay(context) {
+            val overlay = MapPriceOverlay(context, insets, panels::covers) {
                 frame.post { if (content === data) fail() }
             }
             prices = overlay
@@ -192,17 +200,21 @@ internal class MapPreview(
                     if (view !== map || content !== data) return@doOnLayout
                     try {
                         // Fit once before the local style can request any tiles.
-                        check(map.width > 0 && map.height > 0)
-                        if (!area.singlePoint) {
-                            val inset = minOf(map.width, map.height) / 10
-                            val fit = checkNotNull(ready.getCameraForLatLngBounds(bounds, IntArray(4) { inset }))
-                            check(fit.target != null && fit.zoom.isFinite() && fit.zoom >= 0.0)
-                            val position = CameraPosition.Builder(fit).apply {
-                                if (requested != null) target(requested)
-                            }.zoom(minOf(fit.zoom, INITIAL_ZOOM_LIMIT)).build()
-                            ready.moveCamera(CameraUpdateFactory.newCameraPosition(position))
+                        val measured = overlay.insets
+                        val fitPadding = measured.fitPadding(map.width, map.height)
+                        val fit = if (area.singlePoint) camera else {
+                            checkNotNull(ready.getCameraForLatLngBounds(bounds, fitPadding))
                         }
-                        overlay.attach(ready)
+                        // Capture the ordinary fit before a station opened from List overrides the target.
+                        val centre = checkNotNull(fit.target)
+                        fittedCentre = StationCoordinates(centre.latitude, centre.longitude)
+                        val position = CameraPosition.Builder(fit).apply {
+                            if (requested != null) target(requested)
+                            zoom(initialMapZoom(fit.zoom))
+                            padding(0.0, measured.top.toDouble(), 0.0, measured.bottom.toDouble())
+                        }.build()
+                        ready.moveCamera(CameraUpdateFactory.newCameraPosition(position))
+                        overlay.attach(ready, position.zoom)
                         ready.setStyle(Style.Builder().fromJson(data.json))
                     } catch (_: RuntimeException) {
                         frame.post { if (view === map) fail() }
@@ -246,6 +258,8 @@ internal class MapPreview(
         content = null
         prices?.release()
         prices = null
+        panels.map = null
+        fittedCentre = null
         pauseView()
         val previous = view
         view = null
@@ -254,5 +268,3 @@ internal class MapPreview(
         previous?.onDestroy()
     }
 }
-
-private const val INITIAL_ZOOM_LIMIT = 14.0

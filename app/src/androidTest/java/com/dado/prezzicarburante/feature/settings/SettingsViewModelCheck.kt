@@ -153,6 +153,21 @@ internal suspend fun verifySettingsViewModel() = withContext(Dispatchers.Main) {
             model.changeFuel(PreferredFuel.Lpg)
             model.state.first { it.settings == custom }
             completeReset()
+
+            store.failNextWrite = true
+            model.changeDeviceColors(true)
+            val paletteError = model.state.first { it.writeErrors == setOf(SettingsField.DeviceColors) }
+            check(paletteError.settings == custom && !paletteError.resetPending)
+            model.changeDeviceColors(true)
+            val dynamic = custom.copy(useDeviceColors = true)
+            val enabled = model.state.first { it.settings == dynamic && it.writeErrors.isEmpty() }
+            check(enabled.status == SettingsStatus.Ready && !enabled.resetPending)
+            check(dynamic.searchDefaults() == custom.searchDefaults())
+            model.changeTheme(ThemePreference.System)
+            val system = dynamic.copy(theme = ThemePreference.System)
+            check(!model.state.first { it.settings == system }.resetPending)
+            model.changeDeviceColors(false)
+            check(!model.state.first { it.settings == system.copy(useDeviceColors = false) }.resetPending)
         }
     } finally {
         model.viewModelScope.cancel()
@@ -241,6 +256,14 @@ private suspend fun verifyRetry(dao: LastSearchDao, catalogue: MunicipalityCatal
             check(town.state.value == expectedTown)
             if (scenario == RecoveryCase.NearbyDraft) {
                 check(nearby.state.value == nearbyDraft)
+                // Appearance edits must preserve both the current draft and the previous Room search.
+                model.changeDeviceColors(true)
+                model.changeTheme(ThemePreference.Dark)
+                val appearance = model.state.first { it.settings?.theme == ThemePreference.Dark }
+                check(appearance.settings?.useDeviceColors == true && !appearance.resetPending)
+                applySearchSettings(model, town, nearby)
+                check(town.state.value == expectedTown && nearby.state.value == nearbyDraft)
+                check(dao.read() == snapshot)
                 nearby.leave()
             }
             val hidden = nearby.state.value

@@ -156,11 +156,24 @@ internal suspend fun verifySearchCache(
         offline.loadStationDetail(unavailable)
         check(offline.detail.value == StationDetailState.Loading(selection))
         val complete = offline.detail.filterIsInstance<StationDetailState.Ready>().first()
+        check(complete.expanded && complete.searchStation == selection)
+        check(complete.searchStation.fuels.single().fuelId == 3L)
+        check(complete.station.fuels.first().validityDate == Instant.parse("2026-12-07T22:43:14Z"))
         check(complete.station.fuels.map { it.fuelId } == listOf(1L, 3L))
         check(complete.station.fuels.last().validityDate == Instant.parse("2026-12-07T06:58:36Z"))
         check(selection.location != null && complete.station.location == selection.location)
         offline.loadStationDetail(complete)
         check(offline.detail.value === complete && detailRequests == 2)
+
+        offline.toggleStationOffers(complete)
+        val collapsed = offline.detail.value as StationDetailState.Ready
+        check(collapsed == complete.copy(expanded = false))
+        offline.toggleStationOffers(complete)
+        offline.loadStationDetail(collapsed)
+        check(offline.detail.value === collapsed && detailRequests == 2)
+        offline.toggleStationOffers(collapsed)
+        check(offline.detail.value == complete && detailRequests == 2)
+        check(offline.state.value == saved && dao.read() == snapshotBeforeRetry)
         offline.closeStation()
         check(offline.detail.value == null && reopen().state.value == saved)
 
@@ -176,6 +189,7 @@ internal suspend fun verifySearchCache(
         }
         offline.openStation(selection)
         val reopened = offline.detail.value as StationDetailState.Local
+        offline.toggleStationOffers(complete)
         offline.loadStationDetail(preview)
         check(reopened.station == selection && offline.detail.value === reopened && detailRequests == 2)
         offline.loadStationDetail(reopened)

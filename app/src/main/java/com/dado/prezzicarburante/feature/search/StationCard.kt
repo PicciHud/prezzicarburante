@@ -9,22 +9,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzFuelPrice
 import com.dado.prezzicarburante.data.mimit.OspzStation
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 internal fun displayBrand(brand: String?): String? = brand?.trim()?.takeUnless {
@@ -56,42 +51,52 @@ internal fun OspzStation.cardOffers(): List<OspzFuelPrice> = fuels.sortedBy {
     }
 }
 
+// Inputs already contain only matching offers. Distance order must not affect the minimum.
+internal fun minimumOfferPrice(stations: Sequence<OspzStation>): Long? =
+    stations.flatMap { it.fuels.asSequence() }.mapNotNull { it.price?.value }.minOrNull()
+
+internal fun OspzFuelPrice.isMinimum(minimum: Long?): Boolean =
+    minimum != null && price?.value == minimum
+
+internal val stationDateFormat = DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm", Locale.ITALY)
+    .withZone(italianDateTimeFormat.zone)
+
 @Composable
 internal fun StationCard(
     station: OspzStation,
     selectedFuel: SearchFuel,
+    mode: ServiceMode,
+    minimum: Long?,
+    first: Boolean,
+    last: Boolean,
     distanceKm: Double? = null,
     selectionLabel: Int? = null,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val background = if (colors.surface.luminance() > 0.5f) Color.White
-        else colors.onSurface.copy(alpha = 0.07f).compositeOver(colors.surface)
     val offers = remember(station.fuels) { station.cardOffers() }
-    Card(
+    val highlighted = offers.any { it.isMinimum(minimum) }
+    val top = if (first) 24.dp else 6.dp
+    val bottom = if (last) 24.dp else 6.dp
+    Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = background, contentColor = colors.onSurface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        border = if (selectionLabel != null) BorderStroke(2.dp, colors.primary)
-            else BorderStroke(1.dp, colors.onSurface.copy(alpha = 0.09f)),
+        shape = RoundedCornerShape(top, top, bottom, bottom),
+        color = if (highlighted) colors.primaryContainer else colors.surfaceContainerHigh,
+        contentColor = if (highlighted) colors.onPrimaryContainer else colors.onSurface,
+        border = if (selectionLabel != null) BorderStroke(2.dp, colors.primary) else null,
     ) {
-        if (selectionLabel != null) {
-            Text(
-                stringResource(selectionLabel), Modifier.padding(start = 14.dp, top = 10.dp, end = 14.dp),
-                style = MaterialTheme.typography.labelLarge, color = colors.primary,
-            )
-        }
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 14.dp, end = 10.dp, top = 14.dp, bottom = 12.dp)) {
-            // Give prices a separate row when two columns would crowd the address or split the unit.
-            val stacked = maxWidth < 280.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-            val priceWidth = maxWidth * 0.4f
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 12.dp)) {
+            val priceWidth = maxWidth * 0.36f
+            val stacked = maxWidth < 300.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (selectionLabel != null) {
+                    Text(stringResource(selectionLabel), style = MaterialTheme.typography.labelLarge)
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     StationIdentity(station, distanceKm, Modifier.weight(1f))
                     if (!stacked) {
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(8.dp))
                         Column(
                             modifier = Modifier.widthIn(max = priceWidth),
                             horizontalAlignment = Alignment.End,
@@ -99,8 +104,10 @@ internal fun StationCard(
                         ) {
                             for (offer in offers) {
                                 Column(horizontalAlignment = Alignment.End) {
-                                    ServiceLabel(offer)
-                                    CardPrice(offer, selectedFuel)
+                                    if (mode == ServiceMode.Both || offers.size > 1 || offer.isSelf == null) {
+                                        ServiceLabel(offer)
+                                    }
+                                    CardPrice(offer, selectedFuel, minimum, inlineUnit = offers.size > 1)
                                 }
                             }
                         }
@@ -118,28 +125,11 @@ internal fun StationCard(
                             itemVerticalAlignment = Alignment.CenterVertically,
                         ) {
                             ServiceLabel(offer)
-                            CardPrice(offer, selectedFuel)
+                            CardPrice(offer, selectedFuel, minimum, inlineUnit = true)
                         }
                     }
                 }
             }
-        }
-        Row(
-            Modifier.fillMaxWidth().background(colors.primary.copy(alpha = 0.06f))
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_station_clock), contentDescription = null,
-                modifier = Modifier.size(16.dp), tint = colors.primary,
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                stationCommunication(station),
-                style = MaterialTheme.typography.bodySmall.copy(lineBreak = LineBreak.Heading),
-                textAlign = TextAlign.Center,
-            )
         }
     }
 }
@@ -148,33 +138,37 @@ internal fun StationCard(
 private fun StationIdentity(station: OspzStation, distanceKm: Double?, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val initials = remember(station.brand) { stationInitials(station.brand) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(
-                Modifier.clearAndSetSemantics { }.background(colors.primary.copy(alpha = 0.11f), RoundedCornerShape(12.dp))
-                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp).padding(5.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (initials == null) {
-                    Icon(
-                        painterResource(R.drawable.ic_station_pump), contentDescription = null,
-                        modifier = Modifier.size(26.dp), tint = colors.primary,
-                    )
-                } else {
-                    Text(initials, color = colors.primary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stationTitle(station), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                station.address?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium)
-                }
+    val communication = stationCommunication(station)
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(
+            Modifier.clearAndSetSemantics { }.background(colors.surface, MaterialTheme.shapes.medium)
+                .sizeIn(minWidth = 40.dp, minHeight = 40.dp).padding(4.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (initials == null) {
+                Icon(
+                    painterResource(R.drawable.ic_station_pump), contentDescription = null,
+                    modifier = Modifier.size(24.dp), tint = colors.primary,
+                )
+            } else {
+                Text(initials, color = colors.onSurface, style = MaterialTheme.typography.titleMedium)
             }
         }
-        if (distanceKm != null) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Icon(painterResource(R.drawable.ic_station_distance), contentDescription = null, modifier = Modifier.size(16.dp))
-                Text(stringResource(R.string.nearby_distance, distanceKm), style = MaterialTheme.typography.bodySmall)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stationTitle(station), style = MaterialTheme.typography.titleMedium)
+            station.address?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium)
+            }
+            Text(
+                station.insertDate?.let { stationDateFormat.format(it) } ?: stringResource(R.string.station_date_missing),
+                Modifier.clearAndSetSemantics { contentDescription = communication },
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (distanceKm != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(painterResource(R.drawable.ic_station_distance), contentDescription = null, modifier = Modifier.size(16.dp))
+                    Text(stringResource(R.string.nearby_distance, distanceKm), style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
     }
@@ -183,29 +177,37 @@ private fun StationIdentity(station: OspzStation, distanceKm: Double?, modifier:
 @Composable
 private fun ServiceLabel(offer: OspzFuelPrice) {
     Text(
-        stringResource(modeLabel(offer.isSelf)), style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+        stringResource(modeLabel(offer.isSelf)), Modifier.clearAndSetSemantics { },
+        style = MaterialTheme.typography.labelMedium,
     )
 }
 
 @Composable
-private fun CardPrice(offer: OspzFuelPrice, fuel: SearchFuel) {
+private fun CardPrice(offer: OspzFuelPrice, fuel: SearchFuel, minimum: Long?, inlineUnit: Boolean) {
     val price = priceText(offer.price, fuel.priceFormat)
+    val description = stringResource(R.string.station_offer, stringResource(modeLabel(offer.isSelf)), price)
+    val modifier = Modifier.clearAndSetSemantics { contentDescription = description }
     if (offer.price == null) {
-        Text(price, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End)
+        Text(price, modifier, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End)
         return
     }
-    val amount = SpanStyle(
-        color = MaterialTheme.colorScheme.primary,
-        fontWeight = FontWeight.Bold,
-        fontSize = MaterialTheme.typography.headlineSmall.fontSize,
-    )
-    Text(
-        buildAnnotatedString {
-            append(price)
-            addStyle(amount, 0, price.indexOfLast(Char::isDigit) + 1)
-        },
-        style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End,
-        lineHeight = MaterialTheme.typography.headlineSmall.lineHeight,
-    )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (offer.isMinimum(minimum)) {
+            Icon(painterResource(R.drawable.ic_station_minimum), stringResource(R.string.price_minimum))
+        }
+        // The last space in each price format separates the full amount from its unit.
+        FlowRow(
+            modifier,
+            maxItemsInEachRow = if (inlineUnit) 2 else 1,
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                price.substringBeforeLast(' '),
+                style = if (inlineUnit) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.End,
+            )
+            Text(price.substringAfterLast(' '), style = MaterialTheme.typography.labelLarge)
+        }
+    }
 }

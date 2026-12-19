@@ -36,6 +36,24 @@ internal data class MapSearchResults(
     val municipalityCentre: StationCoordinates? = null,
 )
 
+// A pending search can still expose the previous results. Never present those as current.
+internal fun mapUnavailableMessage(results: MapSearchResults?, pending: Boolean): Int = when {
+    pending -> R.string.search_loading
+    results == null -> R.string.map_start_search
+    results.municipalityMessage != null -> results.municipalityMessage
+    results.missingLocationCount > 0 -> R.string.map_no_locations
+    results.coverageWarning != null -> R.string.map_incomplete
+    results.radiusKm != null -> R.string.nearby_empty
+    else -> R.string.search_empty
+}
+
+internal val MapSearchResults.recentreLabel: Int?
+    get() = if (radiusKm == null) R.string.map_recentre_municipality else reference?.kind?.recentreLabel
+
+// The municipal camera target must never become a visible nearby reference.
+internal fun MapSearchResults.recentrePoint(fittedCentre: StationCoordinates): StationCoordinates? =
+    if (radiusKm == null) fittedCentre else reference?.point
+
 private fun OspzStation.hasZeroPair(): Boolean = location?.let {
     it.latitude == 0.0 && it.longitude == 0.0
 } == true

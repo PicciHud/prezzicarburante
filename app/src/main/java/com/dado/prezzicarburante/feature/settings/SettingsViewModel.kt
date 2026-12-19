@@ -21,7 +21,7 @@ import kotlinx.coroutines.sync.withLock
 
 internal enum class SettingsStatus { Loading, Ready, ReadError, Resetting, ResetError }
 
-internal enum class SettingsField { Theme, Fuel, Radius, Mode, LpgMode }
+internal enum class SettingsField { Theme, DeviceColors, Fuel, Radius, Mode, LpgMode }
 
 internal data class SettingsState(
     val status: SettingsStatus = SettingsStatus.Loading,
@@ -91,6 +91,8 @@ internal class SettingsViewModel(private val repository: SettingsRepository) : V
     }
 
     fun changeTheme(theme: ThemePreference) = save(SettingsField.Theme) { repository.setTheme(theme) }
+
+    fun changeDeviceColors(enabled: Boolean) = save(SettingsField.DeviceColors) { repository.setDeviceColors(enabled) }
 
     fun changeFuel(fuel: PreferredFuel) = save(SettingsField.Fuel) { repository.setFuel(fuel) }
 

@@ -2,6 +2,37 @@
 
 ## Current handoff
 
+**R3, ready for owner review and merge.** Local and public `main` matched at `e4d5491` during the review. The last application revision on `codex/ui-redesign` is `dce29f0`. The owner reported a passing build, tests and correct phone behaviour there. R3 changes only this handoff and [AGENTS.md](../AGENTS.md). No blocking regression was identified. The owner handles push and merge. After merge, compare the resulting tree with the final reviewed branch tip before cleanup.
+
+**Review scope.** Through `dce29f0`, the branch was 21 commits ahead and zero behind, with no merge commits and 44 changed files. This includes the previous handoff at `dc88910`, also referenced by the local `codex/docs-station-cards-handoff` branch. The history, Conventional Commit subjects, [identity and secret checks](#repository-privacy-review), whitespace checks and `git fsck --full --no-dangling` passed. The working tree was clean. Git ignored the mockups and tracked no files under `local/`. Dependencies, permissions, signing, release entry points and the map transport are unchanged.
+
+**Verification evidence.** The existing debug lint report showed zero errors and five warnings in four categories. The two dependency notices concern Compose BOM and Activity Compose. The others cover the Gradle wrapper, launcher icon and map overlay constructor. The report does not identify a revision. The offline checks against the available debug APK verified the catalogue, notice, boundaries for 7,894 municipalities and all six map assets. No Gradle build or device suite was rerun for R3. The owner reported overall results, without separate outcomes for each [device case](SPEC.md#ui-verification). See the [verification commands](#verification-commands) for repeat runs.
+
+**Remaining work.** The Settings radius label still omits “Vicino a me”, and the ISTAT credit still omits municipal boundary filtering. These wording issues predate the redesign. Keep [launcher, accessibility and release decisions](#merge-checks-and-deferred-work) separate. MapLibre remains debug-only.
+
+### UI redesign history
+
+| Area | Reviewed commits and behaviour |
+| --- | --- |
+| Appearance and Settings | `0da89e8` introduced green palettes, typography and shapes. `f5f87d7` added the independent [Material You preference and sheets](SPEC.md#settings). The missing Kotlin import was fixed at `02a67d1`. Appearance changes preserve results and pending resets. |
+| Navigation and search | `24de78e` updated the header and navigation. `fa9a570` and `f8c8cb5` introduced the two explicit forms and shared filter sheets. `8bfc480` separated results from editing. `fd2e345` fixed Back from municipal results. |
+| Results and details | `9ef5cfa` keeps every matching offer, unit and tied minimum. `b4b5335` and `2f24596` added [local and expanded station details](SPEC.md#station-detail). Only an explicit load or retry sends the station ID to MIMIT. |
+| Map and markers | `bc905e0`, `9d1465b` and `918f5f7` added the floating summary, controls, municipal recentring and rounded markers. Recentring restores the initial zoom. Restored nearby searches have no origin. |
+| Station sheet and map states | `dabcc3f`, `b0a02fb` and `0881aec` opened the shared detail above the map and refined alignment and the close button. `655772f` updated the chooser, consent notice and progress, empty and error states. |
+| R1 and R2 | `7a78147` excludes [covered dot centres](DATA_SOURCES.md#map-station-selection). `dce29f0` updates [camera and label margins](DATA_SOURCES.md#station-camera) without resetting the selected station or zoom during live resizing. A chooser still closes on resize. A recreated preview starts fresh. |
+
+**Earlier evidence.** The step 1 contrast check covered 15 opaque pairs per green palette, with minimum ratios above 6.09 in light mode and 6.91 in dark mode. The Settings suite covers absent and mistyped device colour keys, persistence, failed writes and interrupted resets. The Room suite checks preservation of a nearby draft and a populated snapshot across both appearance changes. The debug map check covers ambiguous taps, panel exclusions, changed margins, unavailable messages and all eight consent states.
+
+**Regression checks.** The owner reported passing builds, tests and phone behaviour after the settings import fix, the Back fix with the compact list, the remaining UI stages and both review fixes. For repeat checks, test large text, narrow screens, TalkBack, both palettes, offline retry and revocation. Pan dots behind the floating panels and tap just outside their edges. Resize in multi-window after manual zoom, from List and with an open sheet. Check the selection, prices and recentring. Use public search areas and share only anonymous summaries.
+
+### Previous merge
+
+**List and Settings merged at `e4d5491`.** The owner merged [PR #3](https://github.com/PicciHud/prezzicarburante/pull/3) with parents `0489556` and `00d76ad`, preserving all 11 commits from `codex/station-cards`. The merged tree matched `00d76ad` exactly. The last two branch commits updated documentation (`eccc89a`) and ignored `local/` (`00d76ad`). The app sources match the owner-tested `2e9506c`.
+
+**Post-merge checks.** Local and GitHub `main` matched at `e4d5491` with 180 reachable commits. The diff whitespace check and `git fsck --full --no-dangling` passed. The owner removed `codex/station-cards` locally and on GitHub and removed the local `codex/docs-map-handoff` branch. After cleanup, only `main` and its remote tracking references remained. The working tree was clean. Git ignored `local/mockup/` and tracked no files under `local/`.
+
+### List and Settings verification history
+
 **Map work merged into `main` at `0489556`.** [PR #2](https://github.com/PicciHud/prezzicarburante/pull/2) preserved all 69 commits from `feature/map`. The owner reported a passing build, tests and correct phone behaviour at `9b856bf`, including the shared [station detail layout](SPEC.md#station-detail). The merged file tree is identical. The map remains debug-only.
 
 **Station cards.** At `582fa07` the owner reported a passing build, tests and correct behaviour on the phone. The owner approved the [shared result card](SPEC.md#list-home-screen) for municipality and nearby searches based on the first panel of the original mockup outside Git. The card now uses brand initials and a pump for independent stations. It keeps all matching offers, with self-service first, and shows the station communication time in the footer. The nearby distance remains a straight-line estimate. Search filters, map selection, local detail opening and consent boundaries are unchanged.
@@ -26,21 +57,13 @@
 
 **Restyling status at `2e9506c`.** The local branch `codex/station-cards` contained nine commits beyond local `main` (`0489556`), including the map handoff in `4ebeca4`. `git diff --check main...HEAD` passed. The local debug lint report showed zero errors and four warnings (`AndroidGradlePluginVersion`, `GradleDependency`, `MissingApplicationIcon`, `ViewConstructor`). The report does not identify a Git revision. No remote refresh was performed.
 
-**Proposed next step.** [DA CONFERMARE] After owner approval, review the full branch diff and commit history for regressions and private data before proposing a pull request. Confirm the current remote base before merging. Start with these read-only commands against local `main`.
+**Pre-merge review.** Static review found no blocking regressions in the List, Settings or debug map changes. The [history scan](#repository-privacy-review) covered the final branch tip. The review identified two wording issues. The Settings radius label no longer specifies nearby searches. The existing ISTAT credit mentions nearby boundaries but omits their use in municipality searches.
 
-```sh
-git --no-optional-locks status --short --branch
-git rev-list --left-right --count main...HEAD
-git log --oneline main..HEAD
-git diff --stat main...HEAD
-git diff --check main...HEAD
-```
-
-**Verification scope.** [DA CONFERMARE] The owner did not report individual task or device case results for this revision. See the [build, lint and device commands](#verification-commands) if a rerun is needed. Confirm any outstanding [UI checks](SPEC.md#ui-verification), especially large text, rotation in both themes, offline licenses before consent, external links and revocation from the collapsed row. Share only summary results.
+**Verification scope.** The owner reported overall success at `2e9506c`. Individual task and device case results were not reported separately. No fresh build, lint or device run was performed for the merge. See the [verification commands](#verification-commands) and [UI checks](SPEC.md#ui-verification), especially large text, rotation in both themes, offline licenses before consent, external links and revocation from the collapsed row. Share only summary results.
 
 **App icon.** The owner approved the [SVG artwork](assets/prezzi-carburante.svg) from `ad250d3`. Both search headers use the same shapes and gradients with a transparent background. The Android launcher and manifest remain unchanged.
 
-**Open decisions.** [DA CONFERMARE] Decide separately whether to restyle the station detail dialog and when to integrate the adaptive and monochrome launcher icon. See [deferred work](#merge-checks-and-deferred-work) for accessibility, performance and release decisions.
+**Open decisions.** [DA CONFERMARE] Decide when to integrate the adaptive and monochrome launcher icon. See [deferred work](#merge-checks-and-deferred-work) for accessibility, performance and release decisions.
 
 **Map merge checks.** From the repository root, the last command should return no differences between the tested revision and the merge.
 
@@ -54,7 +77,7 @@ git diff --exit-code 9b856bf 0489556 --
 
 **UI verification at `003c273`.** The owner reported a passing build, tests and correct behaviour on the phone. This covered the revision with the offline “Licenze” dialog in Settings, the lower-right map target, the municipal detail buttons and the stable autosave notice.
 
-**Regression checks for future UI changes.** Compare the two dialogs in both themes. Check the action order, local offers, explicit loading and retry. Open the map from a distance-sorted nearby list and verify the selected marker.
+**Regression checks for future UI changes.** Compare the station sheet in both lists and themes. Check the action order, local offers, explicit loading and retry. Open the map from a distance-sorted nearby list and verify the selected marker.
 
 **Map centring at `28f7f80`.** The owner reported that the station sheet could cover the selected marker after “Mostra sulla mappa”. The [list action](DATA_SOURCES.md#list-to-map-selection) now centres that station above the measured sheet. Direct tab entry fits the stations around the municipal centre or nearby reference when available. “Ricentra” returns to the original nearby search point without a new location request.
 
@@ -98,7 +121,7 @@ git diff --exit-code 9b856bf 0489556 --
 
 **Earlier checks.** At `0b3af53` the owner confirmed a successful build, both device suites, the station card and directions on the phone. At `e5183d9` the owner reported success for step 3D without separate test results. At `fe9a5f6` the owner confirmed a successful build, both device suites and correct prices and colours on the phone. Individual lint, Gradle and APK asset results were not reported separately. The owner previously reported passing tests at `b0dc46e` and a successful build, both suites and phone checks at `16a0d24`.
 
-- **3C.2b.** [Separate search controls](SPEC.md#separation-of-search-modes) keep the radius in the nearby form. Only “Cerca vicino a me” submits a location search. The municipal centre remains invisible. The precise dot and approximate ring remain blue.
+- **3C.2b.** [Separate search controls](SPEC.md#separation-of-search-modes) keep the radius in the nearby form. Only “Cerca entro … km” submits a location search. The municipal centre remains invisible. The precise dot and approximate ring remain blue.
 - **3C.2c.** The [map](SPEC.md#map) now fits every eligible station with a usable position and the optional reference. The [municipal filter](#municipal-filter-handoff) already checks membership, so a valid isolated station remains in the first view. Removed the reduced fit, “Mostra tutti”, its warning and the temporary diagnostic panel, camera sampling, resources and zero-pair flag. The owner explicitly approved deleting `MapDiagnostics.kt`. Zero pairs still count as unavailable. The consent flow, credits, permissions, assets and Room schema are unchanged.
 - **3C.3.** The [price scale](DATA_SOURCES.md#local-station-prices) compares all known prices across the mapped results. Every minimum gets a dark green label with a star and a larger dot. Higher prices progress through light green, yellow and orange. Missing prices remain grey. The settings guide describes the scale. Search, storage, permissions, dependencies and release behaviour are unchanged.
 
@@ -149,11 +172,15 @@ The review at `6066986` identified two failure paths by code inspection. The own
 **Deferred beyond the map merge**
 
 - [DA CONFERMARE] Review marker accessibility with TalkBack, label readability with larger text and rendering performance in dense areas. Preserve the list alternative, individual dots and the price-ordered chooser.
-- The [List and Settings updates](#current-handoff) preserve the existing bottom navigation. Keep the [lint decisions](#owner-decisions-after-the-lint-review) and [overlay warning](#debug-map-price-markers) separate.
+- The [redesign](#ui-redesign-history) preserves the bottom navigation destinations and their order. Keep the [lint decisions](#owner-decisions-after-the-lint-review) and [overlay warning](#debug-map-price-markers) separate.
 - [DA CONFERMARE] Review the adaptive launcher icon and monochrome layer with the owner before implementation. The first release version and version code formula remain open.
 - Before public distribution of any build containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), including FreeType, and recheck provider terms, licence notices, network behaviour and storage. Obtain explicit owner approval before enabling the release map or distributing a build containing MapLibre.
 
 ## Repository privacy review
+
+Through `dce29f0`, Gitleaks 8.30.1 reported no findings in the 21 commits in `e4d5491..dce29f0` or the 201 commits reachable from all local refs. Both Git identities matched the project alias and GitHub noreply address on every branch commit. These counts precede the R3 documentation commit. Repeat both scans on the final tip before push.
+
+Through `00d76ad`, Gitleaks 8.30.1 reported no findings in the 11 commits in `0489556..00d76ad` or in all 179 commits reachable from local refs before PR #3 merged. The binary matched the published SHA-256 checksum. Author and committer checks passed for the project alias and GitHub noreply address. The scan preceded merge commit `e4d5491`.
 
 Through `9b856bf`, Gitleaks 8.30.1 reported no findings in the diffs of all 167 commits reachable from local refs, including merges, or in the 69 commits in `7ce4e44..9b856bf`. Both author and committer used the project alias and GitHub noreply address on all 69 commits. The scan preceded the merge commit.
 
@@ -162,6 +189,7 @@ On 12 December 2026, Gitleaks 8.30.1 reported no findings in the diffs of all 99
 To repeat the check locally with the default rules and redacted output, run from the repository root with Gitleaks installed.
 
 ```sh
+gitleaks git --log-opts="main..codex/ui-redesign --full-history --diff-merges=first-parent" --ignore-gitleaks-allow --redact=100 .
 gitleaks git --log-opts="--all --full-history --diff-merges=first-parent" --ignore-gitleaks-allow --redact=100 .
 ```
 
@@ -465,7 +493,7 @@ The [Room suite](../app/src/androidTest/java/com/dado/prezzicarburante/data/cach
 
 ### Verification commands
 
-Run from the repository root after code changes. Compare lint with the [previous four categories](#debug-map-price-markers).
+Run from the repository root after code changes. Compare lint with the [five warnings in four categories](#current-handoff).
 
 ```sh
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
@@ -497,7 +525,7 @@ If Android cannot find the target app but the test APK is present, repeat only `
 3. Reopen offline after a mixed result. The eligible rows and acquisition time should survive. Counts from the earlier live response should be gone. A failed refresh should retain matching checked rows. Change filters and confirm that stale rows and warnings clear.
 4. Check a municipality with geographically separated stations. Verify all eligible stations fit on opening, including isolated stations. Zoom in to compare overlapping prices. Check rotation, tab switches, both compact credits, offline failure and retry. Confirm “Mostra tutti”, its warning and “Diagnostica” are absent, including on failure.
 5. Confirm no radius in municipality search, no diamond or municipal legend and retained notice choice. Open “Vicino a me” and check [defaults and overrides](#search-defaults). Check Back without submitting, then reopen. No location access or previous municipal markers should appear in nearby mode before submission.
-6. Submit with “Cerca vicino a me”. Verify denial and retry. In an area suitable for sharing with the provider, check the precise blue dot or approximate ring. A restored search must show no position marker.
+6. Submit with “Cerca entro … km”. Verify denial and retry. In an area suitable for sharing with the provider, check the precise blue dot or approximate ring. A restored search must show no position marker.
 7. Compare prices against the list for all service filters. Check stars for all tied minima, larger minimum dots, the colour progression, grey missing prices and the settings guide. Check a single price level where available. Pan the cheapest station off screen, zoom and change nearby sort order. Remaining markers must retain their colours. Verify contrast and label spacing in light and dark themes.
 8. Tap an individual price, then an isolated station dot, including one whose label was hidden. Check the ring, outline, price colours and minimum star. Tap again and tap empty space to clear. Test crowded and sparse views, edge labels and the blue reference. The card should open without a full detail dialog, lookup or recentering.
 9. Pan, pinch and double-tap to zoom. Verify selection follows its station without accidental changes or stale targets. Check that Back returns to the list and a recreated preview or different search opens unselected. Check the guide in Settings.
@@ -510,23 +538,25 @@ If Android cannot find the target app but the test APK is present, repeat only `
 
 ### Station detail device checks
 
-1. Open a municipality result and a nearby result. Repeat offline with a restored search. Check “Dati dell’ultima ricerca”, the last communication time, filtered offers and disclosure. Wait and rotate. Expect no loading message or network error on opening.
-2. Tap “Carica dettaglio completo” offline. Check that the search data remain visible after failure. Reconnect and verify that loading waits for “Riprova”. Check all returned offers and their validity dates or missing values. Close and reopen the same row. Expect the original search offers.
-3. Try a double tap and rotate during loading. Close during loading and open another row. Check that no previous response replaces it. Check “Indicazioni” and [“Mostra sulla mappa”](#list-to-map-device-checks) directly from the local dialog and try switching to the map during loading. Report only anonymous outcomes.
+1. Open a municipality result and a nearby result. Repeat offline with a restored search. Check the last communication time, filtered offers and disclosure. Wait and rotate. Expect no loading message or network error on opening.
+2. Tap “Carica dettaglio completo” offline. Check that the search data remain visible after failure. Reconnect and verify that loading waits for “Riprova”. Check the original summary and all returned offers, units and validity dates or missing values. Disconnect again. Use “Riduci”, rotate and tap “Mostra tutti i carburanti”. Expect the same offers without loading. Close and reopen the same row. Expect only the original search offers and the explicit load button.
+3. Check long labels, repeated service modes, large text, narrow screens, TalkBack, both palettes, scroll position and readable prices in both search modes.
+4. Try a double tap and rotate during loading. Close during loading and open another row. Check that no previous response replaces it. Check “Indicazioni” and [“Mappa”](#list-to-map-device-checks) directly from the local sheet and try switching to the map during loading. Report only anonymous outcomes.
+5. From a municipality or nearby map, select a station, pan and zoom. Tap “Dettagli”. Check the local offers, disclosure and absence of a redundant map action. Load the full offers explicitly and try “Riduci”. Dismiss with Back, the close action and a swipe in separate runs. Check that the selected card, map position and zoom remain unchanged. Repeat from the chooser and List. Close while loading, select another station and check that no stale offers appear. Test narrow widths, large fonts, both themes, TalkBack and offline retry.
 
 ### List to Map device checks
 
-1. Use a public municipality with several results. Reset the map notice in Settings. Open a row in List, tap “Mostra sulla mappa” and decline the notice. Expect the same list without the detail dialog. Opening “Mappa” directly should have no pending selection.
-2. Repeat through the detail dialog and accept. Choose a station near the edge of the results. Check that the selected ring is centred in the map space above the matching sheet. Verify the selected price and compact credits. Pan with the sheet open and check that the camera stays where released. Compare its offers with the search filters. Check an overlapping station if available. Use Back with the sheet open and verify the [highlighted row](#map-to-list-device-checks).
-3. Close the sheet and move the map. The sheet should stay closed. Open the tab directly and check that all stations fit around the municipality centre with no selection or target button. Check rotation and a background round trip after selection. Try the button after “Carica dettaglio completo” fails offline, then reconnect and retry map startup. Check “Indicazioni” separately.
-4. If comfortable sharing the area with the provider, repeat for nearby results ordered by distance and for a restored search. On direct entry with an active search, check the centred blue point or ring. Pan and change zoom, then tap the lower-right target button with and without a station sheet. Verify the original search point returns to the visible centre at the current zoom without a new location request. Check that the restored search has no blue reference or button. Check both themes and large text. Share only anonymized outcomes.
+1. Use a public municipality with several results. Reset the map notice in Settings. Open a row in List, tap “Mappa” and decline the notice. Expect the same list without the detail sheet. Opening “Mappa” directly should have no pending selection.
+2. Repeat through the detail sheet and accept. Choose a station near the edge of the results. Check that the selected ring is centred in the map space above the matching sheet. Verify the selected price and compact credits. Pan with the sheet open and check that the camera stays where released. Compare its offers with the search filters. Check an overlapping station if available. Use Back with the sheet open and verify the [highlighted row](#map-to-list-device-checks).
+3. Close the sheet and move the map. The sheet should stay closed. Open the tab directly and check that all stations fit around the municipality centre with no selection. Pan and zoom, then use the target to restore the original municipality view. Repeat with a station sheet open and after entry from List. Check rotation and a background round trip after selection. Try the button after “Carica dettaglio completo” fails offline, then reconnect and retry map startup. Check “Indicazioni” separately.
+4. If comfortable sharing the area with the provider, repeat for nearby results ordered by distance and for a restored search. On direct entry with an active search, check the centred blue point or ring. Pan and change zoom, then tap the lower-right target button with and without a station sheet. Verify the original search point returns to the visible centre at the initial search zoom without a new location request. Repeat after entering from a station detail and with a chooser open. Check that the restored search has no blue reference or button. Check both themes and large text. Share only anonymized outcomes.
 
 ### Map to List device checks
 
-1. Use a public municipality with several results. Select a station outside the previous list viewport and tap “Lista”. Check the correct title, address, border and “Selezionato sulla mappa” without a detail dialog. Scroll away and verify there is no second jump.
+1. Use a public municipality with several results. Select a station outside the previous list viewport and tap “Lista”. Check the correct title, address, border and “Selezionato sulla mappa” without a detail sheet. Scroll away and verify there is no second jump.
 2. Repeat with Back, a fully visible row and a non-first choice from an ambiguous tap. Close the card or leave the chooser open before returning. Expect no highlight or automatic scroll in those two cases.
 3. If comfortable sharing the area with the provider, repeat with nearby results sorted by distance, including a restored search. Change the sort order in List and check that the highlight follows the station. Verify that changing a filter, starting a search or resetting preferences removes it. Reopening Map starts unselected.
-4. Check light and dark themes. Tap a list row and confirm the usual detail dialog still works. Report only anonymous outcomes.
+4. Check light and dark themes. Tap a list row and confirm the usual detail sheet still works. Report only anonymous outcomes.
 
 ### Map usability handoff
 

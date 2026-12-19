@@ -4,31 +4,50 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.View
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.feature.search.SearchFuel
+import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdate
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 
 /** MapLibre handles gestures. This sibling draws prices and resolves confirmed taps on the last frame. */
-internal class MapPriceOverlay(context: Context, private val onFailure: () -> Unit) :
+internal class MapPriceOverlay(
+    context: Context,
+    initialInsets: MapInsets,
+    private val covered: (Float, Float) -> Boolean,
+    private val onFailure: () -> Unit,
+) :
     View(context), MapLibreMap.OnCameraMoveListener, MapLibreMap.OnCameraIdleListener, MapLibreMap.OnMapClickListener {
-    private class Label(val text: String, val width: Float, val style: MarkerStyle)
+    private class Label(
+        val amount: String, val unit: String, val width: Float, val amountCentre: Float, val style: MarkerStyle,
+    )
 
     private val dp = resources.displayMetrics.density
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.DEFAULT_BOLD
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13f, resources.displayMetrics)
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14f, resources.displayMetrics)
+    }
+    private val unitPaint = Paint(textPaint).apply {
+        textAlign = Paint.Align.RIGHT
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11f, resources.displayMetrics)
     }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 2 * dp }
-    private val heightPx = textPaint.descent() - textPaint.ascent() + 8 * dp
-    private val baseline = 4 * dp - textPaint.ascent()
+    private val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        setShadowLayer(4 * dp, 0f, 2 * dp, 0x40000000)
+    }
+    private val pointer = Path()
+    private val sidePadding = 10 * dp
+    private val heightPx = textPaint.descent() - textPaint.ascent() + 14 * dp
+    private val baseline = 7 * dp - textPaint.ascent()
     private val priceFormat = MarkerPriceFormat()
     private var map: MapLibreMap? = null
     private var markers: List<MapPriceMarker>? = null
@@ -39,6 +58,15 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
     private var pixels = DoubleArray(0)
     private var layout = MarkerLayout(0)
     private var selection = MarkerSelection(0)
+    var insets = initialInsets
+        private set
+    private var appliedPadding = initialInsets
+    private var paddingScheduled = false
+    private val refreshPadding = Runnable {
+        paddingScheduled = false
+        syncPadding()
+    }
+    private var initialZoom = INITIAL_ZOOM_LIMIT
     private var sheetHeight = 0
     private var padded = false
     private var frameReady = false
@@ -50,7 +78,9 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    fun attach(ready: MapLibreMap) {
+    fun attach(ready: MapLibreMap, zoom: Double) {
+        appliedPadding = insets
+        initialZoom = zoom
         map = ready
         ready.addOnCameraMoveListener(this)
         ready.addOnCameraIdleListener(this)
@@ -58,6 +88,8 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
     }
 
     fun release() {
+        removeCallbacks(refreshPadding)
+        paddingScheduled = false
         onPick = null
         val previous = map ?: return
         map = null
@@ -77,7 +109,7 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
         } catch (_: LinkageError) {
             return false
         }
-        if (!selection.tap(tap.x, tap.y, 24 * dp)) return false
+        if (!selection.tap(tap.x, tap.y, 24 * dp, covered)) return false
         publishSelection()
         return true
     }
@@ -86,23 +118,54 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
         if (markers === items && selection.selectFromList(index)) publishSelection()
     }
 
+    fun updateInsets(measured: MapInsets) {
+        if (insets == measured) return
+        insets = measured
+        schedulePadding()
+    }
+
+    // Coalesce measurements from Compose and the native view before moving the camera.
+    private fun schedulePadding() {
+        frameReady = false
+        invalidate()
+        if (map == null || paddingScheduled) return
+        paddingScheduled = true
+        postOnAnimation(refreshPadding)
+    }
+
+    private fun syncPadding() {
+        if (map == null || width <= 0) return
+        val next = insets.paddingChange(height, if (padded) sheetHeight else 0, appliedPadding) ?: return
+        appliedPadding = next
+        moveCamera { CameraUpdateFactory.paddingTo(0.0, next.top.toDouble(), 0.0, next.bottom.toDouble()) }
+    }
+
     fun stationMeasured(items: List<MapPriceMarker>, index: Int, heightPx: Int) {
-        if (markers !== items || selection.selected != index) return
+        if (markers !== items || selection.selected != index || heightPx <= 0) return
         sheetHeight = heightPx
+        schedulePadding()
         if (selection.takeListFocus(index, heightPx)) centreOn(items[index].point)
     }
 
-    fun recentre() {
-        val point = reference?.point ?: return
+    fun recentre(point: StationCoordinates) {
         if (selection.picked.size > 1) clearSelection()
-        centreOn(point)
+        centreOn(point, initialZoom)
     }
 
-    private fun centreOn(point: StationCoordinates) {
+    private fun centreOn(point: StationCoordinates, zoom: Double? = null) {
         padded = sheetHeight > 0
+        appliedPadding = insets.copy(bottom = insets.bottom + sheetHeight)
         moveCamera {
             val target = LatLng(point.latitude, point.longitude)
-            CameraUpdateFactory.newLatLngPadding(target, 0.0, 0.0, 0.0, sheetHeight.toDouble())
+            val top = appliedPadding.top.toDouble()
+            val bottom = appliedPadding.bottom.toDouble()
+            if (zoom == null) {
+                CameraUpdateFactory.newLatLngPadding(target, 0.0, top, 0.0, bottom)
+            } else {
+                CameraUpdateFactory.newCameraPosition(
+                    CameraPosition.Builder().target(target).zoom(zoom).padding(0.0, top, 0.0, bottom).build(),
+                )
+            }
         }
     }
 
@@ -110,7 +173,7 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
         sheetHeight = 0
         if (!padded) return
         padded = false
-        moveCamera { CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, 0.0) }
+        syncPadding()
     }
 
     private fun moveCamera(update: () -> CameraUpdate) {
@@ -147,7 +210,7 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        frameReady = false
+        schedulePadding()
         if (selection.picked.size > 1) clearSelection()
     }
 
@@ -176,6 +239,8 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
         resetSheet()
         layout = MarkerLayout(count)
         val styles = items.priceStyles()
+        val unit = context.getString(selected.priceFormat, "").trim()
+        val unitWidth = unitPaint.measureText(unit) + 3 * dp
         labels = items.mapIndexed { i, marker ->
             coordinates[2 * i] = marker.point.latitude
             coordinates[2 * i + 1] = marker.point.longitude
@@ -184,10 +249,12 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
             val text = if (amount == null) {
                 context.getString(R.string.map_price_missing)
             } else {
-                val price = context.getString(selected.priceFormat, priceFormat.amount(amount))
+                val price = priceFormat.amount(amount)
                 if (style.isMinimum) context.getString(R.string.map_lowest_price, price) else price
             }
-            Label(text, textPaint.measureText(text) + 14 * dp, style)
+            val suffixWidth = if (amount == null) 0f else unitWidth
+            val width = maxOf(heightPx + 12 * dp, textPaint.measureText(text) + suffixWidth + 2 * sidePadding)
+            Label(text, if (amount == null) "" else unit, width, (width - suffixWidth) / 2, style)
         }
         invalidate()
     }
@@ -196,8 +263,28 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
         canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, inset: Float, color: Int,
     ) {
         fill.color = color
-        val radius = 8 * dp + inset
+        val radius = heightPx / 2 + inset
         canvas.drawRoundRect(left - inset, top - inset, right + inset, bottom + inset, radius, radius, fill)
+    }
+
+    private fun drawPointer(
+        canvas: Canvas, x: Float, y: Float, top: Float, bottom: Float, selected: Boolean, color: Int,
+    ) {
+        val above = bottom < y
+        val direction = if (above) 1f else -1f
+        val edge = if (above) bottom else top
+        val base = edge - direction * 2 * dp
+        // A nearby reference can push the label further away. Keep the triangle short.
+        val tip = edge + direction * (if (selected) 11 else 8) * dp
+        val end = y - direction * (if (selected) 11 else 5) * dp
+        fill.color = color
+        if (direction * (end - tip) > 0) canvas.drawLine(x, tip, x, end, fill)
+        pointer.rewind()
+        pointer.moveTo(layout.pointerX - 7 * dp, base)
+        pointer.lineTo(x, tip)
+        pointer.lineTo(layout.pointerX + 7 * dp, base)
+        pointer.close()
+        canvas.drawPath(pointer, fill)
     }
 
     private fun drawReference(canvas: Canvas, x: Float, y: Float, kind: ReferenceKind) {
@@ -227,6 +314,8 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
         val w = width.toFloat()
         val h = height.toFloat()
         val gap = 6 * dp
+        val minY = insets.top.toFloat()
+        val maxY = h - insets.bottom - sheetHeight
         layout.reset()
         selection.beginFrame()
         // Draw dots first so that a lower-priority station never obscures a price.
@@ -263,25 +352,28 @@ internal class MapPriceOverlay(context: Context, private val onFailure: () -> Un
             val y = pixels[2 * i + 1].toFloat()
             val label = labels[i]
             val selected = i == selection.selected
-            val anchorGap = if (selected) 16 * dp else gap
-            if (!layout.place(x, y, label.width, heightPx, gap, w, h, anchorGap)) continue
+            val anchorGap = if (selected) 22 * dp else 13 * dp
+            if (!layout.place(x, y, label.width, heightPx, gap, w, maxY, anchorGap, minY)) continue
             val left = layout.left
             val top = layout.top
             val right = left + label.width
             val bottom = top + heightPx
-            val edge = x.coerceIn(left + gap, right - gap)
-            fill.color = label.style.background
-            canvas.drawLine(x, y, edge, if (y < top) top else bottom, fill)
             val border = if (selected) 4 * dp else dp
             selection.label(i, left - border, top - border, right + border, bottom + border)
+            val radius = heightPx / 2 + border
+            canvas.drawRoundRect(left - border, top - border, right + border, bottom + border, radius, radius, shadow)
+            drawPointer(canvas, x, y, top, bottom, selected, label.style.background)
             if (selected) {
                 drawBadge(canvas, left, top, right, bottom, border, SELECTION_COLOR)
                 drawBadge(canvas, left, top, right, bottom, 2 * dp, Color.WHITE)
             }
-            drawBadge(canvas, left, top, right, bottom, dp, label.style.foreground)
             drawBadge(canvas, left, top, right, bottom, 0f, label.style.background)
             textPaint.color = label.style.foreground
-            canvas.drawText(label.text, left + label.width / 2, top + baseline, textPaint)
+            canvas.drawText(label.amount, left + label.amountCentre, top + baseline, textPaint)
+            if (label.unit.isNotEmpty()) {
+                unitPaint.color = label.style.foreground
+                canvas.drawText(label.unit, right - sidePadding, top + baseline, unitPaint)
+            }
         }
         if (visible && anchor != null) drawReference(canvas, refX, refY, anchor.kind)
         frameReady = true
