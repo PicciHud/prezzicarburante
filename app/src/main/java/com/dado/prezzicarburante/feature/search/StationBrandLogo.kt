@@ -22,15 +22,24 @@ internal fun stationBrandLogoRes(brand: String?): Int? = when (brand?.trim()?.lo
     "q8" -> R.drawable.ic_brand_q8
     "esso" -> R.drawable.ic_brand_esso
     "tamoil" -> R.drawable.ic_brand_tamoil
+    "agip eni", "eni" -> R.drawable.ic_brand_eni
+    "giap" -> R.drawable.ic_brand_giap
+    "vega" -> R.drawable.ic_brand_vega
+    "costantin" -> R.drawable.ic_brand_costantin
     else -> null
 }
+
+// Shared by Compose tiles and the selected marker on the native map canvas.
+internal fun stationBrandBackground(logoRes: Int): Int =
+    if (logoRes == R.drawable.ic_brand_eni) 0xFF20242A.toInt() else 0xFFFFFFFF.toInt()
 
 @Composable
 internal fun StationBrandLogo(brand: String?, size: Dp = 40.dp) {
     val logo = stationBrandLogoRes(brand)
     val colors = MaterialTheme.colorScheme
+    val background = if (logo == null) colors.surface else Color(stationBrandBackground(logo))
     Box(
-        Modifier.size(size).background(if (logo == null) colors.surface else Color.White, RoundedCornerShape(25)),
+        Modifier.size(size).background(background, RoundedCornerShape(25)),
         contentAlignment = Alignment.Center,
     ) {
         if (logo == null) {

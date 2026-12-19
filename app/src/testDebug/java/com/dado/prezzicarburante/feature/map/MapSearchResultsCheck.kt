@@ -251,7 +251,9 @@ object MapSearchResultsCheck {
     }
 
     private fun checkMarkerLogos(marker: MapPriceMarker) {
-        val markers = listOf(marker, marker.copy(brand = "Q8"), marker.copy(brand = "Pompe Bianche"))
+        val markers = listOf(
+            marker, marker.copy(brand = "Q8"), marker.copy(brand = "Pompe Bianche"), marker.copy(brand = "Agip Eni"),
+        )
         val selection = MarkerSelection(markers.size)
         check(markers.selectedLogoRes(selection) == null)
         check(selection.selectFromList(0) && markers.selectedLogoRes(selection) == R.drawable.ic_brand_ip)
@@ -275,6 +277,8 @@ object MapSearchResultsCheck {
         check(selection.tap(left + 8f, top + 16f, 24f) && selection.picked.isEmpty())
         check(markers.selectedLogoRes(selection) == null)
         check(selection.selectFromList(2) && markers.selectedLogoRes(selection) == null)
+        selection.clear()
+        check(selection.selectFromList(3) && markers.selectedLogoRes(selection) == R.drawable.ic_brand_eni)
     }
 
     private fun checkPriceScale(marker: MapPriceMarker, missing: MarkerStyle) {

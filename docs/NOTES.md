@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Selected marker logo (debug).** The owner chose option A. Only the selected label may show a local brand logo. Multi-marker logo placement is deferred. The offline `:app:checkMapSearchResults` checks now cover logo selection, clearing, generic brands, width, collisions and taps. Build, tests, lint and device checks are pending. Check selection changes, the minimum star, narrow windows, large text, the nearby reference, label edges, pan and zoom. Confirm that tapping the logo closes the card and that ordinary labels stay compact.
+**Second logo group.** The owner approved Eni on anthracite, the isolated Giap emblem, Vega and Costantin. See [sources and the Costantin provenance caveat](DATA_SOURCES.md#station-brand-logos). All eight credits are packaged in `station-logos.txt`. A visible credits section is the next requested step. Check both palettes and device colours in the list, detail, map sheets and selected marker, including switching from Eni to a white tile. Build, tests, lint and device checks are pending.
+
+**Selected marker logo (debug).** The owner chose option A. Only the selected label may show a local brand logo. Multi-marker logo placement is deferred. The offline `:app:checkMapSearchResults` checks now cover logo selection, clearing, generic brands, width, collisions and taps. At `fd98789` the owner reported successful checks and phone behaviour. Check selection changes, the minimum star, narrow windows, large text, the nearby reference, label edges, pan and zoom. Confirm that tapping the logo closes the card and that ordinary labels stay compact.
 
 **Debug map sheets.** The station heading uses the shared 40 dp tile and each chooser row uses a 32 dp tile. Check both palettes, large text, narrow screens, long addresses, the generic pump, both service modes and tied minimum prices. At `28a307a` the owner reported successful checks and phone behaviour.
 

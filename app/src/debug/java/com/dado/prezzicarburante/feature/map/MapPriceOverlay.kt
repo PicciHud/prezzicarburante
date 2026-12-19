@@ -12,6 +12,7 @@ import android.view.View
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.feature.search.SearchFuel
+import com.dado.prezzicarburante.feature.search.stationBrandBackground
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdate
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -51,6 +52,7 @@ internal class MapPriceOverlay(
     private val heightPx = textPaint.descent() - textPaint.ascent() + 14 * dp
     private val logoSize = 24 * dp
     private var selectedLogo: Drawable? = null
+    private var selectedLogoBackground = Color.WHITE
     private val baseline = 7 * dp - textPaint.ascent()
     private val priceFormat = MarkerPriceFormat()
     private var map: MapLibreMap? = null
@@ -200,7 +202,10 @@ internal class MapPriceOverlay(
     }
 
     private fun publishSelection() {
-        selectedLogo = markers?.selectedLogoRes(selection)?.let { context.getDrawable(it) }?.apply {
+        selectedLogo = markers?.selectedLogoRes(selection)?.let { resource ->
+            selectedLogoBackground = stationBrandBackground(resource)
+            context.getDrawable(resource)
+        }?.apply {
             val scale = logoSize * 0.8f / maxOf(intrinsicWidth, intrinsicHeight)
             setBounds(0, 0, (intrinsicWidth * scale).roundToInt(), (intrinsicHeight * scale).roundToInt())
         }
@@ -271,7 +276,7 @@ internal class MapPriceOverlay(
     private fun drawLogo(canvas: Canvas, logo: Drawable, left: Float, top: Float) {
         val x = left + 5 * dp
         val y = top + (heightPx - logoSize) / 2
-        fill.color = Color.WHITE
+        fill.color = selectedLogoBackground
         canvas.drawRoundRect(x, y, x + logoSize, y + logoSize, 6 * dp, 6 * dp, fill)
         canvas.save()
         canvas.translate(x + (logoSize - logo.bounds.width()) / 2, y + (logoSize - logo.bounds.height()) / 2)

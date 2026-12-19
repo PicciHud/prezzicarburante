@@ -54,7 +54,14 @@ private fun verifyStationCards(provinces: Map<String, List<OspzStation>>) {
     for (generic in listOf(null, " ", "Pompe Bianche", "POMPEBIANCHE", "Bandiera non selezionata", "BandieraNonSelezionata")) {
         check(displayBrand(generic) == null && stationBrandLogoRes(generic) == null)
     }
-    check(displayBrand(" Eni ") == "Eni" && stationBrandLogoRes(" Eni ") == null)
+    check(displayBrand(" Eni ") == "Eni" && stationBrandLogoRes(" Eni ") == R.drawable.ic_brand_eni)
+    check(stationBrandLogoRes("AGIP ENI") == R.drawable.ic_brand_eni)
+    check(stationBrandLogoRes("Giap") == R.drawable.ic_brand_giap)
+    check(stationBrandLogoRes("Vega") == R.drawable.ic_brand_vega)
+    check(stationBrandLogoRes("Costantin") == R.drawable.ic_brand_costantin)
+    check(stationBrandLogoRes("Enilive") == null)
+    check(stationBrandBackground(R.drawable.ic_brand_eni) == 0xFF20242A.toInt())
+    check(stationBrandBackground(R.drawable.ic_brand_vega) == 0xFFFFFFFF.toInt())
     check(stationBrandLogoRes("Api-Ip") == R.drawable.ic_brand_ip)
     check(stationBrandLogoRes(" IP ") == R.drawable.ic_brand_ip)
     check(stationBrandLogoRes("q8") == R.drawable.ic_brand_q8)

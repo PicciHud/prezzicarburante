@@ -4,16 +4,22 @@
 
 The result lists, shared station detail, debug map station card, chooser and selected price label resolve the optional MIMIT `brand` from live or restored rows using [StationBrandLogo.kt](../app/src/main/java/com/dado/prezzicarburante/feature/search/StationBrandLogo.kt). Match the entire trimmed value case-insensitively. Never infer a brand from the operator, name or address. Unmapped values use the local pump. No logo requests or new stored fields are needed.
 
-The owner approved these Wikimedia Commons files for identification. The linked description revisions classify the artwork as public domain based on simple shapes or lettering. Trademark rights remain separate. Use the marks only to identify stations, without implying endorsement. The MIMIT data licence covers a different source.
+The owner approved these Wikimedia Commons files for identification. Except for Costantin, the linked description revisions classify the artwork as public domain based on simple shapes or lettering. The [bundled notices](../app/src/main/assets/station-logos.txt) record sources, credits and conversions. Trademark rights remain separate. Use the marks only to identify stations, without implying endorsement. The MIMIT data licence covers a different source.
 
-| Brand values | Commons file and page revision | Credited author | Source SVG SHA-256 |
+| Brand values | Commons file and page revision | Credited author | Source file SHA-256 |
 | --- | --- | --- | --- |
 | Api-Ip, IP | [IP_Logo.svg](https://commons.wikimedia.org/w/index.php?title=File:IP_Logo.svg&oldid=1189254738) | Anonima Petroli Italiana S.p.A. | `504d9abdf0a97b83eccb92b75c79b042a4b2f71f17b04db25ecec4d04fe510de` |
 | Q8 | [Q8_logo.svg](https://commons.wikimedia.org/w/index.php?title=File:Q8_logo.svg&oldid=1120251842) | Kuwait Petroleum International | `9ad536a54d1469a17cb06cab0a4583d69182e8b3009690185055e7c38cc0b7d7` |
 | Esso | [Esso_textlogo.svg](https://commons.wikimedia.org/w/index.php?title=File:Esso_textlogo.svg&oldid=1142159314) | ExxonMobil | `980c40440046cdaa32707a70a3129dfa9fb96dd3061798c8801edc386281f286` |
 | Tamoil | [Tamoil.svg](https://commons.wikimedia.org/w/index.php?title=File:Tamoil.svg&oldid=849150906) | Unknown | `c8a4fb71543ae02573c64319bc6a53f2cd15b7b49bd17ea7d2388fdb4731e6e8` |
+| Agip Eni, Eni | [Eni_wordmark.svg](https://commons.wikimedia.org/w/index.php?title=File:Eni_wordmark.svg&oldid=1235107881) | Eni S.p.A. | `657c0179ae046bb90848f30b5aff9cbe78386170d10b49c37f613e6630feda4b` |
+| Giap | [Giap_logo.png](https://commons.wikimedia.org/w/index.php?title=File:Giap_logo.png&oldid=1272929945) | Giap – Gestione impianti autonomi petroli S.r.l. | `275be6aad1a73d423e760170ba1b54207d4603c7cf43ce82758d312894314844` |
+| Vega | [Logo_VEGA_Carburanti.png](https://commons.wikimedia.org/w/index.php?title=File:Logo_VEGA_Carburanti.png&oldid=1211205899) | VEGA S.r.l. | `732f1e06219728ba7010ba83008226678fc268c10643e880c3cb2f6da75baf92` |
+| Costantin | [Logo_Costantin.svg](https://commons.wikimedia.org/w/index.php?title=File:Logo_Costantin.svg&oldid=679167639) | Cosbormeca | `967066288609d26a1059f547e5e478575877a5d1b8fd7065cab9c832dfeba4ec` |
 
-For manual updates, review the file history, terms and brand mapping before changing a pin. Compare the original SVG bytes with the hashes above. IP embeds a 241 × 295 PNG. Decode the image data URI directly into `drawable-nodpi/ic_brand_ip.png`. For the other three files, preserve the SVG viewport, aspect ratio, path order and fill colours in Android vectors. Convert Tamoil's ellipse to two arcs and close the filled point lists. Compare the output against the originals at list size. Only the converted resources ship in the app.
+The owner approved Costantin after reviewing the provenance uncertainty. Commons credits Cosbormeca as the author of an original work. The uploader’s authority to license the company logo has not been independently confirmed. Preserve the [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) notice for the vector and credit the source and conversion separately from the app code.
+
+For manual updates, review the file history, terms and brand mapping before changing a pin. Compare the original file bytes with the hashes above. IP embeds a 241 × 295 PNG. Decode the image data URI directly into `drawable-nodpi/ic_brand_ip.png`. For Q8, Esso and Tamoil, preserve the SVG viewport, aspect ratio, path order and fill colours in Android vectors. Convert Tamoil's ellipse to two arcs and close the filled point lists. Compare the output against the originals at list size. For Eni, use only the Commons wordmark. Keep the path translation and apply the gradient transform to its endpoints. Both Compose and Canvas use the same fixed anthracite background. The Eni media kit is excluded. Crop Giap to 112 × 112 pixels at (4, 4) without resampling to isolate the left emblem. Keep the Vega PNG byte-for-byte. Preserve both Costantin paths and the even-odd fill, replacing the uniform gradient with its single colour.
 
 ## Primary Data Source: MIMIT
 
