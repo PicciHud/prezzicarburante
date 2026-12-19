@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Station detail logo.** The shared header uses the list tile and the original search station for both the logo and title. Check wrapping and closing with large text, both palettes, offline restoration and full offers. From the debug map, check that closing the detail preserves zoom and selection. The compact map sheet, chooser and markers are unchanged. Build, tests, lint and device checks are pending.
+**Debug map sheets.** The station heading uses the shared 40 dp tile and each chooser row uses a 32 dp tile. Check both palettes, large text, narrow screens, long addresses, the generic pump, both service modes and tied minimum prices. Build, tests, lint and device checks are pending. Markers and hit testing are unchanged. The owner selected option A for a separate step, showing a logo only on the selected price marker. Adaptive placement is deferred.
+
+**Station detail logo.** The shared header uses the list tile and the original search station for both the logo and title. Check wrapping and closing with large text, both palettes, offline restoration and full offers. From the debug map, check that closing the detail preserves zoom and selection. At `9e07980` the owner reported successful checks and phone behaviour.
 
 **Station logos in lists.** Both lists use the same [local mapping](DATA_SOURCES.md#station-brand-logos) and 40 dp tile. No Room, network, detail or map changes. Static checks covered the source hashes, embedded PNG, vector colours and paths. A local preview is outside Git. At `1bd2a8a` the owner reported success with the standard build, test, lint and `:app:checkNearbyStations` command, without the KSP workaround, and confirmed the list logos on the phone.
 

@@ -2,7 +2,7 @@
 
 ## Station brand logos
 
-The result lists and shared station detail resolve the optional MIMIT `brand` from live or restored rows using [StationBrandLogo.kt](../app/src/main/java/com/dado/prezzicarburante/feature/search/StationBrandLogo.kt). Match the entire trimmed value case-insensitively. Never infer a brand from the operator, name or address. Unmapped values use the local pump. No logo requests or new stored fields are needed.
+The result lists, shared station detail, debug map station card and chooser resolve the optional MIMIT `brand` from live or restored rows using [StationBrandLogo.kt](../app/src/main/java/com/dado/prezzicarburante/feature/search/StationBrandLogo.kt). Match the entire trimmed value case-insensitively. Never infer a brand from the operator, name or address. Unmapped values use the local pump. No logo requests or new stored fields are needed.
 
 The owner approved these Wikimedia Commons files for identification. The linked description revisions classify the artwork as public domain based on simple shapes or lettering. Trademark rights remain separate. Use the marks only to identify stations, without implying endorsement. The MIMIT data licence covers a different source.
 

@@ -38,6 +38,7 @@ import com.dado.prezzicarburante.data.mimit.OspzFuelPrice
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.StationActions
+import com.dado.prezzicarburante.feature.search.StationBrandLogo
 import com.dado.prezzicarburante.feature.search.modeLabel
 import com.dado.prezzicarburante.feature.search.priceText
 import com.dado.prezzicarburante.feature.search.stationCommunication
@@ -172,6 +173,7 @@ private fun StationChoice(station: OspzStation, fuel: SearchFuel, style: MarkerS
                     Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    StationBrandLogo(station.brand, size = 32.dp)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(stationTitle(station), style = MaterialTheme.typography.titleMedium)
                         station.address?.takeIf { it.isNotBlank() }?.let {
@@ -252,17 +254,21 @@ private fun MapBottomSheet(
 @Composable
 private fun StationHeading(station: OspzStation, modifier: Modifier) {
     Column(modifier) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(stationTitle(station), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            if (station.hasBothModes()) {
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primary) {
-                    Text(
-                        stringResource(R.string.mode_both), Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StationBrandLogo(station.brand)
+            FlowRow(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(stationTitle(station), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                if (station.hasBothModes()) {
+                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primary) {
+                        Text(
+                            stringResource(R.string.mode_both), Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
                 }
             }
         }
