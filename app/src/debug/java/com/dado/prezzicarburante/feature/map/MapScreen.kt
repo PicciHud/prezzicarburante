@@ -202,7 +202,7 @@ private fun ColumnScope.MapPanel(
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
-    val markers = remember(results) { results.priceMarkers() }
+    val markers = remember(results) { results.markers }
     val requestedIndex = remember(results, target) { target?.let { results.markerIndexFor(markers, it) } }
     val preview = remember(owner, context, area) {
         MapPreview(context.applicationContext, scope, MapStyle.Liberty, accepted, area)
@@ -263,7 +263,7 @@ private fun ColumnScope.MapPanel(
                     }
                 }
                 if (picked.isNotEmpty()) {
-                    val scale = remember(markers) { MarkerPriceScale(markers) }
+                    val scale = results.priceScale
                     val close = { preview.clearSelection(data) }
                     Box(Modifier.fillMaxSize().padding(top = reserved)) {
                         key(picked) {

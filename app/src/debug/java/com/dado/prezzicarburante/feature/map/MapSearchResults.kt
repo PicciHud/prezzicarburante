@@ -34,7 +34,10 @@ internal data class MapSearchResults(
     val reference: MapReference? = null,
     // Used only by the camera. The overlay and legend receive nearby references only.
     val municipalityCentre: StationCoordinates? = null,
-)
+) {
+    val markers by lazy { priceMarkers() }
+    val priceScale by lazy { MarkerPriceScale(markers) }
+}
 
 // A pending search can still expose the previous results. Never present those as current.
 internal fun mapUnavailableMessage(results: MapSearchResults?, pending: Boolean): Int = when {

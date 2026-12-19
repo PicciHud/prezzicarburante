@@ -193,6 +193,8 @@ object MapSearchResultsCheck {
         val members = selection.picked.map { checkNotNull(results.stationFor(sorted[it])) }
         check(members.map { it.id } == sorted.map { it.id })
         check(members.map { it.fuels.first().price?.value } == sorted.map { it.thousandths })
+        check(results.markers == sorted)
+        check(members.map { results.priceScale.style(it.fuels.first().price?.value) } == styles)
         // Only a validated individual card can return to List, including a missing-price station.
         check(results.listSelection(sorted, selection.picked) == null)
         check(!selection.selectFromList(0))
@@ -235,10 +237,13 @@ object MapSearchResultsCheck {
         check(!unknown.hasBothModes() && !unavailable.hasBothModes())
         check(!station.copy(fuels = listOf(self, self)).hasBothModes())
         check(!station.copy(fuels = listOf(served, self.copy(isSelf = null))).hasBothModes())
-        val sheetScale = MarkerPriceScale(sorted)
+        val sheetScale = results.priceScale
         check(sheetScale.style(ordered.first().price?.value) == styles.first())
         check(sheetScale.style(ordered.last().price?.value).background == 0xFFFF923D.toInt())
         check(sheetScale.style(null) == styles.last())
+        // A new search can turn the previous orange offer into the minimum.
+        val higherOnly = results.copy(stations = listOf(station.copy(fuels = listOf(ordered.last()))))
+        check(higherOnly.priceScale.style(ordered.last().price?.value).isMinimum)
 
         val format = MarkerPriceFormat()
         for (price in listOf(selfPrice, servedPrice)) {

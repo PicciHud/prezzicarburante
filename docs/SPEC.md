@@ -125,6 +125,8 @@ Once Settings confirms that no reset is pending, the list reads Room and restore
 
 ### Station detail
 
+When opened from the debug map, the search panel uses a neutral surface. Only the amount and unit of each offer appear in a coloured chip matching the compact map card. Every minimum carries a star labelled “Prezzo più basso”. Unavailable prices use a grey chip. Device colours affect the surrounding surfaces. Details opened from List retain the theme highlight.
+
 Tapping a municipality or nearby result opens a scrollable bottom sheet locally, including after offline restoration. The header shows the same 40 dp logo or pump as the list, a wrapping title and the tonal close button above the available address. Both the logo and title use the original search station even after loading full offers or opening the detail from the debug map. A highlighted panel shows every matching search offer in card order, with the fuel, service mode, price and unit together. The communication date below them comes from the station’s `insertDate` and uses the same local time as the list. Missing prices and dates have explicit labels. Reopening the same station restores this view even after a successful lookup.
 
 “Carica dettaglio completo” requests all offers. This full-width secondary button follows the local panel. The accompanying notice explains that the request sends the station ID to MIMIT. During loading, a progress bar and message replace the button. If the request fails, the search offers and available actions remain visible. Only tapping “Riprova” sends another request.

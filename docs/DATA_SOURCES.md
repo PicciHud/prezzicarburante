@@ -1037,6 +1037,8 @@ Selection holds one or more indices scoped to one price-ordered marker list. Onl
 
 #### Map station card
 
+Each debug search result set lazily derives its markers and price scale. The compact card and the detail opened from it share that scale. The map tab supplies the shared dialog with chip colours and minimum status for each original search price in thousandths. Loading all fuels leaves those inputs intact. Additional offers and details opened from List receive no map styling.
+
 **Step 3E, debug only.** A confirmed individual selection identifies the marker on the [map screen](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt). The marker index cannot identify a list row because the list can use distance order. The [lookup](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPriceMarkers.kt) requires one station with the same ID and coordinates. It applies the marker fuel and service filter, sorts a copy of the offers by price with missing values last and checks the first price against the marker. An ambiguous ID, missing station, changed coordinates, empty offer set or price mismatch yields no card.
 
 The [bottom sheet](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapStationSheet.kt) replaces the original top-or-bottom card. Its height is limited to 62% of the space left by the floating controls. It scrolls independently and leaves the compact attribution visible. A downward drag of at least 48 dp on the handle clears selection. The [list action](#list-to-map-selection) and “Ricentra” use the sheet height to keep the target visible.

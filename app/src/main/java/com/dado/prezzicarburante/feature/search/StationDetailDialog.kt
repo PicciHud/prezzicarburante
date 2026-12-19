@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -34,6 +35,8 @@ import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import kotlinx.coroutines.launch
 
+internal data class DetailPriceChip(val background: Color, val foreground: Color, val isMinimum: Boolean)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun StationDetailDialog(
@@ -42,6 +45,7 @@ internal fun StationDetailDialog(
     onLoad: (StationDetailState) -> Unit,
     onToggle: (StationDetailState.Ready) -> Unit,
     mapAction: @Composable (Long, Modifier) -> Unit,
+    priceChip: ((Long?) -> DetailPriceChip)? = null,
 ) {
     val station = state.station
     val searchStation = (state as? StationDetailState.Ready)?.searchStation ?: station
@@ -77,7 +81,7 @@ internal fun StationDetailDialog(
             address?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
             }
-            SearchOffers(searchStation)
+            SearchOffers(searchStation, priceChip)
             if (state is StationDetailState.Ready) {
                 FullOffers(state) {
                     onToggle(state)
@@ -92,36 +96,26 @@ internal fun StationDetailDialog(
 }
 
 @Composable
-private fun SearchOffers(station: OspzStation) {
+private fun SearchOffers(station: OspzStation, priceChip: ((Long?) -> DetailPriceChip)?) {
     val colors = MaterialTheme.colorScheme
+    val content = if (priceChip == null) colors.onPrimaryContainer else colors.onSurface
     val source = stringResource(R.string.detail_search_offers)
     Surface(
         modifier = Modifier.fillMaxWidth().semantics { paneTitle = source },
         shape = MaterialTheme.shapes.extraLarge,
-        color = colors.primaryContainer, contentColor = colors.onPrimaryContainer,
+        color = if (priceChip == null) colors.primaryContainer else colors.surfaceContainer,
+        contentColor = content,
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (station.fuels.isEmpty()) Text(stringResource(R.string.detail_empty))
             for ((index, offer) in station.cardOffers().withIndex()) {
-                if (index > 0) HorizontalDivider(color = colors.onPrimaryContainer.copy(alpha = 0.2f))
-                Column(Modifier.semantics(mergeDescendants = true) { }) {
+                if (index > 0) HorizontalDivider(color = content.copy(alpha = 0.2f))
+                Column(
+                    Modifier.semantics(mergeDescendants = true) { },
+                    verticalArrangement = Arrangement.spacedBy(if (priceChip == null) 0.dp else 4.dp),
+                ) {
                     Text(offerLabel(offer), style = MaterialTheme.typography.titleMedium)
-                    val price = offerPrice(offer)
-                    if (offer.price == null) {
-                        Text(price, style = MaterialTheme.typography.bodyLarge)
-                    } else {
-                        val amount = MaterialTheme.typography.headlineLarge
-                        Text(
-                            buildAnnotatedString {
-                                append(price)
-                                addStyle(
-                                    SpanStyle(fontSize = amount.fontSize, fontWeight = amount.fontWeight),
-                                    0, price.indexOfLast(Char::isDigit) + 1,
-                                )
-                            },
-                            style = MaterialTheme.typography.titleMedium, lineHeight = amount.lineHeight,
-                        )
-                    }
+                    SearchPrice(offer, priceChip?.invoke(offer.price?.value))
                 }
             }
             val communication = station.insertDate?.let {
@@ -130,6 +124,49 @@ private fun SearchOffers(station: OspzStation) {
             Text(communication, style = MaterialTheme.typography.bodySmall)
         }
     }
+}
+
+@Composable
+private fun SearchPrice(offer: OspzFuelPrice, chip: DetailPriceChip?) {
+    if (chip == null) {
+        PriceAmount(offer)
+        return
+    }
+    Surface(shape = MaterialTheme.shapes.medium, color = chip.background, contentColor = chip.foreground) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (chip.isMinimum) {
+                Icon(
+                    painterResource(R.drawable.ic_station_minimum), stringResource(R.string.price_minimum),
+                    Modifier.size(28.dp),
+                )
+            }
+            PriceAmount(offer)
+        }
+    }
+}
+
+@Composable
+private fun PriceAmount(offer: OspzFuelPrice) {
+    val price = offerPrice(offer)
+    if (offer.price == null) {
+        Text(price, style = MaterialTheme.typography.bodyLarge)
+        return
+    }
+    val amount = MaterialTheme.typography.headlineLarge
+    Text(
+        buildAnnotatedString {
+            append(price)
+            addStyle(
+                SpanStyle(fontSize = amount.fontSize, fontWeight = amount.fontWeight),
+                0, price.indexOfLast(Char::isDigit) + 1,
+            )
+        },
+        style = MaterialTheme.typography.titleMedium, lineHeight = amount.lineHeight,
+    )
 }
 
 @Composable

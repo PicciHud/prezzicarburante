@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Debug map recentring.** In both nearby and municipal searches, rotate and zoom, then tap the lower-right target. Check north up, the original centre and zoom, then rotate freely again. Repeat with a station sheet open and check that the station stays selected. Build, tests, lint and device checks are pending. The next proposed step is a preview of map price colours in details opened from the map.
+**Debug map detail prices.** The owner chose option A. Check each amount against the compact card, including both service modes, tied minima, missing prices and a new search with a different range. Verify the neutral panel in both themes with device colours on and off, narrow widths and large text. Confirm that loading full offers preserves the chips and that reopening from List uses the theme panel. Build, offline checks, lint and phone verification are pending.
+
+**Debug map recentring.** At `5f27a70` the owner reported successful checks and phone behaviour for north-up recentring.
 
 **Eni alias.** At `7bc3869` the owner reported that “AgipEni” lacked the Eni logo on the phone. The shared lookup now accepts that exact alias alongside “Agip Eni” and “Eni”. At `cf1d79a` the owner confirmed the Eni logo on the phone. Separate checks of fresh and restored rows and the selected marker remain unconfirmed. The stored brand and displayed title are unchanged.
 
