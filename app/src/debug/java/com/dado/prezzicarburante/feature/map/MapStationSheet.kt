@@ -53,12 +53,12 @@ internal fun MapStationSheet(
     onDetails: (OspzStation) -> Unit,
     onHeight: (Int) -> Unit,
 ) {
-    MapBottomSheet(onClose, onHeight) {
+    MapBottomSheet(onClose, onHeight, showCloseButton = true) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            StationSummary(station, fuel, scale, onClose)
+            StationSummary(station, fuel, scale)
             Text(
                 stationCommunication(station), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -76,33 +76,30 @@ internal fun MapStationSheet(
 }
 
 @Composable
-private fun StationSummary(station: OspzStation, fuel: SearchFuel, scale: MarkerPriceScale, onClose: () -> Unit) {
+private fun StationSummary(station: OspzStation, fuel: SearchFuel, scale: MarkerPriceScale) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val stack = maxWidth < 320.dp * LocalDensity.current.fontScale.coerceAtLeast(1f) ||
             station.fuels.any { it.price == null }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (stack) {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                StationHeading(station, Modifier.fillMaxWidth())
+                StationOffers(station, fuel, scale)
+            }
+        } else {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 StationHeading(station, Modifier.weight(1f))
-                if (!stack) {
-                    Spacer(Modifier.width(8.dp))
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        for (offer in station.fuels) {
-                            CompactOffer(offer, fuel, scale.style(offer.price?.value))
-                        }
-                    }
-                }
-                IconButton(onClick = onClose) {
-                    Icon(painterResource(R.drawable.ic_sheet_close), stringResource(R.string.detail_close))
-                }
+                Spacer(Modifier.width(8.dp))
+                StationOffers(station, fuel, scale)
             }
-            if (stack) {
-                for (offer in station.fuels) {
-                    SheetPrice(offer, fuel, scale.style(offer.price?.value))
-                }
-            }
+        }
+    }
+}
+
+@Composable
+private fun StationOffers(station: OspzStation, fuel: SearchFuel, scale: MarkerPriceScale) {
+    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (offer in station.fuels) {
+            CompactOffer(offer, fuel, scale.style(offer.price?.value))
         }
     }
 }
@@ -165,7 +162,12 @@ internal fun MapClusterSheet(
 }
 
 @Composable
-private fun MapBottomSheet(onClose: () -> Unit, onHeight: (Int) -> Unit, content: @Composable () -> Unit) {
+private fun MapBottomSheet(
+    onClose: () -> Unit,
+    onHeight: (Int) -> Unit,
+    showCloseButton: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val visible = remember { MutableTransitionState(false).apply { targetState = true } }
     val threshold = with(LocalDensity.current) { 48.dp.toPx() }
     var drag by remember { mutableFloatStateOf(0f) }
@@ -185,7 +187,7 @@ private fun MapBottomSheet(onClose: () -> Unit, onHeight: (Int) -> Unit, content
             ) {
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     Box(
-                        Modifier.fillMaxWidth().height(24.dp).draggable(
+                        Modifier.fillMaxWidth().height(if (showCloseButton) 48.dp else 24.dp).draggable(
                             state = rememberDraggableState { drag = (drag + it).coerceAtLeast(0f) },
                             orientation = Orientation.Vertical,
                             onDragStopped = {
@@ -196,6 +198,15 @@ private fun MapBottomSheet(onClose: () -> Unit, onHeight: (Int) -> Unit, content
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(Modifier.size(40.dp, 4.dp).background(MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small))
+                        if (showCloseButton) {
+                            OutlinedIconButton(
+                                onClick = onClose,
+                                modifier = Modifier.align(Alignment.CenterEnd),
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(),
+                            ) {
+                                Icon(painterResource(R.drawable.ic_settings_close), stringResource(R.string.detail_close))
+                            }
+                        }
                     }
                     content()
                 }
