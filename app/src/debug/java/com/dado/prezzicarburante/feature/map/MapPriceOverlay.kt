@@ -21,6 +21,7 @@ import org.maplibre.android.maps.MapLibreMap
 internal class MapPriceOverlay(
     context: Context,
     private val insets: MapInsets,
+    private val covered: (Float, Float) -> Boolean,
     private val onFailure: () -> Unit,
 ) :
     View(context), MapLibreMap.OnCameraMoveListener, MapLibreMap.OnCameraIdleListener, MapLibreMap.OnMapClickListener {
@@ -97,7 +98,7 @@ internal class MapPriceOverlay(
         } catch (_: LinkageError) {
             return false
         }
-        if (!selection.tap(tap.x, tap.y, 24 * dp)) return false
+        if (!selection.tap(tap.x, tap.y, 24 * dp, covered)) return false
         publishSelection()
         return true
     }

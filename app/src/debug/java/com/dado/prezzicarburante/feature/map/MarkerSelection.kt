@@ -89,19 +89,19 @@ internal class MarkerSelection(size: Int) {
         it.visible && x in it.left..it.right && y in it.top..it.bottom
     }
 
-    private fun hit(x: Float, y: Float, radius: Float): List<Int> {
+    private fun hit(x: Float, y: Float, radius: Float, covered: (Float, Float) -> Boolean): List<Int> {
         if (onReference(x, y)) return emptyList()
         val label = labelAt(x, y)
         if (label >= 0) return listOf(label)
         return dots.hits(x, y, radius, selected) { cx, cy ->
-            onReference(cx, cy) || labelAt(cx, cy) >= 0
+            covered(cx, cy) || onReference(cx, cy) || labelAt(cx, cy) >= 0
         }
     }
 
-    fun tap(x: Float, y: Float, radius: Float): Boolean {
-        if (!x.isFinite() || !y.isFinite()) return false
+    fun tap(x: Float, y: Float, radius: Float, covered: (Float, Float) -> Boolean = { _, _ -> false }): Boolean {
+        if (!x.isFinite() || !y.isFinite() || covered(x, y)) return false
         val previous = picked
-        val hits = hit(x, y, radius)
+        val hits = hit(x, y, radius, covered)
         picked = if (hits == previous) emptyList() else hits
         return previous != picked
     }

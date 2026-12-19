@@ -49,11 +49,12 @@ internal fun MapStationSheet(
     station: OspzStation,
     fuel: SearchFuel,
     scale: MarkerPriceScale,
+    panels: MapPanels,
     onClose: () -> Unit,
     onDetails: (OspzStation) -> Unit,
     onHeight: (Int) -> Unit,
 ) {
-    MapBottomSheet(onClose, onHeight, R.drawable.ic_settings_close) {
+    MapBottomSheet(panels, onClose, onHeight, R.drawable.ic_settings_close) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -124,12 +125,13 @@ internal fun MapClusterSheet(
     markers: List<MapPriceMarker>,
     members: List<Int>,
     scale: MarkerPriceScale,
+    panels: MapPanels,
     onClose: () -> Unit,
     onHeight: (Int) -> Unit,
     onChoose: (Int) -> Unit,
 ) {
     val title = stringResource(R.string.map_choose_station)
-    MapBottomSheet(onClose, onHeight, R.drawable.ic_sheet_close) {
+    MapBottomSheet(panels, onClose, onHeight, R.drawable.ic_sheet_close) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth().semantics { paneTitle = title },
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -190,6 +192,7 @@ private fun StationChoice(station: OspzStation, fuel: SearchFuel, style: MarkerS
 
 @Composable
 private fun MapBottomSheet(
+    panels: MapPanels,
     onClose: () -> Unit,
     onHeight: (Int) -> Unit,
     closeIcon: Int,
@@ -204,11 +207,13 @@ private fun MapBottomSheet(
             visibleState = visible,
             enter = slideInVertically(animationSpec = tween(220)) { it },
         ) {
+            val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
             Surface(
                 modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().heightIn(max = limit)
                     .onSizeChanged { onHeight(it.height) }
-                    .graphicsLayer { translationY = drag }.semantics { liveRegion = LiveRegionMode.Polite },
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                    .graphicsLayer { translationY = drag }.mapPanel(panels, sheetShape)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                shape = sheetShape,
                 color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 8.dp,
             ) {

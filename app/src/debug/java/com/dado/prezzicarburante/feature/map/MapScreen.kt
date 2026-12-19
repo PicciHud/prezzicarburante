@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -248,7 +249,7 @@ private fun ColumnScope.MapPanel(
                             onSelection(results.listSelection(markers, indices))
                         }
                     },
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().onGloballyPositioned { preview.panels.map = it },
                     onReset = null,
                     onRelease = { if (preview.content === data) preview.close() },
                 )
@@ -267,7 +268,7 @@ private fun ColumnScope.MapPanel(
                         key(picked) {
                             if (picked.size > 1) {
                                 MapClusterSheet(
-                                    results, markers, picked, scale, close, onHeight = { sheetHeight = it },
+                                    results, markers, picked, scale, preview.panels, close, onHeight = { sheetHeight = it },
                                 ) { index ->
                                     preview.chooseStation(data, markers, index)
                                 }
@@ -276,7 +277,7 @@ private fun ColumnScope.MapPanel(
                                 val marker = markers[index]
                                 val station = remember(results, marker) { results.stationFor(marker) }
                                 if (station != null) {
-                                    MapStationSheet(station, results.fuel, scale, close, onDetails) { height ->
+                                    MapStationSheet(station, results.fuel, scale, preview.panels, close, onDetails) { height ->
                                         sheetHeight = height
                                         preview.stationMeasured(data, markers, index, height)
                                     }
@@ -290,7 +291,7 @@ private fun ColumnScope.MapPanel(
         // Leave the links visible when the summary has to scroll on short or large-text screens.
         val headerLimit = if (maxHeight < 360.dp || density.fontScale > 1.3f) 0.5f else 0.4f
         MapSummary(
-            results, municipality,
+            results, municipality, preview.panels,
             Modifier.align(Alignment.TopCenter).heightIn(max = maxHeight * headerLimit)
                 .onSizeChanged { top = it.height },
         )
@@ -321,7 +322,7 @@ private fun ColumnScope.MapPanel(
 }
 
 @Composable
-private fun MapSummary(results: MapSearchResults, municipality: String, modifier: Modifier) {
+private fun MapSummary(results: MapSearchResults, municipality: String, panels: MapPanels, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val area = results.radiusKm?.let { stringResource(R.string.map_nearby_area, it) } ?: municipality
     val mode = if (results.mode == ServiceMode.Both) R.string.search_mode_both else results.mode.label
@@ -331,7 +332,8 @@ private fun MapSummary(results: MapSearchResults, municipality: String, modifier
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
+                .mapPanel(panels, MaterialTheme.shapes.extraLarge),
             shape = MaterialTheme.shapes.extraLarge,
             color = colors.surface,
             shadowElevation = 4.dp,
@@ -361,7 +363,10 @@ private fun MapSummary(results: MapSearchResults, municipality: String, modifier
                 }
             }
         }
-        Surface(shape = MaterialTheme.shapes.medium, color = colors.surface) {
+        Surface(
+            modifier = Modifier.mapPanel(panels, MaterialTheme.shapes.medium),
+            shape = MaterialTheme.shapes.medium, color = colors.surface,
+        ) {
             FlowRow(horizontalArrangement = Arrangement.End) {
                 AboutLink(R.string.map_tiles, R.string.map_tiles_url, compact = true)
                 AboutLink(R.string.map_osm_short, R.string.map_osm_url, compact = true)
@@ -379,7 +384,10 @@ private fun MapControls(results: MapSearchResults, preview: MapPreview, modifier
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f)) {
-            Surface(shape = MaterialTheme.shapes.large, color = colors.surface, shadowElevation = 2.dp) {
+            Surface(
+                modifier = Modifier.mapPanel(preview.panels, MaterialTheme.shapes.large),
+                shape = MaterialTheme.shapes.large, color = colors.surface, shadowElevation = 2.dp,
+            ) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp)) {
                     val legend = if (results.fuel == SearchFuel.Methane) R.string.map_legend_kg else R.string.map_legend_litre
                     Text(stringResource(legend), style = MaterialTheme.typography.labelLarge)
@@ -392,7 +400,7 @@ private fun MapControls(results: MapSearchResults, preview: MapPreview, modifier
         results.recentreLabel?.let { label ->
             Surface(
                 onClick = { preview.recentre(results) }, enabled = !preview.loading,
-                modifier = Modifier.size(48.dp), shape = CircleShape,
+                modifier = Modifier.size(48.dp).mapPanel(preview.panels, CircleShape), shape = CircleShape,
                 color = colors.surface, contentColor = colors.primary, shadowElevation = 4.dp,
             ) {
                 Icon(

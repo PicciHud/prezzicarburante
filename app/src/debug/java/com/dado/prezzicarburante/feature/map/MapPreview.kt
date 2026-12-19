@@ -45,6 +45,7 @@ internal class MapPreview(
 ) : DefaultLifecycleObserver {
     class Content(val session: MapHttpSession<MapLibreMapOptions>, val json: String)
 
+    val panels = MapPanels()
     var content by mutableStateOf<Content?>(null)
         private set
     var loading by mutableStateOf(true)
@@ -145,7 +146,7 @@ internal class MapPreview(
             val camera = CameraPosition.Builder().target(requested ?: bounds.center).zoom(INITIAL_ZOOM_LIMIT).build()
             val options = data.session.options.camera(camera).textureMode(true)
                 .attributionEnabled(false).logoEnabled(false)
-            val overlay = MapPriceOverlay(context, insets) {
+            val overlay = MapPriceOverlay(context, insets, panels::covers) {
                 frame.post { if (content === data) fail() }
             }
             prices = overlay
@@ -252,6 +253,7 @@ internal class MapPreview(
         content = null
         prices?.release()
         prices = null
+        panels.map = null
         fittedCentre = null
         pauseView()
         val previous = view

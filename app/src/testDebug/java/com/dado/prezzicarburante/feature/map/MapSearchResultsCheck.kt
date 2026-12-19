@@ -36,6 +36,7 @@ object MapSearchResultsCheck {
         checkPrices(milan)
         checkLayout()
         checkSelection()
+        checkCoveredTaps()
         checkAmbiguousTaps()
         checkCentre(town)
         checkMapConsentLabels()
@@ -399,6 +400,38 @@ object MapSearchResultsCheck {
         selection.clear()
         check(selection.selected == -1 && selection.indexAt(0) == 0)
         check(MarkerSelection(4).selected == -1)
+    }
+
+    private fun checkCoveredTaps() {
+        val selection = MarkerSelection(4)
+        var panelTop = 100f
+        fun tap(x: Float, y: Float) = selection.tap(x, y, 24f) { cx, cy ->
+            cy < 30f || (cy >= panelTop && cx >= 50f)
+        }
+
+        // A tap just outside a panel must not reach a hidden dot or price.
+        selection.dot(0, 60f, 100f)
+        selection.dot(1, 60f, 25f)
+        selection.label(1, 50f, 10f, 80f, 25f)
+        check(!tap(60f, 99f) && !tap(60f, 31f) && !tap(60f, 20f))
+
+        // Keep exposed neighbours in price order, including dots beside a narrow sheet.
+        selection.dot(2, 45f, 105f)
+        check(tap(60f, 99f) && selection.selected == 2)
+        check(!tap(60f, 100f) && selection.selected == 2)
+        selection.clear()
+        selection.dot(3, 60f, 90f)
+        check(tap(60f, 99f) && selection.picked == listOf(2, 3))
+        check(selection.choose(3))
+        selection.clear()
+
+        // Dragging a sheet exposes the original dots without a new camera frame.
+        panelTop = 120f
+        check(tap(60f, 99f) && selection.picked == listOf(0, 2, 3))
+        selection.clear()
+        panelTop = 100f
+        selection.label(0, 50f, 55f, 80f, 75f)
+        check(tap(60f, 65f) && selection.selected == 0) // The price itself is still visible.
     }
 
     private fun checkAmbiguousTaps() {
