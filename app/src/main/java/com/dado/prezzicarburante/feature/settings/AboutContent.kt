@@ -72,6 +72,8 @@ internal fun AboutContent(mapInformation: (@Composable () -> Unit)?) {
             AboutLink(R.string.about_cc, R.string.about_cc_url)
         }
     }
+    SettingsDivider()
+    StationLogoCredits()
     mapInformation?.invoke()
     SettingsDivider()
     ExternalAboutRow(

@@ -2,13 +2,15 @@
 
 ## Current handoff
 
-**Debug map detail prices.** The owner chose option A. Check each amount against the compact card, including both service modes, tied minima, missing prices and a new search with a different range. Verify the neutral panel in both themes with device colours on and off, narrow widths and large text. Confirm that loading full offers preserves the chips and that reopening from List uses the theme panel. Build, offline checks, lint and phone verification are pending.
+**Logo credits.** “Informazioni” now includes an expandable “Loghi dei distributori” row in both builds. Static checks matched all eight attributions, file revisions and the Costantin licence URL against the bundled notice. Build, tests, lint and device checks are pending. Check offline expansion, scrolling, rotation, large text, light and dark themes, device colours and external links. Next proposed step is centring the map attribution entries.
+
+**Debug map detail prices.** The owner chose option A and reported successful checks and phone behaviour at `3cfecb8`.
 
 **Debug map recentring.** At `5f27a70` the owner reported successful checks and phone behaviour for north-up recentring.
 
 **Eni alias.** At `7bc3869` the owner reported that “AgipEni” lacked the Eni logo on the phone. The shared lookup now accepts that exact alias alongside “Agip Eni” and “Eni”. At `cf1d79a` the owner confirmed the Eni logo on the phone. Separate checks of fresh and restored rows and the selected marker remain unconfirmed. The stored brand and displayed title are unchanged.
 
-**Second logo group.** The owner approved Eni on anthracite, the isolated Giap emblem, Vega and Costantin. See [sources and the Costantin provenance caveat](DATA_SOURCES.md#station-brand-logos). All eight credits are packaged in `station-logos.txt`. A visible credits section remains pending. Check both palettes and device colours in the list, detail, map sheets and selected marker, including switching from Eni to a white tile. Build, tests, lint and device checks are pending.
+**Second logo group.** The owner approved Eni on anthracite, the isolated Giap emblem, Vega and Costantin. See [sources and the Costantin provenance caveat](DATA_SOURCES.md#station-brand-logos). All eight credits are packaged in `station-logos.txt`. Check both palettes and device colours in the list, detail, map sheets and selected marker, including switching from Eni to a white tile. Build, tests, lint and device checks are pending.
 
 **Selected marker logo (debug).** The owner chose option A. Only the selected label may show a local brand logo. Multi-marker logo placement is deferred. The offline `:app:checkMapSearchResults` checks now cover logo selection, clearing, generic brands, width, collisions and taps. At `fd98789` the owner reported successful checks and phone behaviour. Check selection changes, the minimum star, narrow windows, large text, the nearby reference, label edges, pan and zoom. Confirm that tapping the logo closes the card and that ordinary labels stay compact.
 

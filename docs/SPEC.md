@@ -229,6 +229,8 @@ If the retry confirms that no reset is pending, restore the saved search when th
 
 “Privacy delle ricerche”, “Prezzi e impianti” (MIMIT) and “Comuni e confini” (ISTAT) start collapsed. The two [debug map rows](#map) also start collapsed. Each row expands independently, exposes its state to accessibility services and retains its state on rotation. Opening a row reveals local text. The MIMIT and ISTAT rows include the existing data and license links. Tapping a link opens the external handler. If Android cannot open the link, the app displays a message. See the [MIMIT reuse findings](DATA_SOURCES.md#published-api-examples-and-current-portal-service) and the bundled [catalogue](../app/src/main/assets/municipalities/NOTICE.txt) and [boundary](../app/src/main/assets/nearby/NOTICE.txt) notices.
 
+“Loghi dei distributori” follows “Comuni e confini” in both builds. This independently expandable row starts collapsed and retains its state on rotation. It shows the eight local brand tiles, credited authors, terms and artwork changes offline. Each filename opens the corresponding Wikimedia Commons revision on request. Costantin includes a separate CC BY-SA 4.0 link and the [source caveat](DATA_SOURCES.md#station-brand-logos).
+
 “Privacy delle ricerche” explains offline suggestions, the locality or areas and filters sent to MIMIT, the possible inference of the nearby search area, local handling of coordinates and radius, and explicit station ID requests. Both search forms omit the inline disclosure. The [station detail notice](#station-detail) and [first-use map notice](#map) remain in place.
 
 ## UI Verification
