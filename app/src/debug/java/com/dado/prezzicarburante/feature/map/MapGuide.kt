@@ -61,6 +61,17 @@ internal fun MapGuide() {
                 )
             }
         }
+        GuideRow(R.string.map_guide_station) {
+            Surface(shape = CircleShape, color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
+                Row(
+                    Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(painterResource(R.drawable.ic_map), contentDescription = null)
+                    Text(stringResource(R.string.nav_map), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
         GuideRow(R.string.map_guide_directions) {
             Surface(shape = CircleShape, color = colors.primary, contentColor = colors.onPrimary) {
                 Row(

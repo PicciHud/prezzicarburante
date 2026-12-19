@@ -2,9 +2,9 @@
 
 ## Current handoff
 
-**Map licences.** The Settings dialog now formats the four bundled notices offline. The source asset checksum check passed. A separate static comparison found all 53 HTTPS occurrences, including duplicate destinations. Run `:app:checkMapResourcePolicy` with the build, tests and lint. Check scrolling to the last paragraph, text selection, font scaling, both palettes, external links and dismissal on the phone. Check that the notices open offline before map consent.
+**Visual map guide.** The owner reported successful checks and phone behaviour for option A at `8a11cec`. The guide now illustrates the “Mappa” action from List details between “Dettagli” and “Indicazioni”. Verify the non-interactive example at narrow widths and large font sizes in both themes. Build, tests, lint and phone checks are pending. Next proposed step is a preview of the Settings redesign.
 
-**Visual map guide.** The owner reported successful checks and phone behaviour for option A at `8a11cec`. The next proposed step is to show the “Mappa” action from List details in the guide. It opens the internal map on the selected station. Keep the external “Indicazioni” action distinct and the Settings redesign separate.
+**Map licences.** The Settings dialog formats the four bundled notices offline. The source asset checksum check passed. A separate static comparison found all 53 HTTPS occurrences, including duplicate destinations. At `e95039c` the owner reported successful checks and phone behaviour.
 
 **Map attribution alignment.** At `133fb80` the owner reported successful checks and phone behaviour for the centred links.
 

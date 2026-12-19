@@ -45,6 +45,7 @@
     <string name="map_guide_tap">Tocca un prezzo o un punto per vedere le offerte. Se tocchi più punti, scegli dall’elenco.</string>
     <string name="map_guide_recentre">Ripristina centro e zoom iniziali, con il nord in alto.</string>
     <string name="map_guide_details">Apri la scheda del distributore.</string>
+    <string name="map_guide_station">Visualizza il distributore sulla mappa dell’app.</string>
     <string name="map_guide_directions">Apri un’app esterna con le coordinate dell’impianto.</string>
     <string name="map_guide_close">Chiudi la scheda con la X o trascina la maniglia in basso.</string>
     <string name="map_decision">Se scegli «Apri e non mostrare più», la scelta verrà salvata sul dispositivo. Puoi cambiarla in Impostazioni.</string>
