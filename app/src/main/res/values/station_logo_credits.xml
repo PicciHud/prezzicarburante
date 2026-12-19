@@ -1,7 +1,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="it">
     <string name="logo_credits_title">Loghi dei distributori</string>
     <string name="logo_credits_source" translatable="false">Wikimedia Commons</string>
-    <string name="logo_credits_intro">I marchi appartengono ai rispettivi titolari. Il loro uso non implica alcuna affiliazione. Autori e condizioni d’uso sono indicati da Wikimedia Commons. Tocca il nome di un file per aprirne la scheda.</string>
+    <string name="logo_credits_source_description">Apri il logo %1$s su Wikimedia Commons</string>
+    <string name="logo_credits_intro">I marchi appartengono ai rispettivi titolari. Il loro uso non implica alcuna affiliazione. Autori e condizioni d’uso sono indicati da Wikimedia Commons.</string>
     <string name="logo_credits_public">Pubblico dominio</string>
     <string name="logo_credits_change_ip">PNG estratto dal file SVG senza modifiche.</string>
     <string name="logo_credits_change_vector">SVG convertito in formato vettoriale Android.</string>
@@ -14,41 +15,33 @@
 
     <string name="logo_credits_ip" translatable="false">IP</string>
     <string name="logo_credits_ip_author" translatable="false">Anonima Petroli Italiana S.p.A.</string>
-    <string name="logo_credits_ip_file" translatable="false">IP_Logo.svg</string>
     <string name="logo_credits_ip_url" translatable="false">https://commons.wikimedia.org/w/index.php?title=File:IP_Logo.svg&amp;oldid=1189254738</string>
 
     <string name="logo_credits_q8" translatable="false">Q8</string>
     <string name="logo_credits_q8_author" translatable="false">Kuwait Petroleum International</string>
-    <string name="logo_credits_q8_file" translatable="false">Q8_logo.svg</string>
     <string name="logo_credits_q8_url" translatable="false">https://commons.wikimedia.org/w/index.php?title=File:Q8_logo.svg&amp;oldid=1120251842</string>
 
     <string name="logo_credits_esso" translatable="false">Esso</string>
     <string name="logo_credits_esso_author" translatable="false">ExxonMobil</string>
-    <string name="logo_credits_esso_file" translatable="false">Esso_textlogo.svg</string>
     <string name="logo_credits_esso_url" translatable="false">https://commons.wikimedia.org/w/index.php?title=File:Esso_textlogo.svg&amp;oldid=1142159314</string>
 
     <string name="logo_credits_tamoil" translatable="false">Tamoil</string>
     <string name="logo_credits_tamoil_author">Autore sconosciuto</string>
-    <string name="logo_credits_tamoil_file" translatable="false">Tamoil.svg</string>
     <string name="logo_credits_tamoil_url" translatable="false">https://commons.wikimedia.org/w/index.php?title=File:Tamoil.svg&amp;oldid=849150906</string>
 
     <string name="logo_credits_eni" translatable="false">Eni</string>
     <string name="logo_credits_eni_author" translatable="false">Eni S.p.A.</string>
-    <string name="logo_credits_eni_file" translatable="false">Eni_wordmark.svg</string>
     <string name="logo_credits_eni_url" translatable="false">https://commons.wikimedia.org/w/index.php?title=File:Eni_wordmark.svg&amp;oldid=1235107881</string>
 
     <string name="logo_credits_giap" translatable="false">Giap</string>
     <string name="logo_credits_giap_author" translatable="false">Giap – Gestione impianti autonomi petroli S.r.l.</string>
-    <string name="logo_credits_giap_file" translatable="false">Giap_logo.png</string>
     <string name="logo_credits_giap_url" translatable="false">https://commons.wikimedia.org/w/index.php?title=File:Giap_logo.png&amp;oldid=1272929945</string>
 
     <string name="logo_credits_vega" translatable="false">Vega</string>
     <string name="logo_credits_vega_author" translatable="false">VEGA S.r.l.</string>
-    <string name="logo_credits_vega_file" translatable="false">Logo_VEGA_Carburanti.png</string>
     <string name="logo_credits_vega_url" translatable="false">https://commons.wikimedia.org/w/index.php?title=File:Logo_VEGA_Carburanti.png&amp;oldid=1211205899</string>
 
     <string name="logo_credits_costantin" translatable="false">Costantin</string>
     <string name="logo_credits_costantin_author" translatable="false">Cosbormeca</string>
-    <string name="logo_credits_costantin_file" translatable="false">Logo_Costantin.svg</string>
     <string name="logo_credits_costantin_url" translatable="false">https://commons.wikimedia.org/w/index.php?title=File:Logo_Costantin.svg&amp;oldid=679167639</string>
 </resources>

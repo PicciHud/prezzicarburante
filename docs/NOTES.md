@@ -2,7 +2,7 @@
 
 ## Current handoff
 
-**Logo credits.** “Informazioni” now includes an expandable “Loghi dei distributori” row in both builds. Static checks matched all eight attributions, file revisions and the Costantin licence URL against the bundled notice. Build, tests, lint and device checks are pending. Check offline expansion, scrolling, rotation, large text, light and dark themes, device colours and external links. Next proposed step is centring the map attribution entries.
+**Logo credits.** At `27cb406` the owner reported successful checks and phone behaviour. All eight file links now display “Wikimedia Commons” and an external link icon. The accessibility labels include each brand. The pinned revisions and separate Costantin licence link remain unchanged. Build, tests, lint and device checks are pending. Check wrapping, TalkBack and link destinations. Next proposed step is centring the map attribution entries.
 
 **Debug map detail prices.** The owner chose option A and reported successful checks and phone behaviour at `3cfecb8`.
 

@@ -127,7 +127,7 @@ internal fun ExpandableAboutRow(
 }
 
 @Composable
-private fun externalLinkAction(url: Int): () -> Unit {
+internal fun externalLinkAction(url: Int): () -> Unit {
     val context = LocalContext.current
     val handler = LocalUriHandler.current
     val address = stringResource(url)
