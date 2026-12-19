@@ -2,7 +2,7 @@
 
 ## Current handoff
 
-**Settings wording.** The radius row and its picker use a dedicated label. The nearby search form keeps its original title. The ISTAT credit explains area selection for nearby searches and filtering by municipal boundaries, including stations exactly on the boundary. Dates and source links are unchanged. Build, tests, lint and phone checks are pending. Check wrapping with large text in both themes and verify the links under “Comuni e confini”.
+**Settings wording.** The radius row and its picker use a dedicated label. The nearby search form keeps its original title. The ISTAT credit explains area selection for nearby searches and filtering by municipal boundaries, including stations exactly on the boundary. Dates and source links are unchanged. At `f148b39` the owner reported successful checks and confirmed the changes on the phone. No further wording decisions are open. [DA CONFERMARE] Separate results for large text in both themes and opening each ISTAT link were not reported.
 
 **PR #7 verified.** Local and GitHub `main` matched at `450de44`, with the same tree as `cf43a87`. Both `codex/docs-consolidation` and `codex/docs-ui-redesign-handoff` were absent locally and on GitHub.
 

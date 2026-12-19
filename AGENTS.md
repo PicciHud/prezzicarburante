@@ -10,7 +10,7 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
-The owner merged [PR #7](https://github.com/PicciHud/prezzicarburante/pull/7) at `450de44`. The tree matches `cf43a87`. Both documentation branches were verified absent locally and on GitHub. Settings now identifies the nearby radius explicitly and explains both uses of ISTAT boundaries. Build, tests, lint and device checks for these text changes are pending.
+The owner merged [PR #7](https://github.com/PicciHud/prezzicarburante/pull/7) at `450de44`. The tree matches `cf43a87`. Both documentation branches were verified absent locally and on GitHub. Settings now identifies the nearby radius explicitly and explains both uses of ISTAT boundaries. At `f148b39` the owner reported successful checks and confirmed the updated [Settings](docs/SPEC.md#settings) wording on the phone.
 
 The owner merged [PR #6](https://github.com/PicciHud/prezzicarburante/pull/6) at `c8e1549`. The tree matches `00efddc`. Removal of the documentation branch was verified locally and on GitHub. The [current handoff](docs/NOTES.md#current-handoff) records selective recovery of `c398289`, including map checks and historical scan results.
 
