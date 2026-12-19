@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Launcher icon.** After PR #4 merged at `f19414b`, the owner approved the circular, rounded-square and monochrome previews. The manifest now references the [adaptive icon](../app/src/main/res/mipmap-anydpi/ic_launcher.xml). Both 108 dp layers centre the original 60 dp tall artwork inside the 66 dp safe circle. The header vector is unchanged. Check the build, tests, lint (including `MissingApplicationIcon`) and standard and themed icons on a device. TV banner work is separate.
+**TV banner.** The owner chose banner integration only. The application references a [320 × 180 xhdpi PNG](../app/src/main/res/drawable-xhdpi/tv_banner.png) with the approved SVG on a white rounded square and the app name in Inter Variable. The manifest retains the phone launcher entry. TV discovery and remote navigation require separate review. Build, tests and lint are pending.
+
+**Launcher icon.** After PR #4 merged at `f19414b`, the owner approved the circular, rounded-square and monochrome previews and reported success at `15522bb` without a separate lint breakdown. The [adaptive icon](../app/src/main/res/mipmap-anydpi/ic_launcher.xml) centres the 60 dp tall artwork inside the 66 dp safe circle. The owner prefers a rounded square. [Android controls the outer mask](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive). The launcher and search header are unchanged in the banner step.
 
 ### Previous redesign review
 

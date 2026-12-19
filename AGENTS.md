@@ -10,7 +10,7 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
-The owner approved the adaptive and monochrome launcher preview. The launcher resources are integrated on `feature/visual-refinements` from the PR #4 merge at `f19414b`. Build, tests, lint and launcher checks on a device are pending. Keep the TV banner separate.
+The owner reported success at `15522bb` for the adaptive and monochrome launcher icon. The [TV banner](docs/NOTES.md#current-handoff) uses a rounded-square logo. Keep TV support separate. The launcher mask remains system-controlled. Banner build, lint and tests are pending.
 
 ### Previous redesign review
 
