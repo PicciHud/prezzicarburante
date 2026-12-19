@@ -7,10 +7,12 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -18,6 +20,7 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dado.prezzicarburante.R
+import com.dado.prezzicarburante.ui.SelectionSheet
 import java.time.Instant
 
 internal val searchControlHeight = 56.dp
@@ -137,15 +140,15 @@ internal fun SearchFilters(
     SearchPair(
         first = { modifier ->
             FilterPicker(
-                R.string.search_fuel, fuel, SearchFuel.entries,
-                { stringResource(it.label) }, onFuelChange, modifier, caption = R.string.search_fuel_label,
+                R.string.search_fuel_label, R.string.search_fuel, fuel, SearchFuel.entries,
+                { stringResource(it.label) }, onFuelChange, modifier, showCaption = true,
             )
         },
         second = { modifier ->
             FilterPicker(
-                R.string.search_mode, mode, ServiceMode.entries,
+                R.string.settings_mode, R.string.search_mode, mode, ServiceMode.entries,
                 { stringResource(if (it == ServiceMode.Both) R.string.search_mode_both else it.label) },
-                onModeChange, modifier, caption = R.string.settings_mode,
+                onModeChange, modifier, showCaption = true,
             )
         },
     )
@@ -154,30 +157,35 @@ internal fun SearchFilters(
 @Composable
 internal fun <T> FilterPicker(
     title: Int,
+    descriptionFormat: Int,
     selected: T,
     options: List<T>,
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
-    caption: Int? = null,
+    showCaption: Boolean = false,
     showTitle: Boolean = false,
     icon: Int? = null,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by rememberSaveable(title) { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
     val value = label(selected)
-    val description = stringResource(title, value)
+    val description = stringResource(descriptionFormat, value)
     val colors = MaterialTheme.colorScheme
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (caption != null) {
+        if (showCaption) {
             // The button already announces the field name and the current value together.
             Text(
-                stringResource(caption), Modifier.clearAndSetSemantics { },
+                stringResource(title), Modifier.clearAndSetSemantics { },
                 style = MaterialTheme.typography.labelLarge, color = colors.onSurface,
             )
         }
         Surface(
             modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
-            onClick = { expanded = true },
+            onClick = {
+                focus.clearFocus()
+                expanded = true
+            },
             shape = MaterialTheme.shapes.large,
             color = colors.surfaceContainerHigh,
             contentColor = colors.onSurface,
@@ -199,20 +207,16 @@ internal fun <T> FilterPicker(
                 Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, modifier = Modifier.size(18.dp))
             }
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                val isSelected = option == selected
-                DropdownMenuItem(
-                    modifier = Modifier.semantics { this.selected = isSelected },
-                    text = { Text(label(option)) },
-                    leadingIcon = { RadioButton(selected = isSelected, onClick = null) },
-                    onClick = {
-                        expanded = false
-                        onSelect(option)
-                    },
-                )
-            }
-        }
+    }
+    if (expanded) {
+        SelectionSheet(
+            title, selected, options, label,
+            onDismiss = { expanded = false },
+            onSelect = { option ->
+                expanded = false
+                onSelect(option)
+            },
+        )
     }
 }
 

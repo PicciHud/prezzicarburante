@@ -58,11 +58,11 @@ After the startup [settings check](#settings), a saved nearby search opens “Vi
 
 - Visible in the first version: Petrol, Diesel, LPG, CNG.
 - The data model must be able to represent additional fuel types without structural changes. Do not discard source information if retaining it is useful. Mapping the source's fuel names to the four categories is subject to user approval (`DATA_SOURCES.md`).
-- Selection through a compact dropdown menu, not a row of buttons.
+- Tap “Carburante” to select a fuel in a bottom sheet.
 
 ## Fueling Mode
 
-A compact dropdown offers Both, Self-service and Full-service. Both is the general default. In either search form, starting with LPG or switching to LPG uses its own preferred mode, initially “Servito”. The [MIMIT snapshot](DATA_SOURCES.md#lpg-and-methane-service-modes) includes self-service prices for both LPG and methane, so all three choices remain available. Manually changing the LPG mode, choosing the same fuel again or editing the radius keeps the chosen mode. Switching away from LPG returns to the general service preference. Methane follows the same rules as petrol and diesel. Changing the mode clears previous results and preserves the municipality and fuel. Submitting the search lists stations with matching offers and orders them by the lowest matching price.
+The “Servizio” bottom sheet offers Both, Self-service and Full-service. Both is the general default. In either search form, starting with LPG or switching to LPG uses its own preferred mode, initially “Servito”. The [MIMIT snapshot](DATA_SOURCES.md#lpg-and-methane-service-modes) includes self-service prices for both LPG and methane, so all three choices remain available. Manually changing the LPG mode, choosing the same fuel again or editing the radius keeps the chosen mode. Switching away from LPG returns to the general service preference. Methane follows the same rules as petrol and diesel. Changing the mode clears previous results and preserves the municipality and fuel. Submitting the search lists stations with matching offers and orders them by the lowest matching price.
 
 ## Sorting
 
@@ -94,7 +94,9 @@ Cases to handle: missing prices, non-numeric or out-of-range values, duplicates 
 
 In “Lista”, a compact scrolling header precedes both search forms. The original logo displayed at 42 dp sits beside the “Prezzi Carburante” heading, which can wrap on narrow screens or with larger text. Under “Dove vuoi cercare?”, two equal-width tiles show “Comune” and “Vicino a me” with a building and a target. A check marks the active mode. The tiles expose a single selection to accessibility services. Switching modes does not submit a request.
 
-“Scrivi un comune” spans the available width, followed by a hint or selected area and any offline suggestions. In nearby mode a full-width radius menu appears above “Raggio dalla posizione attuale”. “Carburante” and “Servizio” label the two filter menus. These controls have a minimum height of 56 dp. The filter pair stacks when width or text scale requires it. Menus mark the selected option. Both forms and Settings use “Self + Servito” for the combined service choice. The map retains “Entrambi”.
+“Scrivi un comune” spans the available width, followed by a hint or selected area and any offline suggestions. In nearby mode a full-width radius selector appears above “Raggio dalla posizione attuale”. “Carburante” and “Servizio” label the two filter buttons. These controls have a minimum height of 56 dp. The filter pair stacks when width or text scale requires it. Both forms and Settings use “Self + Servito” for the combined service choice. The map retains “Entrambi”.
+
+Fuel, service, nearby radius and nearby sorting use the same [scrollable selection sheet](../app/src/main/java/com/dado/prezzicarburante/ui/SelectionSheet.kt) as [Settings](#settings). Opening a selector clears input focus. The sheet has a heading, a labelled close button and rows at least 56 dp tall. The active row has a check mark, a distinct background and a selected state for accessibility. Closing without selecting leaves the value unchanged. Choosing an option closes the sheet and applies the choice locally. It neither changes saved preferences nor starts a search.
 
 The full-width search button reads “Cerca prezzi” or “Cerca entro … km”. Municipality errors that allow a retry change “Cerca prezzi” to “Riprova”. Search privacy information is available in [Settings](#settings). These controls scroll with the results. Petrol is the initial fuel unless a saved preference or restored search supplies another value. After selecting a suggestion, the user submits the search with the search button. The keyboard’s Done action dismisses input. The screen shows progress, an empty result, retryable errors or stations sorted by their lowest available price for the selected fuel, with service modes and prices in EUR/litre or EUR/kg for CNG. Rotation retains the form and search state.
 

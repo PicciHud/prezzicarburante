@@ -58,7 +58,7 @@ internal fun NearbySearchScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterPicker(
-                    R.string.nearby_radius, form.radiusKm, nearbyRadiiKm.toList(),
+                    R.string.settings_radius, R.string.nearby_radius, form.radiusKm, nearbyRadiiKm.toList(),
                     { stringResource(R.string.nearby_radius_km, it) }, viewModel::changeRadius,
                 )
                 Text(
@@ -106,7 +106,7 @@ internal fun NearbySearchScreen(
             if (stations.isNotEmpty()) {
                 item {
                     FilterPicker(
-                        R.string.nearby_sort, form.sort, NearbySort.entries,
+                        R.string.nearby_sort_title, R.string.nearby_sort, form.sort, NearbySort.entries,
                         { stringResource(it.label) }, viewModel::changeSort, showTitle = true,
                         icon = R.drawable.ic_search_sort,
                     )

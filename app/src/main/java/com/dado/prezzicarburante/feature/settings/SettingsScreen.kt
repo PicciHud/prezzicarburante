@@ -4,10 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -31,6 +28,7 @@ import com.dado.prezzicarburante.data.settings.PreferredFuel
 import com.dado.prezzicarburante.data.settings.PreferredServiceMode
 import com.dado.prezzicarburante.data.settings.ThemePreference
 import com.dado.prezzicarburante.feature.search.SearchFuel
+import com.dado.prezzicarburante.ui.SelectionSheet
 import kotlinx.coroutines.delay
 
 @Composable
@@ -278,7 +276,7 @@ private fun <T> PreferenceRow(
         trailing = { SettingsChevron(expanded) },
     )
     if (expanded) {
-        PreferenceSheet(
+        SelectionSheet(
             title, selected, options, label,
             onDismiss = { expanded = false },
             onSelect = { option ->
@@ -286,71 +284,6 @@ private fun <T> PreferenceRow(
                 onSelect(option)
             },
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun <T> PreferenceSheet(
-    title: Int,
-    selected: T,
-    options: List<T>,
-    label: @Composable (T) -> String,
-    onDismiss: () -> Unit,
-    onSelect: (T) -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = colors.surface,
-        contentColor = colors.onSurface,
-    ) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(title), Modifier.weight(1f).semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                FilledTonalIconButton(onClick = onDismiss) {
-                    Icon(
-                        painterResource(R.drawable.ic_settings_close),
-                        contentDescription = stringResource(R.string.settings_close_picker),
-                    )
-                }
-            }
-            Column(
-                Modifier.fillMaxWidth().selectableGroup().padding(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                options.forEachIndexed { index, option ->
-                    val active = option == selected
-                    val top = if (index == 0) 20.dp else 6.dp
-                    val bottom = if (index == options.lastIndex) 20.dp else 6.dp
-                    Surface(
-                        shape = RoundedCornerShape(top, top, bottom, bottom),
-                        color = if (active) colors.primaryContainer else colors.surfaceContainerHigh,
-                        contentColor = if (active) colors.onPrimaryContainer else colors.onSurface,
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().selectable(
-                                selected = active, role = Role.RadioButton, onClick = { onSelect(option) },
-                            ).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(label(option), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                            if (active) {
-                                Spacer(Modifier.width(8.dp))
-                                Icon(painterResource(R.drawable.ic_settings_check), contentDescription = null)
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 

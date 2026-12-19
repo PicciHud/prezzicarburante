@@ -632,7 +632,7 @@ The 23 new or updated coordinates matched the verification metadata additions at
 
 The [theme](../app/src/main/java/com/dado/prezzicarburante/ui/theme/Theme.kt) reads light or dark Material 3 colors from Android resources for the current configuration. Missing resources select the green fallback without overwriting the preference. Only the opt-in flag is stored. The app does not read wallpaper images or persist palette values. Neither appearance key participates in search defaults.
 
-The [LPG preset](#lpg-and-methane-service-modes) defaults to attended service, including on older installations. Selecting a preferred fuel leaves both saved modes intact. The dropdown edits the mode for the selected fuel group. Both modes are part of `SearchDefaults`, so switching to LPG in List uses its own saved choice.
+The [LPG preset](#lpg-and-methane-service-modes) defaults to attended service, including on older installations. Selecting a preferred fuel leaves both saved modes intact. The Settings service sheet edits the mode for the selected fuel group. The search sheet only updates the current form. Both modes are part of `SearchDefaults`, so switching to LPG in List uses its own saved choice.
 
 Missing, unknown or incorrectly typed values use the corresponding default in memory. Other fields are preserved. Reads never write defaults back. The radius setter rejects unsupported input before writing. A read I/O failure, including a corrupt file, emits `SettingsRead.ReadError` and ends that collection. Collect again to retry. A write I/O failure returns `SettingsWrite.WriteError`. Neither path resets the file. Coroutine cancellation propagates.
 

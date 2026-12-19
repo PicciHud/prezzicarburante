@@ -33,6 +33,7 @@
     <string name="nearby_radius_hint">Raggio dalla posizione attuale</string>
     <string name="nearby_radius">Raggio: %1$s</string>
     <string name="nearby_radius_km">%1$d km</string>
+    <string name="nearby_sort_title">Ordina per</string>
     <string name="nearby_sort">Ordina per %1$s</string>
     <string name="nearby_sort_price">prezzo crescente</string>
     <string name="nearby_sort_distance">distanza crescente</string>
