@@ -202,11 +202,11 @@ Keep compact [linked credits](DATA_SOURCES.md#map-attribution) for © OpenMapTil
 
 ### Settings
 
-“Impostazioni” has a fixed dark header with a contrasting title and back arrow. The arrow and Android Back share the return action to List. The status bar uses light icons above the header in both themes. The bottom navigation stays in place.
+“Impostazioni” has a compact fixed header on the current theme surface. The tonal back button and Android Back share the return action to List. Status bar icons contrast with the active surface. The bottom navigation stays in place.
 
-Under “Aspetto”, “Tema” offers “Segui il sistema”, “Chiaro” and “Scuro”. On compatible devices, “Usa i colori del dispositivo (Material You)” independently selects the system palette for the active light or dark mode. The switch starts off. If the palette is unavailable, hide the switch and use the green palette. Apply both preferences immediately after saving and restore them on restart without clearing the search.
+Under “Aspetto”, “Tema” offers “Segui il sistema”, “Chiaro” and “Scuro” directly. The three options form an accessible single-choice group. A check mark and colour identify the saved choice. Stack the options when their labels and check marks cannot fit in one row. On compatible devices, “Usa i colori del dispositivo (Material You)” independently selects the system palette for the active light or dark mode. The switch starts off. If the palette is unavailable, hide the switch and use the green palette. Apply both preferences immediately after saving and restore them on restart without clearing the search.
 
-“Preferenze di ricerca” groups nearby radius, preferred fuel and service in that order. The theme and all three search preferences open scrollable bottom sheets with a title, close button and options at least 56 dp tall. Highlight the active option with a check mark and color and expose its selected state to accessibility services. Selecting a value closes the sheet. Closing it without choosing leaves the preference unchanged.
+“Preferenze di ricerca” groups nearby radius, preferred fuel and service in that order. The three search preferences open scrollable bottom sheets with a title, close button and options at least 56 dp tall. Highlight the active option with a check mark and color and expose its selected state to accessibility services. Selecting a value closes the sheet. Closing it without choosing leaves the preference unchanged.
 
 | Preference | Choices | Initial default |
 | --- | --- | --- |

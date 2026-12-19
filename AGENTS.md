@@ -16,9 +16,11 @@ At `5f27a70` the owner reported successful checks and phone behaviour for north-
 
 Settings now exposes all eight [logo credits](docs/DATA_SOURCES.md#station-brand-logos) offline in both builds. Keep the Costantin source caveat and share-alike link. The owner reported successful checks and phone behaviour at `27cb406`. At `dff9b7b` the owner reported successful checks and phone behaviour for the Wikimedia Commons buttons. At `133fb80` the owner reported successful checks and phone behaviour for the centred map attribution links.
 
-Debug Settings now includes the approved compact visual guide (option A). Keep its examples local and non-interactive. At `8a11cec` the owner reported successful checks and phone behaviour. The new “Mappa” illustration between “Dettagli” and “Indicazioni” represents the internal map action from List details. Build, tests, lint and phone checks for this addition are pending.
+Debug Settings now includes the approved compact visual guide (option A). Keep its examples local and non-interactive. At `8a11cec` the owner reported successful checks and phone behaviour. The new “Mappa” illustration between “Dettagli” and “Indicazioni” represents the internal map action from List details. At `b871ed3` the owner reported successful checks and phone behaviour for this addition.
 
-The debug licence dialog formats all four offline notices and opens HTTPS links only on explicit taps. Keep the original assets intact. Source checksum verification passed. At `e95039c` the owner reported successful checks and phone behaviour. Next, preview the Settings redesign after confirmation.
+The debug licence dialog formats all four offline notices and opens HTTPS links only on explicit taps. Keep the original assets intact. Source checksum verification passed. At `e95039c` the owner reported successful checks and phone behaviour. The owner approved Settings variant C.
+
+The compact Settings header and “Aspetto” now use the active surface, direct theme choices and a separate device colour switch. Build, tests, lint and phone checks are pending. Keep the existing search and information groups until their separate phases. Next, restyle search preferences after confirmation.
 
 The owner reported success at `15522bb` for the adaptive and monochrome launcher icon. The [TV banner](docs/NOTES.md#current-handoff) uses a rounded-square logo. Keep TV support separate. The launcher mask remains system-controlled. The owner reported no separate TV test.
 

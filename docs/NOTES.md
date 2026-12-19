@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Visual map guide.** The owner reported successful checks and phone behaviour for option A at `8a11cec`. The guide now illustrates the “Mappa” action from List details between “Dettagli” and “Indicazioni”. Verify the non-interactive example at narrow widths and large font sizes in both themes. Build, tests, lint and phone checks are pending. Next proposed step is a preview of the Settings redesign.
+**Settings appearance, variant C.** The status bar follows the surface behind the compact header. The three theme choices reserve room for the check mark and stack when needed. The device colour switch still depends on palette availability. No storage or reset logic changed. Build, tests, lint and device checks are pending. Check all three modes, both palettes, large text, narrow windows, TalkBack, Back and persistence after restarting with a saved search. The old `ic_settings_theme` drawable is retained and may trigger an unused resource warning. Search preferences and information rows are separate follow-ups.
+
+**Visual map guide.** The owner reported successful checks and phone behaviour for option A at `8a11cec`. The guide now illustrates the “Mappa” action from List details between “Dettagli” and “Indicazioni”. The owner reported successful checks and phone behaviour at `b871ed3`.
 
 **Map licences.** The Settings dialog formats the four bundled notices offline. The source asset checksum check passed. A separate static comparison found all 53 HTTPS occurrences, including duplicate destinations. At `e95039c` the owner reported successful checks and phone behaviour.
 

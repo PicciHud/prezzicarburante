@@ -6,7 +6,7 @@
     <string name="settings_appearance">Aspetto</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_system">Segui il sistema</string>
-    <string name="settings_device_colors">Usa i colori del dispositivo (Material You)</string>
+    <string name="settings_device_colors">Usa i colori del dispositivo (Material\u00A0You)</string>
     <string name="settings_close_picker">Chiudi selezione</string>
     <string name="settings_theme_light">Chiaro</string>
     <string name="settings_theme_dark">Scuro</string>
