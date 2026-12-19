@@ -27,6 +27,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.data.municipality.MunicipalityBoundary
 import com.dado.prezzicarburante.feature.search.MapListSelection
@@ -102,24 +105,34 @@ internal fun AppNavigation(
             if (section == AppSection.Settings) SettingsHeader(onBack = backToList)
         },
         bottomBar = {
-            NavigationBar(containerColor = colors.surface) {
+            NavigationBar(containerColor = colors.surfaceContainerLow, tonalElevation = 0.dp) {
                 AppSection.entries.forEach { destination ->
                     val (label, icon) = when (destination) {
                         AppSection.List -> R.string.nav_list to R.drawable.ic_list
                         AppSection.Map -> if (map != null) map.label to map.icon else return@forEach
                         AppSection.Settings -> R.string.nav_settings to R.drawable.ic_settings
                     }
+                    val active = section == destination
                     NavigationBarItem(
-                        selected = section == destination,
+                        selected = active,
                         onClick = {
-                            if (section != destination) navigate(destination)
+                            if (!active) navigate(destination)
                         },
                         icon = { Icon(painterResource(icon), contentDescription = null) },
-                        label = { Text(stringResource(label)) },
+                        label = {
+                            Text(
+                                stringResource(label),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
+                                textAlign = TextAlign.Center,
+                            )
+                        },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = colors.onPrimary,
-                            selectedTextColor = colors.primary,
-                            indicatorColor = colors.primary,
+                            selectedIconColor = colors.onPrimaryContainer,
+                            selectedTextColor = colors.onSurface,
+                            indicatorColor = colors.primaryContainer,
+                            unselectedIconColor = colors.onSurfaceVariant,
+                            unselectedTextColor = colors.onSurfaceVariant,
                         ),
                     )
                 }

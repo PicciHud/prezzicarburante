@@ -21,14 +21,15 @@ internal val searchControlHeight = 56.dp
 @Composable
 internal fun SearchHeader() {
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Image(painterResource(R.drawable.ic_search_brand), contentDescription = null, modifier = Modifier.size(48.dp))
+        Image(painterResource(R.drawable.ic_search_brand), contentDescription = null, modifier = Modifier.size(42.dp))
         Text(
-            stringResource(R.string.app_name), Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
+            stringResource(R.string.app_name), Modifier.weight(1f).semantics { heading() },
+            style = MaterialTheme.typography.titleLarge.copy(lineBreak = LineBreak.Heading),
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
