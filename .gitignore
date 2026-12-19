@@ -3,6 +3,7 @@
 .kotlin/
 .idea/
 build/
+local/
 *.iml
 *.hprof
 
