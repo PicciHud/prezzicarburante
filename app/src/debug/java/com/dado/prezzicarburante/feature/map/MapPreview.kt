@@ -56,6 +56,7 @@ internal class MapPreview(
     private var deadline: Job? = null
     private var view: MapView? = null
     private var prices: MapPriceOverlay? = null
+    private var fittedCentre: StationCoordinates? = null
     private var calls: MapRenderCalls? = null
     private var resumed = false
     private var startedView = false
@@ -120,8 +121,10 @@ internal class MapPreview(
         if (content === data) prices?.stationMeasured(items, index, height)
     }
 
-    fun recentre() {
-        if (!loading) prices?.recentre()
+    fun recentre(results: MapSearchResults) {
+        if (loading) return
+        val point = results.recentrePoint(fittedCentre ?: return) ?: return
+        prices?.recentre(point)
     }
 
     fun chooseStation(data: Content, items: List<MapPriceMarker>, index: Int) {
@@ -196,7 +199,9 @@ internal class MapPreview(
                         val fit = if (area.singlePoint) camera else {
                             checkNotNull(ready.getCameraForLatLngBounds(bounds, fitPadding))
                         }
-                        check(fit.target != null)
+                        // Capture the ordinary fit before a station opened from List overrides the target.
+                        val centre = checkNotNull(fit.target)
+                        fittedCentre = StationCoordinates(centre.latitude, centre.longitude)
                         val position = CameraPosition.Builder(fit).apply {
                             if (requested != null) target(requested)
                             zoom(initialMapZoom(fit.zoom))
@@ -247,6 +252,7 @@ internal class MapPreview(
         content = null
         prices?.release()
         prices = null
+        fittedCentre = null
         pauseView()
         val previous = view
         view = null

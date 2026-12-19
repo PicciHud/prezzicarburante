@@ -926,7 +926,7 @@ The [preview](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPre
 
 For ordinary tab entry, expand each axis symmetrically around the municipality centre or nearby origin in Web Mercator space. Both extremes remain visible. If there is no reference or the expanded bounds would cross the projection limits, retain the original bounds. A [requested station](#list-to-map-selection) overrides the camera target before the style loads.
 
-The lower-right target button uses the existing precise or approximate reference and restores the initial fitted zoom retained by the current overlay. Closing the preview discards it. A station sheet contributes its measured height as bottom padding. A chooser closes on movement. A restored nearby result has no reference and offers no such action. Recentring can cause normal tile requests revealing the area to the provider.
+The lower-right target button restores the initial fitted zoom. For a municipality, the preview retains the centre of the fitted bounds before any requested station overrides the target. For a nearby search, only the existing precise or approximate reference can be used. Both the fit and zoom are discarded when the preview closes. A station sheet contributes its measured height as bottom padding. A chooser closes on movement. A restored nearby result has no reference and offers no such action. Recentring can cause normal tile requests revealing the area to the provider.
 
 Camera changes during interaction do not alter the search. New bounds or a recreated view trigger a fresh fit. No camera state is saved. The pinned SDK archive exposes the required bounds, camera and update methods. See the [verification plan and limits](NOTES.md#debug-map-camera).
 

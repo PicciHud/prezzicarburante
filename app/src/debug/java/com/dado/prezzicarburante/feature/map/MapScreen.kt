@@ -331,15 +331,15 @@ private fun MapControls(results: MapSearchResults, preview: MapPreview, modifier
                 }
             }
         }
-        results.reference?.let { reference ->
+        results.recentreLabel?.let { label ->
             Surface(
-                onClick = preview::recentre, enabled = !preview.loading,
+                onClick = { preview.recentre(results) }, enabled = !preview.loading,
                 modifier = Modifier.size(48.dp), shape = CircleShape,
                 color = colors.surface, contentColor = colors.primary, shadowElevation = 4.dp,
             ) {
                 Icon(
                     painterResource(R.drawable.ic_map_recentre),
-                    contentDescription = stringResource(reference.kind.recentreLabel),
+                    contentDescription = stringResource(label),
                     modifier = Modifier.padding(12.dp),
                 )
             }

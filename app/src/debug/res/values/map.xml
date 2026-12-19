@@ -36,6 +36,7 @@
     <string name="map_read_error">Impossibile leggere la scelta salvata.</string>
     <string name="map_write_error">Scelta non salvata. Riprova o apri per questa sessione.</string>
     <string name="map_reset_error">Scelta non cancellata. Riprova prima di chiudere l’app.</string>
+    <string name="map_recentre_municipality">Ricentra la ricerca per comune e ripristina lo zoom iniziale</string>
     <string name="map_recentre">Ricentra sulla posizione della ricerca e ripristina lo zoom iniziale</string>
     <string name="map_recentre_approximate">Ricentra sulla posizione approssimativa della ricerca e ripristina lo zoom iniziale</string>
     <string name="map_restored_position">La posizione di partenza non viene salvata.</string>

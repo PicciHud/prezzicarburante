@@ -98,6 +98,9 @@ object MapSearchResultsCheck {
         check(cut.classify(fallback) == MunicipalityPosition.Inside)
         val current = checkNotNull(mapSearchResults(town.copy(municipalityCentre = centre), NearbyForm()))
         check(current.reference == null && current.municipalityCentre == centre)
+        check(current.recentreLabel == R.string.map_recentre_municipality)
+        check(current.recentrePoint(centre) == centre)
+        check(current.copy(municipalityCentre = null).recentrePoint(fallback) == fallback)
         check(current.priceMarkers() == checkNotNull(mapSearchResults(town, NearbyForm())).priceMarkers())
         val one = current.copy(stations = listOf(current.stations.first().copy(location = fallback)))
         val bounds = MapArea(
@@ -543,6 +546,9 @@ object MapSearchResultsCheck {
         val one = restored.copy(status = NearbyStatus.Results, origin = SearchOrigin(centre), stationsByPrice = complete.take(1))
         val active = checkNotNull(mapSearchResults(town.copy(municipalityCentre = centre), one))
         check(active.municipalityCentre == null && active.reference == MapReference(centre, ReferenceKind.Search))
+        val otherCentre = checkNotNull(complete.first { it.station.location != centre }.station.location)
+        check(active.recentrePoint(otherCentre) == centre && active.recentreLabel == R.string.map_recentre)
+        check(byPrice.recentrePoint(otherCentre) == null && byPrice.recentreLabel == null)
         checkCamera(active, centre)
         checkCamera(checkNotNull(mapSearchResults(town, one.copy(
             approximateAgeSeconds = 0, stationsByPrice = complete,
@@ -551,7 +557,10 @@ object MapSearchResultsCheck {
         check(active.priceMarkers().size == 1)
         val fit = checkNotNull(active.mapArea())
         check(centre.latitude in fit.south..fit.north && centre.longitude in fit.west..fit.east)
-        check(mapSearchResults(town, one.copy(approximateAgeSeconds = 0))?.reference?.kind == ReferenceKind.Approximate)
+        val approximate = checkNotNull(mapSearchResults(town, one.copy(approximateAgeSeconds = 0)))
+        check(approximate.reference?.kind == ReferenceKind.Approximate)
+        check(approximate.recentrePoint(otherCentre) == centre)
+        check(approximate.recentreLabel == R.string.map_recentre_approximate)
         check(byPrice.reference == null && mapSearchResults(town, one.copy(status = NearbyStatus.Restored))?.reference == null)
         check(byPrice.stations.size == 39 && byPrice.stations == complete.map { it.station })
         check(byPrice.mode == ServiceMode.Both && byPrice.fuel == SearchFuel.Petrol && byPrice.radiusKm == 5)

@@ -36,6 +36,13 @@ internal data class MapSearchResults(
     val municipalityCentre: StationCoordinates? = null,
 )
 
+internal val MapSearchResults.recentreLabel: Int?
+    get() = if (radiusKm == null) R.string.map_recentre_municipality else reference?.kind?.recentreLabel
+
+// The municipal camera target must never become a visible nearby reference.
+internal fun MapSearchResults.recentrePoint(fittedCentre: StationCoordinates): StationCoordinates? =
+    if (radiusKm == null) fittedCentre else reference?.point
+
 private fun OspzStation.hasZeroPair(): Boolean = location?.let {
     it.latitude == 0.0 && it.longitude == 0.0
 } == true

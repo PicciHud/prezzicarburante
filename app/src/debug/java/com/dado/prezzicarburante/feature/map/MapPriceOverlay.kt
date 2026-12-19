@@ -100,8 +100,7 @@ internal class MapPriceOverlay(
         if (selection.takeListFocus(index, heightPx)) centreOn(items[index].point)
     }
 
-    fun recentre() {
-        val point = reference?.point ?: return
+    fun recentre(point: StationCoordinates) {
         if (selection.picked.size > 1) clearSelection()
         centreOn(point, initialZoom)
     }
