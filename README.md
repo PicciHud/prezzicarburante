@@ -13,7 +13,7 @@ An open-source Android app to find and compare fuel prices across Italy, using p
 
 In “Impostazioni” → “Informazioni”, expand “Attribuzioni della mappa” for full credits and the offline “Licenze” button. Compact OpenMapTiles and OpenStreetMap links sit beneath the floating search summary.
 
-A star on dark green marks the lowest price in the mapped results, including ties. Higher prices progress from light green through yellow to orange. A dash on grey means the price is missing. The colours stay fixed as you move or zoom the map.
+Rounded labels point to the station dots. A double border marks the selected price. A star on dark green marks the lowest price in the mapped results, including ties. Higher prices progress from light green through yellow to orange. A dash on grey means the price is missing. The colours stay fixed as you move or zoom the map.
 
 Each station has a small coloured dot. Tap a price or an isolated dot to see its station card. If a tap reaches several nearby dots, a bottom sheet lists the stations by price. Choose a row to open its card. Moving the map dismisses the chooser.
 
@@ -23,7 +23,7 @@ With one station card open, tap “Lista” or use Back to find the highlighted 
 
 Both lists open a scrollable station sheet with the matching offers and communication time. “Carica dettaglio completo” and its privacy notice follow the offers. The expanded list shows all returned fuels and their individual validity dates below the search offers. “Riduci” and “Mostra tutti i carburanti” reuse the response until the sheet closes. In debug builds, “Mappa” appears when the station has a matching marker. It centres the marker above the station card, which shows the offers from the search.
 
-Opening “Mappa” directly starts without a selection and fits all stations with usable positions around the municipal centre or nearby search position when available. Zoom in to separate overlapping prices. A blue dot or ring marks the precise or approximate position used for a nearby search. Tap the target at the bottom right to return to that point and restore the initial search zoom without requesting a new fix. Restored searches have no position or target button. Release builds have no map tab.
+Opening “Mappa” directly starts without a selection and fits all stations with usable positions around the municipal centre or nearby search position when available. Zoom in to separate overlapping prices. A blue dot or ring marks the precise or approximate position used for a nearby search. Tap the target at the bottom right to restore the initial zoom and return to the municipal view or nearby search position without requesting a new fix. Restored nearby searches have no position or target button. Release builds have no map tab.
 
 ## Settings
 

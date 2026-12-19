@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.View
@@ -23,17 +24,29 @@ internal class MapPriceOverlay(
     private val onFailure: () -> Unit,
 ) :
     View(context), MapLibreMap.OnCameraMoveListener, MapLibreMap.OnCameraIdleListener, MapLibreMap.OnMapClickListener {
-    private class Label(val text: String, val width: Float, val style: MarkerStyle)
+    private class Label(
+        val amount: String, val unit: String, val width: Float, val amountCentre: Float, val style: MarkerStyle,
+    )
 
     private val dp = resources.displayMetrics.density
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.DEFAULT_BOLD
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13f, resources.displayMetrics)
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14f, resources.displayMetrics)
+    }
+    private val unitPaint = Paint(textPaint).apply {
+        textAlign = Paint.Align.RIGHT
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11f, resources.displayMetrics)
     }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 2 * dp }
-    private val heightPx = textPaint.descent() - textPaint.ascent() + 8 * dp
-    private val baseline = 4 * dp - textPaint.ascent()
+    private val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        setShadowLayer(4 * dp, 0f, 2 * dp, 0x40000000)
+    }
+    private val pointer = Path()
+    private val sidePadding = 10 * dp
+    private val heightPx = textPaint.descent() - textPaint.ascent() + 14 * dp
+    private val baseline = 7 * dp - textPaint.ascent()
     private val priceFormat = MarkerPriceFormat()
     private var map: MapLibreMap? = null
     private var markers: List<MapPriceMarker>? = null
@@ -191,6 +204,8 @@ internal class MapPriceOverlay(
         resetSheet()
         layout = MarkerLayout(count)
         val styles = items.priceStyles()
+        val unit = context.getString(selected.priceFormat, "").trim()
+        val unitWidth = unitPaint.measureText(unit) + 3 * dp
         labels = items.mapIndexed { i, marker ->
             coordinates[2 * i] = marker.point.latitude
             coordinates[2 * i + 1] = marker.point.longitude
@@ -199,10 +214,12 @@ internal class MapPriceOverlay(
             val text = if (amount == null) {
                 context.getString(R.string.map_price_missing)
             } else {
-                val price = context.getString(selected.priceFormat, priceFormat.amount(amount))
+                val price = priceFormat.amount(amount)
                 if (style.isMinimum) context.getString(R.string.map_lowest_price, price) else price
             }
-            Label(text, textPaint.measureText(text) + 14 * dp, style)
+            val suffixWidth = if (amount == null) 0f else unitWidth
+            val width = maxOf(heightPx + 12 * dp, textPaint.measureText(text) + suffixWidth + 2 * sidePadding)
+            Label(text, if (amount == null) "" else unit, width, (width - suffixWidth) / 2, style)
         }
         invalidate()
     }
@@ -211,8 +228,28 @@ internal class MapPriceOverlay(
         canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, inset: Float, color: Int,
     ) {
         fill.color = color
-        val radius = 8 * dp + inset
+        val radius = heightPx / 2 + inset
         canvas.drawRoundRect(left - inset, top - inset, right + inset, bottom + inset, radius, radius, fill)
+    }
+
+    private fun drawPointer(
+        canvas: Canvas, x: Float, y: Float, top: Float, bottom: Float, selected: Boolean, color: Int,
+    ) {
+        val above = bottom < y
+        val direction = if (above) 1f else -1f
+        val edge = if (above) bottom else top
+        val base = edge - direction * 2 * dp
+        // A nearby reference can push the label further away. Keep the triangle short.
+        val tip = edge + direction * (if (selected) 11 else 8) * dp
+        val end = y - direction * (if (selected) 11 else 5) * dp
+        fill.color = color
+        if (direction * (end - tip) > 0) canvas.drawLine(x, tip, x, end, fill)
+        pointer.rewind()
+        pointer.moveTo(layout.pointerX - 7 * dp, base)
+        pointer.lineTo(x, tip)
+        pointer.lineTo(layout.pointerX + 7 * dp, base)
+        pointer.close()
+        canvas.drawPath(pointer, fill)
     }
 
     private fun drawReference(canvas: Canvas, x: Float, y: Float, kind: ReferenceKind) {
@@ -280,25 +317,28 @@ internal class MapPriceOverlay(
             val y = pixels[2 * i + 1].toFloat()
             val label = labels[i]
             val selected = i == selection.selected
-            val anchorGap = if (selected) 16 * dp else gap
+            val anchorGap = if (selected) 22 * dp else 13 * dp
             if (!layout.place(x, y, label.width, heightPx, gap, w, maxY, anchorGap, minY)) continue
             val left = layout.left
             val top = layout.top
             val right = left + label.width
             val bottom = top + heightPx
-            val edge = x.coerceIn(left + gap, right - gap)
-            fill.color = label.style.background
-            canvas.drawLine(x, y, edge, if (y < top) top else bottom, fill)
             val border = if (selected) 4 * dp else dp
             selection.label(i, left - border, top - border, right + border, bottom + border)
+            val radius = heightPx / 2 + border
+            canvas.drawRoundRect(left - border, top - border, right + border, bottom + border, radius, radius, shadow)
+            drawPointer(canvas, x, y, top, bottom, selected, label.style.background)
             if (selected) {
                 drawBadge(canvas, left, top, right, bottom, border, SELECTION_COLOR)
                 drawBadge(canvas, left, top, right, bottom, 2 * dp, Color.WHITE)
             }
-            drawBadge(canvas, left, top, right, bottom, dp, label.style.foreground)
             drawBadge(canvas, left, top, right, bottom, 0f, label.style.background)
             textPaint.color = label.style.foreground
-            canvas.drawText(label.text, left + label.width / 2, top + baseline, textPaint)
+            canvas.drawText(label.amount, left + label.amountCentre, top + baseline, textPaint)
+            if (label.unit.isNotEmpty()) {
+                unitPaint.color = label.style.foreground
+                canvas.drawText(label.unit, right - sidePadding, top + baseline, unitPaint)
+            }
         }
         if (visible && anchor != null) drawReference(canvas, refX, refY, anchor.kind)
         frameReady = true

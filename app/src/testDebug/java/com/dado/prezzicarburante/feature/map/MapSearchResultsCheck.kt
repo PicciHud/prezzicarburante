@@ -303,6 +303,15 @@ object MapSearchResultsCheck {
         layout.reset()
         check(layout.place(50f, 5f, 60f, 20f, 6f, 200f, 100f, anchorGap = 16f))
         check(layout.top == 21f)
+        layout.reset()
+        check(layout.place(1f, 90f, 90f, 32f, 6f, 200f, 120f, anchorGap = 22f))
+        check(layout.top == 36f && layout.pointerX == 22f)
+        check(!layout.place(50f, 90f, 90f, 32f, 6f, 200f, 120f, anchorGap = 13f))
+        check(layout.place(199f, 10f, 90f, 32f, 6f, 200f, 120f, anchorGap = 13f))
+        check(layout.top == 23f && layout.pointerX == 178f)
+        layout.reset()
+        check(layout.place(100f, 110f, 174f, 48f, 6f, 200f, 120f, anchorGap = 22f))
+        check(layout.pointerX == 100f && layout.top == 40f)
     }
 
     private fun checkSelection() {

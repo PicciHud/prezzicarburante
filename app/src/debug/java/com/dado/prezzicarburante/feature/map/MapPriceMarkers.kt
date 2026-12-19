@@ -115,6 +115,9 @@ internal class MarkerLayout(capacity: Int) {
     var top = 0f
         private set
 
+    var pointerX = 0f
+        private set
+
     fun reset() {
         used = 0
         hasReference = false
@@ -154,6 +157,8 @@ internal class MarkerLayout(capacity: Int) {
             ) return false
             index += 4
         }
+        // Keep the pointer base on the straight part of a pill clamped to a screen edge.
+        pointerX = if (width > height) x.coerceIn(left + height / 2, right - height / 2) else left + width / 2
         boxes[used++] = left
         boxes[used++] = start
         boxes[used++] = right
