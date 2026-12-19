@@ -236,15 +236,16 @@ private fun ColumnScope.MapPanel(
         val reserved = with(density) { (top + bottom).toDp() }
         if (data != null && top > 0 && bottom > 0) {
             key(data) {
+                val insets = MapInsets(top, bottom)
                 DisposableEffect(results) {
                     onDispose { onSelection(null) }
                 }
                 AndroidView(
                     factory = { context ->
-                        preview.mount(context, data, requestedIndex?.let { markers[it].point }, MapInsets(top, bottom))
+                        preview.mount(context, data, requestedIndex?.let { markers[it].point }, insets)
                     },
                     update = {
-                        preview.updatePrices(data, markers, results.fuel, results.reference) { indices ->
+                        preview.updatePrices(data, markers, results.fuel, results.reference, insets) { indices ->
                             picked = indices
                             onSelection(results.listSelection(markers, indices))
                         }
@@ -293,13 +294,13 @@ private fun ColumnScope.MapPanel(
         MapSummary(
             results, municipality, preview.panels,
             Modifier.align(Alignment.TopCenter).heightIn(max = maxHeight * headerLimit)
-                .onSizeChanged { top = it.height },
+                .onSizeChanged { if (it.height > 0) top = it.height },
         )
         MapControls(
             results, preview,
             Modifier.align(Alignment.BottomCenter).padding(bottom = sheetOffset)
                 .heightIn(max = (maxHeight * 0.25f).coerceAtLeast(64.dp).coerceAtMost(maxHeight * 0.35f))
-                .onSizeChanged { bottom = it.height },
+                .onSizeChanged { if (it.height > 0) bottom = it.height },
         )
         if (preview.loading) {
             Surface(

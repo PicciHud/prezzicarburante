@@ -20,7 +20,7 @@ import org.maplibre.android.maps.MapLibreMap
 /** MapLibre handles gestures. This sibling draws prices and resolves confirmed taps on the last frame. */
 internal class MapPriceOverlay(
     context: Context,
-    private val insets: MapInsets,
+    initialInsets: MapInsets,
     private val covered: (Float, Float) -> Boolean,
     private val onFailure: () -> Unit,
 ) :
@@ -58,6 +58,14 @@ internal class MapPriceOverlay(
     private var pixels = DoubleArray(0)
     private var layout = MarkerLayout(0)
     private var selection = MarkerSelection(0)
+    var insets = initialInsets
+        private set
+    private var appliedPadding = initialInsets
+    private var paddingScheduled = false
+    private val refreshPadding = Runnable {
+        paddingScheduled = false
+        syncPadding()
+    }
     private var initialZoom = INITIAL_ZOOM_LIMIT
     private var sheetHeight = 0
     private var padded = false
@@ -71,6 +79,7 @@ internal class MapPriceOverlay(
     }
 
     fun attach(ready: MapLibreMap, zoom: Double) {
+        appliedPadding = insets
         initialZoom = zoom
         map = ready
         ready.addOnCameraMoveListener(this)
@@ -79,6 +88,8 @@ internal class MapPriceOverlay(
     }
 
     fun release() {
+        removeCallbacks(refreshPadding)
+        paddingScheduled = false
         onPick = null
         val previous = map ?: return
         map = null
@@ -107,10 +118,32 @@ internal class MapPriceOverlay(
         if (markers === items && selection.selectFromList(index)) publishSelection()
     }
 
-    fun stationMeasured(items: List<MapPriceMarker>, index: Int, heightPx: Int) {
-        if (markers !== items || selection.selected != index) return
-        sheetHeight = heightPx
+    fun updateInsets(measured: MapInsets) {
+        if (insets == measured) return
+        insets = measured
+        schedulePadding()
+    }
+
+    // Coalesce measurements from Compose and the native view before moving the camera.
+    private fun schedulePadding() {
+        frameReady = false
         invalidate()
+        if (map == null || paddingScheduled) return
+        paddingScheduled = true
+        postOnAnimation(refreshPadding)
+    }
+
+    private fun syncPadding() {
+        if (map == null || width <= 0) return
+        val next = insets.paddingChange(height, if (padded) sheetHeight else 0, appliedPadding) ?: return
+        appliedPadding = next
+        moveCamera { CameraUpdateFactory.paddingTo(0.0, next.top.toDouble(), 0.0, next.bottom.toDouble()) }
+    }
+
+    fun stationMeasured(items: List<MapPriceMarker>, index: Int, heightPx: Int) {
+        if (markers !== items || selection.selected != index || heightPx <= 0) return
+        sheetHeight = heightPx
+        schedulePadding()
         if (selection.takeListFocus(index, heightPx)) centreOn(items[index].point)
     }
 
@@ -121,10 +154,11 @@ internal class MapPriceOverlay(
 
     private fun centreOn(point: StationCoordinates, zoom: Double? = null) {
         padded = sheetHeight > 0
+        appliedPadding = insets.copy(bottom = insets.bottom + sheetHeight)
         moveCamera {
             val target = LatLng(point.latitude, point.longitude)
-            val top = insets.top.toDouble()
-            val bottom = (insets.bottom + sheetHeight).toDouble()
+            val top = appliedPadding.top.toDouble()
+            val bottom = appliedPadding.bottom.toDouble()
             if (zoom == null) {
                 CameraUpdateFactory.newLatLngPadding(target, 0.0, top, 0.0, bottom)
             } else {
@@ -139,7 +173,7 @@ internal class MapPriceOverlay(
         sheetHeight = 0
         if (!padded) return
         padded = false
-        moveCamera { CameraUpdateFactory.paddingTo(0.0, insets.top.toDouble(), 0.0, insets.bottom.toDouble()) }
+        syncPadding()
     }
 
     private fun moveCamera(update: () -> CameraUpdate) {
@@ -176,7 +210,7 @@ internal class MapPriceOverlay(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        frameReady = false
+        schedulePadding()
         if (selection.picked.size > 1) clearSelection()
     }
 

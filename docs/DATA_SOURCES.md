@@ -928,7 +928,9 @@ For ordinary tab entry, expand each axis symmetrically around the municipality c
 
 The lower-right target button restores the initial fitted zoom. For a municipality, the preview retains the centre of the fitted bounds before any requested station overrides the target. For a nearby search, only the existing precise or approximate reference can be used. Both the fit and zoom are discarded when the preview closes. A station sheet contributes its measured height as bottom padding. A chooser closes on movement. A restored nearby result has no reference and offers no such action. Recentring can cause normal tile requests revealing the area to the provider.
 
-Camera changes during interaction do not alter the search. New bounds or a recreated view trigger a fresh fit. No camera state is saved. The pinned SDK archive exposes the required bounds, camera and update methods. See the [verification plan and limits](NOTES.md#debug-map-camera).
+On resize, Compose passes the latest measured control heights to the mounted overlay. Price placement uses those heights and the open station sheet height. After a List focus or explicit recentring with a sheet, camera padding includes the latest measured sheet height as well. A normal marker tap leaves the camera free. Combine pending measurements once per frame, skip unchanged or unusable padding and use MapLibre `paddingTo` without setting a new target or zoom. Release cancels the queued update. The original fitted zoom stays available for explicit recentring.
+
+Camera changes during interaction do not alter the search. New geographic bounds or a recreated view trigger a fresh fit. No camera state is saved. The pinned SDK archive exposes the required bounds, camera and update methods. See the [verification plan and limits](NOTES.md#debug-map-camera).
 
 #### Municipality framing investigation
 

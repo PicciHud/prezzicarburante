@@ -53,8 +53,14 @@ internal fun MapSearchResults.mapArea(): MapArea? {
     )
 }
 
-// Heights are measured in map pixels before mounting the native view.
+// Heights are measured in map pixels and can change while the native view stays mounted.
 internal data class MapInsets(val top: Int, val bottom: Int) {
+    // A resize can deliver the new map height before the controls and sheet have been measured.
+    fun paddingChange(height: Int, sheetHeight: Int, applied: MapInsets): MapInsets? {
+        val next = if (sheetHeight == 0) this else copy(bottom = bottom + sheetHeight)
+        return next.takeIf { it != applied && it.top + it.bottom < height }
+    }
+
     fun fitPadding(width: Int, height: Int): IntArray {
         val available = height - top - bottom
         require(width > 0 && available > 0)

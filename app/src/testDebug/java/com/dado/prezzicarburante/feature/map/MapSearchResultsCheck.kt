@@ -33,6 +33,7 @@ object MapSearchResultsCheck {
         checkNearby(town, partial, partial + read("VA"))
         checkFraming(milan.take(7))
         checkMapInsets()
+        checkResizedInsets()
         checkPrices(milan)
         checkLayout()
         checkSelection()
@@ -303,6 +304,38 @@ object MapSearchResultsCheck {
         check(!place(99f) && !place(301f))
         check(place(110f) && layout.top == 115f)
         check(place(290f) && layout.top == 265f)
+    }
+
+    private fun checkResizedInsets() {
+        val original = MapInsets(top = 100, bottom = 60)
+        val resized = MapInsets(top = 120, bottom = 72)
+        check(original.paddingChange(720, 0, original) == null)
+        check(resized.paddingChange(360, 0, original) == resized)
+
+        // A sheet centred from List contributes only its latest height, never the previous padding.
+        val selected = MarkerSelection(2)
+        check(selected.selectFromList(1) && selected.takeListFocus(1, 200))
+        val previous = checkNotNull(original.paddingChange(720, 200, original))
+        check(previous == MapInsets(100, 260))
+        check(resized.paddingChange(0, 200, previous) == null)
+        check(resized.paddingChange(360, 200, previous) == null)
+        check(resized.paddingChange(360, 168, previous) == null)
+        val next = checkNotNull(resized.paddingChange(360, 100, previous))
+        check(next == MapInsets(120, 172))
+        check(resized.paddingChange(360, 100, next) == null)
+        check(resized.paddingChange(360, 88, next) == MapInsets(120, 160))
+        check(resized.paddingChange(360, 0, next) == resized)
+        selected.beginFrame()
+        check(selected.selected == 1 && !selected.takeListFocus(1, 100))
+
+        val layout = MarkerLayout(1)
+        fun place(y: Float, margins: MapInsets) = layout.place(
+            100f, y, 80f, 20f, 5f, 360f, 360f - margins.bottom, screenTop = margins.top.toFloat(),
+        )
+        check(place(110f, original))
+        layout.reset()
+        check(!place(110f, next) && !place(190f, next))
+        check(place(140f, next) && layout.top == 145f)
     }
 
     private fun checkLayout() {

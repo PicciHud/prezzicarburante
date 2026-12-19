@@ -109,9 +109,13 @@ internal class MapPreview(
         items: List<MapPriceMarker>,
         fuel: SearchFuel,
         reference: MapReference?,
+        insets: MapInsets,
         onPick: (List<Int>) -> Unit,
     ) {
-        if (content === data) prices?.submit(items, fuel, reference, onPick)
+        if (content !== data) return
+        val overlay = prices ?: return
+        overlay.updateInsets(insets)
+        overlay.submit(items, fuel, reference, onPick)
     }
 
     fun selectFromList(data: Content, items: List<MapPriceMarker>, index: Int) {
@@ -196,7 +200,8 @@ internal class MapPreview(
                     if (view !== map || content !== data) return@doOnLayout
                     try {
                         // Fit once before the local style can request any tiles.
-                        val fitPadding = insets.fitPadding(map.width, map.height)
+                        val measured = overlay.insets
+                        val fitPadding = measured.fitPadding(map.width, map.height)
                         val fit = if (area.singlePoint) camera else {
                             checkNotNull(ready.getCameraForLatLngBounds(bounds, fitPadding))
                         }
@@ -206,7 +211,7 @@ internal class MapPreview(
                         val position = CameraPosition.Builder(fit).apply {
                             if (requested != null) target(requested)
                             zoom(initialMapZoom(fit.zoom))
-                            padding(0.0, insets.top.toDouble(), 0.0, insets.bottom.toDouble())
+                            padding(0.0, measured.top.toDouble(), 0.0, measured.bottom.toDouble())
                         }.build()
                         ready.moveCamera(CameraUpdateFactory.newCameraPosition(position))
                         overlay.attach(ready, position.zoom)
