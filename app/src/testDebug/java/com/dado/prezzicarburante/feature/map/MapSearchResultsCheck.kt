@@ -123,9 +123,9 @@ object MapSearchResultsCheck {
         check(cut.classify(fallback) == MunicipalityPosition.Inside)
         val current = checkNotNull(mapSearchResults(town.copy(municipalityCentre = centre), NearbyForm()))
         check(current.reference == null && current.municipalityCentre == centre)
-        check(current.recentreLabel == R.string.map_recentre_municipality)
-        check(current.recentrePoint(centre) == centre)
-        check(current.copy(municipalityCentre = null).recentrePoint(fallback) == fallback)
+        check(current.recentreLabel(null) == R.string.map_recentre_municipality)
+        check(current.recentrePoint(centre, null) == centre)
+        check(current.copy(municipalityCentre = null).recentrePoint(fallback, null) == fallback)
         check(current.priceMarkers() == checkNotNull(mapSearchResults(town, NearbyForm())).priceMarkers())
         val one = current.copy(stations = listOf(current.stations.first().copy(location = fallback)))
         val bounds = MapArea(
@@ -133,6 +133,10 @@ object MapSearchResultsCheck {
             minOf(centre.latitude, fallback.latitude), minOf(centre.longitude, fallback.longitude),
         )
         check(!bounds.singlePoint && one.mapArea() == bounds)
+        val entry = one.markers.single()
+        check(one.recentrePoint(centre, entry) == fallback)
+        check(one.recentreLabel(entry) == R.string.map_recentre_station)
+        check(one.recentrePoint(centre, null) == centre)
         checkCamera(one, centre)
         val empty = town.copy(municipalityCentre = centre, stations = emptyList())
         val noStations = checkNotNull(mapSearchResults(empty, NearbyForm()))
@@ -687,8 +691,8 @@ object MapSearchResultsCheck {
         val active = checkNotNull(mapSearchResults(town.copy(municipalityCentre = centre), one))
         check(active.municipalityCentre == null && active.reference == MapReference(centre, ReferenceKind.Search))
         val otherCentre = checkNotNull(complete.first { it.station.location != centre }.station.location)
-        check(active.recentrePoint(otherCentre) == centre && active.recentreLabel == R.string.map_recentre)
-        check(byPrice.recentrePoint(otherCentre) == null && byPrice.recentreLabel == null)
+        check(active.recentrePoint(otherCentre, null) == centre && active.recentreLabel(null) == R.string.map_recentre)
+        check(byPrice.recentrePoint(otherCentre, null) == null && byPrice.recentreLabel(null) == null)
         checkCamera(active, centre)
         checkCamera(checkNotNull(mapSearchResults(town, one.copy(
             approximateAgeSeconds = 0, stationsByPrice = complete,
@@ -699,8 +703,16 @@ object MapSearchResultsCheck {
         check(centre.latitude in fit.south..fit.north && centre.longitude in fit.west..fit.east)
         val approximate = checkNotNull(mapSearchResults(town, one.copy(approximateAgeSeconds = 0)))
         check(approximate.reference?.kind == ReferenceKind.Approximate)
-        check(approximate.recentrePoint(otherCentre) == centre)
-        check(approximate.recentreLabel == R.string.map_recentre_approximate)
+        check(approximate.recentrePoint(otherCentre, null) == centre)
+        check(approximate.recentreLabel(null) == R.string.map_recentre_approximate)
+        val entry = byPrice.markers.first { it.point != centre }
+        val fromList = byPrice.copy(reference = active.reference)
+        for (results in listOf(fromList, byPrice.copy(reference = approximate.reference), byPrice)) {
+            val index = checkNotNull(results.markerIndexFor(results.markers, entry.id))
+            val initial = results.markers[index]
+            check(results.recentreLabel(initial) == R.string.map_recentre_station)
+            check(results.recentrePoint(centre, initial) == entry.point)
+        }
         check(byPrice.reference == null && mapSearchResults(town, one.copy(status = NearbyStatus.Restored))?.reference == null)
         check(byPrice.stations.size == 39 && byPrice.stations == complete.map { it.station })
         check(byPrice.mode == ServiceMode.Both && byPrice.fuel == SearchFuel.Petrol && byPrice.radiusKm == 5)

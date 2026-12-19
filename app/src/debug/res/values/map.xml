@@ -43,7 +43,7 @@
     <string name="map_guide_approximate">Posizione approssimativa della ricerca.</string>
     <string name="map_guide_actions">Sulla mappa</string>
     <string name="map_guide_tap">Tocca un prezzo o un punto per vedere le offerte. Se tocchi più punti, scegli dall’elenco.</string>
-    <string name="map_guide_recentre">Ripristina centro e zoom iniziali, con il nord in alto.</string>
+    <string name="map_guide_recentre">Torna al distributore aperto dalla Lista, altrimenti al comune o alla posizione di ricerca. Ripristina lo zoom iniziale e il nord in alto.</string>
     <string name="map_guide_details">Apri la scheda del distributore.</string>
     <string name="map_guide_station">Visualizza il distributore sulla mappa dell’app.</string>
     <string name="map_guide_directions">Apri un’app esterna con le coordinate dell’impianto.</string>
@@ -54,6 +54,7 @@
     <string name="map_read_error">Impossibile leggere la scelta salvata.</string>
     <string name="map_write_error">Scelta non salvata. Riprova o apri per questa sessione.</string>
     <string name="map_reset_error">Scelta non cancellata. Riprova prima di chiudere l’app.</string>
+    <string name="map_recentre_station">Ricentra sul distributore aperto dalla Lista e ripristina lo zoom iniziale</string>
     <string name="map_recentre_municipality">Ricentra la ricerca per comune e ripristina lo zoom iniziale</string>
     <string name="map_recentre">Ricentra sulla posizione della ricerca e ripristina lo zoom iniziale</string>
     <string name="map_recentre_approximate">Ricentra sulla posizione approssimativa della ricerca e ripristina lo zoom iniziale</string>

@@ -50,12 +50,17 @@ internal fun mapUnavailableMessage(results: MapSearchResults?, pending: Boolean)
     else -> R.string.search_empty
 }
 
-internal val MapSearchResults.recentreLabel: Int?
-    get() = if (radiusKm == null) R.string.map_recentre_municipality else reference?.kind?.recentreLabel
+internal fun MapSearchResults.recentreLabel(entry: MapPriceMarker?): Int? = when {
+    entry != null -> R.string.map_recentre_station
+    radiusKm == null -> R.string.map_recentre_municipality
+    else -> reference?.kind?.recentreLabel
+}
 
-// The municipal camera target must never become a visible nearby reference.
-internal fun MapSearchResults.recentrePoint(fittedCentre: StationCoordinates): StationCoordinates? =
-    if (radiusKm == null) fittedCentre else reference?.point
+// Camera targets from List and municipality bounds never become visible nearby references.
+internal fun MapSearchResults.recentrePoint(
+    fittedCentre: StationCoordinates,
+    entry: MapPriceMarker?,
+): StationCoordinates? = entry?.point ?: if (radiusKm == null) fittedCentre else reference?.point
 
 private fun OspzStation.hasZeroPair(): Boolean = location?.let {
     it.latitude == 0.0 && it.longitude == 0.0
