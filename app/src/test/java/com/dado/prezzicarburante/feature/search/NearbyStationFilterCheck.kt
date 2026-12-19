@@ -1,5 +1,6 @@
 package com.dado.prezzicarburante.feature.search
 
+import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzFuelPrice
 import com.dado.prezzicarburante.data.mimit.OspzJsonReader
 import com.dado.prezzicarburante.data.mimit.OspzStation
@@ -39,6 +40,7 @@ fun main(args: Array<String>) {
         val byDistance = NearbySort.Distance.order(result)
         check(byDistance.zipWithNext().all { (a, b) -> a.distanceKm <= b.distanceKm })
         check(byDistance.toSet() == byPrice.toSet())
+        check(minimumOfferPrice(byDistance.asSequence().map { it.station }) == prices.firstOrNull())
         if (30892L in expected) check(byDistance.first().station.id == 30892L)
     }
     for ((province, expected) in expectedByProvince) verify(province, provinces.getValue(province), expected)
@@ -69,6 +71,17 @@ private fun verifyStationCards(provinces: Map<String, List<OspzStation>>) {
     check(tied.cardOffers().map { it.isSelf } == listOf(true, true, false, false))
     val unknown = served.copy(isSelf = null, price = null)
     check(station.copy(fuels = listOf(unknown, self)).cardOffers() == listOf(self, unknown))
+    val missing = station.copy(fuels = listOf(unknown))
+    check(minimumOfferPrice(sequenceOf(missing)) == null)
+    val lowest = station.fuels.minOf { checkNotNull(it.price).value }
+    val sameOffers = station.copy(fuels = station.fuels.reversed())
+    check(minimumOfferPrice(sequenceOf(missing, station, sameOffers)) == lowest)
+    check(!unknown.isMinimum(null) && !unknown.isMinimum(lowest))
+    for (row in listOf(station, sameOffers)) {
+        check(row.cardOffers().filter { it.isMinimum(lowest) } == row.cardOffers().filter { it.price?.value == lowest })
+    }
+    check(SearchFuel.Methane.priceFormat == R.string.price_per_kg)
+    check(listOf(SearchFuel.Petrol, SearchFuel.Diesel, SearchFuel.Lpg).all { it.priceFormat == R.string.price_per_litre })
 }
 
 private fun verifyEdgeCases() {

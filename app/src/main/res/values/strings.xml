@@ -91,6 +91,9 @@
     <string name="fuel_methane">Metano</string>
     <string name="price_per_kg">%1$s €/kg</string>
     <string name="price_per_litre">%1$s €/l</string>
+    <string name="price_minimum">Prezzo più basso</string>
+    <string name="station_offer">%1$s, %2$s</string>
+    <string name="station_date_missing">Data non disponibile</string>
     <string name="price_missing">Prezzo non disponibile</string>
     <string name="search_mode">Servizio: %1$s</string>
     <string name="search_mode_both">Self + Servito</string>

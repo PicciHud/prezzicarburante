@@ -111,6 +111,7 @@ internal fun MunicipalitySearchScreen(
     }
     if (stations != null && showingResults) {
         if (selectedIndex != null) LaunchedEffect(selection) { view = MunicipalityView.Results }
+        val minimum = remember(stations) { minimumOfferPrice(stations.asSequence()) }
         SearchResultsList(selection, selectedIndex, stations.size) {
             item {
                 SearchResultsHeader(form.town, municipalityHint(form), stations.size, form.fuel, form.mode) {
@@ -125,11 +126,17 @@ internal fun MunicipalitySearchScreen(
                 item { StatusText(if (form.allExcluded) R.string.search_all_excluded else R.string.search_empty) }
             } else {
                 item {
-                    Text(stringResource(R.string.search_price_order), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        stringResource(R.string.search_price_order), Modifier.padding(vertical = 8.dp),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
                 }
                 itemsIndexed(stations) { index, station ->
                     val label = if (index == selectedIndex) selection?.label else null
-                    StationCard(station, form.fuel, selectionLabel = label) { openStation(station) }
+                    StationCard(
+                        station, form.fuel, form.mode, minimum,
+                        first = index == 0, last = index == stations.lastIndex, selectionLabel = label,
+                    ) { openStation(station) }
                 }
             }
         }
@@ -238,7 +245,7 @@ internal fun SearchResultsList(
         state = state,
         modifier = Modifier.fillMaxSize().safeDrawingPadding(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         item { SearchHeader() }
         content()

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -60,6 +62,7 @@ internal fun NearbySearchScreen(
     }
     if (stations != null && (!editing || selectedIndex != null)) {
         if (selectedIndex != null) LaunchedEffect(selection) { editing = false }
+        val minimum = remember(stations) { minimumOfferPrice(stations.asSequence().map { it.station }) }
         SearchResultsList(selection, selectedIndex, stations.size) {
             item {
                 SearchResultsHeader(
@@ -88,13 +91,17 @@ internal fun NearbySearchScreen(
                     FilterPicker(
                         R.string.nearby_sort_title, R.string.nearby_sort, form.sort, NearbySort.entries,
                         { stringResource(it.label) }, viewModel::changeSort, showTitle = true,
-                        icon = R.drawable.ic_search_sort,
+                        modifier = Modifier.padding(vertical = 8.dp), icon = R.drawable.ic_search_sort,
                     )
                 }
             }
             itemsIndexed(stations, key = { _, row -> row.station.id }) { index, row ->
                 val label = if (index == selectedIndex) selection?.label else null
-                StationCard(row.station, form.fuel, row.distanceKm, label) { openStation(row.station) }
+                StationCard(
+                    row.station, form.fuel, form.mode, minimum,
+                    first = index == 0, last = index == stations.lastIndex,
+                    distanceKm = row.distanceKm, selectionLabel = label,
+                ) { openStation(row.station) }
             }
         }
         return
