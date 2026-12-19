@@ -3,7 +3,6 @@ package com.dado.prezzicarburante.feature.map
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -32,9 +31,6 @@ import com.dado.prezzicarburante.feature.search.ServiceMode
 import com.dado.prezzicarburante.feature.search.UnavailableCoordinatesWarning
 import com.dado.prezzicarburante.feature.search.unavailableWarningCount
 import com.dado.prezzicarburante.feature.settings.AboutLink
-import java.io.IOException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @Composable
 internal fun MapScreen(
@@ -412,38 +408,4 @@ private fun MapControls(results: MapSearchResults, preview: MapPreview, modifier
             }
         }
     }
-}
-
-@Composable
-internal fun StyleNotices(onClose: () -> Unit) {
-    val assets = LocalContext.current.assets
-    val unavailable = stringResource(R.string.map_notices_error)
-    val text by produceState<String?>(null, assets, unavailable) {
-        value = withContext(Dispatchers.IO) {
-            try {
-                listOf("NOTICE.txt", "licenses/openfreemap-styles.txt", "licenses/liberty.txt", "licenses/dark.txt")
-                    .joinToString("\n\n") { name -> assets.open("map/$name").bufferedReader().use { it.readText() } }
-            } catch (_: IOException) {
-                unavailable
-            }
-        }
-    }
-    AlertDialog(
-        onDismissRequest = onClose,
-        icon = { Icon(painterResource(R.drawable.ic_about_license), contentDescription = null) },
-        title = { Text(stringResource(R.string.map_notices_title)) },
-        text = {
-            val content = text
-            if (content == null) {
-                CircularProgressIndicator()
-            } else {
-                SelectionContainer {
-                    Text(content, Modifier.verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onClose) { Text(stringResource(R.string.detail_close)) }
-        },
-    )
 }

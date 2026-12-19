@@ -118,12 +118,13 @@ tasks.register<JavaExec>("checkMapHttpClient") {
 
 tasks.register<JavaExec>("checkMapResourcePolicy") {
     group = "verification"
-    description = "Check debug map resource rules against both bundled styles without network access."
+    description = "Check debug map resource rules and bundled notice formatting without network access."
     dependsOn("compileDebugUnitTestKotlin")
     classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
     mainClass.set("com.dado.prezzicarburante.data.map.MapResourcePolicyCheckKt")
     val styles = layout.projectDirectory.dir("src/debug/assets/map")
     inputs.files(styles.file("liberty.json"), styles.file("dark.json"))
+    inputs.files(styles.file("NOTICE.txt"), styles.dir("licenses"))
     args(styles.asFile.absolutePath)
 }
 

@@ -16,7 +16,9 @@ At `5f27a70` the owner reported successful checks and phone behaviour for north-
 
 Settings now exposes all eight [logo credits](docs/DATA_SOURCES.md#station-brand-logos) offline in both builds. Keep the Costantin source caveat and share-alike link. The owner reported successful checks and phone behaviour at `27cb406`. At `dff9b7b` the owner reported successful checks and phone behaviour for the Wikimedia Commons buttons. At `133fb80` the owner reported successful checks and phone behaviour for the centred map attribution links.
 
-Debug Settings now includes the approved compact visual guide (option A). Keep its examples local and non-interactive. Build, tests, lint and device checks are pending. Next, format the offline map licences before the Settings redesign, after confirmation.
+Debug Settings now includes the approved compact visual guide (option A). Keep its examples local and non-interactive. At `8a11cec` the owner reported successful checks and phone behaviour. The owner also requested a “Mappa” illustration for the action in details opened from List.
+
+The debug licence dialog formats all four offline notices and opens HTTPS links only on explicit taps. Keep the original assets intact. Source checksum verification passed. Build, Kotlin checks, lint and phone checks are pending. Next, add the “Mappa” guide entry after confirmation, before the Settings redesign.
 
 The owner reported success at `15522bb` for the adaptive and monochrome launcher icon. The [TV banner](docs/NOTES.md#current-handoff) uses a rounded-square logo. Keep TV support separate. The launcher mask remains system-controlled. The owner reported no separate TV test.
 

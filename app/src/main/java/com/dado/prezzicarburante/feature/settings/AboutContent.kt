@@ -129,10 +129,16 @@ internal fun ExpandableAboutRow(
 
 @Composable
 internal fun externalLinkAction(url: Int): () -> Unit {
+    val address = stringResource(url)
+    val open = externalLinkOpener()
+    return { open(address) }
+}
+
+@Composable
+internal fun externalLinkOpener(): (String) -> Unit {
     val context = LocalContext.current
     val handler = LocalUriHandler.current
-    val address = stringResource(url)
-    return {
+    return { address ->
         try {
             handler.openUri(address)
         } catch (_: IllegalArgumentException) {

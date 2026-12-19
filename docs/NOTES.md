@@ -2,9 +2,9 @@
 
 ## Current handoff
 
-**Visual map guide.** The owner chose option A. Expand “Mappa online” offline without a search. Check marker and logo visibility, the two blue symbols, large text, narrow screens, TalkBack and both themes with device colours on and off. Check that the samples have no actions and the privacy link and consent controls still work. Build, tests, lint and phone verification are pending.
+**Map licences.** The Settings dialog now formats the four bundled notices offline. The source asset checksum check passed. A separate static comparison found all 53 HTTPS occurrences, including duplicate destinations. Run `:app:checkMapResourcePolicy` with the build, tests and lint. Check scrolling to the last paragraph, text selection, font scaling, both palettes, external links and dismissal on the phone. Check that the notices open offline before map consent.
 
-**Next request.** Before the Settings redesign, format the Markdown currently shown as plain text in “Licenze della mappa”. Preserve the four offline notices, their wording, links, selection and scrolling. No licence changes in the guide step.
+**Visual map guide.** The owner reported successful checks and phone behaviour for option A at `8a11cec`. The next proposed step is to show the “Mappa” action from List details in the guide. It opens the internal map on the selected station. Keep the external “Indicazioni” action distinct and the Settings redesign separate.
 
 **Map attribution alignment.** At `133fb80` the owner reported successful checks and phone behaviour for the centred links.
 

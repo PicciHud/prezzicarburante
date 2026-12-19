@@ -17,6 +17,7 @@ private const val FONT = "$BASE/fonts/Noto%20Sans%20Regular"
 
 fun main(args: Array<String>) {
     val styles = File(args.single())
+    checkNotices(styles)
     val liberty = checkNotNull(MapResourcePolicy.fromTemplate(MapStyle.Liberty, TEMPLATE, 0, 14))
     val dark = checkNotNull(MapResourcePolicy.fromTemplate(MapStyle.Dark, TEMPLATE, 0, 14))
     checkStyle(styles.resolve("liberty.json"), liberty, relief = true)
@@ -25,7 +26,36 @@ fun main(args: Array<String>) {
     checkTemplates(liberty)
     checkTiles(liberty, dark)
     checkGlyphs(liberty, dark)
-    println("Offline map checks passed for both styles, origins, templates, tiles, sprites and glyphs.")
+    println("Offline map checks passed for both styles, notices, origins, templates, tiles, sprites and glyphs.")
+}
+
+private fun checkNotices(styles: File) {
+    for (file in MapNoticeFile.entries) {
+        val source = styles.resolve(file.path).readText()
+        val blocks = file.formatNotice(source)
+        val paragraphs = blocks.filterIsInstance<NoticeBlock.Paragraph>()
+        val spans = paragraphs.flatMap { it.spans }
+        val links = spans.mapNotNull { it.url }
+        // Compare every occurrence, including repeated URLs and parenthesised licence names.
+        val expected = Regex("""https://(?:[^\s()>,]|\([^)]*\))+""").findAll(source).map {
+            it.value.removeSuffix(".")
+        }.toList()
+        check(links.sorted() == expected.sorted())
+        val text = spans.joinToString("") { it.text }
+        check("](" !in text && "[wiki_arrow]" !in text)
+        val headings = blocks.filterIsInstance<NoticeBlock.Heading>().map { it.text }
+        check(headings.isNotEmpty() && headings.none { it.startsWith("#") || "**" in it })
+        when (file) {
+            MapNoticeFile.Credits -> check("Map credits" in headings && "© OpenStreetMap contributors" in text)
+            MapNoticeFile.OpenFreeMap -> check("Icons" in headings && NoticeBlock.Rule in blocks)
+            MapNoticeFile.Liberty -> {
+                check(paragraphs.count { it.quote && it.bullet } == 3)
+                check(spans.any { it.text == "Wikipedia" && it.url?.endsWith("File:Arrowright.svg") == true })
+                check("http://openmaptiles.org/" in text)
+            }
+            MapNoticeFile.Dark -> check(paragraphs.count { it.bullet } == 3)
+        }
+    }
 }
 
 private fun checkStyle(file: File, policy: MapResourcePolicy, relief: Boolean) {
