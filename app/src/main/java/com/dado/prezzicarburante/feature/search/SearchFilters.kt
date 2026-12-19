@@ -19,12 +19,29 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.ui.SelectionSheet
 import java.time.Instant
 
 internal val searchControlHeight = 56.dp
+
+internal object SearchFormArrangement : Arrangement.Vertical {
+    private val rows = Arrangement.spacedBy(12.dp)
+    override val spacing = rows.spacing
+
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        with(rows) { arrange(totalSize, sizes, outPositions) }
+        if (sizes.size < 2) return
+
+        // LazyColumn only arranges spare space after measuring the form and its padding.
+        // Keep the header in place, use up to 40 dp, then split larger gaps up to 64 dp.
+        val spare = (totalSize - outPositions.last() - sizes.last()).coerceAtLeast(0)
+        val offset = maxOf(minOf(spare, 40.dp.roundToPx()), spare / 2).coerceAtMost(64.dp.roundToPx())
+        for (index in 1 until sizes.size) outPositions[index] += offset
+    }
+}
 
 @Composable
 internal fun SearchHeader() {

@@ -110,7 +110,7 @@ internal fun NearbySearchScreen(
         state = rememberLazyListState(),
         modifier = Modifier.fillMaxSize().safeDrawingPadding(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = SearchFormArrangement,
     ) {
         item { SearchHeader() }
         item { SearchModeSelector(nearby = true, onSwitch = viewModel::leave) }

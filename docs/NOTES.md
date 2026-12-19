@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Information, variant C.** Grouped rows share tonal icons with search preferences. Only the header toggles details. Check external links, logo credits, centred attribution links, offline licenses and the map guide. The consent error and reset action must remain accessible with the row collapsed. Build, tests, lint and phone checks are pending. Check wrapping, TalkBack and both themes with and without device colours before the final review.
+**List search forms, adaptive C.** The form arrangement uses measured spare height to lower the controls after the header by up to 64 dp. It keeps the original row spacing when scrolling is needed. The results lists are unchanged. Build, tests, lint and phone checks are pending. Check both modes, keyboard and suggestions, large text, rotation and the return from results before the final branch review.
+
+**Information, variant C.** The owner reported successful checks and phone behaviour at `ea517d7` for the grouped rows, tonal icons and inline details.
 
 **Search preferences, variant C.** At `19e3561` the owner confirmed on the phone that diesel retained self-service and LPG retained attended service after restart. These preferences are independent and editable. No change to service selection was needed. Use a disposable search for checks that clear saved results.
 
