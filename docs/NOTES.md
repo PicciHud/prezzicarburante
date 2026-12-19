@@ -2,6 +2,14 @@
 
 ## Current handoff
 
+**List and Settings merged at `e4d5491`.** The owner merged [PR #3](https://github.com/PicciHud/prezzicarburante/pull/3) with parents `0489556` and `00d76ad`, preserving all 11 commits from `codex/station-cards`. The merged tree matched `00d76ad` exactly. The last two branch commits updated documentation (`eccc89a`) and ignored `local/` (`00d76ad`). The app sources match the owner-tested `2e9506c`.
+
+**Post-merge checks.** Local and GitHub `main` matched at `e4d5491` with 180 reachable commits. The diff whitespace check and `git fsck --full --no-dangling` passed. The owner removed `codex/station-cards` locally and on GitHub and removed the local `codex/docs-map-handoff` branch. After cleanup, only `main` and its remote tracking references remained. The working tree was clean. Git ignored `local/mockup/` and tracked no files under `local/`.
+
+**Proposed next step.** [DA CONFERMARE] With owner approval, compare the new local mockups with the [current interface](SPEC.md) without changing files. Identify affected screens and interactions, then propose small, independently testable changes for approval. Keep the mockups outside Git.
+
+### List and Settings verification history
+
 **Map work merged into `main` at `0489556`.** [PR #2](https://github.com/PicciHud/prezzicarburante/pull/2) preserved all 69 commits from `feature/map`. The owner reported a passing build, tests and correct phone behaviour at `9b856bf`, including the shared [station detail layout](SPEC.md#station-detail). The merged file tree is identical. The map remains debug-only.
 
 **Station cards.** At `582fa07` the owner reported a passing build, tests and correct behaviour on the phone. The owner approved the [shared result card](SPEC.md#list-home-screen) for municipality and nearby searches based on the first panel of the original mockup outside Git. The card now uses brand initials and a pump for independent stations. It keeps all matching offers, with self-service first, and shows the station communication time in the footer. The nearby distance remains a straight-line estimate. Search filters, map selection, local detail opening and consent boundaries are unchanged.
@@ -26,17 +34,9 @@
 
 **Restyling status at `2e9506c`.** The local branch `codex/station-cards` contained nine commits beyond local `main` (`0489556`), including the map handoff in `4ebeca4`. `git diff --check main...HEAD` passed. The local debug lint report showed zero errors and four warnings (`AndroidGradlePluginVersion`, `GradleDependency`, `MissingApplicationIcon`, `ViewConstructor`). The report does not identify a Git revision. No remote refresh was performed.
 
-**Proposed next step.** [DA CONFERMARE] After owner approval, review the full branch diff and commit history for regressions and private data before proposing a pull request. Confirm the current remote base before merging. Start with these read-only commands against local `main`.
+**Pre-merge review.** Static review found no blocking regressions in the List, Settings or debug map changes. The [history scan](#repository-privacy-review) covered the final branch tip. Two wording points remain open for the redesign. The Settings radius label no longer specifies nearby searches. The existing ISTAT credit mentions nearby boundaries but omits their use in municipality searches.
 
-```sh
-git --no-optional-locks status --short --branch
-git rev-list --left-right --count main...HEAD
-git log --oneline main..HEAD
-git diff --stat main...HEAD
-git diff --check main...HEAD
-```
-
-**Verification scope.** [DA CONFERMARE] The owner did not report individual task or device case results for this revision. See the [build, lint and device commands](#verification-commands) if a rerun is needed. Confirm any outstanding [UI checks](SPEC.md#ui-verification), especially large text, rotation in both themes, offline licenses before consent, external links and revocation from the collapsed row. Share only summary results.
+**Verification scope.** The owner reported overall success at `2e9506c`. Individual task and device case results were not reported separately. No fresh build, lint or device run was performed for the merge. See the [verification commands](#verification-commands) and [UI checks](SPEC.md#ui-verification), especially large text, rotation in both themes, offline licenses before consent, external links and revocation from the collapsed row. Share only summary results.
 
 **App icon.** The owner approved the [SVG artwork](assets/prezzi-carburante.svg) from `ad250d3`. Both search headers use the same shapes and gradients with a transparent background. The Android launcher and manifest remain unchanged.
 
@@ -154,6 +154,8 @@ The review at `6066986` identified two failure paths by code inspection. The own
 - Before public distribution of any build containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), including FreeType, and recheck provider terms, licence notices, network behaviour and storage. Obtain explicit owner approval before enabling the release map or distributing a build containing MapLibre.
 
 ## Repository privacy review
+
+Through `00d76ad`, Gitleaks 8.30.1 reported no findings in the 11 commits in `0489556..00d76ad` or in all 179 commits reachable from local refs before PR #3 merged. The binary matched the published SHA-256 checksum. Author and committer checks passed for the project alias and GitHub noreply address. The scan preceded merge commit `e4d5491`.
 
 Through `9b856bf`, Gitleaks 8.30.1 reported no findings in the diffs of all 167 commits reachable from local refs, including merges, or in the 69 commits in `7ce4e44..9b856bf`. Both author and committer used the project alias and GitHub noreply address on all 69 commits. The scan preceded the merge commit.
 
