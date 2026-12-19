@@ -2,13 +2,15 @@
 
 ## Current handoff
 
+**Documentation after PR #6.** The owner merged [PR #6](https://github.com/PicciHud/prezzicarburante/pull/6) at `c8e1549`. Its tree matches `00efddc`. Local and GitHub `main` matched, and the owner’s removal of `codex/docs-visual-refinements-handoff` was verified on both sides.
+
+**Consolidation.** The [README](../README.md) and [UI checklist](SPEC.md#ui-verification) incorporate the useful map guidance from `c398289` with the current List entry and recentring behaviour. The [privacy review](#repository-privacy-review) records the historical PR #4 scans. This selective recovery leaves the original local branch `codex/docs-ui-redesign-handoff` intact. Its commit remains outside the ancestry of `main`. Review the merged documentation before any separately authorised cleanup. The two pending [wording decisions](#previous-redesign-review) require a separate app change.
+
 **PR #5 merged and branch cleanup verified.** The owner merged [visual refinements](https://github.com/PicciHud/prezzicarburante/pull/5) at `4ef027c` with parents `f19414b` and `1f10027`. Local and GitHub `main` matched at verification. The merge and the reviewed feature tip have identical Git trees. All 23 commits are reachable from the merge. The owner deleted `feature/visual-refinements` on both sides. Local refs and a direct GitHub check confirmed its absence. The working tree was clean before this documentation update.
 
 **Review evidence.** The branch changed 47 files. The whitespace check passed. The review parsed all 12 changed XML files, matched the eight Commons credit links to the bundled notice and compared the map assets and logo credits in the available debug APK with the sources. The existing debug lint report showed zero errors and nine warnings covering four version notices, the Tamoil vector path, the unused theme icon, drawable densities, the map overlay constructor and a Canvas KTX suggestion. No build, test suite or lint task was rerun during the merge verification. The owner reported successful checks and phone behaviour through `1f10027`. The complete standalone verification suite was not separately confirmed.
 
 **Follow-up.** Check the expanded detail with a long station name, large text and limited landscape height. The owner prefers a white rounded square for the launcher. The system controls the outer mask. No further artwork change or TV support was approved. Keep the [Costantin provenance caveat](DATA_SOURCES.md#station-brand-logos) and the [native review requirement](DATA_SOURCES.md#native-security-review) before any public distribution that includes MapLibre.
-
-**Separate local work.** The earlier branch `codex/docs-ui-redesign-handoff` still contains `c398289`, which is outside the history of `main`. It includes changes to README and SPEC as well as the handoff documents. Review those differences separately before considering cleanup.
 
 ### Visual refinements in PR #5
 
@@ -232,7 +234,7 @@ The review at `6066986` identified two failure paths by code inspection. The own
 
 ## Repository privacy review
 
-Through `dce29f0`, Gitleaks 8.30.1 reported no findings in the 21 commits in `e4d5491..dce29f0` or the 201 commits reachable from all local refs. Both Git identities matched the project alias and GitHub noreply address on every branch commit. These counts precede the R3 documentation commit. Repeat both scans on the final tip before push.
+The [PR #4](https://github.com/PicciHud/prezzicarburante/pull/4) handoff at `c398289` recorded no findings with Gitleaks 8.30.1 across the 22 commits in `e4d5491..d3181a0` and 202 commits across local refs before the merge. Author and committer checks passed for those 22 commits. After the merge, the checks for secrets covered 23 commits in `e4d5491..f19414b` and 203 commits across local refs, again with no findings. These historical scans predate PRs #5 and #6. They were not rerun during documentation consolidation.
 
 Through `00d76ad`, Gitleaks 8.30.1 reported no findings in the 11 commits in `0489556..00d76ad` or in all 179 commits reachable from local refs before PR #3 merged. The binary matched the published SHA-256 checksum. Author and committer checks passed for the project alias and GitHub noreply address. The scan preceded merge commit `e4d5491`.
 
@@ -240,10 +242,10 @@ Through `9b856bf`, Gitleaks 8.30.1 reported no findings in the diffs of all 167 
 
 On 12 December 2026, Gitleaks 8.30.1 reported no findings in the diffs of all 99 commits reachable from local refs through `f19a1cc`, including the merge. That revision anonymized public device reports and documented the GitHub noreply identity check. Earlier commits retain their original metadata and content.
 
-To repeat the check locally with the default rules and redacted output, run from the repository root with Gitleaks installed.
+To repeat the PR #4 merge scan and separately scan all current local refs with redacted output, run from the repository root with Gitleaks installed.
 
 ```sh
-gitleaks git --log-opts="main..codex/ui-redesign --full-history --diff-merges=first-parent" --ignore-gitleaks-allow --redact=100 .
+gitleaks git --log-opts="e4d5491..f19414b --full-history --diff-merges=first-parent" --ignore-gitleaks-allow --redact=100 .
 gitleaks git --log-opts="--all --full-history --diff-merges=first-parent" --ignore-gitleaks-allow --redact=100 .
 ```
 
@@ -602,8 +604,8 @@ If Android cannot find the target app but the test APK is present, repeat only `
 
 1. Use a public municipality with several results. Reset the map notice in Settings. Open a row in List, tap “Mappa” and decline the notice. Expect the same list without the detail sheet. Opening “Mappa” directly should have no pending selection.
 2. Repeat through the detail sheet and accept. Choose a station near the edge of the results. Check that the selected ring is centred in the map space above the matching sheet. Verify the selected price and compact credits. Pan with the sheet open and check that the camera stays where released. Compare its offers with the search filters. Check an overlapping station if available. Use Back with the sheet open and verify the [highlighted row](#map-to-list-device-checks).
-3. Close the sheet and move the map. The sheet should stay closed. Open the tab directly and check that all stations fit around the municipality centre with no selection. Pan and zoom, then use the target to restore the original municipality view. Repeat with a station sheet open and after entry from List. Check rotation and a background round trip after selection. Try the button after “Carica dettaglio completo” fails offline, then reconnect and retry map startup. Check “Indicazioni” separately.
-4. If comfortable sharing the area with the provider, repeat for nearby results ordered by distance and for a restored search. On direct entry with an active search, check the centred blue point or ring. Pan and change zoom, then tap the lower-right target button with and without a station sheet. Verify the original search point returns to the visible centre at the initial search zoom without a new location request. Repeat after entering from a station detail and with a chooser open. Check that the restored search has no blue reference or button. Check both themes and large text. Share only anonymized outcomes.
+3. Close the sheet and move the map. The sheet should stay closed. Select a different station. Pan, zoom and rotate, then use the target. Expect the original List station at the initial zoom with north up. Leave Map and reopen the tab directly. Expect all stations to fit with no selection. Repeat the gestures and verify that the target now returns to the municipal fit. Check rotation and a background round trip. Try the map action after “Carica dettaglio completo” fails offline, then reconnect and retry map startup. Check “Indicazioni” separately.
+4. If comfortable sharing the area with the provider, repeat for nearby results ordered by distance. On direct entry, the target should return to the original blue point or ring without a new location request. Check with an open card and with a chooser. On entry from List, expect the original station instead. A restored nearby search has no blue reference. Check that the target is absent on direct entry and available when opening a station from List. Check both themes and large text. Share only anonymized outcomes.
 
 ### Map to List device checks
 

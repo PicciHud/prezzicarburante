@@ -243,4 +243,11 @@ The owner confirmed both themes and the [license link](NOTES.md#app-information)
 
 For both search modes, check that the controls remain readable with larger text, both prices fit when available and “Ultima ricerca” stays distinct from the station communication time. In the debug build, rotate with both map information rows expanded. Check offline licenses before acceptance and revoke both session and remembered access with “Mappa online” collapsed. The next visit with usable results should ask for confirmation again.
 
+For the debug map, check the following on a device.
+
+1. Pan station dots behind the summary, credits, legend, target and open sheet. Tap just outside each panel. Only exposed dots should appear in the chooser. Tap a visible price to confirm it still opens its station.
+2. Zoom manually, then resize the same live view in multi-window. A chooser should close. A single station card should stay selected, with the zoom preserved and the margins updated. Repeat after entering from a List detail. A recreated preview starts a fresh fit.
+3. Pan, zoom and rotate, then use the target. Verify north up and the initial zoom. After entry from List, close the card or select another station and check that the target still returns to the original station. After direct tab entry, check the municipal fit or nearby origin instead. Repeat with [restored results](NOTES.md#list-to-map-device-checks).
+4. Open full details from both List and Map. Swipe repeatedly at each end of the offers. Check that the header stays visible and the sheet does not flicker. With large text and a long station name in landscape, verify that the last offer and “Riduci” are reachable.
+
 Test light and dark themes, portrait and landscape orientations, small screens, insets and edge-to-edge display, gesture navigation, keyboard handling, Back button behavior, preservation of list position and state, screen rotation, and denied location permission.
