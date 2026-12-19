@@ -169,6 +169,8 @@ The highlight follows the station when sorting nearby results. It lasts for the 
 
 **Map references.** Opening the tab directly fits all eligible stations with usable positions and any reference. References never affect counts or prices. A map requires usable station results.
 
+Both search modes restore north up when the lower-right target is tapped. The user can rotate the map again immediately.
+
 - **Nearby.** A blue dot marks the precise position used for the search. A hollow blue ring marks an approximate fix. Neither tracks movement. A round target button at the bottom right returns to the search position and restores the zoom calculated for the initial fit, even after manual zooming. It sits above an open sheet. Its accessibility label distinguishes approximate fixes. No position legend appears above the live map. It closes a multi-station chooser. It does not update the position or repeat the search. A restored search has no saved position or button.
 - **Municipality.** When available, the [indicative centre](DATA_SOURCES.md#map-reference-points) is the centre of the initial view. It has no marker or legend and reserves no space among price labels. The lower-right target button restores the ordinary municipal centre and zoom, even after opening a station from List. If the indicative centre is unavailable, the button restores the fitted station bounds centre. As in nearby search, the target respects the open station sheet and closes a chooser.
 

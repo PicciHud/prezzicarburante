@@ -169,7 +169,12 @@ internal class MapPriceOverlay(
                 CameraUpdateFactory.newLatLngPadding(target, 0.0, top, 0.0, bottom)
             } else {
                 CameraUpdateFactory.newCameraPosition(
-                    CameraPosition.Builder().target(target).zoom(zoom).padding(0.0, top, 0.0, bottom).build(),
+                    CameraPosition.Builder()
+                        .target(target)
+                        .zoom(zoom)
+                        .bearing(0.0)
+                        .padding(0.0, top, 0.0, bottom)
+                        .build(),
                 )
             }
         }

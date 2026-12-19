@@ -2,9 +2,11 @@
 
 ## Current handoff
 
-**Eni alias.** At `7bc3869` the owner reported that “AgipEni” lacked the Eni logo on the phone. The shared lookup now accepts that exact alias alongside “Agip Eni” and “Eni”. Verify both fresh and restored rows and the selected marker. The stored brand and displayed title are unchanged.
+**Debug map recentring.** In both nearby and municipal searches, rotate and zoom, then tap the lower-right target. Check north up, the original centre and zoom, then rotate freely again. Repeat with a station sheet open and check that the station stays selected. Build, tests, lint and device checks are pending. The next proposed step is a preview of map price colours in details opened from the map.
 
-**Second logo group.** The owner approved Eni on anthracite, the isolated Giap emblem, Vega and Costantin. See [sources and the Costantin provenance caveat](DATA_SOURCES.md#station-brand-logos). All eight credits are packaged in `station-logos.txt`. A visible credits section is the next requested step. Check both palettes and device colours in the list, detail, map sheets and selected marker, including switching from Eni to a white tile. Build, tests, lint and device checks are pending.
+**Eni alias.** At `7bc3869` the owner reported that “AgipEni” lacked the Eni logo on the phone. The shared lookup now accepts that exact alias alongside “Agip Eni” and “Eni”. At `cf1d79a` the owner confirmed the Eni logo on the phone. Separate checks of fresh and restored rows and the selected marker remain unconfirmed. The stored brand and displayed title are unchanged.
+
+**Second logo group.** The owner approved Eni on anthracite, the isolated Giap emblem, Vega and Costantin. See [sources and the Costantin provenance caveat](DATA_SOURCES.md#station-brand-logos). All eight credits are packaged in `station-logos.txt`. A visible credits section remains pending. Check both palettes and device colours in the list, detail, map sheets and selected marker, including switching from Eni to a white tile. Build, tests, lint and device checks are pending.
 
 **Selected marker logo (debug).** The owner chose option A. Only the selected label may show a local brand logo. Multi-marker logo placement is deferred. The offline `:app:checkMapSearchResults` checks now cover logo selection, clearing, generic brands, width, collisions and taps. At `fd98789` the owner reported successful checks and phone behaviour. Check selection changes, the minimum star, narrow windows, large text, the nearby reference, label edges, pan and zoom. Confirm that tapping the logo closes the card and that ordinary labels stay compact.
 
