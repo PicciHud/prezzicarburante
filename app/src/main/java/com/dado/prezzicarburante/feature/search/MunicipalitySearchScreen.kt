@@ -47,6 +47,8 @@ import kotlinx.coroutines.flow.first
 internal val italianDateTimeFormat: DateTimeFormatter =
     DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.ITALY).withZone(ZoneId.of("Europe/Rome"))
 
+private enum class MunicipalityView { Results, Edit, Form }
+
 @Composable
 internal fun MunicipalitySearchScreen(
     viewModel: MunicipalitySearchViewModel,
@@ -58,9 +60,9 @@ internal fun MunicipalitySearchScreen(
 ) {
     val form by viewModel.state.collectAsState()
     val focus = LocalFocusManager.current
-    var editing by rememberSaveable { mutableStateOf(false) }
+    var view by rememberSaveable { mutableStateOf(MunicipalityView.Results) }
     val submit = {
-        editing = false
+        view = MunicipalityView.Results
         focus.clearFocus()
         clearSelection()
         viewModel.search()
@@ -97,15 +99,22 @@ internal fun MunicipalitySearchScreen(
     val retry = form.status == SearchStatus.NetworkError || form.status == SearchStatus.InvalidResponse ||
         form.status == SearchStatus.BoundaryError
     val stations = form.stations.takeUnless { form.status == SearchStatus.Loading }
-    BackHandler(enabled = editing && stations != null && detail == null) { editing = false }
-    if (stations != null && (!editing || selectedIndex != null)) {
-        if (selectedIndex != null) LaunchedEffect(selection) { editing = false }
+    val showingResults = stations != null && (view == MunicipalityView.Results || selectedIndex != null)
+    fun showForm(destination: MunicipalityView) {
+        clearSelection()
+        formState.requestScrollToItem(0)
+        view = destination
+    }
+    // Back from results must not create a loop with Back from an explicit edit.
+    BackHandler(enabled = detail == null && (showingResults || (view == MunicipalityView.Edit && stations != null))) {
+        if (showingResults) showForm(MunicipalityView.Form) else view = MunicipalityView.Results
+    }
+    if (stations != null && showingResults) {
+        if (selectedIndex != null) LaunchedEffect(selection) { view = MunicipalityView.Results }
         SearchResultsList(selection, selectedIndex, stations.size) {
             item {
                 SearchResultsHeader(form.town, municipalityHint(form), stations.size, form.fuel, form.mode) {
-                    clearSelection()
-                    formState.requestScrollToItem(0)
-                    editing = true
+                    showForm(MunicipalityView.Edit)
                 }
             }
             municipalityStatus(form)
@@ -160,7 +169,7 @@ internal fun MunicipalitySearchScreen(
                     headlineContent = { Text(place.officialName) },
                     supportingContent = { Text(stringResource(R.string.search_area, place.displayProvince, place.displayRegion)) },
                     modifier = Modifier.clickable {
-                        editing = true
+                        view = MunicipalityView.Edit
                         viewModel.selectMunicipality(place.istatCode)
                         focus.clearFocus()
                     },
@@ -172,11 +181,11 @@ internal fun MunicipalitySearchScreen(
             SearchFilters(
                 form.fuel, form.mode,
                 onFuelChange = {
-                    editing = true
+                    view = MunicipalityView.Edit
                     viewModel.changeFuel(it)
                 },
                 onModeChange = {
-                    editing = true
+                    view = MunicipalityView.Edit
                     viewModel.changeMode(it)
                 },
             )
