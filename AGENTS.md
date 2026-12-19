@@ -10,6 +10,8 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
+The owner kept the white adaptive launcher background at `e99a830`. Both search forms now reuse the original fuel and service icons. Check narrow widths, larger text and both palettes on a device. Build, tests and lint are pending.
+
 The owner reported success at `15522bb` for the adaptive and monochrome launcher icon. The [TV banner](docs/NOTES.md#current-handoff) uses a rounded-square logo. Keep TV support separate. The launcher mask remains system-controlled. Banner build, lint and tests are pending.
 
 ### Previous redesign review

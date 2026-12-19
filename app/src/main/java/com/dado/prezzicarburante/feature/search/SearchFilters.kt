@@ -169,7 +169,8 @@ private fun SearchPair(
     second: @Composable (Modifier) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth < 300.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) {
+        // Leave 94 dp for each value after padding, gaps, leading icon and arrow at normal text scale.
+        if (maxWidth < 328.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 first(Modifier.fillMaxWidth())
                 second(Modifier.fillMaxWidth())
@@ -195,6 +196,7 @@ internal fun SearchFilters(
             FilterPicker(
                 R.string.search_fuel_label, R.string.search_fuel, fuel, SearchFuel.entries,
                 { stringResource(it.label) }, onFuelChange, modifier, showCaption = true,
+                icon = R.drawable.ic_search_fuel,
             )
         },
         second = { modifier ->
@@ -202,6 +204,7 @@ internal fun SearchFilters(
                 R.string.settings_mode, R.string.search_mode, mode, ServiceMode.entries,
                 { serviceLabel(it) },
                 onModeChange, modifier, showCaption = true,
+                icon = R.drawable.ic_search_service,
             )
         },
     )

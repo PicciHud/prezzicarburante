@@ -2,6 +2,8 @@
 
 ## Current handoff
 
+**Search filters.** Both forms reuse the 20 dp drop and car from `e4d5491` before the selected values. With 328 dp of available width, the 8 dp gap leaves two 160 dp buttons. Each reserves 66 dp for padding, spacing and icons. Below that threshold or its scaled equivalent, the controls stack. Check all four fuels and three service choices, including “Self + Servito”, with large text and both palettes. Build, tests and lint are pending. The owner kept the existing white adaptive launcher background.
+
 **TV banner.** The owner chose banner integration only. The application references a [320 × 180 xhdpi PNG](../app/src/main/res/drawable-xhdpi/tv_banner.png) with the approved SVG on a white rounded square and the app name in Inter Variable. The manifest retains the phone launcher entry. TV discovery and remote navigation require separate review. Build, tests and lint are pending.
 
 **Launcher icon.** After PR #4 merged at `f19414b`, the owner approved the circular, rounded-square and monochrome previews and reported success at `15522bb` without a separate lint breakdown. The [adaptive icon](../app/src/main/res/mipmap-anydpi/ic_launcher.xml) centres the 60 dp tall artwork inside the 66 dp safe circle. The owner prefers a rounded square. [Android controls the outer mask](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive). The launcher and search header are unchanged in the banner step.
