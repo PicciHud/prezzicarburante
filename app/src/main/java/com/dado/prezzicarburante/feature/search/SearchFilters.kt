@@ -2,10 +2,14 @@ package com.dado.prezzicarburante.feature.search
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -35,23 +39,87 @@ internal fun SearchHeader() {
 }
 
 @Composable
-internal fun SearchPair(
+internal fun SearchModeSelector(
+    nearby: Boolean,
+    onSwitch: () -> Unit,
+    nearbyEnabled: Boolean = true,
+) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(
+            stringResource(R.string.search_where), Modifier.semantics { heading() },
+            style = MaterialTheme.typography.headlineLarge.copy(lineBreak = LineBreak.Heading),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Row(
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SearchModeTile(
+                R.string.search_by_town, R.drawable.ic_search_town, selected = !nearby,
+                shape = MaterialTheme.shapes.extraLarge.copy(bottomEnd = CornerSize(8.dp)),
+                modifier = Modifier.weight(1f), onSwitch = onSwitch,
+            )
+            SearchModeTile(
+                R.string.nearby_action, R.drawable.ic_search_target, selected = nearby,
+                shape = MaterialTheme.shapes.extraLarge.copy(bottomStart = CornerSize(8.dp)),
+                modifier = Modifier.weight(1f), enabled = nearbyEnabled, onSwitch = onSwitch,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchModeTile(
+    title: Int,
+    icon: Int,
+    selected: Boolean,
+    shape: Shape,
+    modifier: Modifier,
+    enabled: Boolean = true,
+    onSwitch: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxHeight(),
+        shape = shape,
+        color = if (selected) colors.primary else colors.surfaceContainerHigh,
+        contentColor = when {
+            selected -> colors.onPrimary
+            enabled -> colors.onSurface
+            else -> colors.onSurface.copy(alpha = 0.38f)
+        },
+    ) {
+        Column(
+            Modifier.fillMaxWidth().selectable(
+                selected = selected, enabled = enabled, role = Role.RadioButton,
+                onClick = { if (!selected) onSwitch() },
+            ).heightIn(min = 104.dp).padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(32.dp))
+                if (selected) {
+                    Icon(painterResource(R.drawable.ic_settings_check), contentDescription = null)
+                }
+            }
+            Text(stringResource(title), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+@Composable
+private fun SearchPair(
     first: @Composable (Modifier) -> Unit,
     second: @Composable (Modifier) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // Reserve room for the longest filter label and both icons at the current text scale.
-        if (maxWidth < 328.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (maxWidth < 300.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 first(Modifier.fillMaxWidth())
                 second(Modifier.fillMaxWidth())
             }
         } else {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 first(Modifier.weight(1f))
                 second(Modifier.weight(1f))
             }
@@ -69,88 +137,67 @@ internal fun SearchFilters(
     SearchPair(
         first = { modifier ->
             FilterPicker(
-                R.string.search_fuel, R.drawable.ic_search_fuel, fuel, SearchFuel.entries,
-                { stringResource(it.label) }, onFuelChange, modifier,
+                R.string.search_fuel, fuel, SearchFuel.entries,
+                { stringResource(it.label) }, onFuelChange, modifier, caption = R.string.search_fuel_label,
             )
         },
         second = { modifier ->
             FilterPicker(
-                R.string.search_mode, R.drawable.ic_search_service, mode, ServiceMode.entries,
+                R.string.search_mode, mode, ServiceMode.entries,
                 { stringResource(if (it == ServiceMode.Both) R.string.search_mode_both else it.label) },
-                onModeChange, modifier,
+                onModeChange, modifier, caption = R.string.settings_mode,
             )
         },
     )
 }
 
 @Composable
-internal fun SearchControl(
-    text: String,
-    icon: Int,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    dropdownDescription: String? = null,
-    onClick: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = modifier.semantics { role = Role.Button },
-        onClick = onClick,
-        enabled = enabled,
-        shape = MaterialTheme.shapes.large,
-        color = colors.surfaceContainerHigh,
-        contentColor = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = 0.38f),
-        shadowElevation = 1.dp,
-    ) {
-        SearchControlRow(icon, enabled, dropdown = dropdownDescription != null) {
-            val label = if (dropdownDescription == null) Modifier
-                else Modifier.clearAndSetSemantics { contentDescription = dropdownDescription }
-            Text(text, label, style = MaterialTheme.typography.labelLarge)
-        }
-    }
-}
-
-@Composable
-internal fun SearchControlRow(
-    icon: Int,
-    enabled: Boolean,
-    dropdown: Boolean = false,
-    content: @Composable () -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = searchControlHeight)
-            .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp),
-            tint = if (enabled) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-        )
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { content() }
-        if (dropdown) {
-            Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, modifier = Modifier.size(18.dp))
-        }
-    }
-}
-
-@Composable
 internal fun <T> FilterPicker(
     title: Int,
-    icon: Int,
     selected: T,
     options: List<T>,
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    caption: Int? = null,
     showTitle: Boolean = false,
+    icon: Int? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val value = label(selected)
     val description = stringResource(title, value)
-    Box(modifier) {
-        SearchControl(if (showTitle) description else value, icon, dropdownDescription = description) {
-            expanded = true
+    val colors = MaterialTheme.colorScheme
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (caption != null) {
+            // The button already announces the field name and the current value together.
+            Text(
+                stringResource(caption), Modifier.clearAndSetSemantics { },
+                style = MaterialTheme.typography.labelLarge, color = colors.onSurface,
+            )
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
+            onClick = { expanded = true },
+            shape = MaterialTheme.shapes.large,
+            color = colors.surfaceContainerHigh,
+            contentColor = colors.onSurface,
+        ) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = searchControlHeight)
+                    .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (icon != null) {
+                    Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
+                }
+                Text(
+                    if (showTitle) description else value,
+                    Modifier.weight(1f).clearAndSetSemantics { contentDescription = description },
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, modifier = Modifier.size(18.dp))
+            }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
@@ -170,9 +217,9 @@ internal fun <T> FilterPicker(
 }
 
 @Composable
-internal fun SearchButton(label: Int, enabled: Boolean, onClick: () -> Unit) {
+internal fun SearchButton(label: String, enabled: Boolean, onClick: () -> Unit) {
     Button(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = searchControlHeight), enabled = enabled) {
-        Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
+        Text(label, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
     }
 }
 

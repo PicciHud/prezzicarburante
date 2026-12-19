@@ -11,7 +11,7 @@
     <string name="about_prices">Prezzi e impianti</string>
     <string name="about_mimit_short" translatable="false">MIMIT</string>
     <string name="about_search_privacy">Privacy delle ricerche</string>
-    <string name="about_search_data">I suggerimenti dei comuni funzionano offline. Quando avvii la ricerca per comune, l’app invia al MIMIT la località selezionata e i filtri.\n\nCon «Cerca vicino a me», il MIMIT riceve i filtri e le aree da consultare, da cui può dedurre la zona in cui ti trovi. Le coordinate e il raggio restano sul telefono.\n\nL’app invia al MIMIT l’identificativo dell’impianto solo quando richiedi il dettaglio completo o riprovi a caricarlo.</string>
+    <string name="about_search_data">I suggerimenti dei comuni funzionano offline. Quando avvii la ricerca per comune, l’app invia al MIMIT la località selezionata e i filtri.\n\nQuando avvii una ricerca nelle vicinanze, il MIMIT riceve i filtri e le aree da consultare, da cui può dedurre la zona in cui ti trovi. Le coordinate e il raggio restano sul telefono.\n\nL’app invia al MIMIT l’identificativo dell’impianto solo quando richiedi il dettaglio completo o riprovi a caricarlo.</string>
     <string name="about_mimit">Prezzi e anagrafiche degli impianti provengono da Osservaprezzi carburanti del Ministero delle Imprese e del Made in Italy (MIMIT). L’app usa anche i registri MIMIT di regioni, province e comuni.</string>
     <string name="about_open_data">Dati aperti MIMIT</string>
     <string name="about_iodl" translatable="false">IODL 2.0</string>

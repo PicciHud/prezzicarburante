@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -95,23 +96,20 @@ internal fun MunicipalitySearchScreen(
     ) {
         item { SearchHeader() }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SearchPair(
-                    first = { modifier ->
-                        MunicipalityField(form, viewModel::changeTown, { focus.clearFocus() }, modifier)
-                    },
-                    second = { modifier ->
-                        SearchControl(
-                            stringResource(R.string.nearby_action), R.drawable.ic_search_target, modifier,
-                            enabled = form.status != SearchStatus.Loading,
-                        ) {
-                            focus.clearFocus()
-                            nearby.open(form)
-                        }
-                    },
-                )
+            SearchModeSelector(
+                nearby = false,
+                nearbyEnabled = form.status != SearchStatus.Loading,
+                onSwitch = {
+                    focus.clearFocus()
+                    nearby.open(form)
+                },
+            )
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MunicipalityField(form, viewModel::changeTown, { focus.clearFocus() })
                 Text(
-                    municipalityHint(form), modifier = Modifier.padding(horizontal = 12.dp),
+                    municipalityHint(form),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -120,6 +118,7 @@ internal fun MunicipalitySearchScreen(
             if (matches.isEmpty()) item { StatusText(R.string.search_town_no_match) }
             items(matches, key = { it.istatCode }) { place ->
                 ListItem(
+                    leadingContent = { Icon(painterResource(R.drawable.ic_search_back), contentDescription = null) },
                     headlineContent = { Text(place.officialName) },
                     supportingContent = { Text(stringResource(R.string.search_area, place.displayProvince, place.displayRegion)) },
                     modifier = Modifier.clickable {
@@ -137,7 +136,7 @@ internal fun MunicipalitySearchScreen(
             val retry = form.status == SearchStatus.NetworkError || form.status == SearchStatus.InvalidResponse ||
                 form.status == SearchStatus.BoundaryError
             SearchButton(
-                if (retry) R.string.search_retry else R.string.search_submit,
+                stringResource(if (retry) R.string.search_retry else R.string.search_submit),
                 enabled = form.canSearch && form.status != SearchStatus.Loading,
                 onClick = submit,
             )
@@ -224,7 +223,6 @@ private fun MunicipalityField(
     form: SearchForm,
     onTownChange: (String) -> Unit,
     onDone: () -> Unit,
-    modifier: Modifier,
 ) {
     val title = stringResource(R.string.search_town)
     val enabled = !form.catalogueUnavailable
@@ -232,14 +230,13 @@ private fun MunicipalityField(
     val focused by interactions.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier,
+        modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = colors.surfaceContainerHigh,
         contentColor = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = 0.38f),
-        shadowElevation = 1.dp,
         border = if (focused) BorderStroke(2.dp, colors.primary) else null,
     ) {
-        val style = MaterialTheme.typography.labelLarge
+        val style = MaterialTheme.typography.titleMedium
         BasicTextField(
             value = form.town,
             onValueChange = onTownChange,
@@ -252,8 +249,17 @@ private fun MunicipalityField(
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onDone() }),
             decorationBox = { input ->
-                SearchControlRow(R.drawable.ic_search_town, enabled) {
-                    if (form.town.isEmpty()) Text(title, Modifier.clearAndSetSemantics { }, style = style)
+                Box(
+                    Modifier.fillMaxWidth().heightIn(min = searchControlHeight)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (form.town.isEmpty()) {
+                        Text(
+                            title, Modifier.clearAndSetSemantics { }, style = style,
+                            color = if (enabled) colors.onSurfaceVariant else LocalContentColor.current,
+                        )
+                    }
                     input()
                 }
             },

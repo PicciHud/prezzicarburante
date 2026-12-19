@@ -1,6 +1,7 @@
 package com.dado.prezzicarburante.feature.search
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -53,27 +54,27 @@ internal fun NearbySearchScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { SearchHeader() }
+        item { SearchModeSelector(nearby = true, onSwitch = viewModel::leave) }
         item {
-            SearchPair(
-                first = { modifier ->
-                    SearchControl(
-                        stringResource(R.string.search_by_town), R.drawable.ic_search_back, modifier,
-                        onClick = viewModel::leave,
-                    )
-                },
-                second = { modifier ->
-                    FilterPicker(
-                        R.string.nearby_radius, R.drawable.ic_search_target, form.radiusKm, nearbyRadiiKm.toList(),
-                        { stringResource(R.string.nearby_radius_km, it) }, viewModel::changeRadius, modifier,
-                    )
-                },
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterPicker(
+                    R.string.nearby_radius, form.radiusKm, nearbyRadiiKm.toList(),
+                    { stringResource(R.string.nearby_radius_km, it) }, viewModel::changeRadius,
+                )
+                Text(
+                    stringResource(R.string.nearby_radius_hint),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         item {
             SearchFilters(form.fuel, form.mode, viewModel::changeFuel, viewModel::changeMode)
         }
         item {
-            SearchButton(R.string.nearby_submit, enabled = !form.busy, onClick = onSearch)
+            SearchButton(
+                stringResource(R.string.nearby_submit, form.radiusKm),
+                enabled = !form.busy, onClick = onSearch,
+            )
         }
         form.approximateAgeSeconds?.let { age ->
             item { Text(stringResource(R.string.nearby_approximate_age, age / 60, age % 60)) }
@@ -105,8 +106,9 @@ internal fun NearbySearchScreen(
             if (stations.isNotEmpty()) {
                 item {
                     FilterPicker(
-                        R.string.nearby_sort, R.drawable.ic_search_sort, form.sort, NearbySort.entries,
+                        R.string.nearby_sort, form.sort, NearbySort.entries,
                         { stringResource(it.label) }, viewModel::changeSort, showTitle = true,
+                        icon = R.drawable.ic_search_sort,
                     )
                 }
             }

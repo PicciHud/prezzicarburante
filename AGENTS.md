@@ -10,7 +10,7 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
-At `02a67d1` the owner reported a passing build, tests and correct phone behaviour for Material You and the Settings sheets. Step 2 updates the shared search header and bottom navigation while preserving the approved logo and destinations. Await [owner checks](docs/NOTES.md#current-handoff) and “avanti” before changing the search forms.
+At `02a67d1` the owner reported a passing build, tests and correct phone behaviour for Material You and the Settings sheets. At `24de78e` the owner reported the same for the shared header and bottom navigation. Step 3 updates the [search forms](docs/SPEC.md#list-home-screen). Await [owner checks](docs/NOTES.md#current-handoff) and “avanti” before adding search filter sheets. Keep the approved logo and address the map last.
 
 The owner merged `feature/android-bootstrap` at `7ce4e44` and `feature/map` at `0489556` into `main`. Both feature branches were removed locally and on GitHub. The merged tree matches the tested `9b856bf` tree. MapLibre remains debug-only.
 
@@ -100,7 +100,7 @@ Use manual constructor injection with the existing ViewModel factory and manual 
 - Before committing, verify that both Git author and committer use the public project account alias and its GitHub noreply address. Never print personal identity values. If the identity check fails, stop before committing and report the issue without exposing the values.
 
 - Collect only the data that is necessary. No accounts, telemetry, or analytics.
-- Request `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` together only when the user submits “Cerca vicino a me”. Respect the granted precision. With precise permission, use GPS, fused and network for a new fix measured since lookup start, with a 30-second deadline. With approximate permission, explain the tradeoff and accept fused or network fixes at most ten minutes old. If no eligible last known fix exists, wait up to six seconds for an eligible update. Stop listening on selection, cancellation or timeout. Never access location in the background. If permission is denied, municipality search must continue to work normally.
+- Request `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` together only when the user submits “Cerca entro … km”. Respect the granted precision. With precise permission, use GPS, fused and network for a new fix measured since lookup start, with a 30-second deadline. With approximate permission, explain the tradeoff and accept fused or network fixes at most ten minutes old. If no eligible last known fix exists, wait up to six seconds for an eligible update. Stop listening on selection, cancellation or timeout. Never access location in the background. If permission is denied, municipality search must continue to work normally.
 - Keep the user’s coordinates in memory only. Do not persist them in the last search. Never send them off the device. Perform radius filtering locally. If a user-requested feature makes data transmission essential, limit it to the strictly necessary data, document it, and make it transparent.
 - Online maps reveal the displayed area to the provider, even without sending GPS coordinates. Document the provider and its privacy implications (`docs/DATA_SOURCES.md`). Never claim that no location information is communicated.
 - HTTPS only: configure `network_security_config` to disable cleartext traffic. Never disable TLS verification.

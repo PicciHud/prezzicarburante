@@ -10,7 +10,7 @@ Product specification. Development guidelines are defined in `AGENTS.md`, while 
 
 ### Single municipality field
 
-The search form uses one “Cerca comune” field. The app bundles a versioned offline catalogue derived from ISTAT municipality records. Each entry carries its ISTAT code, official name, display province and region, and one or two verified MIMIT region, province and town combinations for submission.
+The search form uses one “Scrivi un comune” field. The app bundles a versioned offline catalogue derived from ISTAT municipality records. Each entry carries its ISTAT code, official name, display province and region, and one or two verified MIMIT region, province and town combinations for submission.
 
 Typing filters the packaged catalogue locally, including on first launch without connectivity. Up to ten suggestions match prefixes of official, Italian or other-language names. Exact matches come first. Matching ignores case, accents and apostrophe style. Each suggestion shows the official spelling, display province and region. Both Castro entries appear with their respective BG · Lombardia and LE · Puglia labels. Selecting an entry identifies the current municipality by its ISTAT code. Editing the text clears the selection. Only an explicit search on a selected entry submits the existing fuel and service-mode filters. Retain the hint about using the parent municipality for a hamlet.
 
@@ -20,7 +20,7 @@ Restore the existing last saved search on launch. Offline, matching municipality
 
 ### Separation of search modes
 
-**Step 3C.2b.** The municipality form offers town, fuel and service mode. “Cerca” uses the selected municipality without a radius. “Vicino a me” opens a separate form without requesting permission, locating the device or starting a search. Back or “Ricerca” returns to the previous form and results.
+**Step 3C.2b.** The municipality form offers town, fuel and service mode. “Cerca prezzi” uses the selected municipality without a radius. “Vicino a me” opens a separate form without requesting permission, locating the device or starting a search. Back or “Comune” returns to the previous form and results.
 
 **Municipality membership, step 3C.2a.** After applying the selected fuel and service filters, keep only stations returned for the selected municipality whose reported point lies inside or exactly on its [ISTAT boundary](DATA_SOURCES.md#municipal-result-filter). Apply no distance tolerance. Exclude outside points and missing or invalid coordinates, including a zero pair. The list, price comparison and debug map use the same eligible stations. A misplaced point can be excluded even if its address is correct. The check cannot recover stations assigned to another town. Nearby search continues across municipal borders.
 
@@ -32,7 +32,7 @@ Filter out stations beyond the municipality boundary silently. Keep the outside 
 
 The nearby form shows fuel, service mode and the preferred radius. Manual fuel and service choices on the municipality form take priority independently. Restored municipality filters alone do not override preferences. Changing a nearby filter clears the nearby results.
 
-Tap “Cerca vicino a me” to submit the displayed filters or retry. Only this action can request foreground location. Android lets the user choose precise or approximate access. If an earlier installation already has approximate access, the first nearby search can offer an upgrade to precise access. On denial or location failure, the screen explains how to retry or return to municipality search.
+Tap “Cerca entro … km” (showing the selected radius) to submit the displayed filters or retry. Only this action can request foreground location. Android lets the user choose precise or approximate access. If an earlier installation already has approximate access, the first nearby search can offer an upgrade to precise access. On denial or location failure, the screen explains how to retry or return to municipality search.
 
 With precise permission, each tap starts a new lookup. The app accepts only positions measured since the lookup began and waits up to 30 seconds.
 
@@ -42,7 +42,7 @@ If location is disabled or no eligible position is available, the app invites th
 
 “Ricerca della posizione…” indicates location acquisition. Once a position is selected, “Ricerca in corso…” covers area selection, MIMIT requests and local filtering. The [device timing check](NOTES.md) uses this transition to distinguish the two stages.
 
-The list shows straight-line distances from the estimated position rounded to tenths of a kilometre and initially orders stations by lowest matching price. Tapping a station opens its detail. Partial coverage displays a warning alongside any available results, even when there are zero matches. If no area responds successfully or the search disk intersects no areas, the app offers a retry. The Sardinia warning below takes precedence. The ordinary empty message requires complete area responses. Back or “Ricerca” returns to the previous municipality form and results. [Coverage design and validation plan](DATA_SOURCES.md#proposed-on-device-province-selection)
+The list shows straight-line distances from the estimated position rounded to tenths of a kilometre and initially orders stations by lowest matching price. Tapping a station opens its detail. Partial coverage displays a warning alongside any available results, even when there are zero matches. If no area responds successfully or the search disk intersects no areas, the app offers a retry. The Sardinia warning below takes precedence. The ordinary empty message requires complete area responses. Back or “Comune” returns to the previous municipality form and results. [Coverage design and validation plan](DATA_SOURCES.md#proposed-on-device-province-selection)
 
 For Sardinia, the approved behaviour is one regional request for the selected fuel whenever the search disk touches the island’s administrative region. If the request fails or the response exceeds 4 MiB, show “Copertura della Sardegna non disponibile”, including when other areas return zero matches. [Sardinia coverage policy](DATA_SOURCES.md#approved-sardinia-coverage-policy)
 
@@ -52,7 +52,7 @@ Room keeps one complete search across both modes, including a successful empty r
 
 The nearby list shows the acquisition time after a successful save. Returning to the previous municipality list then shows its results without a saved label. A failed write keeps the nearby results on screen and reports the error.
 
-After the startup [settings check](#settings), a saved nearby search opens “Vicino a me” with the original fuel, service mode, radius, stations, offers and distances. “Ultima ricerca” shows the original date and time, including for a saved empty result. When stations are present, a notice explains that the estimated distances refer to the saved search and the user may have moved. The app stores no device coordinates. Restoration works offline without requesting permission, starting location acquisition or contacting MIMIT. A new search requires an explicit action. Back or “Ricerca” opens the municipality form. [Persistence decisions](DATA_SOURCES.md#approved-extension-to-nearby-searches)
+After the startup [settings check](#settings), a saved nearby search opens “Vicino a me” with the original fuel, service mode, radius, stations, offers and distances. “Ultima ricerca” shows the original date and time, including for a saved empty result. When stations are present, a notice explains that the estimated distances refer to the saved search and the user may have moved. The app stores no device coordinates. Restoration works offline without requesting permission, starting location acquisition or contacting MIMIT. A new search requires an explicit action. Back or “Comune” opens the municipality form. [Persistence decisions](DATA_SOURCES.md#approved-extension-to-nearby-searches)
 
 ## Fuel Types
 
@@ -92,9 +92,11 @@ Cases to handle: missing prices, non-numeric or out-of-range values, duplicates 
 
 ### List (Home Screen)
 
-In “Lista”, a compact scrolling header precedes both search forms. The original logo displayed at 42 dp sits beside the “Prezzi Carburante” heading, which can wrap on narrow screens or with larger text. The municipality form pairs “Cerca comune” with “Vicino a me”. The hint or selected area and any offline suggestions follow the field. The nearby form pairs “Ricerca” and a magnifying glass with the radius selector. “Ricerca” returns to the previous municipality form without submitting a request. The top row and the fuel and service menus share two equal-width columns, aligned icons and a minimum height of 56 dp. Each pair stacks vertically when width or text scale requires it. Menus mark the selected option. Both forms and Settings use “Self + Servito” for the combined service choice. The map retains “Entrambi”.
+In “Lista”, a compact scrolling header precedes both search forms. The original logo displayed at 42 dp sits beside the “Prezzi Carburante” heading, which can wrap on narrow screens or with larger text. Under “Dove vuoi cercare?”, two equal-width tiles show “Comune” and “Vicino a me” with a building and a target. A check marks the active mode. The tiles expose a single selection to accessibility services. Switching modes does not submit a request.
 
-The full-width search button reads “Cerca” or “Cerca vicino a me”. Municipality errors that allow a retry change “Cerca” to “Riprova”. Search privacy information is available in [Settings](#settings). These controls scroll with the results. Petrol is the initial fuel unless a saved preference or restored search supplies another value. After selecting a suggestion, the user submits the search with the search button. The keyboard’s Done action dismisses input. The screen shows progress, an empty result, retryable errors or stations sorted by their lowest available price for the selected fuel, with service modes and prices in EUR/litre or EUR/kg for CNG. Rotation retains the form and search state.
+“Scrivi un comune” spans the available width, followed by a hint or selected area and any offline suggestions. In nearby mode a full-width radius menu appears above “Raggio dalla posizione attuale”. “Carburante” and “Servizio” label the two filter menus. These controls have a minimum height of 56 dp. The filter pair stacks when width or text scale requires it. Menus mark the selected option. Both forms and Settings use “Self + Servito” for the combined service choice. The map retains “Entrambi”.
+
+The full-width search button reads “Cerca prezzi” or “Cerca entro … km”. Municipality errors that allow a retry change “Cerca prezzi” to “Riprova”. Search privacy information is available in [Settings](#settings). These controls scroll with the results. Petrol is the initial fuel unless a saved preference or restored search supplies another value. After selecting a suggestion, the user submits the search with the search button. The keyboard’s Done action dismisses input. The screen shows progress, an empty result, retryable errors or stations sorted by their lowest available price for the selected fuel, with service modes and prices in EUR/litre or EUR/kg for CNG. Rotation retains the form and search state.
 
 The municipality field includes the hint “Per una frazione, inserisci il comune di appartenenza.”
 
