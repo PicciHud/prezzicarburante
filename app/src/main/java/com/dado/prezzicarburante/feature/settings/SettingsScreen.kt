@@ -87,20 +87,23 @@ internal fun SettingsScreen(
                     settings.theme, settings.useDeviceColors, deviceColorsAvailable, state.writeErrors,
                     viewModel::changeTheme, viewModel::changeDeviceColors,
                 )
-                SettingsGroup(R.string.settings_search) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        stringResource(R.string.settings_search), Modifier.padding(bottom = 6.dp).semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge,
+                    )
                     PreferenceRow(
                         R.string.settings_radius, R.drawable.ic_search_target, settings.radiusKm, nearbyRadiiKm.toList(),
                         SettingsField.Radius in state.writeErrors,
                         { stringResource(R.string.nearby_radius_km, it) }, viewModel::changeRadius,
+                        first = true,
                     )
-                    SettingsDivider()
                     PreferenceRow(
                         R.string.settings_fuel, R.drawable.ic_search_fuel, settings.fuel, PreferredFuel.entries,
                         SettingsField.Fuel in state.writeErrors, { fuel ->
                             stringResource(SearchFuel.entries.single { it.portalId == fuel.portalId }.label)
                         }, viewModel::changeFuel,
                     )
-                    SettingsDivider()
                     val lpg = settings.fuel == PreferredFuel.Lpg
                     val field = if (lpg) SettingsField.LpgMode else SettingsField.Mode
                     key(field) {
@@ -117,6 +120,7 @@ internal fun SettingsScreen(
                                 })
                             },
                             if (lpg) viewModel::changeLpgMode else viewModel::changeMode,
+                            last = true,
                         )
                     }
                 }
@@ -156,12 +160,7 @@ private fun AppearanceSettings(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Surface(
-                        shape = MaterialTheme.shapes.medium,
-                        color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer,
-                    ) {
-                        Icon(painterResource(R.drawable.ic_settings_palette), null, Modifier.size(34.dp).padding(7.dp))
-                    }
+                    PreferenceIcon(R.drawable.ic_settings_palette)
                     Text(
                         stringResource(R.string.settings_device_colors), Modifier.weight(1f),
                         style = MaterialTheme.typography.titleSmall,
@@ -356,6 +355,17 @@ internal fun SettingsChevron(expanded: Boolean) {
 }
 
 @Composable
+private fun PreferenceIcon(icon: Int) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer,
+    ) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(34.dp).padding(7.dp))
+    }
+}
+
+@Composable
 private fun <T> PreferenceRow(
     title: Int,
     icon: Int,
@@ -364,14 +374,32 @@ private fun <T> PreferenceRow(
     writeError: Boolean,
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
+    first: Boolean = false,
+    last: Boolean = false,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    SettingsRow(
-        title, icon, modifier = Modifier.clickable(role = Role.Button) { expanded = true },
-        value = label(selected),
-        supportingContent = { if (writeError) SettingsError(R.string.settings_write_error) },
-        trailing = { SettingsChevron(expanded) },
-    )
+    val colors = MaterialTheme.colorScheme
+    val top = if (first) 24.dp else 6.dp
+    val bottom = if (last) 24.dp else 6.dp
+    Surface(
+        shape = RoundedCornerShape(top, top, bottom, bottom),
+        color = colors.surfaceContainerHigh, contentColor = colors.onSurface,
+    ) {
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { expanded = true }
+                .heightIn(min = 68.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PreferenceIcon(icon)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(title), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                Text(label(selected), style = MaterialTheme.typography.titleMedium)
+                if (writeError) SettingsError(R.string.settings_write_error)
+            }
+            SettingsChevron(expanded)
+        }
+    }
     if (expanded) {
         SelectionSheet(
             title, selected, options, label,

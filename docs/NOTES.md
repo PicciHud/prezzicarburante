@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Settings appearance, variant C.** The status bar follows the surface behind the compact header. The three theme choices reserve room for the check mark and stack when needed. The device colour switch still depends on palette availability. No storage or reset logic changed. Build, tests, lint and device checks are pending. Check all three modes, both palettes, large text, narrow windows, TalkBack, Back and persistence after restarting with a saved search. The old `ic_settings_theme` drawable is retained and may trigger an unused resource warning. Search preferences and information rows are separate follow-ups.
+**Search preferences, variant C.** Radius, fuel and service use grouped rows with tonal icons. The existing selection sheets, write errors, separate LPG mode and reset behaviour remain in place. Build, tests, lint and device checks are pending. Check wrapping, TalkBack and sheet dismissal. Verify that switching between LPG and other fuels restores the right service preference. Use a disposable search for changes that clear saved results. Next, restyle Information and review Settings.
+
+**Settings appearance, variant C.** The owner reported successful checks and phone behaviour at `f49591b` for the compact header, inline theme choices and independent device colour switch. The old `ic_settings_theme` drawable is retained and may trigger an unused resource warning.
 
 **Visual map guide.** The owner reported successful checks and phone behaviour for option A at `8a11cec`. The guide now illustrates the “Mappa” action from List details between “Dettagli” and “Indicazioni”. The owner reported successful checks and phone behaviour at `b871ed3`.
 
