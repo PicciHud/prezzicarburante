@@ -55,6 +55,7 @@ private fun verifyStationCards(provinces: Map<String, List<OspzStation>>) {
         check(displayBrand(generic) == null && stationBrandLogoRes(generic) == null)
     }
     check(displayBrand(" Eni ") == "Eni" && stationBrandLogoRes(" Eni ") == R.drawable.ic_brand_eni)
+    check(stationBrandLogoRes("AgipEni") == R.drawable.ic_brand_eni)
     check(stationBrandLogoRes("AGIP ENI") == R.drawable.ic_brand_eni)
     check(stationBrandLogoRes("Giap") == R.drawable.ic_brand_giap)
     check(stationBrandLogoRes("Vega") == R.drawable.ic_brand_vega)

@@ -12,7 +12,7 @@ The owner approved these Wikimedia Commons files for identification. Except for 
 | Q8 | [Q8_logo.svg](https://commons.wikimedia.org/w/index.php?title=File:Q8_logo.svg&oldid=1120251842) | Kuwait Petroleum International | `9ad536a54d1469a17cb06cab0a4583d69182e8b3009690185055e7c38cc0b7d7` |
 | Esso | [Esso_textlogo.svg](https://commons.wikimedia.org/w/index.php?title=File:Esso_textlogo.svg&oldid=1142159314) | ExxonMobil | `980c40440046cdaa32707a70a3129dfa9fb96dd3061798c8801edc386281f286` |
 | Tamoil | [Tamoil.svg](https://commons.wikimedia.org/w/index.php?title=File:Tamoil.svg&oldid=849150906) | Unknown | `c8a4fb71543ae02573c64319bc6a53f2cd15b7b49bd17ea7d2388fdb4731e6e8` |
-| Agip Eni, Eni | [Eni_wordmark.svg](https://commons.wikimedia.org/w/index.php?title=File:Eni_wordmark.svg&oldid=1235107881) | Eni S.p.A. | `657c0179ae046bb90848f30b5aff9cbe78386170d10b49c37f613e6630feda4b` |
+| Agip Eni, AgipEni, Eni | [Eni_wordmark.svg](https://commons.wikimedia.org/w/index.php?title=File:Eni_wordmark.svg&oldid=1235107881) | Eni S.p.A. | `657c0179ae046bb90848f30b5aff9cbe78386170d10b49c37f613e6630feda4b` |
 | Giap | [Giap_logo.png](https://commons.wikimedia.org/w/index.php?title=File:Giap_logo.png&oldid=1272929945) | Giap – Gestione impianti autonomi petroli S.r.l. | `275be6aad1a73d423e760170ba1b54207d4603c7cf43ce82758d312894314844` |
 | Vega | [Logo_VEGA_Carburanti.png](https://commons.wikimedia.org/w/index.php?title=File:Logo_VEGA_Carburanti.png&oldid=1211205899) | VEGA S.r.l. | `732f1e06219728ba7010ba83008226678fc268c10643e880c3cb2f6da75baf92` |
 | Costantin | [Logo_Costantin.svg](https://commons.wikimedia.org/w/index.php?title=File:Logo_Costantin.svg&oldid=679167639) | Cosbormeca | `967066288609d26a1059f547e5e478575877a5d1b8fd7065cab9c832dfeba4ec` |

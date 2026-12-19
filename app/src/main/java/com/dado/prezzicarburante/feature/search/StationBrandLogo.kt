@@ -22,7 +22,7 @@ internal fun stationBrandLogoRes(brand: String?): Int? = when (brand?.trim()?.lo
     "q8" -> R.drawable.ic_brand_q8
     "esso" -> R.drawable.ic_brand_esso
     "tamoil" -> R.drawable.ic_brand_tamoil
-    "agip eni", "eni" -> R.drawable.ic_brand_eni
+    "agip eni", "agipeni", "eni" -> R.drawable.ic_brand_eni
     "giap" -> R.drawable.ic_brand_giap
     "vega" -> R.drawable.ic_brand_vega
     "costantin" -> R.drawable.ic_brand_costantin
