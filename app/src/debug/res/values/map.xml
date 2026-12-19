@@ -1,6 +1,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="it">
     <string name="nav_map">Mappa</string>
     <string name="map_show_station">Mostra sulla mappa</string>
+    <string name="map_station_details">Dettagli</string>
     <string name="map_selected_station">Selezionato sulla mappa</string>
     <string name="map_preview">Anteprima mappa</string>
     <string name="map_price_title">%1$s · %2$s</string>

@@ -26,6 +26,7 @@ import com.dado.prezzicarburante.data.settings.SettingsDataStore
 import com.dado.prezzicarburante.feature.search.MapListSelection
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
+import com.dado.prezzicarburante.feature.search.StationDetailDialog
 
 internal fun InitializerViewModelFactoryBuilder.addMapModel(app: Context) {
     initializer { MapNoticeViewModel(MapNoticeRepository(SettingsDataStore.open(app))) }
@@ -68,7 +69,23 @@ internal fun createMapTab(models: ViewModelProvider): MapTab? {
             MapScreen(
                 results, townForm.town, mapSearchPending(townForm, nearbyForm), decision, stationId,
                 notice::acceptSession, notice::remember, notice::reset, onExit,
-            ) { selected = it }
+                onDetails = { station ->
+                    if (selected?.stationId == station.id) search.openStation(station)
+                },
+            ) { selection ->
+                selected = selection
+                search.detail.value?.let { state ->
+                    if (selection?.stationId != state.station.id) search.closeStation()
+                }
+            }
+            // Leave the preview and measured card mounted under the modal sheet.
+            val detail by search.detail.collectAsState()
+            detail?.let { state ->
+                StationDetailDialog(
+                    state, search::closeStation, search::loadStationDetail, search::toggleStationOffers,
+                    mapAction = { _, _ -> },
+                )
+            }
         },
         information = {
             val decision by notice.state.collectAsState()

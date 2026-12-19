@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -38,8 +37,8 @@ import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzFuelPrice
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.feature.search.SearchFuel
+import com.dado.prezzicarburante.feature.search.StationActions
 import com.dado.prezzicarburante.feature.search.modeLabel
-import com.dado.prezzicarburante.feature.search.openDirections
 import com.dado.prezzicarburante.feature.search.priceText
 import com.dado.prezzicarburante.feature.search.stationCommunication
 import com.dado.prezzicarburante.feature.search.stationTitle
@@ -51,34 +50,74 @@ internal fun MapStationSheet(
     fuel: SearchFuel,
     scale: MarkerPriceScale,
     onClose: () -> Unit,
+    onDetails: (OspzStation) -> Unit,
     onHeight: (Int) -> Unit,
 ) {
-    val context = LocalContext.current
     MapBottomSheet(onClose, onHeight) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            StationHeading(station, onClose)
-            Spacer(Modifier.height(8.dp))
-            for (offer in station.fuels) {
-                SheetPrice(offer, fuel, scale.style(offer.price?.value))
-                Spacer(Modifier.height(6.dp))
-            }
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            StationSummary(station, fuel, scale, onClose)
             Text(
                 stationCommunication(station), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            station.location?.let { point ->
-                Spacer(Modifier.height(10.dp))
-                Button(
-                    onClick = { openDirections(context, point) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            StationActions(station, R.drawable.ic_directions) { _, modifier ->
+                FilledTonalButton(
+                    onClick = { onDetails(station) }, modifier = modifier,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                 ) {
-                    Icon(painterResource(R.drawable.ic_directions), contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.detail_directions), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.map_station_details))
                 }
             }
-            Spacer(Modifier.height(12.dp))
         }
+    }
+}
+
+@Composable
+private fun StationSummary(station: OspzStation, fuel: SearchFuel, scale: MarkerPriceScale, onClose: () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stack = maxWidth < 320.dp * LocalDensity.current.fontScale.coerceAtLeast(1f) ||
+            station.fuels.any { it.price == null }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                StationHeading(station, Modifier.weight(1f))
+                if (!stack) {
+                    Spacer(Modifier.width(8.dp))
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        for (offer in station.fuels) {
+                            CompactOffer(offer, fuel, scale.style(offer.price?.value))
+                        }
+                    }
+                }
+                IconButton(onClick = onClose) {
+                    Icon(painterResource(R.drawable.ic_sheet_close), stringResource(R.string.detail_close))
+                }
+            }
+            if (stack) {
+                for (offer in station.fuels) {
+                    SheetPrice(offer, fuel, scale.style(offer.price?.value))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactOffer(offer: OspzFuelPrice, fuel: SearchFuel, style: MarkerStyle) {
+    Column(
+        Modifier.semantics(mergeDescendants = true) { },
+        horizontalAlignment = Alignment.End,
+    ) {
+        PriceBadge(offer, fuel, style)
+        Text(
+            stringResource(modeLabel(offer.isSelf)), style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -166,56 +205,56 @@ private fun MapBottomSheet(onClose: () -> Unit, onHeight: (Int) -> Unit, content
 }
 
 @Composable
-private fun StationHeading(station: OspzStation, onClose: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(stationTitle(station), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                if (station.hasBothModes()) {
-                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primary) {
-                        Text(
-                            stringResource(R.string.mode_both), Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
+private fun StationHeading(station: OspzStation, modifier: Modifier) {
+    Column(modifier) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(stationTitle(station), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            if (station.hasBothModes()) {
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primary) {
+                    Text(
+                        stringResource(R.string.mode_both), Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
                 }
             }
-            station.address?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
         }
-        IconButton(onClick = onClose) {
-            Icon(painterResource(R.drawable.ic_sheet_close), contentDescription = stringResource(R.string.detail_close))
+        station.address?.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
 private fun SheetPrice(offer: OspzFuelPrice, fuel: SearchFuel, style: MarkerStyle) {
-    val price = priceText(offer.price, fuel.priceFormat)
     FlowRow(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Surface(
-            shape = MaterialTheme.shapes.medium,
-            color = Color(style.background),
-            contentColor = Color(style.foreground),
-        ) {
-            Text(
-                if (style.isMinimum) stringResource(R.string.map_lowest_price, price) else price,
-                Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                style = if (offer.price == null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
-        }
+        PriceBadge(offer, fuel, style)
         Text(
             stringResource(modeLabel(offer.isSelf)), Modifier.padding(vertical = 8.dp),
             style = MaterialTheme.typography.titleMedium,
+        )
+    }
+}
+
+@Composable
+private fun PriceBadge(offer: OspzFuelPrice, fuel: SearchFuel, style: MarkerStyle) {
+    val price = priceText(offer.price, fuel.priceFormat)
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = Color(style.background),
+        contentColor = Color(style.foreground),
+    ) {
+        Text(
+            if (style.isMinimum) stringResource(R.string.map_lowest_price, price) else price,
+            Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            style = if (offer.price == null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
         )
     }
 }

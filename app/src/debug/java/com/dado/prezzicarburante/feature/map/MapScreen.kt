@@ -21,6 +21,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.map.MapStyle
+import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.feature.search.MapListSelection
 import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.ServiceMode
@@ -42,6 +43,7 @@ internal fun MapScreen(
     onRemember: () -> Unit,
     onReset: () -> Unit,
     onExit: () -> Unit,
+    onDetails: (OspzStation) -> Unit,
     onSelection: (MapListSelection?) -> Unit,
 ) {
     val accepted = decision.accepted
@@ -107,7 +109,7 @@ internal fun MapScreen(
             key(attempt, area) {
                 MapPanel(
                     area, accepted, results, municipality, target, onTargetHandled = { target = null },
-                    onRetry = { attempt++ }, onExit = onExit, onSelection = onSelection,
+                    onRetry = { attempt++ }, onExit = onExit, onDetails = onDetails, onSelection = onSelection,
                 )
             }
         }
@@ -149,6 +151,7 @@ private fun ColumnScope.MapPanel(
     onTargetHandled: () -> Unit,
     onRetry: () -> Unit,
     onExit: () -> Unit,
+    onDetails: (OspzStation) -> Unit,
     onSelection: (MapListSelection?) -> Unit,
 ) {
     val context = LocalContext.current
@@ -222,7 +225,7 @@ private fun ColumnScope.MapPanel(
                                 val marker = markers[index]
                                 val station = remember(results, marker) { results.stationFor(marker) }
                                 if (station != null) {
-                                    MapStationSheet(station, results.fuel, scale, close) { height ->
+                                    MapStationSheet(station, results.fuel, scale, close, onDetails) { height ->
                                         sheetHeight = height
                                         preview.stationMeasured(data, markers, index, height)
                                     }

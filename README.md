@@ -17,7 +17,7 @@ Rounded labels point to the station dots. A double border marks the selected pri
 
 Each station has a small coloured dot. Tap a price or an isolated dot to see its station card. If a tap reaches several nearby dots, a bottom sheet lists the stations by price. Choose a row to open its card. Moving the map dismisses the chooser.
 
-The station card shows the station, available address and last communication time. It pairs each price with its service mode, cheapest first, using the map colours. “Entrambi” indicates that both modes are present. Drag the handle down or tap the close icon, the same station or empty space to clear the selection. Only “Indicazioni” sends the station coordinates to an external maps app.
+The station card shows the station, available address and last communication time. It pairs each price with its service mode, cheapest first, using the map colours. “Entrambi” indicates that both modes are present. Drag the handle down or tap the close icon, the same station or empty space to clear the selection. Tap “Dettagli” to open the same local detail sheet as in the list. Request all offers explicitly with “Carica dettaglio completo”. Closing the detail sheet returns to the selected card at the same zoom. Only “Indicazioni” sends the station coordinates to an external maps app.
 
 With one station card open, tap “Lista” or use Back to find the highlighted station in the current list. Both the highlight and opening the list row work locally.
 

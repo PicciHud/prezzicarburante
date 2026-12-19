@@ -81,7 +81,7 @@ internal fun StationDetailDialog(
             } else {
                 DetailRequest(state, onLoad)
             }
-            StationActions(station, mapAction)
+            StationActions(station, R.drawable.ic_about_external, mapAction)
         }
     }
 }
@@ -233,7 +233,11 @@ private fun FullOffer(offer: OspzFuelPrice, first: Boolean, last: Boolean) {
 }
 
 @Composable
-private fun StationActions(station: OspzStation, mapAction: @Composable (Long, Modifier) -> Unit) {
+internal fun StationActions(
+    station: OspzStation,
+    directionsIcon: Int,
+    secondaryAction: @Composable (Long, Modifier) -> Unit,
+) {
     val context = LocalContext.current
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         val stack = maxWidth < 300.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
@@ -243,7 +247,7 @@ private fun StationActions(station: OspzStation, mapAction: @Composable (Long, M
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val action = (if (stack) Modifier.fillMaxWidth() else Modifier.weight(1f)).heightIn(min = 52.dp)
-            mapAction(station.id, action)
+            secondaryAction(station.id, action)
             station.location?.let { location ->
                 Button(
                     onClick = { openDirections(context, location) }, modifier = action,
@@ -255,7 +259,7 @@ private fun StationActions(station: OspzStation, mapAction: @Composable (Long, M
                     )
                     Spacer(Modifier.width(6.dp))
                     Icon(
-                        painterResource(R.drawable.ic_about_external), contentDescription = null,
+                        painterResource(directionsIcon), contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
                 }

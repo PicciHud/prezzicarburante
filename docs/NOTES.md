@@ -2,11 +2,11 @@
 
 ## Current handoff
 
-**UI redesign, step 9B.** The owner reported a passing build, tests and correct phone behaviour for step 9A at `bc905e0`. The [debug map](SPEC.md#map) now restores the municipal fit and [initial zoom](DATA_SOURCES.md#station-camera) at `9d1465b`. Rounded price labels keep the existing scale, stars for tied minima, units and station dots.
+**UI redesign, step 9C.** At `918f5f7` the owner reported a passing build, tests and correct phone behaviour for step 9B. The [debug map card](SPEC.md#map) now shows “Dettagli” and “Indicazioni”. The shared [station detail](SPEC.md#station-detail) opens locally above the existing preview. The full request remains explicit.
 
-**Step 9B verification.** The extended `checkMapSearchResults` covers municipal and nearby targets, the missing municipal centre, restored nearby results and label placement near edges. Run the [verification commands](#verification-commands) and [list to map checks](#list-to-map-device-checks). Check dense results, ties, missing prices, methane, the selected border, the chooser and the target with TalkBack, a small screen, enlarged text and both themes. Owner verification is pending.
+**Step 9C verification.** Run the [verification commands](#verification-commands) and the [station detail checks](#station-detail-device-checks). Owner verification is pending. Check selection and camera continuity within the same preview. A lifecycle stop still releases the map.
 
-**Proposed next step.** [DA CONFERMARE] After the checks and “avanti”, update the compact station sheet in step 9C and open station details directly above the map while keeping the selection and zoom.
+**Proposed next step.** [DA CONFERMARE] After the checks and “avanti”, review the station chooser, privacy notice and map loading, empty and error states in step 9D.
 
 **Step 1B build retry.** At `f5f87d7` the owner reported that debug and release Kotlin compilation failed because the shared Settings sheet lacked the Compose Foundation import for `RoundedCornerShape`. After the import fix at `02a67d1`, the owner reported a passing build, tests and correct phone behaviour. No separate lint counts or individual device results were supplied.
 
@@ -528,6 +528,7 @@ If Android cannot find the target app but the test APK is present, repeat only `
 2. Tap “Carica dettaglio completo” offline. Check that the search data remain visible after failure. Reconnect and verify that loading waits for “Riprova”. Check the original summary and all returned offers, units and validity dates or missing values. Disconnect again. Use “Riduci”, rotate and tap “Mostra tutti i carburanti”. Expect the same offers without loading. Close and reopen the same row. Expect only the original search offers and the explicit load button.
 3. Check long labels, repeated service modes, large text, narrow screens, TalkBack, both palettes, scroll position and readable prices in both search modes.
 4. Try a double tap and rotate during loading. Close during loading and open another row. Check that no previous response replaces it. Check “Indicazioni” and [“Mappa”](#list-to-map-device-checks) directly from the local sheet and try switching to the map during loading. Report only anonymous outcomes.
+5. From a municipality or nearby map, select a station, pan and zoom. Tap “Dettagli”. Check the local offers, disclosure and absence of a redundant map action. Load the full offers explicitly and try “Riduci”. Dismiss with Back, the close action and a swipe in separate runs. Check that the selected card, map position and zoom remain unchanged. Repeat from the chooser and List. Close while loading, select another station and check that no stale offers appear. Test narrow widths, large fonts, both themes, TalkBack and offline retry.
 
 ### List to Map device checks
 

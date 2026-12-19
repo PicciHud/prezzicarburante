@@ -1020,7 +1020,9 @@ The sheet shares the [marker scale](#local-station-prices). The lowest matching 
 
 The card uses the active results, including restored and partial rows. It reuses the list’s title, price formatting and station `insertDate` in Europe/Rome. The retrieval time and individual offer validity dates are separate. The card requires no extra MIMIT request, Room read or location lookup. Compose keeps the selection only for this preview and result set. The overlay releases the callback when closed.
 
-Only a tap on “Indicazioni” invokes the [shared directions action](../app/src/main/java/com/dado/prezzicarburante/feature/search/StationDetailDialog.kt) with the selected search result’s coordinates. The [external app](#current-station-directions) receives no search origin, station ID or prices. Returning after a lifecycle stop recreates the map under the existing session rules.
+**Step 9C.** “Dettagli” passes the verified card station to the existing search ViewModel. The [map tab](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapTab.kt) displays the shared modal sheet above the mounted preview. It leaves the measured card and camera padding unchanged. Only “Carica dettaglio completo” and “Riprova” send the station ID to MIMIT. The response never updates the marker, price scale or Room. Dismissing the detail cancels pending work. Losing the selection or disposing the preview also clears the detail.
+
+On the compact card, only a tap on “Indicazioni” invokes the [shared directions action](../app/src/main/java/com/dado/prezzicarburante/feature/search/StationDetailDialog.kt) with the selected search result’s coordinates. The expanded sheet uses the same coordinate fallback as List. The [external app](#current-station-directions) receives no search origin, station ID or prices. Returning after a lifecycle stop recreates the map under the existing session rules.
 
 #### List to Map selection
 
