@@ -2,25 +2,20 @@ package com.dado.prezzicarburante.feature.search
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dado.prezzicarburante.R
 import java.time.Instant
 
-internal val searchControlShape = RoundedCornerShape(28.dp)
 internal val searchControlHeight = 56.dp
 
 @Composable
@@ -33,14 +28,9 @@ internal fun SearchHeader() {
         Image(painterResource(R.drawable.ic_search_brand), contentDescription = null, modifier = Modifier.size(48.dp))
         Text(
             stringResource(R.string.app_name), Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleLarge,
         )
     }
-}
-
-@Composable
-internal fun searchControlColor(): Color = with(MaterialTheme.colorScheme) {
-    onSurface.copy(alpha = 0.06f).compositeOver(surface)
 }
 
 @Composable
@@ -106,8 +96,8 @@ internal fun SearchControl(
         modifier = modifier.semantics { role = Role.Button },
         onClick = onClick,
         enabled = enabled,
-        shape = searchControlShape,
-        color = searchControlColor(),
+        shape = MaterialTheme.shapes.large,
+        color = colors.surfaceContainerHigh,
         contentColor = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = 0.38f),
         shadowElevation = 1.dp,
     ) {

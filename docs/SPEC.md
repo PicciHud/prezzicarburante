@@ -83,7 +83,7 @@ Cases to handle: missing prices, non-numeric or out-of-range values, duplicates 
 
 ## Interface
 
-- Material Design 3, solid colors and opaque surfaces, rounded corners, clear visual hierarchy, and a green-based palette (final colors to be refined). Light, dark, and automatic themes.
+- Material Design 3 with shared typography, rounded shapes and semantic color roles. The light palette uses ivory surfaces, forest green actions and mint accents. The dark palette uses deep green surfaces with lighter accents. System mode follows the device appearance.
 - The [app icon source](assets/prezzi-carburante.svg) uses a green location pin, a white fuel pump and a pale green shadow on a square white background. The [header vector](../app/src/main/res/drawable/ic_search_brand.xml) uses the same artwork on a transparent background. Review the adaptive launcher layout and monochrome layer for themed icons with the owner before Android integration.
 - Avoid: "Liquid Glass" effects, excessive transparency and blur, iOS aesthetics, and too many buttons or filters.
 - The bottom navigation bar shows “Lista” and “Impostazioni”. Debug adds “Mappa” between them. The selected section survives rotation. Back from the map returns to the list.
@@ -177,7 +177,9 @@ Keep compact [linked credits](DATA_SOURCES.md#map-attribution) for © OpenMapTil
 
 ### Settings
 
-“Impostazioni” has a fixed green header with a white title and back arrow. The arrow and Android Back share the return action to List. The status bar uses light icons above the green header in both themes. The bottom navigation stays in place.
+“Impostazioni” has a fixed dark header with a contrasting title and back arrow. The arrow and Android Back share the return action to List. The status bar uses light icons above the header in both themes. The bottom navigation stays in place.
+
+**Planned appearance controls.** “Tema” offers “Segui il sistema”, “Chiaro” and “Scuro”. On compatible devices, “Usa i colori del dispositivo (Material You)” independently selects the system palette for the active light or dark mode. Use the green palette when disabled or unavailable. Apply both preferences immediately after saving and restore them on restart without clearing the search. Theme and service selectors will use bottom sheets with a title, close button and checked active option.
 
 Rounded cards group the theme under “Aspetto” and nearby radius, preferred fuel and service mode under “Preferenze di ricerca”, in that order. Each row opens the existing choice menu. An icon and label appear on the left, with the saved value and a dropdown indicator on the right. When space is limited the value wraps below the label. “Sistema” follows the device theme.
 

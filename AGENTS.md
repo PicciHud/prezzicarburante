@@ -16,7 +16,7 @@ At `582fa07` the owner reported a passing build, tests and correct phone behavio
 
 The owner merged `codex/station-cards` into `main` at `e4d5491` (PR #3). The merged tree matches `00d76ad`. The owner removed the merged branches and confirmed a clean working tree. See the [current handoff](docs/NOTES.md#current-handoff) for the review and verification scope.
 
-[DA CONFERMARE] After owner approval, compare the new mockups in the ignored `local/mockup/` directory with the [current interface](docs/SPEC.md) in read-only mode. Keep the mockups out of Git. Agree on the redesign scope before implementation.
+The owner reviewed the seven local mockups with the agent and approved step 1 on `codex/ui-redesign`. Keep the current logo, keep mockups outside Git and address the map last. The [theme foundation](docs/SPEC.md#interface) awaits owner build and device checks. The independent Material You switch, persistence and bottom sheets are pending. Appearance changes must preserve searches. Wait for the owner's verification and “avanti” before the [next step](docs/NOTES.md#current-handoff).
 
 At `ae553df` the owner confirmed the build, Settings and Room suites, phone behaviour and persistence of the map notice choice.
 

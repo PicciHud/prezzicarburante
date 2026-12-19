@@ -4,15 +4,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -24,7 +21,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.nearby.nearbyRadiiKm
 import com.dado.prezzicarburante.data.settings.PreferredFuel
@@ -36,9 +32,10 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun SettingsHeader(onBack: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val light = colors.surface.luminance() > 0.5f
     Surface(
-        color = if (colors.surface.luminance() > 0.5f) colors.primary else colors.onPrimary,
-        contentColor = Color.White,
+        color = if (light) colors.primary else colors.onPrimary,
+        contentColor = if (light) colors.onPrimary else colors.primary,
     ) {
         Row(
             Modifier.fillMaxWidth()
@@ -50,12 +47,12 @@ internal fun SettingsHeader(onBack: () -> Unit) {
             IconButton(onClick = onBack) {
                 Icon(
                     painterResource(R.drawable.ic_settings_back),
-                    contentDescription = stringResource(R.string.settings_back), tint = Color.White,
+                    contentDescription = stringResource(R.string.settings_back),
                 )
             }
             Text(
                 stringResource(R.string.nav_settings), Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge,
             )
         }
     }
@@ -169,18 +166,15 @@ private fun AutosaveNotice(resetting: Boolean) {
 @Composable
 private fun SettingsGroup(title: Int, content: @Composable ColumnScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val background = if (colors.surface.luminance() > 0.5f) Color.White
-        else colors.onSurface.copy(alpha = 0.07f).compositeOver(colors.surface)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             stringResource(title), modifier = Modifier.padding(start = 4.dp).semantics { heading() },
-            style = MaterialTheme.typography.titleLarge, fontSize = 20.sp,
-            fontWeight = FontWeight.Bold, color = colors.onSurface,
+            style = MaterialTheme.typography.titleLarge, color = colors.onSurface,
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            color = background, contentColor = colors.onSurface,
+            shape = MaterialTheme.shapes.large,
+            color = colors.surfaceContainer, contentColor = colors.onSurface,
             shadowElevation = 1.dp,
             border = BorderStroke(1.dp, colors.onSurface.copy(alpha = 0.09f)),
         ) {

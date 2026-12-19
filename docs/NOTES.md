@@ -2,11 +2,15 @@
 
 ## Current handoff
 
+**UI redesign, step 1.** The owner approved the theme foundation after a read-only comparison of seven local mockups. Branch `codex/ui-redesign` starts at the documentation handoff `dc88910`. Keep the existing logo. The shared [theme](../app/src/main/java/com/dado/prezzicarburante/ui/theme/Theme.kt) defines green light and dark palettes, typography and corner sizes. Search controls, station cards and Settings consume Material roles. The dynamic palette is available to the theme but remains disabled at the call site. No preference, search logic or map marker change in this step.
+
+**Checks.** Static checks covered the pinned Material 3 archive and 15 opaque foreground/background pairs per green palette. The minimum calculated contrast was 6.09:1 or higher in light mode and 6.91:1 or higher in dark mode. These calculations exclude dynamic colors, disabled states and compositing. Owner [build, lint and device checks](#verification-commands) are pending. Check both forced themes and system changes, cold restart, small screens, large text, accessibility labels, prices and units, loading, empty and error states.
+
+**Next step after owner verification and approval.** Add separate appearance controls for theme and Material You. Persist the opt-in independently and limit search resets to changes in fuel, service modes or radius. Check migration from an absent key, read/write failures and search retention. Use bottom sheets with a title, close action and a check mark for theme and service choices. Reuse this pattern for other suitable selectors. Review search, results and station detail in small steps. Address the debug map last.
+
 **List and Settings merged at `e4d5491`.** The owner merged [PR #3](https://github.com/PicciHud/prezzicarburante/pull/3) with parents `0489556` and `00d76ad`, preserving all 11 commits from `codex/station-cards`. The merged tree matched `00d76ad` exactly. The last two branch commits updated documentation (`eccc89a`) and ignored `local/` (`00d76ad`). The app sources match the owner-tested `2e9506c`.
 
 **Post-merge checks.** Local and GitHub `main` matched at `e4d5491` with 180 reachable commits. The diff whitespace check and `git fsck --full --no-dangling` passed. The owner removed `codex/station-cards` locally and on GitHub and removed the local `codex/docs-map-handoff` branch. After cleanup, only `main` and its remote tracking references remained. The working tree was clean. Git ignored `local/mockup/` and tracked no files under `local/`.
-
-**Proposed next step.** [DA CONFERMARE] With owner approval, compare the new local mockups with the [current interface](SPEC.md) without changing files. Identify affected screens and interactions, then propose small, independently testable changes for approval. Keep the mockups outside Git.
 
 ### List and Settings verification history
 

@@ -3,22 +3,17 @@ package com.dado.prezzicarburante.feature.search
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -65,14 +60,12 @@ internal fun StationCard(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val background = if (colors.surface.luminance() > 0.5f) Color.White
-        else colors.onSurface.copy(alpha = 0.07f).compositeOver(colors.surface)
     val offers = remember(station.fuels) { station.cardOffers() }
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = background, contentColor = colors.onSurface),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer, contentColor = colors.onSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         border = if (selectionLabel != null) BorderStroke(2.dp, colors.primary)
             else BorderStroke(1.dp, colors.onSurface.copy(alpha = 0.09f)),
@@ -125,7 +118,7 @@ internal fun StationCard(
             }
         }
         Row(
-            Modifier.fillMaxWidth().background(colors.primary.copy(alpha = 0.06f))
+            Modifier.fillMaxWidth().background(colors.surfaceContainerHigh)
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
@@ -151,21 +144,21 @@ private fun StationIdentity(station: OspzStation, distanceKm: Double?, modifier:
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(
-                Modifier.clearAndSetSemantics { }.background(colors.primary.copy(alpha = 0.11f), RoundedCornerShape(12.dp))
+                Modifier.clearAndSetSemantics { }.background(colors.primaryContainer, MaterialTheme.shapes.medium)
                     .sizeIn(minWidth = 48.dp, minHeight = 48.dp).padding(5.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 if (initials == null) {
                     Icon(
                         painterResource(R.drawable.ic_station_pump), contentDescription = null,
-                        modifier = Modifier.size(26.dp), tint = colors.primary,
+                        modifier = Modifier.size(26.dp), tint = colors.onPrimaryContainer,
                     )
                 } else {
-                    Text(initials, color = colors.primary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(initials, color = colors.onPrimaryContainer, style = MaterialTheme.typography.titleLarge)
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stationTitle(station), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stationTitle(station), style = MaterialTheme.typography.titleMedium)
                 station.address?.takeIf { it.isNotBlank() }?.let {
                     Text(it, style = MaterialTheme.typography.bodyMedium)
                 }
@@ -197,7 +190,7 @@ private fun CardPrice(offer: OspzFuelPrice, fuel: SearchFuel) {
     }
     val amount = SpanStyle(
         color = MaterialTheme.colorScheme.primary,
-        fontWeight = FontWeight.Bold,
+        fontWeight = MaterialTheme.typography.headlineSmall.fontWeight,
         fontSize = MaterialTheme.typography.headlineSmall.fontSize,
     )
     Text(

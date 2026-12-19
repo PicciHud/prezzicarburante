@@ -233,8 +233,8 @@ private fun MunicipalityField(
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier,
-        shape = searchControlShape,
-        color = searchControlColor(),
+        shape = MaterialTheme.shapes.large,
+        color = colors.surfaceContainerHigh,
         contentColor = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = 0.38f),
         shadowElevation = 1.dp,
         border = if (focused) BorderStroke(2.dp, colors.primary) else null,
