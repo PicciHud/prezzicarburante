@@ -39,7 +39,27 @@ object MapSearchResultsCheck {
         checkAmbiguousTaps()
         checkCentre(town)
         checkMapConsentLabels()
-        println("Offline map results passed for active lists, coverage, reference points, centred bounds, prices, colours, contrast, label placement, ambiguous taps, selection, station cards, both selection directions and consent controls.")
+        checkUnavailableMessages(town)
+        println("Offline map results passed for active lists, coverage, reference points, centred bounds, prices, colours, contrast, label placement, ambiguous taps, selection, station cards, both selection directions, unavailable messages and consent controls.")
+    }
+
+    private fun checkUnavailableMessages(town: SearchForm) {
+        val active = checkNotNull(mapSearchResults(town, NearbyForm()))
+        check(active.stations.isNotEmpty())
+        check(mapUnavailableMessage(active, pending = true) == R.string.search_loading)
+        check(mapUnavailableMessage(null, pending = true) == R.string.search_loading)
+        check(mapUnavailableMessage(null, pending = false) == R.string.map_start_search)
+        val empty = active.copy(stations = emptyList(), missingLocationCount = 0)
+        fun message(results: MapSearchResults) = mapUnavailableMessage(results, pending = false)
+        check(message(empty) == R.string.search_empty)
+        for (error in listOf(R.string.search_boundary_error, R.string.search_unresolved_snapshot, R.string.search_all_excluded)) {
+            check(message(empty.copy(municipalityMessage = error, missingLocationCount = 1)) == error)
+        }
+        val nearby = empty.copy(radiusKm = 5)
+        check(message(nearby) == R.string.nearby_empty)
+        val partial = nearby.copy(coverageWarning = R.string.nearby_partial_coverage)
+        check(message(partial) == R.string.map_incomplete)
+        check(message(partial.copy(missingLocationCount = 1)) == R.string.map_no_locations)
     }
 
     private fun checkMapConsentLabels() {
@@ -56,6 +76,9 @@ object MapSearchResultsCheck {
             MapDecision.ResetError to R.string.map_reset_error,
         )
         for (decision in MapDecision.entries) {
+            check(decision.accepted == (decision == MapDecision.Session || decision == MapDecision.Remembered))
+            check(decision.busy == (decision == MapDecision.Loading || decision == MapDecision.Saving))
+            check(decision.canAccept == (decision in setOf(MapDecision.Ask, MapDecision.ReadError, MapDecision.WriteError)))
             val labels = decision.settingsLabels()
             check(labels.status == statuses[decision] && labels.error == errors[decision])
             check((labels.status == null) != (labels.error == null))

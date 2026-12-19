@@ -14,8 +14,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -55,56 +58,21 @@ internal fun MapScreen(
         onDispose { target = null }
     }
     Column(Modifier.fillMaxSize()) {
-        if (pending || area == null || results == null || !accepted) {
-            Text(
-                stringResource(R.string.map_preview),
-                Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
         if (pending || area == null || results == null) {
-            val message = when {
-                pending -> R.string.search_loading
-                results == null -> R.string.map_start_search
-                results.municipalityMessage != null -> results.municipalityMessage
-                results.missingLocationCount > 0 -> R.string.map_no_locations
-                results.coverageWarning != null -> R.string.map_incomplete
-                results.radiusKm != null -> R.string.nearby_empty
-                else -> R.string.search_empty
+            val message = mapUnavailableMessage(results, pending)
+            val title = when {
+                pending -> R.string.map_preview
+                results == null -> R.string.map_start_title
+                else -> R.string.map_search_area
             }
-            MapMessage(R.string.map_search_area, message, onExit = onExit) {
+            MapMessage(title, message, onExit, loading = pending) {
                 if (!pending) {
                     results?.coverageWarning?.let { Text(stringResource(it)) }
                     results?.exclusions?.unavailableWarningCount?.let { UnavailableCoordinatesWarning(it) }
                 }
             }
         } else if (!accepted) {
-            if (decision.busy) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            } else {
-                MapMessage(R.string.map_notice_title, R.string.map_notice, onExit) {
-                    Text(stringResource(R.string.map_decision), style = MaterialTheme.typography.bodyMedium)
-                    val error = when (decision) {
-                        MapDecision.ReadError -> R.string.map_read_error
-                        MapDecision.WriteError -> R.string.map_write_error
-                        MapDecision.ResetError -> R.string.map_reset_error
-                        else -> null
-                    }
-                    if (error != null) Text(stringResource(error), color = MaterialTheme.colorScheme.error)
-                    if (decision == MapDecision.ResetError) {
-                        Button(onClick = onReset, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.search_retry))
-                        }
-                    } else {
-                        Button(onClick = onAccept, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.map_continue))
-                        }
-                        OutlinedButton(onClick = onRemember, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.map_remember))
-                        }
-                    }
-                }
-            }
+            MapNotice(decision, onAccept, onRemember, onReset, onExit)
         } else {
             key(attempt, area) {
                 MapPanel(
@@ -117,26 +85,102 @@ internal fun MapScreen(
 }
 
 @Composable
+private fun MapNotice(
+    decision: MapDecision,
+    onAccept: () -> Unit,
+    onRemember: () -> Unit,
+    onReset: () -> Unit,
+    onExit: () -> Unit,
+) {
+    val body = when (decision) {
+        MapDecision.Loading -> R.string.map_reading_choice
+        MapDecision.Saving -> R.string.map_updating_choice
+        else -> R.string.map_notice
+    }
+    MapMessage(
+        R.string.map_notice_title, body, onExit, icon = R.drawable.ic_about_privacy,
+        loading = decision.busy,
+    ) {
+        if (decision.canAccept) {
+            Text(
+                stringResource(R.string.map_decision), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        val error = when (decision) {
+            MapDecision.ReadError -> R.string.map_read_error
+            MapDecision.WriteError -> R.string.map_write_error
+            MapDecision.ResetError -> R.string.map_reset_error
+            else -> null
+        }
+        if (error != null) {
+            Surface(
+                Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            ) {
+                Text(stringResource(error), Modifier.padding(12.dp))
+            }
+        }
+        val action = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+        if (decision == MapDecision.ResetError) {
+            Button(onClick = onReset, modifier = action) { Text(stringResource(R.string.search_retry)) }
+        } else if (decision.canAccept) {
+            Button(onClick = onAccept, modifier = action) {
+                Text(stringResource(R.string.map_continue), textAlign = TextAlign.Center)
+            }
+            FilledTonalButton(onClick = onRemember, modifier = action) {
+                Text(stringResource(R.string.map_remember), textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
+@Composable
 private fun MapMessage(
     title: Int,
     body: Int,
     onExit: () -> Unit,
-    action: Int? = null,
-    onAction: () -> Unit = {},
+    icon: Int = R.drawable.ic_map,
+    loading: Boolean = false,
+    failed: Boolean = false,
     details: @Composable () -> Unit = {},
 ) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(stringResource(title), style = MaterialTheme.typography.headlineSmall)
-        Text(stringResource(body))
-        details()
-        if (action != null) {
-            Button(onClick = onAction, modifier = Modifier.fillMaxWidth()) { Text(stringResource(action)) }
-        }
-        OutlinedButton(onClick = onExit, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.map_back))
+    val colors = MaterialTheme.colorScheme
+    key(title, body) {
+        Box(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Surface(
+                modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = colors.surfaceContainerLow,
+            ) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Surface(
+                        shape = CircleShape,
+                        color = if (failed) colors.errorContainer else colors.primaryContainer,
+                        contentColor = if (failed) colors.onErrorContainer else colors.onPrimaryContainer,
+                    ) {
+                        Icon(painterResource(icon), null, Modifier.padding(14.dp).size(28.dp))
+                    }
+                    Text(
+                        stringResource(title), Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                    if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text(
+                        stringResource(body), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    details()
+                    TextButton(onClick = onExit, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.map_back), textAlign = TextAlign.Center)
+                    }
+                }
+            }
         }
     }
 }
@@ -170,7 +214,14 @@ private fun ColumnScope.MapPanel(
         }
     }
     if (preview.failed) {
-        MapMessage(R.string.map_failed, R.string.map_failure_detail, onExit, R.string.search_retry, onRetry)
+        MapMessage(
+            R.string.map_failed, R.string.map_failure_detail, onExit,
+            icon = R.drawable.ic_settings_info, failed = true,
+        ) {
+            Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.search_retry))
+            }
+        }
         return
     }
     BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
@@ -251,14 +302,18 @@ private fun ColumnScope.MapPanel(
         )
         if (preview.loading) {
             Surface(
-                modifier = Modifier.align(Alignment.Center),
-                shape = MaterialTheme.shapes.large,
-                tonalElevation = 4.dp,
+                modifier = Modifier.align(Alignment.Center).padding(
+                    start = 16.dp, end = 16.dp,
+                    top = with(density) { top.toDp() }, bottom = with(density) { bottom.toDp() },
+                ).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 4.dp,
             ) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                Row(Modifier.verticalScroll(rememberScrollState()).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
                     Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.map_loading), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.map_loading), style = MaterialTheme.typography.titleMedium)
                 }
             }
         }

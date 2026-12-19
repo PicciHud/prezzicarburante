@@ -10,14 +10,19 @@
     <string name="map_legend_kg">★ Prezzo minimo · €/kg</string>
     <string name="map_minimum">Minimo per impianto</string>
     <string name="map_lowest_price">★ %1$s</string>
+    <string name="map_choose_station">Scegli un distributore</string>
+    <string name="map_group_order">%1$s · Prezzo crescente</string>
     <plurals name="map_group_title">
         <item quantity="one">%1$d distributore</item>
         <item quantity="many">%1$d distributori</item>
         <item quantity="other">%1$d distributori</item>
     </plurals>
     <string name="map_price_missing">—</string>
-    <string name="map_search_area">Area della ricerca</string>
-    <string name="map_start_search">Per vedere la zona degli impianti, esegui una ricerca in Lista.</string>
+    <string name="map_search_area">Nessun distributore da mostrare</string>
+    <string name="map_start_title">Cerca un distributore</string>
+    <string name="map_start_search">In Lista, scegli un comune o usa «Vicino a me». Qui vedrai i distributori trovati e i loro prezzi.</string>
+    <string name="map_reading_choice">Lettura della preferenza per la mappa…</string>
+    <string name="map_updating_choice">Aggiornamento della preferenza per la mappa…</string>
     <string name="map_no_locations">Nessun impianto nei risultati ha coordinate utilizzabili sulla mappa. Puoi consultarli in Lista.</string>
     <string name="map_some_missing">Alcuni impianti sono visibili solo in Lista perché mancano coordinate utilizzabili.</string>
     <string name="map_incomplete">Nessun impianto da inquadrare nei dati ricevuti.</string>
@@ -31,7 +36,7 @@
     <string name="map_guide">Come leggere la mappa</string>
     <string name="map_notice">OpenFreeMap e la sua rete vedono il tuo indirizzo IP e possono dedurre zona e zoom. Con «Vicino a me» la zona può rivelare dove ti trovi. Le coordinate GPS restano sul dispositivo.</string>
     <string name="map_trial">La stella su verde scuro indica il prezzo più basso della ricerca, anche a pari merito. Salendo di prezzo si passa dal verde chiaro al giallo e poi all’arancione. Il trattino su sfondo grigio indica un prezzo mancante. Con il filtro «%1$s» vedi il prezzo minimo per impianto.\n\nTocca un prezzo o un punto per vedere le offerte. Se tocchi più punti vicini, scegli il distributore nell’elenco ordinato per prezzo. Ingrandisci la mappa per distinguere i punti. «Indicazioni» apre un’app esterna con le coordinate dell’impianto. Per chiudere, trascina la maniglia verso il basso o tocca la X, lo stesso impianto o uno spazio libero.</string>
-    <string name="map_decision">Puoi cambiare scelta in Impostazioni.</string>
+    <string name="map_decision">Se scegli «Apri e non mostrare più», la scelta verrà salvata sul dispositivo. Puoi cambiarla in Impostazioni.</string>
     <string name="map_continue">Apri per questa sessione</string>
     <string name="map_remember">Apri e non mostrare più</string>
     <string name="map_read_error">Impossibile leggere la scelta salvata.</string>

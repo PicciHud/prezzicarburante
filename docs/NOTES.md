@@ -2,13 +2,11 @@
 
 ## Current handoff
 
-**UI redesign, step 9C.** At `918f5f7` the owner reported a passing build, tests and correct phone behaviour for step 9B. The [debug map card](SPEC.md#map) now shows “Dettagli” and “Indicazioni”. The shared [station detail](SPEC.md#station-detail) opens locally above the existing preview. The full request remains explicit.
+**UI redesign, step 9D.** At `0881aec` the owner reported a passing build, tests and correct phone behaviour for step 9C, including the follow-up to `dabcc3f` and `b0a02fb`. The [map](SPEC.md#map) now has a price-ordered chooser with a fixed close action, a scrollable privacy notice and distinct progress, empty and failure messages. Map access still requires [consent](DATA_SOURCES.md#map-notice-preference).
 
-**Step 9C layout follow-up.** At `b0a02fb` the close button moved to the upper right and the price and service labels aligned with the right edge of “Indicazioni”. The owner then requested the same tonal close button as in station details, without an outline. Check both single and multiple offers, enlarged text, dismissal and dragging.
+**Step 9D verification.** The offline map check now covers unavailable messages and the access, busy and acceptance flags for all eight consent states. Run the [verification commands](#verification-commands) and the [device checks](#debug-map-device-checks). Owner verification is pending. Check the chooser and station sheet in landscape, narrow widths, large fonts, TalkBack, both palettes and Material You. Test cancelling the notice, opening for a session, remembering, revoking, offline failure and retry. Use a public search area. Share only anonymized outcomes.
 
-**Step 9C verification.** Run the [verification commands](#verification-commands) and the [station detail checks](#station-detail-device-checks). Owner verification is pending. Check selection and camera continuity within the same preview. A lifecycle stop still releases the map.
-
-**Proposed next step.** [DA CONFERMARE] After the checks and “avanti”, review the station chooser, privacy notice and map loading, empty and error states in step 9D.
+**Proposed next step.** [DA CONFERMARE] After the owner confirms the checks and approves continuing, review the redesign against `main` before merge.
 
 **Step 1B build retry.** At `f5f87d7` the owner reported that debug and release Kotlin compilation failed because the shared Settings sheet lacked the Compose Foundation import for `RoundedCornerShape`. After the import fix at `02a67d1`, the owner reported a passing build, tests and correct phone behaviour. No separate lint counts or individual device results were supplied.
 

@@ -5,7 +5,6 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -30,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -53,7 +53,7 @@ internal fun MapStationSheet(
     onDetails: (OspzStation) -> Unit,
     onHeight: (Int) -> Unit,
 ) {
-    MapBottomSheet(onClose, onHeight, showCloseButton = true) {
+    MapBottomSheet(onClose, onHeight, R.drawable.ic_settings_close) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -128,34 +128,61 @@ internal fun MapClusterSheet(
     onHeight: (Int) -> Unit,
     onChoose: (Int) -> Unit,
 ) {
-    MapBottomSheet(onClose, onHeight) {
-        LazyColumn {
+    val title = stringResource(R.string.map_choose_station)
+    MapBottomSheet(onClose, onHeight, R.drawable.ic_sheet_close) {
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().semantics { paneTitle = title },
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = 12.dp),
+        ) {
             item {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                    val count = pluralStringResource(R.plurals.map_group_title, members.size, members.size)
                     Text(
-                        pluralStringResource(R.plurals.map_group_title, members.size, members.size),
-                        Modifier.weight(1f).semantics { heading() },
-                        style = MaterialTheme.typography.titleLarge,
+                        stringResource(R.string.map_group_order, count),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    IconButton(onClick = onClose) {
-                        Icon(painterResource(R.drawable.ic_sheet_close), stringResource(R.string.detail_close))
-                    }
                 }
             }
             items(members, key = { it }) { index ->
                 val marker = markers[index]
                 val station = remember(results, marker) { results.stationFor(marker) } ?: return@items
-                HorizontalDivider()
-                Column(
-                    Modifier.fillMaxWidth().clickable { onChoose(index) }.padding(vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                StationChoice(station, results.fuel, scale.style(marker.thousandths)) { onChoose(index) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StationChoice(station: OspzStation, fuel: SearchFuel, style: MarkerStyle, onChoose: () -> Unit) {
+    val offer = station.fuels.first()
+    Surface(
+        onClick = onChoose,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        BoxWithConstraints(Modifier.padding(12.dp)) {
+            val stack = maxWidth < 300.dp * LocalDensity.current.fontScale.coerceAtLeast(1f) || offer.price == null
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(stationTitle(station), style = MaterialTheme.typography.titleMedium)
-                    station.address?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stationTitle(station), style = MaterialTheme.typography.titleMedium)
+                        station.address?.takeIf { it.isNotBlank() }?.let {
+                            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
-                    SheetPrice(station.fuels.first(), results.fuel, scale.style(marker.thousandths))
+                    if (!stack) CompactOffer(offer, fuel, style)
+                    Icon(
+                        painterResource(R.drawable.ic_station_next), contentDescription = null,
+                        modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary,
+                    )
                 }
+                if (stack) SheetPrice(offer, fuel, style)
             }
         }
     }
@@ -165,7 +192,7 @@ internal fun MapClusterSheet(
 private fun MapBottomSheet(
     onClose: () -> Unit,
     onHeight: (Int) -> Unit,
-    showCloseButton: Boolean = false,
+    closeIcon: Int,
     content: @Composable () -> Unit,
 ) {
     val visible = remember { MutableTransitionState(false).apply { targetState = true } }
@@ -185,9 +212,15 @@ private fun MapBottomSheet(
                 color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 8.dp,
             ) {
-                Column(Modifier.padding(horizontal = 16.dp)) {
+                // Keep a scrollable viewport even when the map has little height left in landscape.
+                val short = limit < 128.dp
+                val handleHeight = if (short) 16.dp else 48.dp
+                Box(Modifier.padding(horizontal = 16.dp)) {
+                    Box(Modifier.padding(top = handleHeight, end = if (short) 52.dp else 0.dp)) {
+                        content()
+                    }
                     Box(
-                        Modifier.fillMaxWidth().height(if (showCloseButton) 48.dp else 24.dp).draggable(
+                        Modifier.fillMaxWidth().height(handleHeight).draggable(
                             state = rememberDraggableState { drag = (drag + it).coerceAtLeast(0f) },
                             orientation = Orientation.Vertical,
                             onDragStopped = {
@@ -198,16 +231,13 @@ private fun MapBottomSheet(
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(Modifier.size(40.dp, 4.dp).background(MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small))
-                        if (showCloseButton) {
-                            FilledTonalIconButton(
-                                onClick = onClose,
-                                modifier = Modifier.align(Alignment.CenterEnd),
-                            ) {
-                                Icon(painterResource(R.drawable.ic_settings_close), stringResource(R.string.detail_close))
-                            }
-                        }
                     }
-                    content()
+                    FilledTonalIconButton(
+                        onClick = onClose,
+                        modifier = Modifier.align(Alignment.TopEnd),
+                    ) {
+                        Icon(painterResource(closeIcon), stringResource(R.string.detail_close))
+                    }
                 }
             }
         }
