@@ -2,6 +2,8 @@
 
 ## Current handoff
 
+**Step 1B build retry.** At `f5f87d7` the owner reported that debug and release Kotlin compilation failed because the shared Settings sheet lacked the Compose Foundation import for `RoundedCornerShape`. The import is restored. Both variants and the remaining checks await an owner rerun.
+
 **UI redesign, step 1B.** The owner approved [Material You and bottom sheets in Settings](SPEC.md#settings). The theme and device palette are independent. The switch defaults to off and is hidden when system palette resources are unavailable. Only the four search keys can start a [search reset](DATA_SOURCES.md#search-reset). Theme, radius, fuel and service use a shared scrollable sheet. The search forms still use their original menus. Keep the existing logo and address the map last.
 
 **Verification pending.** Static checks covered the pinned Material 3 archive and resource references. The Settings suite now covers the absent and mistyped palette key, persistence across reopening, independent theme selection, a failed write and retry, and a pending reset. The Room suite checks a nearby draft and a populated snapshot across both appearance changes. Run the [verification commands](#verification-commands) and the [appearance checks](SPEC.md#ui-verification) on a device. Report only summaries.
