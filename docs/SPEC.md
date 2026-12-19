@@ -128,7 +128,9 @@ Tapping a municipality or nearby result opens a scrollable bottom sheet locally,
 
 “Carica dettaglio completo” requests all offers. This full-width secondary button follows the local panel. The accompanying notice explains that the request sends the station ID to MIMIT. During loading, a progress bar and message replace the button. If the request fails, the search offers and available actions remain visible. Only tapping “Riprova” sends another request.
 
-A successful response replaces the search offers with every offer returned for the station, including other fuels and service modes. The sheet shows the source fuel label, service mode, price and the offer’s own `validityDate` as “In vigore dal” in Italian local time (`Europe/Rome`), to the minute. Missing prices and validity dates in the full detail have separate unavailable labels. Fuels outside the verified unit mapping show the amount in euros. Closing the sheet returns to the same search results and scroll position.
+A successful response keeps the original search panel visible and expands “Tutti i carburanti” below it. The grouped rows show every returned offer in source order, including repeated fuels and service modes. The price and unit wrap below the label when space is limited. The sheet shows the source fuel label, service mode, price and the offer’s own `validityDate` as “In vigore dal” in Italian local time (`Europe/Rome`), to the minute. Missing prices and validity dates in the full detail have separate unavailable labels. Fuels outside the verified unit mapping show the amount in euros.
+
+“Riduci” hides the full list and returns to the top of the sheet. “Mostra tutti i carburanti” expands the same response without a new request. Both states survive rotation. Closing the sheet discards the response and returns to the same search results and scroll position.
 
 “Indicazioni” appears when the station has valid coordinates. Tapping it opens the station in the user's maps app. If Android cannot find a compatible app, the sheet stays open and displays a message.
 

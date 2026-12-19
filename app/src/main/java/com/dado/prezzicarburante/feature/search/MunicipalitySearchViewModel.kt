@@ -35,7 +35,11 @@ internal sealed interface StationDetailState {
     val station: OspzStation
     class Local(override val station: OspzStation) : StationDetailState
     data class Loading(override val station: OspzStation) : StationDetailState
-    data class Ready(override val station: OspzStation) : StationDetailState
+    data class Ready(
+        override val station: OspzStation,
+        val searchStation: OspzStation,
+        val expanded: Boolean = true,
+    ) : StationDetailState
     class Failed(override val station: OspzStation, val networkError: Boolean) : StationDetailState
 }
 
@@ -231,7 +235,10 @@ internal class MunicipalitySearchViewModel(
         detailRequest = viewModelScope.launch {
             val result = try {
                 val station = withContext(Dispatchers.IO) { stationSource.load(selection.id) }
-                StationDetailState.Ready(station.copy(location = station.location ?: selection.location))
+                StationDetailState.Ready(
+                    station = station.copy(location = station.location ?: selection.location),
+                    searchStation = selection,
+                )
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: IOException) {
@@ -240,6 +247,12 @@ internal class MunicipalitySearchViewModel(
                 StationDetailState.Failed(selection, networkError = false)
             }
             if (detailState.value === loading) detailState.value = result
+        }
+    }
+
+    fun toggleStationOffers(displayed: StationDetailState.Ready) {
+        if (detailState.value === displayed) {
+            detailState.value = displayed.copy(expanded = !displayed.expanded)
         }
     }
 

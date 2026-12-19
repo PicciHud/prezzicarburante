@@ -108,6 +108,9 @@
     <string name="detail_loading">Caricamento del dettaglio completo…</string>
     <string name="detail_network_error">Impossibile caricare il dettaglio. Controlla la connessione e riprova.</string>
     <string name="detail_empty">Nessuna offerta disponibile per questo impianto.</string>
+    <string name="detail_all_fuels">Tutti i carburanti</string>
+    <string name="detail_expand">Mostra tutti i carburanti</string>
+    <string name="detail_collapse">Riduci</string>
     <string name="detail_offer">%1$s · %2$s</string>
     <string name="detail_valid_since">In vigore dal %1$s</string>
     <string name="detail_validity_missing">Data di validità non disponibile</string>

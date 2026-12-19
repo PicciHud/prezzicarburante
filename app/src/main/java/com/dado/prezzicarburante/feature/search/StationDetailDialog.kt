@@ -6,11 +6,14 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -29,6 +32,7 @@ import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzFuelPrice
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,9 +40,13 @@ internal fun StationDetailDialog(
     state: StationDetailState,
     onClose: () -> Unit,
     onLoad: (StationDetailState) -> Unit,
+    onToggle: (StationDetailState.Ready) -> Unit,
     mapAction: @Composable (Long, Modifier) -> Unit,
 ) {
     val station = state.station
+    val searchStation = (state as? StationDetailState.Ready)?.searchStation ?: station
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -47,27 +55,30 @@ internal fun StationDetailDialog(
         contentColor = colors.onSurface,
     ) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            Modifier.fillMaxWidth().verticalScroll(scroll)
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    stationTitle(station), Modifier.weight(1f).semantics { heading() },
+                    stationTitle(searchStation), Modifier.weight(1f).semantics { heading() },
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 FilledTonalIconButton(onClick = onClose) {
                     Icon(painterResource(R.drawable.ic_settings_close), stringResource(R.string.detail_close))
                 }
             }
-            station.address?.takeIf { it.isNotBlank() }?.let {
+            val address = searchStation.address?.takeIf { it.isNotBlank() } ?: station.address
+            address?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
             }
+            SearchOffers(searchStation)
             if (state is StationDetailState.Ready) {
-                if (station.fuels.isEmpty()) Text(stringResource(R.string.detail_empty))
-                for (offer in station.fuels) FullOffer(offer)
+                FullOffers(state) {
+                    onToggle(state)
+                    if (state.expanded) scope.launch { scroll.scrollTo(0) }
+                }
             } else {
-                SearchOffers(station)
                 DetailRequest(state, onLoad)
             }
             StationActions(station, mapAction)
@@ -132,18 +143,8 @@ private fun DetailRequest(state: StationDetailState, onLoad: (StationDetailState
             val error = if (state.networkError) R.string.detail_network_error else R.string.search_data_error
             Text(stringResource(error), color = colors.error)
         }
-        FilledTonalButton(
-            onClick = { onLoad(state) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            colors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = colors.surfaceContainerHigh, contentColor = colors.primary,
-            ),
-        ) {
-            val label = if (state is StationDetailState.Failed) R.string.search_retry else R.string.detail_load
-            Text(stringResource(label), Modifier.weight(1f, fill = false), textAlign = TextAlign.Center)
-            Spacer(Modifier.width(8.dp))
-            Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, modifier = Modifier.size(18.dp))
-        }
+        val label = if (state is StationDetailState.Failed) R.string.search_retry else R.string.detail_load
+        DetailButton(label, expanded = false) { onLoad(state) }
         Text(stringResource(R.string.detail_privacy), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     }
 }
@@ -159,14 +160,75 @@ private fun offerPrice(offer: OspzFuelPrice): String {
 }
 
 @Composable
-private fun FullOffer(offer: OspzFuelPrice) {
-    Column {
-        Text(offerLabel(offer), style = MaterialTheme.typography.titleSmall)
-        Text(offerPrice(offer))
-        val validity = offer.validityDate?.let { date ->
-            stringResource(R.string.detail_valid_since, italianDateTimeFormat.format(date))
-        } ?: stringResource(R.string.detail_validity_missing)
-        Text(validity, style = MaterialTheme.typography.bodySmall)
+private fun DetailButton(label: Int, expanded: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = colors.surfaceContainerHigh, contentColor = colors.primary,
+        ),
+    ) {
+        Text(stringResource(label), Modifier.weight(1f, fill = false), textAlign = TextAlign.Center)
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            painterResource(R.drawable.ic_expand_more), contentDescription = null,
+            modifier = Modifier.size(18.dp).rotate(if (expanded) 180f else 0f),
+        )
+    }
+}
+
+@Composable
+private fun FullOffers(state: StationDetailState.Ready, onToggle: () -> Unit) {
+    val offers = state.station.fuels
+    if (state.expanded) {
+        Text(
+            stringResource(R.string.detail_all_fuels),
+            Modifier.semantics {
+                heading()
+                liveRegion = LiveRegionMode.Polite
+            },
+            style = MaterialTheme.typography.titleLarge,
+        )
+        if (offers.isEmpty()) {
+            Text(stringResource(R.string.detail_empty))
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                offers.forEachIndexed { index, offer ->
+                    FullOffer(offer, first = index == 0, last = index == offers.lastIndex)
+                }
+            }
+        }
+    }
+    val label = if (state.expanded) R.string.detail_collapse else R.string.detail_expand
+    DetailButton(label, state.expanded, onToggle)
+}
+
+@Composable
+private fun FullOffer(offer: OspzFuelPrice, first: Boolean, last: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val top = if (first) 16.dp else 4.dp
+    val bottom = if (last) 16.dp else 4.dp
+    Surface(
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { },
+        shape = RoundedCornerShape(top, top, bottom, bottom),
+        color = colors.surfaceContainerHigh, contentColor = colors.onSurface,
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(offerLabel(offer), Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyMedium)
+                Text(offerPrice(offer), style = MaterialTheme.typography.titleMedium)
+            }
+            val validity = offer.validityDate?.let { date ->
+                stringResource(R.string.detail_valid_since, stationDateFormat.format(date))
+            } ?: stringResource(R.string.detail_validity_missing)
+            Text(validity, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
     }
 }
 

@@ -2,11 +2,11 @@
 
 ## Current handoff
 
-**UI redesign, step 7.** At `9ef5cfa` the owner reported a passing build, tests and correct phone behaviour for the compact lists and the municipality Back fix. The [station detail sheet](SPEC.md#station-detail) opens with the local offers and communication date. Loading and retry remain explicit. “Mappa” is the debug action and “Indicazioni” opens an external app. The map screen, request logic and storage are unchanged.
+**UI redesign, step 8.** At `b4b5335` the owner reported a passing build, tests and correct phone behaviour for the local station sheet. The [full detail](SPEC.md#station-detail) now retains the original search offers and communication time above all returned offers and their validity dates. “Riduci” and “Mostra tutti i carburanti” reuse the response only while the sheet stays open.
 
-**Step 7 verification.** Static checks covered XML, 62 resource references, local documentation paths, both offer loops, the explicit request callback and the unchanged external directions handler. The checked colour pairs exceeded 6 to 1 in both app palettes. Run the [verification commands](#verification-commands) and [station detail checks](#station-detail-device-checks). Check both lists, small screens, large text, TalkBack, both themes, device colours, multiple offers, missing data and units. Test closure by button, swipe and Back, rotation, offline retry and map consent. Owner verification is pending.
+**Step 8 verification.** Static checks covered XML, 110 resource references, local documentation paths, the request and toggle paths, and unchanged unit and map action helpers. The checked offer and button colours exceeded 6 to 1 in both app palettes. The extended Room suite covers the original search selection, two validity dates, collapse and expansion, request count, stale actions and unchanged storage. Run the [verification commands](#verification-commands) and [station detail checks](#station-detail-device-checks). Owner verification is pending.
 
-**Proposed next step.** [DA CONFERMARE] After the owner confirms the checks and approves continuing, update the expanded full detail with per-offer validity and a “Riduci” action. Address the map last.
+**Proposed next step.** [DA CONFERMARE] After the owner confirms the checks and approves continuing, address the debug map interface last. Preserve the existing consent, attribution and search data rules.
 
 **Step 1B build retry.** At `f5f87d7` the owner reported that debug and release Kotlin compilation failed because the shared Settings sheet lacked the Compose Foundation import for `RoundedCornerShape`. After the import fix at `02a67d1`, the owner reported a passing build, tests and correct phone behaviour. No separate lint counts or individual device results were supplied.
 
@@ -525,8 +525,9 @@ If Android cannot find the target app but the test APK is present, repeat only `
 ### Station detail device checks
 
 1. Open a municipality result and a nearby result. Repeat offline with a restored search. Check the last communication time, filtered offers and disclosure. Wait and rotate. Expect no loading message or network error on opening.
-2. Tap “Carica dettaglio completo” offline. Check that the search data remain visible after failure. Reconnect and verify that loading waits for “Riprova”. Check all returned offers and their validity dates or missing values. Close and reopen the same row. Expect the original search offers.
-3. Try a double tap and rotate during loading. Close during loading and open another row. Check that no previous response replaces it. Check “Indicazioni” and [“Mappa”](#list-to-map-device-checks) directly from the local sheet and try switching to the map during loading. Report only anonymous outcomes.
+2. Tap “Carica dettaglio completo” offline. Check that the search data remain visible after failure. Reconnect and verify that loading waits for “Riprova”. Check the original summary and all returned offers, units and validity dates or missing values. Disconnect again. Use “Riduci”, rotate and tap “Mostra tutti i carburanti”. Expect the same offers without loading. Close and reopen the same row. Expect only the original search offers and the explicit load button.
+3. Check long labels, repeated service modes, large text, narrow screens, TalkBack, both palettes, scroll position and readable prices in both search modes.
+4. Try a double tap and rotate during loading. Close during loading and open another row. Check that no previous response replaces it. Check “Indicazioni” and [“Mappa”](#list-to-map-device-checks) directly from the local sheet and try switching to the map during loading. Report only anonymous outcomes.
 
 ### List to Map device checks
 
