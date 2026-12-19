@@ -3,15 +3,15 @@ An open-source Android app to find and compare fuel prices across Italy, using p
 
 ## Current features
 
-- **Municipality.** Search for petrol, diesel, LPG or methane. The list and debug map show stations returned by MIMIT with a position inside or on the selected [ISTAT boundary](docs/DATA_SOURCES.md#municipal-result-filter). The app reports excluded stations. This search uses no radius and needs no location permission.
+- **Municipality.** Search for petrol, diesel, LPG or methane. The list and debug map show stations returned by MIMIT with a position inside or on the selected [ISTAT boundary](docs/DATA_SOURCES.md#municipal-result-filter). The app reports missing or invalid coordinates. This search uses no radius and needs no location permission.
 - **Nearby.** “Vicino a me” opens the filters, including a 5–50 km radius that can cross municipal borders. Only “Cerca vicino a me” can request foreground location. Precise access requires a new fix. With approximate access the app can use a fix up to ten minutes old and shows its age. Distances are calculated locally. MIMIT receives areas and filters, which can reveal the vicinity. The phone’s coordinates and radius stay on the device.
-- **Results.** Sort by lowest matching price or, for nearby searches, by distance. Tap a station to see its search offers offline. Only “Carica dettaglio completo” and “Riprova” send its ID to MIMIT to fetch all offers and their available validity dates. “Indicazioni” opens the station coordinates in an external maps app. Room restores the last complete search offline with its original time and filters after the settings check. If settings cannot be read on startup, start a new search or retry in “Impostazioni” to recover saved results. Opening the app does not refresh prices or request location.
+- **Results.** Sort by lowest matching price or, for nearby searches, by distance. With “Self + Servito”, [station cards](docs/SPEC.md#list-home-screen) show both self-service and attended prices when available. “Ultima ricerca” shows the original time of the saved search. Each card shows the station’s own last communication time when available. Tap a station to see its search offers offline. Only “Carica dettaglio completo” and “Riprova” send its ID to MIMIT to fetch all offers and their available validity dates. “Indicazioni” opens the station coordinates in an external maps app. Room restores the last complete search offline with its original time and filters after the settings check. If settings cannot be read on startup, start a new search or retry in “Impostazioni” to recover saved results. Opening the app does not refresh prices or request location.
 
 ## Debug map
 
-“Mappa” shows the active results and prices on a light [MapLibre map](docs/SPEC.md#map). OpenFreeMap and its network see the IP address and can infer the viewed area and zoom. This may reveal the vicinity of a nearby search. Open the map for one session or choose “Apri e non mostrare più” to remember the choice on this installation. Reset it in “Impostazioni”.
+“Mappa” shows the active results and prices on a light [MapLibre map](docs/SPEC.md#map). OpenFreeMap and its network see the IP address and can infer the viewed area and zoom. This may reveal the vicinity of a nearby search. Open the map for one session or choose “Apri e non mostrare più” to remember the choice on this installation. In “Impostazioni” → “Informazioni”, “Mappa online” shows the current choice. Expand it for the provider’s privacy policy and a guide to prices and markers. Tap “Richiedi conferma al prossimo accesso” to revoke it even when the row is collapsed.
 
-Find full map credits and the offline “Licenze” button in “Impostazioni” → “Informazioni” → “Attribuzioni della mappa”. Compact OpenMapTiles and OpenStreetMap links remain above the map.
+In “Impostazioni” → “Informazioni”, expand “Attribuzioni della mappa” for full credits and the offline “Licenze” button. Compact OpenMapTiles and OpenStreetMap links remain above the map.
 
 A star on dark green marks the lowest price in the mapped results, including ties. Higher prices progress from light green through yellow to orange. A dash on grey means the price is missing. The colours stay fixed as you move or zoom the map.
 
@@ -21,19 +21,21 @@ The station card shows the station, available address and last communication tim
 
 With one station card open, tap “Lista” or use Back to find the highlighted station in the current list. Both the highlight and opening the list row work locally.
 
-In the list detail dialog, “Mostra sulla mappa” opens the selected station’s card on the map when it has a matching marker. The marker is centred above the card, which shows the offers from that search. Opening the “Mappa” tab directly starts without a selection.
+Both lists use the same station dialog. The compact “Carica dettaglio completo” button and its privacy notice appear below the address. If the station has a matching marker, the green “Mostra sulla mappa” button follows the offers. It centres the marker above the station card, which shows the offers from the search.
 
-Opening the tab directly fits all stations with usable positions around the municipal centre or nearby search position when available. Zoom in to separate overlapping prices. A blue dot or ring marks the precise or approximate position used for a nearby search. Tap the target at the bottom right to return to that point without requesting a new fix. Restored searches have no position or target button. Release builds have no map tab.
+Opening “Mappa” directly starts without a selection and fits all stations with usable positions around the municipal centre or nearby search position when available. Zoom in to separate overlapping prices. A blue dot or ring marks the precise or approximate position used for a nearby search. Tap the target at the bottom right to return to that point without requesting a new fix. Restored searches have no position or target button. Release builds have no map tab.
 
 ## Settings
 
-Changing the preferred fuel, service mode or nearby radius in “Impostazioni” clears both search forms, the results in List and Map and the last search saved for offline use. The new defaults apply immediately. The app waits for you to start another search.
+In [“Impostazioni”](docs/SPEC.md#settings), “Aspetto” controls the theme. “Preferenze di ricerca” lists the nearby radius, preferred fuel and service mode. “Self + Servito” includes both modes.
+
+Changing the preferred fuel, service mode or nearby radius clears both search forms, the results in List and Map and the last search saved for offline use. The new defaults apply immediately. The app waits for you to start another search.
 
 Changing the theme, resetting the map notice or selecting the same value preserves the search. Filters chosen in List apply to that search only. LPG has its own service preference, initially “Servito”. Petrol, diesel and methane share a separate preference.
 
-[Preferences DataStore](docs/DATA_SOURCES.md#settings-storage) saves choices in private storage excluded from backup. “Informazioni” includes the app version, GPL-3.0-or-later license and data credits.
+[Preferences DataStore](docs/DATA_SOURCES.md#settings-storage) saves choices in private storage excluded from backup. In “Impostazioni” → “Informazioni”, expand “Privacy delle ricerche”, “Prezzi e impianti” or “Comuni e confini” to read the privacy and data source notes offline. “Licenza” and “Codice sorgente” open the project license and repository in an external app.
 
-See the [current handoff and planned changes](docs/NOTES.md#current-handoff).
+See the [current handoff](docs/NOTES.md#current-handoff) for the List and Settings updates, verification scope and deferred work.
 
 ## Android build
 
@@ -53,9 +55,9 @@ Use the [strict build and verification commands](docs/NOTES.md#verification-comm
 
 ## Offline area and map checks
 
-- `:app:checkNearbyAreas`, `:app:checkNearbyStations` and `:app:checkNearbySearch` exercise province selection, distance filtering and simulated location providers.
-- `:app:checkMunicipalityBoundaries`, `:app:checkMunicipalityBoundaryReader` and `:app:checkMunicipalityFilter` verify the [packaged geometry](docs/DATA_SOURCES.md#packaged-municipal-boundaries), decoding and station eligibility. Run `python3 -B tools/check_municipality_boundaries.py` for a separate offline reconstruction.
-- `:app:checkMapSearchResults` checks active results, framing, prices, ambiguous taps, marker selection and station card data. Verify the [card layout and external directions](docs/NOTES.md#verification-commands) on a device.
+- `:app:checkNearbyAreas`, `:app:checkNearbyStations` and `:app:checkNearbySearch` exercise province selection, distance filtering, station card initials and offers, and simulated location providers.
+- `:app:checkMunicipalityBoundaries`, `:app:checkMunicipalityBoundaryReader` and `:app:checkMunicipalityFilter` verify the [packaged geometry](docs/DATA_SOURCES.md#packaged-municipal-boundaries), decoding, station eligibility and coordinate warnings. Run `python3 -B tools/check_municipality_boundaries.py` for a separate offline reconstruction.
+- `:app:checkMapSearchResults` checks active results, framing, prices, ambiguous taps, marker selection, station card data and the Settings labels for each map consent state. Verify the [card layout and external directions](docs/NOTES.md#verification-commands) on a device.
 
 ## Offline ospzApi reader check
 

@@ -2,11 +2,59 @@
 
 ## Current handoff
 
-**15 December 2026 · `feature/map` · Nearby detail buttons awaiting verification.** Both lists now use the same [station dialog](SPEC.md#station-detail) layout. The compact secondary action and privacy notice follow the address. The green map button follows the offers when the station has a matching map marker.
+**Map work merged into `main` at `0489556`.** [PR #2](https://github.com/PicciHud/prezzicarburante/pull/2) preserved all 69 commits from `feature/map`. The owner reported a passing build, tests and correct phone behaviour at `9b856bf`, including the shared [station detail layout](SPEC.md#station-detail). The merged file tree is identical. The map remains debug-only.
+
+**Station cards.** At `582fa07` the owner reported a passing build, tests and correct behaviour on the phone. The owner approved the [shared result card](SPEC.md#list-home-screen) for municipality and nearby searches based on the first panel of the original mockup outside Git. The card now uses brand initials and a pump for independent stations. It keeps all matching offers, with self-service first, and shows the station communication time in the footer. The nearby distance remains a straight-line estimate. Search filters, map selection, local detail opening and consent boundaries are unchanged.
+
+**Station card checks.** Static review covered both list call sites, vector XML, resource references and calculated contrast in both themes. The recorded nearby fixtures include 586 of 1,106 stations with both service modes. The offline `:app:checkNearbyStations` task now covers initials, generic brands, service filters, repeated prices and an unknown service mode with a missing price.
+
+**Search controls.** Both [forms](SPEC.md#list-home-screen) now use paired controls and a full-width submit button. “Self + Servito” is the label for both service modes in the search forms and Settings. The owner requested removal of the inline search notices. Settings previously credited MIMIT without explaining search requests. “Privacy delle ricerche” now provides that information offline under “Informazioni”. The full-detail and map notices are unchanged.
+
+**Layout follow-up.** The owner requested lower, uniform search controls in both modes. A scrolling app header precedes two equal columns. In nearby search, “Ricerca” with a magnifying glass returns to municipality search. The [municipal filter](DATA_SOURCES.md#municipal-result-filter) still rejects out-of-boundary stations silently. The list and map reserve no space for an outside count. The missing or invalid coordinate warning remains.
+
+**Checks.** Static checks covered resources, the header vector against the SVG, search actions, the width rule and warning visibility. `:app:checkMunicipalityFilter` now includes outside-only and mixed cases for the visible warning. At `145170b` the owner reported a passing build, tests and correct behaviour on the phone. The owner chose to keep the bottom navigation unchanged.
+
+**Last search time.** Both [search forms](SPEC.md#list-home-screen) use the same centred clock and “Ultima ricerca” label. The existing saved acquisition time determines when the row appears. Each station retains its separate communication time. At `c571d4e` the owner reported a passing build, tests and correct phone behaviour.
+
+**Settings, first visual update.** A fixed green header shares its return action with Android Back. The [Settings cards](SPEC.md#settings) show theme, then nearby radius, preferred fuel and service mode. Values can wrap below their labels. The menu uses “Self + Servito” for the combined mode. The autosave notice remains visible with the existing delayed progress indicator. The bottom navigation, information content, map controls, storage and reset logic are unchanged.
+
+**Checks.** Static checks covered resources, preference actions, LPG mode selection, reset and retry handling, the shared return action, unchanged bottom navigation and calculated header contrast. At `32b404f` the owner reported a passing build, tests and correct behaviour on the phone.
+
+**Settings, second visual update.** [“Informazioni”](SPEC.md#settings) uses compact rows. The app version is always visible. The license and source rows open external links on tap. Search privacy, MIMIT and ISTAT expand independently to reveal offline content. Static checks covered resources, the six existing URLs, local descriptions, expansion state, preference actions and the debug map slot. At `0ba297b` the owner reported a passing build, tests and correct behaviour on the phone.
+
+**Settings, third visual update.** The [debug map rows](SPEC.md#map) expand independently. “Attribuzioni della mappa” includes the three credits and offline licenses. “Mappa online” keeps the current choice, errors and available reset or retry action visible when collapsed. Expanding it reveals the privacy explanation, policy link and map guide. Acceptance remains exclusive to the map tab. Extended `:app:checkMapSearchResults` to check the status, error and action labels for every notice decision. Static checks covered resource references, the four unchanged HTTPS links, the first-use notice, consent actions outside the expandable content and all six source map asset hashes. At `2e9506c` the owner reported a passing build, tests and correct behaviour on the phone.
+
+**Restyling status at `2e9506c`.** The local branch `codex/station-cards` contained nine commits beyond local `main` (`0489556`), including the map handoff in `4ebeca4`. `git diff --check main...HEAD` passed. The local debug lint report showed zero errors and four warnings (`AndroidGradlePluginVersion`, `GradleDependency`, `MissingApplicationIcon`, `ViewConstructor`). The report does not identify a Git revision. No remote refresh was performed.
+
+**Proposed next step.** [DA CONFERMARE] After owner approval, review the full branch diff and commit history for regressions and private data before proposing a pull request. Confirm the current remote base before merging. Start with these read-only commands against local `main`.
+
+```sh
+git --no-optional-locks status --short --branch
+git rev-list --left-right --count main...HEAD
+git log --oneline main..HEAD
+git diff --stat main...HEAD
+git diff --check main...HEAD
+```
+
+**Verification scope.** [DA CONFERMARE] The owner did not report individual task or device case results for this revision. See the [build, lint and device commands](#verification-commands) if a rerun is needed. Confirm any outstanding [UI checks](SPEC.md#ui-verification), especially large text, rotation in both themes, offline licenses before consent, external links and revocation from the collapsed row. Share only summary results.
+
+**App icon.** The owner approved the [SVG artwork](assets/prezzi-carburante.svg) from `ad250d3`. Both search headers use the same shapes and gradients with a transparent background. The Android launcher and manifest remain unchanged.
+
+**Open decisions.** [DA CONFERMARE] Decide separately whether to restyle the station detail dialog and when to integrate the adaptive and monochrome launcher icon. See [deferred work](#merge-checks-and-deferred-work) for accessibility, performance and release decisions.
+
+**Map merge checks.** From the repository root, the last command should return no differences between the tested revision and the merge.
+
+```sh
+git --no-optional-locks status --short --branch
+git log -2 --first-parent --oneline main
+git diff --exit-code 9b856bf 0489556 --
+```
+
+### Map verification history
 
 **UI verification at `003c273`.** The owner reported a passing build, tests and correct behaviour on the phone. This covered the revision with the offline “Licenze” dialog in Settings, the lower-right map target, the municipal detail buttons and the stable autosave notice.
 
-**Device checks.** Compare nearby and municipality details in light and dark themes. Check the order, button colours, local offers, explicit loading and retry. Open the map from a distance-sorted nearby list and verify the selected marker. Run the [verification commands](#verification-commands) before the owner handles the merge.
+**Regression checks for future UI changes.** Compare the two dialogs in both themes. Check the action order, local offers, explicit loading and retry. Open the map from a distance-sorted nearby list and verify the selected marker.
 
 **Map centring at `28f7f80`.** The owner reported that the station sheet could cover the selected marker after “Mostra sulla mappa”. The [list action](DATA_SOURCES.md#list-to-map-selection) now centres that station above the measured sheet. Direct tab entry fits the stations around the municipal centre or nearby reference when available. “Ricentra” returns to the original nearby search point without a new location request.
 
@@ -16,7 +64,7 @@
 
 **Checks.** The Room suite simulates a failed first read with a populated snapshot. It retries after a fuel choice alone, a municipality selection with manual filters, an open nearby draft with LPG and a custom radius, and an interrupted reset. It checks the forms, map inputs, saved row and preference writes.
 
-**Next.** Run the [verification commands](#verification-commands) and wait for the owner's “avanti” before the [final review](#pre-merge-review-and-deferred-work).
+**Verification scope.** The owner reported overall success at `9b856bf`. [DA CONFERMARE] The final lint count and individual device scenarios were not reported separately.
 
 **Italian plurals at `7b995c0`.** Both [exclusion messages](../app/src/main/res/values/strings.xml) now include `many`. The owner reported a passing lint run with zero errors and four warnings after the two `MissingQuantity` fixes.
 
@@ -88,26 +136,26 @@
 
 **Checks.** Source comparison with `63f5306` matched the price formatting, placement and drawing code. The debug map resource references, documentation links, all six source map assets and five device-helper tests passed. A separate Python simulation compared 5,000 taps against a distance-based reference. The Kotlin check now covers overlapping positions, ties, missing prices, the inclusive hit radius, covered points, selection, dismissal and frame replacement.
 
-## Pre-merge review and deferred work
+## Merge checks and deferred work
 
 The review at `6066986` identified two failure paths by code inspection. The owner verified the [map notice revocation](DATA_SOURCES.md#map-notice-preference) change at `51c06b3`. The owner also reported success for the [interrupted search reset](DATA_SOURCES.md#search-reset) change at `87bad68`. Neither original failure was reported on the phone.
 
-**Remaining before merge, subject to owner approval**
+**Repository checks after cleanup**
 
-1. Verify the [shared detail buttons](#current-handoff) on the updated build.
-2. Review the other [lint decisions](#owner-decisions-after-the-lint-review) and the [overlay warning](#debug-map-price-markers) separately.
-3. Review the final changes and documentation and extend the [redacted history scan](#repository-privacy-review) to the new commits. The owner handles push and merge. Keep MapLibre debug-only.
+1. [PR #1](https://github.com/PicciHud/prezzicarburante/pull/1) merged at `7ce4e44`. PR #2 has `7ce4e44` and `9b856bf` as parents.
+2. After the owner removed both feature branches, local and remote `main` matched at `0489556`. At that check `main` was the only branch on both sides, with 168 reachable commits.
+3. The working tree was clean. `git fsck --full --no-dangling` reported no errors. See the [pre-merge history scan](#repository-privacy-review) for its exact scope.
 
-**Deferred beyond this branch**
+**Deferred beyond the map merge**
 
-- Review marker accessibility with TalkBack, label readability with larger text and rendering performance in dense areas. Preserve the list alternative, individual dots and the price-ordered chooser.
-- After merge, compare the [home screen](SPEC.md#interface) with the owner's mockup on a separate branch. Refine the search controls, price hierarchy, station cards and detail dialog, then align Map and Settings. The mockup is not tracked in the repository.
-- Review the adaptive launcher icon and monochrome layer with the owner before implementation. The first release version and version code formula remain open.
+- [DA CONFERMARE] Review marker accessibility with TalkBack, label readability with larger text and rendering performance in dense areas. Preserve the list alternative, individual dots and the price-ordered chooser.
+- The [List and Settings updates](#current-handoff) preserve the existing bottom navigation. Keep the [lint decisions](#owner-decisions-after-the-lint-review) and [overlay warning](#debug-map-price-markers) separate.
+- [DA CONFERMARE] Review the adaptive launcher icon and monochrome layer with the owner before implementation. The first release version and version code formula remain open.
 - Before public distribution of any build containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), including FreeType, and recheck provider terms, licence notices, network behaviour and storage. Obtain explicit owner approval before enabling the release map or distributing a build containing MapLibre.
 
 ## Repository privacy review
 
-Through `003c273`, Gitleaks 8.30.1 reported no findings in the diffs of all 166 commits reachable from local refs, including merges, or in the 68 commits in `main..HEAD`. This scan predates the nearby detail button change.
+Through `9b856bf`, Gitleaks 8.30.1 reported no findings in the diffs of all 167 commits reachable from local refs, including merges, or in the 69 commits in `7ce4e44..9b856bf`. Both author and committer used the project alias and GitHub noreply address on all 69 commits. The scan preceded the merge commit.
 
 On 12 December 2026, Gitleaks 8.30.1 reported no findings in the diffs of all 99 commits reachable from local refs through `f19a1cc`, including the merge. That revision anonymized public device reports and documented the GitHub noreply identity check. Earlier commits retain their original metadata and content.
 
@@ -455,7 +503,7 @@ If Android cannot find the target app but the test APK is present, repeat only `
 9. Pan, pinch and double-tap to zoom. Verify selection follows its station without accidental changes or stale targets. Check that Back returns to the list and a recreated preview or different search opens unselected. Check the guide in Settings.
 10. Compare the card with the list for municipality and nearby results, including distance sorting and a restored search after reconnecting. Check both individual service filters and “Entrambi”, the first price against the marker, units, address and station communication time. Check missing values where available.
 11. In both themes, tap isolated dots in each half. Check that the sheet always enters from below. Compare the first badge colour and star with its marker. Check the mode beside each offer and “Entrambi” only with both present. Switch stations, close via the X and drag the handle down. Check scrolling in landscape and with larger text, gestures outside the sheet and the two compact links above the map. Check that the old footer is gone, all three full credits open from Settings and “Licenze” works offline. Press “Indicazioni” and verify the external destination. If no map handler is installed, check the error. After a lifecycle stop expect a fresh preview.
-12. Set petrol to self-service in Settings, then select LPG. Without a prior LPG preference expect “Servito”. Change it to “Entrambi”, reopen the app and check it persisted. Switch to methane and back to LPG. Confirm “Self-service” and “Entrambi” respectively. Start a fresh municipality search and a fresh nearby search. Check switching to LPG, changing the radius and overriding the mode once. Confirm Settings remains unchanged. Save a complete LPG search using a manual override, reopen offline and verify the original filter and results. Report only anonymous outcomes. Do not send locations, logs or screenshots.
+12. Set petrol to self-service in Settings, then select LPG. Without a prior LPG preference expect “Servito”. Change it to “Self + Servito”, reopen the app and check it persisted. Switch to methane and back to LPG. Confirm “Self-service” and “Self + Servito” respectively. Start a fresh municipality search and a fresh nearby search. Check switching to LPG, changing the radius and overriding the mode once. Confirm Settings remains unchanged. Save a complete LPG search using a manual override, reopen offline and verify the original filter and results. Report only anonymous outcomes. Do not send locations, logs or screenshots.
 
 13. In a dense municipality verify individual coloured dots, the minimum star, no numbered circles and no counts beside prices. Tap a price near other dots for its card. Tap among close dots to open the chooser. Compare rows, prices, ties, missing values and units with the list. Repeat with nearby results sorted by distance. The chooser should stay price-ordered and never include the blue reference.
 14. Pick a non-first row. Confirm the correct card, highlight and directions. Close it and repeat with coincident points if available. Check that tapping the same set again or moving the map dismisses the chooser. Zoom in and tap a now isolated point for its card. Check rapid taps, a replacement search, clipping near the blue reference, landscape, large text and both themes. Report only anonymous outcomes.
@@ -517,7 +565,7 @@ The activity-scoped settings ViewModel connects the [settings screen](SPEC.md#se
 
 ## App information
 
-The owner requested “Informazioni” after the warning fixes. `feature/settings/AboutContent.kt` uses installed package metadata and `res/values/about.xml`. The current debug output metadata had an empty version name, so the UI falls back to “Versione di sviluppo”. Release versioning is unchanged. The repository link follows the public Git origin. The [credits](SPEC.md#settings) use the bundled ISTAT notices and the MIMIT dataset terms.
+The owner requested “Informazioni” after the warning fixes. `feature/settings/AboutContent.kt` uses installed package metadata and `res/values/about.xml`. The original debug output metadata had an empty version name. The compact “Versione app” row now shows “In sviluppo” in that case. Release versioning is unchanged. The repository link follows the public Git origin. The [credits](SPEC.md#settings) use the bundled ISTAT notices and the MIMIT dataset terms.
 
 At `646ae78` the owner confirmed readability in both themes, persistent preferences and offline search restoration. Five links worked. The GNU link failed on the phone and a desktop HTTPS check could not reach that host. The replacement [project license](https://github.com/PicciHud/prezzicarburante/blob/main/LICENSE) returned HTTP 200 and the raw file matched the local `LICENSE` byte for byte.
 

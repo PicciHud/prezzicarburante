@@ -1,14 +1,22 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="it">
     <string name="about_heading">Informazioni</string>
-    <string name="about_development">Versione di sviluppo</string>
-    <string name="about_version">Versione %1$s</string>
+    <string name="about_version">Versione app</string>
+    <string name="about_development">In sviluppo</string>
+    <string name="about_license">Licenza</string>
+    <string name="about_open_external">Apri collegamento esterno</string>
+    <string name="about_expanded">Espansa</string>
+    <string name="about_collapsed">Chiusa</string>
     <string name="about_source">Codice sorgente</string>
     <string name="about_gpl" translatable="false">GPL-3.0-or-later</string>
     <string name="about_prices">Prezzi e impianti</string>
+    <string name="about_mimit_short" translatable="false">MIMIT</string>
+    <string name="about_search_privacy">Privacy delle ricerche</string>
+    <string name="about_search_data">I suggerimenti dei comuni funzionano offline. Quando avvii la ricerca per comune, l’app invia al MIMIT la località selezionata e i filtri.\n\nCon «Cerca vicino a me», il MIMIT riceve i filtri e le aree da consultare, da cui può dedurre la zona in cui ti trovi. Le coordinate e il raggio restano sul telefono.\n\nL’app invia al MIMIT l’identificativo dell’impianto solo quando richiedi il dettaglio completo o riprovi a caricarlo.</string>
     <string name="about_mimit">Prezzi e anagrafiche degli impianti provengono da Osservaprezzi carburanti del Ministero delle Imprese e del Made in Italy (MIMIT). L’app usa anche i registri MIMIT di regioni, province e comuni.</string>
     <string name="about_open_data">Dati aperti MIMIT</string>
     <string name="about_iodl" translatable="false">IODL 2.0</string>
     <string name="about_areas">Comuni e confini</string>
+    <string name="about_istat_short" translatable="false">ISTAT</string>
     <string name="about_istat">L’app usa due fonti dell’Istituto nazionale di statistica (ISTAT). Associa i comuni dell’elenco del 21 febbraio 2026 ai codici MIMIT e adatta i confini amministrativi del 1° gennaio 2026 per la ricerca nelle vicinanze.</string>
     <string name="about_catalogue">Comuni ISTAT</string>
     <string name="about_cc" translatable="false">CC BY 4.0</string>

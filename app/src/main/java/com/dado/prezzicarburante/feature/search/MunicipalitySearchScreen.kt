@@ -3,23 +3,29 @@ package com.dado.prezzicarburante.feature.search
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -87,41 +93,28 @@ internal fun MunicipalitySearchScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { Text(stringResource(R.string.search_heading), style = MaterialTheme.typography.headlineMedium) }
+        item { SearchHeader() }
         item {
-            TextButton(
-                enabled = form.status != SearchStatus.Loading,
-                onClick = {
-                    focus.clearFocus()
-                    nearby.open(form)
-                },
-            ) { Text(stringResource(R.string.nearby_action)) }
-        }
-        item {
-            OutlinedTextField(
-                value = form.town, onValueChange = viewModel::changeTown,
-                label = { Text(stringResource(R.string.search_town)) },
-                supportingText = {
-                    val selected = form.selected
-                    val legacyTown = form.legacyTown
-                    Text(when {
-                        selected != null -> stringResource(R.string.search_area, selected.displayProvince, selected.displayRegion)
-                        legacyTown != null -> {
-                            val region = stringArrayResource(R.array.ospz_regions)
-                                .firstOrNull { it.substringBefore('|').toIntOrNull() == legacyTown.regionId }
-                                ?.substringAfter('|')
-                            val area = if (region == null) legacyTown.province
-                                else stringResource(R.string.search_area, legacyTown.province, region)
-                            stringResource(R.string.search_saved_area, area)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SearchPair(
+                    first = { modifier ->
+                        MunicipalityField(form, viewModel::changeTown, { focus.clearFocus() }, modifier)
+                    },
+                    second = { modifier ->
+                        SearchControl(
+                            stringResource(R.string.nearby_action), R.drawable.ic_search_target, modifier,
+                            enabled = form.status != SearchStatus.Loading,
+                        ) {
+                            focus.clearFocus()
+                            nearby.open(form)
                         }
-                        else -> stringResource(R.string.search_town_hint)
-                    })
-                },
-                modifier = Modifier.fillMaxWidth(), singleLine = true,
-                enabled = !form.catalogueUnavailable,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-            )
+                    },
+                )
+                Text(
+                    municipalityHint(form), modifier = Modifier.padding(horizontal = 12.dp),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         form.suggestions?.let { matches ->
             if (matches.isEmpty()) item { StatusText(R.string.search_town_no_match) }
@@ -138,18 +131,16 @@ internal fun MunicipalitySearchScreen(
         }
         if (form.catalogueUnavailable) item { StatusText(R.string.search_catalogue_unavailable) }
         item {
-            FilterPicker(R.string.search_fuel, form.fuel, SearchFuel.entries, { stringResource(it.label) }, viewModel::changeFuel)
+            SearchFilters(form.fuel, form.mode, viewModel::changeFuel, viewModel::changeMode)
         }
         item {
-            FilterPicker(R.string.search_mode, form.mode, ServiceMode.entries, { stringResource(it.label) }, viewModel::changeMode)
-        }
-        item {
-            Text(stringResource(R.string.search_privacy), style = MaterialTheme.typography.bodySmall)
-            Button(onClick = submit, enabled = form.canSearch && form.status != SearchStatus.Loading) {
-                val retry = form.status == SearchStatus.NetworkError || form.status == SearchStatus.InvalidResponse ||
-                    form.status == SearchStatus.BoundaryError
-                Text(stringResource(if (retry) R.string.search_retry else R.string.search_submit))
-            }
+            val retry = form.status == SearchStatus.NetworkError || form.status == SearchStatus.InvalidResponse ||
+                form.status == SearchStatus.BoundaryError
+            SearchButton(
+                if (retry) R.string.search_retry else R.string.search_submit,
+                enabled = form.canSearch && form.status != SearchStatus.Loading,
+                onClick = submit,
+            )
         }
         when (form.status) {
             SearchStatus.Idle, SearchStatus.Restoring -> Unit
@@ -173,9 +164,9 @@ internal fun MunicipalitySearchScreen(
             SearchStatus.CacheWriteError -> item { StatusText(R.string.search_cache_write_error) }
         }
         form.savedAt?.let { time ->
-            item { Text(stringResource(R.string.search_saved_at, italianDateTimeFormat.format(time))) }
+            item { LastSearchTime(time) }
         }
-        form.exclusions?.let { item { MunicipalityWarnings(it) } }
+        form.exclusions?.unavailableWarningCount?.let { item { UnavailableCoordinatesWarning(it) } }
         form.stations?.let { stations ->
             if (stations.isEmpty()) {
                 item { StatusText(if (form.allExcluded) R.string.search_all_excluded else R.string.search_empty) }
@@ -211,22 +202,16 @@ internal fun RevealMapStation(
     }
 }
 
+// Keep out-of-bounds counts internal, without reserving a list item or map space for them.
+internal val MunicipalityExclusions.unavailableWarningCount: Int?
+    get() = unavailable.takeIf { it > 0 }
+
 @Composable
-internal fun MunicipalityWarnings(counts: MunicipalityExclusions, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        if (counts.outside > 0) {
-            Text(
-                pluralStringResource(R.plurals.search_outside, counts.outside, counts.outside),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        if (counts.unavailable > 0) {
-            Text(
-                pluralStringResource(R.plurals.search_unavailable, counts.unavailable, counts.unavailable),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-    }
+internal fun UnavailableCoordinatesWarning(count: Int, modifier: Modifier = Modifier) {
+    Text(
+        pluralStringResource(R.plurals.search_unavailable, count, count),
+        modifier = modifier, style = MaterialTheme.typography.bodyMedium,
+    )
 }
 
 @Composable
@@ -235,26 +220,62 @@ internal fun StatusText(message: Int) {
 }
 
 @Composable
-internal fun <T> FilterPicker(
-    title: Int,
-    selected: T,
-    options: List<T>,
-    label: @Composable (T) -> String,
-    onSelect: (T) -> Unit,
+private fun MunicipalityField(
+    form: SearchForm,
+    onTownChange: (String) -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { expanded = true }) {
-            Text(stringResource(title, label(selected)))
+    val title = stringResource(R.string.search_town)
+    val enabled = !form.catalogueUnavailable
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier,
+        shape = searchControlShape,
+        color = searchControlColor(),
+        contentColor = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = 0.38f),
+        shadowElevation = 1.dp,
+        border = if (focused) BorderStroke(2.dp, colors.primary) else null,
+    ) {
+        val style = MaterialTheme.typography.labelLarge
+        BasicTextField(
+            value = form.town,
+            onValueChange = onTownChange,
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = title },
+            textStyle = style.copy(color = LocalContentColor.current),
+            singleLine = true,
+            enabled = enabled,
+            interactionSource = interactions,
+            cursorBrush = SolidColor(colors.primary),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
+            decorationBox = { input ->
+                SearchControlRow(R.drawable.ic_search_town, enabled) {
+                    if (form.town.isEmpty()) Text(title, Modifier.clearAndSetSemantics { }, style = style)
+                    input()
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun municipalityHint(form: SearchForm): String {
+    val selected = form.selected
+    val legacyTown = form.legacyTown
+    return when {
+        selected != null -> stringResource(R.string.search_area, selected.displayProvince, selected.displayRegion)
+        legacyTown != null -> {
+            val region = stringArrayResource(R.array.ospz_regions)
+                .firstOrNull { it.substringBefore('|').toIntOrNull() == legacyTown.regionId }
+                ?.substringAfter('|')
+            val area = if (region == null) legacyTown.province
+                else stringResource(R.string.search_area, legacyTown.province, region)
+            stringResource(R.string.search_saved_area, area)
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(text = { Text(label(option)) }, onClick = {
-                    expanded = false
-                    onSelect(option)
-                })
-            }
-        }
+        else -> stringResource(R.string.search_town_hint)
     }
 }
 
@@ -277,53 +298,12 @@ internal fun modeLabel(isSelf: Boolean?): Int = when (isSelf) {
 }
 
 @Composable
-internal fun stationTitle(station: OspzStation): String {
-    val brand = station.brand.orEmpty().trim()
-    return when (brand.filterNot(Char::isWhitespace).lowercase(Locale.ROOT)) {
-        "", "pompebianche", "bandieranonselezionata" ->
-            station.name?.trim()?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.station_fallback, station.id)
-        else -> brand
-    }
-}
+internal fun stationTitle(station: OspzStation): String =
+    displayBrand(station.brand) ?: station.name?.trim()?.takeIf { it.isNotEmpty() }
+        ?: stringResource(R.string.station_fallback, station.id)
 
 @Composable
 internal fun stationCommunication(station: OspzStation): String =
     station.insertDate?.let { date ->
         stringResource(R.string.station_last_communication, italianDateTimeFormat.format(date))
     } ?: stringResource(R.string.station_communication_missing)
-
-@Composable
-internal fun StationCard(
-    station: OspzStation,
-    selectedFuel: SearchFuel,
-    distanceKm: Double? = null,
-    selectionLabel: Int? = null,
-    onClick: () -> Unit,
-) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        border = if (selectionLabel != null) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (selectionLabel != null) {
-                Text(
-                    stringResource(selectionLabel), style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Text(stationTitle(station), style = MaterialTheme.typography.titleMedium)
-            station.address?.takeIf { it.isNotBlank() }?.let { Text(it) }
-            distanceKm?.let {
-                Text(stringResource(R.string.nearby_distance, it), style = MaterialTheme.typography.bodyMedium)
-            }
-            Text(stationCommunication(station), style = MaterialTheme.typography.bodySmall)
-            for (fuel in station.fuels) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(modeLabel(fuel.isSelf)))
-                    Text(priceText(fuel.price, selectedFuel.priceFormat), style = MaterialTheme.typography.titleMedium)
-                }
-            }
-        }
-    }
-}

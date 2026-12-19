@@ -2,20 +2,22 @@
     <string name="app_name">Prezzi Carburante</string>
     <string name="nav_list">Lista</string>
     <string name="nav_settings">Impostazioni</string>
+    <string name="settings_back">Torna alla lista</string>
     <string name="settings_appearance">Aspetto</string>
     <string name="settings_theme">Tema</string>
-    <string name="settings_theme_system">Come il sistema</string>
+    <string name="settings_theme_system">Sistema</string>
     <string name="settings_theme_light">Chiaro</string>
     <string name="settings_theme_dark">Scuro</string>
     <string name="settings_search">Preferenze di ricerca</string>
     <string name="settings_fuel">Carburante preferito</string>
-    <string name="settings_radius">Raggio di ricerca nelle vicinanze</string>
-    <string name="settings_mode">Modalità di rifornimento</string>
+    <string name="settings_radius">Raggio di ricerca</string>
+    <string name="settings_mode">Modalità</string>
     <string name="settings_autosave">Le modifiche si salvano automaticamente. Cambiare carburante, modalità o raggio cancella la ricerca in corso e quella salvata. Il GPL ha una modalità separata, inizialmente «Servito».</string>
     <string name="settings_reset_error">Preferenze salvate. Impossibile completare la cancellazione della ricerca. Riprova per continuare.</string>
     <string name="settings_read_error">Impossibile leggere le impostazioni.</string>
     <string name="settings_write_error">Modifica non salvata. Seleziona di nuovo il valore per riprovare.</string>
     <string name="search_heading">Ricerca per comune</string>
+    <string name="search_by_town">Ricerca</string>
     <string name="search_town">Cerca comune</string>
     <string name="search_town_hint">Per una frazione, inserisci il comune di appartenenza.</string>
     <string name="search_area">%1$s · %2$s</string>
@@ -30,7 +32,6 @@
     <string name="nearby_sort">Ordina per %1$s</string>
     <string name="nearby_sort_price">prezzo crescente</string>
     <string name="nearby_sort_distance">distanza crescente</string>
-    <string name="nearby_privacy">Per aggiornamenti più frequenti puoi scegliere la posizione precisa. L’app usa le coordinate e il raggio solo sul telefono. MIMIT riceve le aree da consultare e i filtri. Invii l’identificativo dell’impianto solo se richiedi il dettaglio completo.</string>
     <string name="nearby_permission_pending">In attesa del permesso per la posizione…</string>
     <string name="nearby_approximate_title">Posizione approssimativa</string>
     <string name="nearby_approximate_message">La posizione può risalire a 10 minuti fa. Per distanze più affidabili mentre ti sposti, attiva la posizione precisa nelle impostazioni dell’app.</string>
@@ -49,7 +50,7 @@
     <string name="search_submit">Cerca</string>
     <string name="search_retry">Riprova</string>
     <string name="search_loading">Ricerca in corso…</string>
-    <string name="search_saved_at">Ricerca salvata il %1$s</string>
+    <string name="search_saved_at">Ultima ricerca · %1$s</string>
     <string name="search_cache_read_error">Impossibile leggere la ricerca salvata. Puoi avviare una nuova ricerca.</string>
     <string name="search_history_unavailable">Ricerca salvata non disponibile. Riprova in Impostazioni o avvia una nuova ricerca.</string>
     <string name="search_cache_write_error">Ricerca completata, ma il salvataggio sul dispositivo non è riuscito.</string>
@@ -57,11 +58,6 @@
     <string name="search_boundary_error">Impossibile verificare i confini del comune. Riprova dalla lista.</string>
     <string name="search_unresolved_snapshot">Impossibile identificare il comune della ricerca salvata. Seleziona un comune e avvia una nuova ricerca.</string>
     <string name="search_all_excluded">Nessun impianto verificabile nel comune selezionato.</string>
-    <plurals name="search_outside">
-        <item quantity="one">%1$d impianto escluso perché fuori dal comune.</item>
-        <item quantity="many">%1$d impianti esclusi perché fuori dal comune.</item>
-        <item quantity="other">%1$d impianti esclusi perché fuori dal comune.</item>
-    </plurals>
     <plurals name="search_unavailable">
         <item quantity="one">%1$d impianto escluso per coordinate mancanti o non valide.</item>
         <item quantity="many">%1$d impianti esclusi per coordinate mancanti o non valide.</item>
@@ -81,11 +77,11 @@
     <string name="price_per_litre">%1$s €/l</string>
     <string name="price_missing">Prezzo non disponibile</string>
     <string name="search_mode">Modalità: %1$s</string>
+    <string name="search_mode_both">Self + Servito</string>
     <string name="mode_both">Entrambi</string>
     <string name="mode_self">Self-service</string>
     <string name="mode_served">Servito</string>
     <string name="mode_unknown">Modalità non indicata</string>
-    <string name="search_privacy">La ricerca invia al MIMIT la località selezionata. Invii l’identificativo dell’impianto solo se richiedi il dettaglio completo.</string>
     <string name="detail_search_offers">Dati dell’ultima ricerca</string>
     <string name="detail_load">Carica dettaglio completo</string>
     <string name="detail_privacy">Consulta tutti i carburanti e le date di validità disponibili. La richiesta invia al MIMIT l’identificativo dell’impianto.</string>
