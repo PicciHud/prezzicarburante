@@ -12,6 +12,7 @@
     <string name="settings_theme_dark">Scuro</string>
     <string name="settings_search">Preferenze di ricerca</string>
     <string name="settings_fuel">Carburante preferito</string>
+    <string name="settings_nearby_radius">Raggio di ricerca vicino a me</string>
     <string name="settings_radius">Raggio di ricerca</string>
     <string name="settings_mode">Servizio</string>
     <string name="settings_autosave">Le modifiche si salvano automaticamente. Cambiare carburante, modalità o raggio cancella la ricerca in corso e quella salvata. Il GPL ha una modalità separata, inizialmente «Servito».</string>

@@ -92,7 +92,8 @@ internal fun SettingsScreen(
                         style = MaterialTheme.typography.titleLarge,
                     )
                     PreferenceRow(
-                        R.string.settings_radius, R.drawable.ic_search_target, settings.radiusKm, nearbyRadiiKm.toList(),
+                        R.string.settings_nearby_radius, R.drawable.ic_search_target,
+                        settings.radiusKm, nearbyRadiiKm.toList(),
                         SettingsField.Radius in state.writeErrors,
                         { stringResource(R.string.nearby_radius_km, it) }, viewModel::changeRadius,
                         first = true,

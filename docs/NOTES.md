@@ -2,9 +2,13 @@
 
 ## Current handoff
 
+**Settings wording.** The radius row and its picker use a dedicated label. The nearby search form keeps its original title. The ISTAT credit explains area selection for nearby searches and filtering by municipal boundaries, including stations exactly on the boundary. Dates and source links are unchanged. At `f148b39` the owner reported successful checks and confirmed the changes on the phone. No further wording decisions are open. [DA CONFERMARE] Separate results for large text in both themes and opening each ISTAT link were not reported.
+
+**PR #7 verified.** Local and GitHub `main` matched at `450de44`, with the same tree as `cf43a87`. Both `codex/docs-consolidation` and `codex/docs-ui-redesign-handoff` were absent locally and on GitHub.
+
 **Documentation after PR #6.** The owner merged [PR #6](https://github.com/PicciHud/prezzicarburante/pull/6) at `c8e1549`. Its tree matches `00efddc`. Local and GitHub `main` matched, and the owner’s removal of `codex/docs-visual-refinements-handoff` was verified on both sides.
 
-**Consolidation.** The [README](../README.md) and [UI checklist](SPEC.md#ui-verification) incorporate the useful map guidance from `c398289` with the current List entry and recentring behaviour. The [privacy review](#repository-privacy-review) records the historical PR #4 scans. This selective recovery leaves the original local branch `codex/docs-ui-redesign-handoff` intact. Its commit remains outside the ancestry of `main`. Review the merged documentation before any separately authorised cleanup. The two pending [wording decisions](#previous-redesign-review) require a separate app change.
+**Consolidation.** The [README](../README.md) and [UI checklist](SPEC.md#ui-verification) incorporate the useful map guidance from `c398289` with the current List entry and recentring behaviour. The [privacy review](#repository-privacy-review) records the historical PR #4 scans. The owner removed the original local branch after selective recovery. The original commit was not merged directly.
 
 **PR #5 merged and branch cleanup verified.** The owner merged [visual refinements](https://github.com/PicciHud/prezzicarburante/pull/5) at `4ef027c` with parents `f19414b` and `1f10027`. Local and GitHub `main` matched at verification. The merge and the reviewed feature tip have identical Git trees. All 23 commits are reachable from the merge. The owner deleted `feature/visual-refinements` on both sides. Local refs and a direct GitHub check confirmed its absence. The working tree was clean before this documentation update.
 
@@ -64,7 +68,7 @@
 
 **Verification evidence.** The existing debug lint report showed zero errors and five warnings in four categories. The two dependency notices concern Compose BOM and Activity Compose. The others cover the Gradle wrapper, launcher icon and map overlay constructor. The report does not identify a revision. The offline checks against the available debug APK verified the catalogue, notice, boundaries for 7,894 municipalities and all six map assets. No Gradle build or device suite was rerun for R3. The owner reported overall results, without separate outcomes for each [device case](SPEC.md#ui-verification). See the [verification commands](#verification-commands) for repeat runs.
 
-**Remaining work.** The Settings radius label still omits “Vicino a me”, and the ISTAT credit still omits municipal boundary filtering. These wording issues predate the redesign. Keep [launcher, accessibility and release decisions](#merge-checks-and-deferred-work) separate. MapLibre remains debug-only.
+**Follow-up.** The [Settings wording update](#current-handoff) addresses the nearby radius label and the ISTAT credit. These wording issues predate the redesign. Keep [launcher, accessibility and release decisions](#merge-checks-and-deferred-work) separate. MapLibre remains debug-only.
 
 ### UI redesign history
 
@@ -113,7 +117,7 @@
 
 **Restyling status at `2e9506c`.** The local branch `codex/station-cards` contained nine commits beyond local `main` (`0489556`), including the map handoff in `4ebeca4`. `git diff --check main...HEAD` passed. The local debug lint report showed zero errors and four warnings (`AndroidGradlePluginVersion`, `GradleDependency`, `MissingApplicationIcon`, `ViewConstructor`). The report does not identify a Git revision. No remote refresh was performed.
 
-**Pre-merge review.** Static review found no blocking regressions in the List, Settings or debug map changes. The [history scan](#repository-privacy-review) covered the final branch tip. The review identified two wording issues. The Settings radius label no longer specifies nearby searches. The existing ISTAT credit mentions nearby boundaries but omits their use in municipality searches.
+**Pre-merge review.** Static review found no blocking regressions in the List, Settings or debug map changes. The [history scan](#repository-privacy-review) covered the final branch tip. The review identified two wording issues. The radius label omitted the search mode and the ISTAT credit omitted municipal filtering.
 
 **Verification scope.** The owner reported overall success at `2e9506c`. Individual task and device case results were not reported separately. No fresh build, lint or device run was performed for the merge. See the [verification commands](#verification-commands) and [UI checks](SPEC.md#ui-verification), especially large text, rotation in both themes, offline licenses before consent, external links and revocation from the collapsed row. Share only summary results.
 
