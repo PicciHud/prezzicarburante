@@ -2,17 +2,27 @@
 
 ## Current handoff
 
-**Map recentring, variant A.** The original station opened from List remains the camera target for this map visit, independent of subsequent marker selection. Direct tab entry retains the search reference. Build, offline checks, lint and device checks are pending. Test both entry paths in each search mode after panning, rotating, zooming, closing the card and picking another station. Re-enter via the tab and check restored nearby results with and without a List target.
+**PR #5 merged and branch cleanup verified.** The owner merged [visual refinements](https://github.com/PicciHud/prezzicarburante/pull/5) at `4ef027c` with parents `f19414b` and `1f10027`. Local and GitHub `main` matched at verification. The merge and the reviewed feature tip have identical Git trees. All 23 commits are reachable from the merge. The owner deleted `feature/visual-refinements` on both sides. Local refs and a direct GitHub check confirmed its absence. The working tree was clean before this documentation update.
+
+**Review evidence.** The branch changed 47 files. The whitespace check passed. The review parsed all 12 changed XML files, matched the eight Commons credit links to the bundled notice and compared the map assets and logo credits in the available debug APK with the sources. The existing debug lint report showed zero errors and nine warnings covering four version notices, the Tamoil vector path, the unused theme icon, drawable densities, the map overlay constructor and a Canvas KTX suggestion. No build, test suite or lint task was rerun during the merge verification. The owner reported successful checks and phone behaviour through `1f10027`. The complete standalone verification suite was not separately confirmed.
+
+**Follow-up.** Check the expanded detail with a long station name, large text and limited landscape height. The owner prefers a white rounded square for the launcher. The system controls the outer mask. No further artwork change or TV support was approved. Keep the [Costantin provenance caveat](DATA_SOURCES.md#station-brand-logos) and the [native review requirement](DATA_SOURCES.md#native-security-review) before any public distribution that includes MapLibre.
+
+**Separate local work.** The earlier branch `codex/docs-ui-redesign-handoff` still contains `c398289`, which is outside the history of `main`. It includes changes to README and SPEC as well as the handoff documents. Review those differences separately before considering cleanup.
+
+### Visual refinements in PR #5
+
+**Map recentring, variant A.** The original station opened from List remains the camera target for this map visit, independent of subsequent marker selection. Direct tab entry retains the search reference. At `1f10027` the owner reported successful checks and phone behaviour. A restored nearby search has no saved origin. Opening a station from List still provides a target for that visit.
 
 **Expanded station detail scrolling.** At `00f7b3c` the owner reported successful checks and confirmed on the phone that upward swipes no longer flicker from either Map or List.
 
-**List search forms, adaptive C.** The form arrangement uses measured spare height to lower the controls after the header by up to 64 dp. It keeps the original row spacing when scrolling is needed. The results lists are unchanged. Build, tests, lint and phone checks are pending. Check both modes, keyboard and suggestions, large text, rotation and the return from results before the final branch review.
+**List search forms, adaptive C.** The form arrangement uses measured spare height to lower the controls after the header by up to 64 dp. It keeps the original row spacing when scrolling is needed. The results lists are unchanged. The change shipped in PR #5 at `6eec7fe`. Separate phone results for the keyboard, suggestions, large text and rotation were not recorded.
 
 **Information, variant C.** The owner reported successful checks and phone behaviour at `ea517d7` for the grouped rows, tonal icons and inline details.
 
 **Search preferences, variant C.** At `19e3561` the owner confirmed on the phone that diesel retained self-service and LPG retained attended service after restart. These preferences are independent and editable. No change to service selection was needed. Use a disposable search for checks that clear saved results.
 
-**Settings appearance, variant C.** The owner reported successful checks and phone behaviour at `f49591b` for the compact header, inline theme choices and independent device colour switch. The old `ic_settings_theme` drawable is retained and may trigger an unused resource warning.
+**Settings appearance, variant C.** The owner reported successful checks and phone behaviour at `f49591b` for the compact header, inline theme choices and independent device colour switch. The debug lint report flagged the retained `ic_settings_theme` drawable as unused.
 
 **Visual map guide.** The owner reported successful checks and phone behaviour for option A at `8a11cec`. The guide now illustrates the “Mappa” action from List details between “Dettagli” and “Indicazioni”. The owner reported successful checks and phone behaviour at `b871ed3`.
 
@@ -28,7 +38,7 @@
 
 **Eni alias.** At `7bc3869` the owner reported that “AgipEni” lacked the Eni logo on the phone. The shared lookup now accepts that exact alias alongside “Agip Eni” and “Eni”. At `cf1d79a` the owner confirmed the Eni logo on the phone. Separate checks of fresh and restored rows and the selected marker remain unconfirmed. The stored brand and displayed title are unchanged.
 
-**Second logo group.** The owner approved Eni on anthracite, the isolated Giap emblem, Vega and Costantin. See [sources and the Costantin provenance caveat](DATA_SOURCES.md#station-brand-logos). All eight credits are packaged in `station-logos.txt`. Check both palettes and device colours in the list, detail, map sheets and selected marker, including switching from Eni to a white tile. Build, tests, lint and device checks are pending.
+**Second logo group.** The owner approved Eni on anthracite, the isolated Giap emblem, Vega and Costantin. See [sources and the Costantin provenance caveat](DATA_SOURCES.md#station-brand-logos). All eight credits are packaged in `station-logos.txt`. Check both palettes and device colours in the list, detail, map sheets and selected marker, including switching from Eni to a white tile. The owner confirmed the corrected Eni alias at `cf1d79a`. Separate results for the full palette matrix were not recorded.
 
 **Selected marker logo (debug).** The owner chose option A. Only the selected label may show a local brand logo. Multi-marker logo placement is deferred. The offline `:app:checkMapSearchResults` checks now cover logo selection, clearing, generic brands, width, collisions and taps. At `fd98789` the owner reported successful checks and phone behaviour. Check selection changes, the minimum star, narrow windows, large text, the nearby reference, label edges, pan and zoom. Confirm that tapping the logo closes the card and that ordinary labels stay compact.
 
@@ -46,7 +56,7 @@
 
 ### Previous redesign review
 
-**R3, ready for owner review and merge.** Local and public `main` matched at `e4d5491` during the review. The last application revision on `codex/ui-redesign` is `dce29f0`. The owner reported a passing build, tests and correct phone behaviour there. R3 changes only this handoff and [AGENTS.md](../AGENTS.md). No blocking regression was identified. The owner handles push and merge. After merge, compare the resulting tree with the final reviewed branch tip before cleanup.
+**R3, merged in PR #4.** Local and public `main` matched at `e4d5491` during the review. The last application revision on `codex/ui-redesign` is `dce29f0`. The owner reported a passing build, tests and correct phone behaviour there. R3 changes only this handoff and [AGENTS.md](../AGENTS.md). No blocking regression was identified. The owner merged PR #4 at `f19414b`. Its tree matches `d3181a0`.
 
 **Review scope.** Through `dce29f0`, the branch was 21 commits ahead and zero behind, with no merge commits and 44 changed files. This includes the previous handoff at `dc88910`, also referenced by the local `codex/docs-station-cards-handoff` branch. The history, Conventional Commit subjects, [identity and secret checks](#repository-privacy-review), whitespace checks and `git fsck --full --no-dangling` passed. The working tree was clean. Git ignored the mockups and tracked no files under `local/`. Dependencies, permissions, signing, release entry points and the map transport are unchanged.
 

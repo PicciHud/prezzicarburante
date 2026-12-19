@@ -10,6 +10,10 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
+The owner merged [PR #5](https://github.com/PicciHud/prezzicarburante/pull/5) at `4ef027c`. Local and GitHub `main` matched the reviewed tree at `1f10027`. All 23 commits are in `main`. The owner removed `feature/visual-refinements` locally and on GitHub. Both removals were verified. See the [current handoff](docs/NOTES.md#current-handoff) for verification scope, remaining checks and the separate local documentation branch.
+
+### Visual refinements
+
 The owner kept the white adaptive launcher background at `e99a830`. At `936891a` the owner reported success with `-Pksp.incremental=false` and on the phone for the search icons. At `1bd2a8a` the owner reported success with standard KSP settings and confirmed list logos on the phone. At `9e07980` the owner confirmed the shared detail on the phone and reported successful checks. The debug map card and chooser now reuse the [offline station logos](docs/DATA_SOURCES.md#station-brand-logos) at 40 and 32 dp. The owner reported successful checks and phone behaviour at `28a307a`. Only the selected debug marker now uses a 24 dp logo where available. Keep other markers compact. At `fd98789` the owner reported successful checks and phone behaviour. Eni, Giap, Vega and Costantin now share the same mapping across all views. Keep Eni on anthracite for “Eni”, “Agip Eni” and “AgipEni”. The owner confirmed the unspaced alias on the phone at `cf1d79a`.
 
 At `5f27a70` the owner reported successful checks and phone behaviour for north-up recentring. Details opened from the debug map now use the marker scale for individual search price chips (option A). Keep list details and additional MIMIT offers unchanged. At `3cfecb8` the owner reported successful checks and phone behaviour for the price chips.
@@ -20,13 +24,13 @@ Debug Settings now includes the approved compact visual guide (option A). Keep i
 
 The debug licence dialog formats all four offline notices and opens HTTPS links only on explicit taps. Keep the original assets intact. Source checksum verification passed. At `e95039c` the owner reported successful checks and phone behaviour. The owner approved Settings variant C.
 
-The compact Settings header and “Aspetto” now use the active surface, direct theme choices and a separate device colour switch. The owner reported successful checks and phone behaviour at `f49591b`. At `19e3561` the owner confirmed that diesel retained self-service and LPG retained attended service after restart. The owner reported successful checks and phone behaviour at `ea517d7` for Information. Both search forms now use spare height below the header for easier reach (adaptive C). At `00f7b3c` the owner confirmed that expanded station details no longer flicker from Map or List. The map target now remembers the station opened from List for the current visit. Build, tests, lint and device checks for recentring are pending. Review the branch after confirmation.
+The compact Settings header and “Aspetto” now use the active surface, direct theme choices and a separate device colour switch. The owner reported successful checks and phone behaviour at `f49591b`. At `19e3561` the owner confirmed that diesel retained self-service and LPG retained attended service after restart. The owner reported successful checks and phone behaviour at `ea517d7` for Information. Both search forms now use spare height below the header for easier reach (adaptive C). At `00f7b3c` the owner confirmed that expanded station details no longer flicker from Map or List. At `1f10027` the owner reported successful checks and phone behaviour for recentring. Keep the original List entry station as the target throughout the map visit, even after the selection changes.
 
 The owner reported success at `15522bb` for the adaptive and monochrome launcher icon. The [TV banner](docs/NOTES.md#current-handoff) uses a rounded-square logo. Keep TV support separate. The launcher mask remains system-controlled. The owner reported no separate TV test.
 
 ### Previous redesign review
 
-The owner reported a passing build, tests and correct phone behaviour at `dce29f0`, the last application change on `codex/ui-redesign`. The [R3 review and handoff](docs/NOTES.md#current-handoff) cover the redesign against `main` at `e4d5491`. The owner handles push and merge. After the owner reports the merge, verify the resulting tree against the reviewed branch tip before branch cleanup.
+The owner reported a passing build, tests and correct phone behaviour at `dce29f0`, the last application change on `codex/ui-redesign`. The [R3 review and handoff](docs/NOTES.md#current-handoff) cover the redesign against `main` at `e4d5491`. The owner merged PR #4 at `f19414b`. Its tree matches the reviewed tip at `d3181a0`.
 
 Keep the approved logo unchanged and local mockups outside Git. Preserve independent [theme and device colours](docs/SPEC.md#settings), explicit searches, “Modifica”, all matching offers and the shared [station detail](docs/SPEC.md#station-detail). Opening details from the [debug map](docs/SPEC.md#map) keeps the selected station and zoom. Keep the borderless tonal close button and price scale. Exclude covered dot centres from taps and update margins on live resize. Map requests still require consent.
 
