@@ -73,18 +73,20 @@ internal class MarkerPriceScale(markers: List<MapPriceMarker>) {
         high = amounts.maxOrNull()
     }
 
-    fun style(price: Long?): MarkerStyle {
-        if (price == null || low == null || high == null || price < low) return missingPrice
-        if (price == low) return lowestPrice
-        // A second offer can exceed every per-station minimum, even with just one marker.
-        val fraction = if (price >= high) 1.0 else (price - low).toDouble() / (high - low)
-        val color = if (fraction <= 0.5) {
-            blend(GREEN, YELLOW, fraction * 2)
-        } else {
-            blend(YELLOW, ORANGE, fraction * 2 - 1)
-        }
-        return MarkerStyle(color, 0xFF17231E.toInt())
+    fun style(price: Long?): MarkerStyle = markerStyle(price, low, high)
+}
+
+internal fun markerStyle(price: Long?, low: Long?, high: Long?): MarkerStyle {
+    if (price == null || low == null || high == null || price < low) return missingPrice
+    if (price == low) return lowestPrice
+    // A second offer can exceed every per-station minimum, even with just one marker.
+    val fraction = if (price >= high) 1.0 else (price - low).toDouble() / (high - low)
+    val color = if (fraction <= 0.5) {
+        blend(GREEN, YELLOW, fraction * 2)
+    } else {
+        blend(YELLOW, ORANGE, fraction * 2 - 1)
     }
+    return MarkerStyle(color, 0xFF17231E.toInt())
 }
 
 internal fun List<MapPriceMarker>.priceStyles(): List<MarkerStyle> {

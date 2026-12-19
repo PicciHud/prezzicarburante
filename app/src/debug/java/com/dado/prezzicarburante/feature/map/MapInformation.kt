@@ -74,11 +74,7 @@ internal fun MapInformation(decision: MapDecision, onReset: () -> Unit) {
             modifier = Modifier.padding(vertical = 8.dp).semantics { heading() },
             style = MaterialTheme.typography.titleSmall,
         )
-        Text(
-            stringResource(R.string.map_trial, stringResource(R.string.search_mode_both)),
-            modifier = Modifier.padding(bottom = 12.dp),
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        MapGuide()
     }
 }
 

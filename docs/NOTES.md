@@ -2,7 +2,11 @@
 
 ## Current handoff
 
-**Map attribution alignment.** Debug Settings centres the links on each row and the lines within each label. Check narrow widths, enlarged text, all three destinations and offline “Licenze”. Build, tests, lint and device checks are pending. Next proposed step is a visual preview of “Come leggere la mappa”.
+**Visual map guide.** The owner chose option A. Expand “Mappa online” offline without a search. Check marker and logo visibility, the two blue symbols, large text, narrow screens, TalkBack and both themes with device colours on and off. Check that the samples have no actions and the privacy link and consent controls still work. Build, tests, lint and phone verification are pending.
+
+**Next request.** Before the Settings redesign, format the Markdown currently shown as plain text in “Licenze della mappa”. Preserve the four offline notices, their wording, links, selection and scrolling. No licence changes in the guide step.
+
+**Map attribution alignment.** At `133fb80` the owner reported successful checks and phone behaviour for the centred links.
 
 **Logo credits.** At `27cb406` the owner reported successful checks and phone behaviour. All eight file links now display “Wikimedia Commons” and an external link icon. The accessibility labels include each brand. The pinned revisions and separate Costantin licence link remain unchanged. At `dff9b7b` the owner reported successful checks and phone behaviour for the revised links.
 

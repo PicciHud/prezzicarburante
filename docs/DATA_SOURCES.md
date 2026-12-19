@@ -989,6 +989,8 @@ For B and C the maximum reductions were approximately 67% and 82% respectively f
 
 #### Local station prices
 
+The [Settings guide](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapGuide.kt) illustrates the same marker colours with a fixed example range from the offline test fixtures. It uses the local IP tile and draws both reference symbols without reading a search, accessing location or creating a map. Its sample amounts never enter the active price scale.
+
 **Step 3C, debug only.** The [marker calculation](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPriceMarkers.kt) reads all usable stations from the [active list](#active-list-results-for-the-map), including isolated stations. It uses the same fuel ID and service predicate as [the list](../app/src/main/java/com/dado/prezzicarburante/feature/search/SearchFuel.kt). Unknown service qualifies only for “Entrambi”. Skip rows with no matching offer. Take the minimum non-null price in integer thousandths per station. When all matching offers lack a price, keep the point with an unavailable label. Format with an Italian decimal comma and the existing fuel unit resource. Sort a separate marker list by price, missing prices last, then station ID to break ties. Changing list order does not change label priority.
 
 **Step 3C.3, relative price colours.** Compute the range over the known marker amounts before projection or collision checks. Mark each exact minimum with a dark green fill (`#00643E`), a larger dot and a star in the formatted label. With one price level every known price is a minimum. Unknown prices use grey (`#454C52`). An empty or entirely unknown set has no minimum.

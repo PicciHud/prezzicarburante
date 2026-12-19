@@ -318,11 +318,11 @@ internal class MapPriceOverlay(
     }
 
     private fun drawReference(canvas: Canvas, x: Float, y: Float, kind: ReferenceKind) {
-        fill.color = Color.argb(55, 0, 98, 235)
+        fill.color = REFERENCE_HALO
         canvas.drawCircle(x, y, 15 * dp, fill)
         fill.color = Color.WHITE
         canvas.drawCircle(x, y, 9 * dp, fill)
-        fill.color = Color.rgb(0, 87, 205)
+        fill.color = REFERENCE_BLUE
         canvas.drawCircle(x, y, 7 * dp, fill)
         if (kind == ReferenceKind.Approximate) {
             fill.color = Color.WHITE
@@ -414,4 +414,6 @@ internal class MapPriceOverlay(
     }
 }
 
-private val SELECTION_COLOR = 0xFF14213D.toInt()
+internal val SELECTION_COLOR = 0xFF14213D.toInt()
+internal val REFERENCE_HALO = 0x370062EB
+internal val REFERENCE_BLUE = 0xFF0057CD.toInt()
