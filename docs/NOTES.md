@@ -2,21 +2,30 @@
 
 ## Current handoff
 
-**UI redesign, step 9D.** At `0881aec` the owner reported a passing build, tests and correct phone behaviour for step 9C, including the follow-up to `dabcc3f` and `b0a02fb`. The [map](SPEC.md#map) now has a price-ordered chooser with a fixed close action, a scrollable privacy notice and distinct progress, empty and failure messages. Map access still requires [consent](DATA_SOURCES.md#map-notice-preference).
+**R3, ready for owner review and merge.** Local and public `main` matched at `e4d5491` during the review. The last application revision on `codex/ui-redesign` is `dce29f0`. The owner reported a passing build, tests and correct phone behaviour there. R3 changes only this handoff and [AGENTS.md](../AGENTS.md). No blocking regression was identified. The owner handles push and merge. After merge, compare the resulting tree with the final reviewed branch tip before cleanup.
 
-**Step 9D verification.** At `655772f` the owner reported a passing build, tests and correct phone behaviour. The offline map check now covers unavailable messages and the access, busy and acceptance flags for all eight consent states. Run the [verification commands](#verification-commands) and the [device checks](#debug-map-device-checks). Check the chooser and station sheet in landscape, narrow widths, large fonts, TalkBack, both palettes and Material You. Test cancelling the notice, opening for a session, remembering, revoking, offline failure and retry. Use a public search area. Share only anonymized outcomes.
+**Review scope.** Through `dce29f0`, the branch was 21 commits ahead and zero behind, with no merge commits and 44 changed files. This includes the previous handoff at `dc88910`, also referenced by the local `codex/docs-station-cards-handoff` branch. The history, Conventional Commit subjects, [identity and secret checks](#repository-privacy-review), whitespace checks and `git fsck --full --no-dangling` passed. The working tree was clean. Git ignored the mockups and tracked no files under `local/`. Dependencies, permissions, signing, release entry points and the map transport are unchanged.
 
-**Pre-merge review, R1.** The [selection check](DATA_SOURCES.md#map-station-selection) now excludes dot centres hidden behind floating controls or sheets. Run the [verification commands](#verification-commands). Pan dots under the summary, credits, legend, target, card and chooser. Tap just outside each edge and check that only exposed neighbours appear. Verify the gaps and sides on a wide screen, a dragged sheet and direct taps on visible prices. At `7a78147` the owner reported a passing build, tests and correct phone behaviour.
+**Verification evidence.** The existing debug lint report showed zero errors and five warnings in four categories. The two dependency notices concern Compose BOM and Activity Compose. The others cover the Gradle wrapper, launcher icon and map overlay constructor. The report does not identify a revision. The offline checks against the available debug APK verified the catalogue, notice, boundaries for 7,894 municipalities and all six map assets. No Gradle build or device suite was rerun for R3. The owner reported overall results, without separate outcomes for each [device case](SPEC.md#ui-verification). See the [verification commands](#verification-commands) for repeat runs.
 
-**Pre-merge review, R2.** [Camera padding](DATA_SOURCES.md#station-camera) and label margins follow the latest control and station sheet measurements in a live preview. Run the [verification commands](#verification-commands). Resize a multi-window view with a selected station after manual zoom and pan. Repeat after entry from List and after using the target, with a long summary, enlarged text and an open station sheet. Check the selected station, zoom, labels, target, closing the sheet and tapping near panel edges. The chooser still closes on map resize. A recreated preview still starts fresh. Owner verification is pending. Wait for confirmation before R3 (review handoff).
+**Remaining work.** The Settings radius label still omits “Vicino a me”, and the ISTAT credit still omits municipal boundary filtering. These wording issues predate the redesign. Keep [launcher, accessibility and release decisions](#merge-checks-and-deferred-work) separate. MapLibre remains debug-only.
 
-**Step 1B build retry.** At `f5f87d7` the owner reported that debug and release Kotlin compilation failed because the shared Settings sheet lacked the Compose Foundation import for `RoundedCornerShape`. After the import fix at `02a67d1`, the owner reported a passing build, tests and correct phone behaviour. No separate lint counts or individual device results were supplied.
+### UI redesign history
 
-**UI redesign, step 1B.** The owner approved [Material You and bottom sheets in Settings](SPEC.md#settings). The theme and device palette are independent. The switch defaults to off and is hidden when system palette resources are unavailable. Only the four search keys can start a [search reset](DATA_SOURCES.md#search-reset). Theme, radius, fuel and service use a shared scrollable sheet. The search forms still use their original menus. Keep the existing logo and address the map last.
+| Area | Reviewed commits and behaviour |
+| --- | --- |
+| Appearance and Settings | `0da89e8` introduced green palettes, typography and shapes. `f5f87d7` added the independent [Material You preference and sheets](SPEC.md#settings). The missing Kotlin import was fixed at `02a67d1`. Appearance changes preserve results and pending resets. |
+| Navigation and search | `24de78e` updated the header and navigation. `fa9a570` and `f8c8cb5` introduced the two explicit forms and shared filter sheets. `8bfc480` separated results from editing. `fd2e345` fixed Back from municipal results. |
+| Results and details | `9ef5cfa` keeps every matching offer, unit and tied minimum. `b4b5335` and `2f24596` added [local and expanded station details](SPEC.md#station-detail). Only an explicit load or retry sends the station ID to MIMIT. |
+| Map and markers | `bc905e0`, `9d1465b` and `918f5f7` added the floating summary, controls, municipal recentring and rounded markers. Recentring restores the initial zoom. Restored nearby searches have no origin. |
+| Station sheet and map states | `dabcc3f`, `b0a02fb` and `0881aec` opened the shared detail above the map and refined alignment and the close button. `655772f` updated the chooser, consent notice and progress, empty and error states. |
+| R1 and R2 | `7a78147` excludes [covered dot centres](DATA_SOURCES.md#map-station-selection). `dce29f0` updates [camera and label margins](DATA_SOURCES.md#station-camera) without resetting the selected station or zoom during live resizing. A chooser still closes on resize. A recreated preview starts fresh. |
 
-**Step 1B verification scope.** Static checks covered the pinned Material 3 archive and resource references. The Settings suite now covers the absent and mistyped palette key, persistence across reopening, independent theme selection, a failed write and retry, and a pending reset. The Room suite checks a nearby draft and a populated snapshot across both appearance changes. Run the [verification commands](#verification-commands) and the [appearance checks](SPEC.md#ui-verification) on a device. Report only summaries.
+**Earlier evidence.** The step 1 contrast check covered 15 opaque pairs per green palette, with minimum ratios above 6.09 in light mode and 6.91 in dark mode. The Settings suite covers absent and mistyped device colour keys, persistence, failed writes and interrupted resets. The Room suite checks preservation of a nearby draft and a populated snapshot across both appearance changes. The debug map check covers ambiguous taps, panel exclusions, changed margins, unavailable messages and all eight consent states.
 
-**UI redesign, step 1 at `0da89e8`.** The branch started at the documentation handoff `dc88910` after a read-only comparison of seven local mockups. The [theme](../app/src/main/java/com/dado/prezzicarburante/ui/theme/Theme.kt) introduced green light and dark palettes, typography and corner sizes. Static contrast calculations covered 15 opaque pairs per palette, with minimum ratios above 6.09 in light mode and 6.91 in dark mode. The owner reported a passing build, tests and correct phone behaviour. Individual lint counts and device cases were not reported separately.
+**Regression checks.** The owner reported passing builds, tests and phone behaviour after the settings import fix, the Back fix with the compact list, the remaining UI stages and both review fixes. For repeat checks, test large text, narrow screens, TalkBack, both palettes, offline retry and revocation. Pan dots behind the floating panels and tap just outside their edges. Resize in multi-window after manual zoom, from List and with an open sheet. Check the selection, prices and recentring. Use public search areas and share only anonymous summaries.
+
+### Previous merge
 
 **List and Settings merged at `e4d5491`.** The owner merged [PR #3](https://github.com/PicciHud/prezzicarburante/pull/3) with parents `0489556` and `00d76ad`, preserving all 11 commits from `codex/station-cards`. The merged tree matched `00d76ad` exactly. The last two branch commits updated documentation (`eccc89a`) and ignored `local/` (`00d76ad`). The app sources match the owner-tested `2e9506c`.
 
@@ -48,7 +57,7 @@
 
 **Restyling status at `2e9506c`.** The local branch `codex/station-cards` contained nine commits beyond local `main` (`0489556`), including the map handoff in `4ebeca4`. `git diff --check main...HEAD` passed. The local debug lint report showed zero errors and four warnings (`AndroidGradlePluginVersion`, `GradleDependency`, `MissingApplicationIcon`, `ViewConstructor`). The report does not identify a Git revision. No remote refresh was performed.
 
-**Pre-merge review.** Static review found no blocking regressions in the List, Settings or debug map changes. The [history scan](#repository-privacy-review) covered the final branch tip. Two wording points remain open for the redesign. The Settings radius label no longer specifies nearby searches. The existing ISTAT credit mentions nearby boundaries but omits their use in municipality searches.
+**Pre-merge review.** Static review found no blocking regressions in the List, Settings or debug map changes. The [history scan](#repository-privacy-review) covered the final branch tip. The review identified two wording issues. The Settings radius label no longer specifies nearby searches. The existing ISTAT credit mentions nearby boundaries but omits their use in municipality searches.
 
 **Verification scope.** The owner reported overall success at `2e9506c`. Individual task and device case results were not reported separately. No fresh build, lint or device run was performed for the merge. See the [verification commands](#verification-commands) and [UI checks](SPEC.md#ui-verification), especially large text, rotation in both themes, offline licenses before consent, external links and revocation from the collapsed row. Share only summary results.
 
@@ -163,11 +172,13 @@ The review at `6066986` identified two failure paths by code inspection. The own
 **Deferred beyond the map merge**
 
 - [DA CONFERMARE] Review marker accessibility with TalkBack, label readability with larger text and rendering performance in dense areas. Preserve the list alternative, individual dots and the price-ordered chooser.
-- The [List and Settings updates](#current-handoff) preserve the existing bottom navigation. Keep the [lint decisions](#owner-decisions-after-the-lint-review) and [overlay warning](#debug-map-price-markers) separate.
+- The [redesign](#ui-redesign-history) preserves the bottom navigation destinations and their order. Keep the [lint decisions](#owner-decisions-after-the-lint-review) and [overlay warning](#debug-map-price-markers) separate.
 - [DA CONFERMARE] Review the adaptive launcher icon and monochrome layer with the owner before implementation. The first release version and version code formula remain open.
 - Before public distribution of any build containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), including FreeType, and recheck provider terms, licence notices, network behaviour and storage. Obtain explicit owner approval before enabling the release map or distributing a build containing MapLibre.
 
 ## Repository privacy review
+
+Through `dce29f0`, Gitleaks 8.30.1 reported no findings in the 21 commits in `e4d5491..dce29f0` or the 201 commits reachable from all local refs. Both Git identities matched the project alias and GitHub noreply address on every branch commit. These counts precede the R3 documentation commit. Repeat both scans on the final tip before push.
 
 Through `00d76ad`, Gitleaks 8.30.1 reported no findings in the 11 commits in `0489556..00d76ad` or in all 179 commits reachable from local refs before PR #3 merged. The binary matched the published SHA-256 checksum. Author and committer checks passed for the project alias and GitHub noreply address. The scan preceded merge commit `e4d5491`.
 
@@ -178,6 +189,7 @@ On 12 December 2026, Gitleaks 8.30.1 reported no findings in the diffs of all 99
 To repeat the check locally with the default rules and redacted output, run from the repository root with Gitleaks installed.
 
 ```sh
+gitleaks git --log-opts="main..codex/ui-redesign --full-history --diff-merges=first-parent" --ignore-gitleaks-allow --redact=100 .
 gitleaks git --log-opts="--all --full-history --diff-merges=first-parent" --ignore-gitleaks-allow --redact=100 .
 ```
 
@@ -481,7 +493,7 @@ The [Room suite](../app/src/androidTest/java/com/dado/prezzicarburante/data/cach
 
 ### Verification commands
 
-Run from the repository root after code changes. Compare lint with the [previous four categories](#debug-map-price-markers).
+Run from the repository root after code changes. Compare lint with the [five warnings in four categories](#current-handoff).
 
 ```sh
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
