@@ -2,13 +2,11 @@
 
 ## Current handoff
 
-**UI redesign, step 6.** At `8bfc480` the owner reported a passing build and tests. The phone check exposed an exit on Back from municipality results. At `fd2e345`, Back reopens the populated form and a second Back follows Android behaviour. Explicit “Modifica” still allows Back to matching results. Nearby navigation is unchanged.
+**UI redesign, step 7.** At `9ef5cfa` the owner reported a passing build, tests and correct phone behaviour for the compact lists and the municipality Back fix. The [station detail sheet](SPEC.md#station-detail) opens with the local offers and communication date. Loading and retry remain explicit. “Mappa” is the debug action and “Indicazioni” opens an external app. The map screen, request logic and storage are unchanged.
 
-**Compact rows.** Both lists use [compact station rows](SPEC.md#list-home-screen) with a short communication date, all matching offers and the original units. The highlighted rows and stars follow the minimum across matching offers, including ties and distance sorting. Station details and map code are unchanged.
+**Step 7 verification.** Static checks covered XML, 62 resource references, local documentation paths, both offer loops, the explicit request callback and the unchanged external directions handler. The checked colour pairs exceeded 6 to 1 in both app palettes. Run the [verification commands](#verification-commands) and [station detail checks](#station-detail-device-checks). Check both lists, small screens, large text, TalkBack, both themes, device colours, multiple offers, missing data and units. Test closure by button, swipe and Back, rotation, offline retry and map consent. Owner verification is pending.
 
-**Step 6 verification.** Static checks covered XML, 104 resource references, unit formats, preserved brand and offer ordering functions and local documentation links. The checked foreground and background pairs exceeded 6.91 to 1 in both green schemes. Run the [verification commands](#verification-commands), including the extended `checkNearbyStations` checks for minima, ordering, missing prices and units. On a phone check Back from fresh, empty and restored municipality lists, “Modifica”, nearby sorting and map selection. Check ties, multiple modes, dates, missing data, prices and units with large text, narrow screens, TalkBack, both themes and device colours. Recheck loading, empty results and errors. Owner verification is pending.
-
-**Proposed next step.** [DA CONFERMARE] After the owner confirms the checks and approves continuing, update the local station detail view. Preserve explicit requests for full details and address the map last.
+**Proposed next step.** [DA CONFERMARE] After the owner confirms the checks and approves continuing, update the expanded full detail with per-offer validity and a “Riduci” action. Address the map last.
 
 **Step 1B build retry.** At `f5f87d7` the owner reported that debug and release Kotlin compilation failed because the shared Settings sheet lacked the Compose Foundation import for `RoundedCornerShape`. After the import fix at `02a67d1`, the owner reported a passing build, tests and correct phone behaviour. No separate lint counts or individual device results were supplied.
 
@@ -54,7 +52,7 @@
 
 **App icon.** The owner approved the [SVG artwork](assets/prezzi-carburante.svg) from `ad250d3`. Both search headers use the same shapes and gradients with a transparent background. The Android launcher and manifest remain unchanged.
 
-**Open decisions.** [DA CONFERMARE] Decide separately whether to restyle the station detail dialog and when to integrate the adaptive and monochrome launcher icon. See [deferred work](#merge-checks-and-deferred-work) for accessibility, performance and release decisions.
+**Open decisions.** [DA CONFERMARE] Decide when to integrate the adaptive and monochrome launcher icon. See [deferred work](#merge-checks-and-deferred-work) for accessibility, performance and release decisions.
 
 **Map merge checks.** From the repository root, the last command should return no differences between the tested revision and the merge.
 
@@ -68,7 +66,7 @@ git diff --exit-code 9b856bf 0489556 --
 
 **UI verification at `003c273`.** The owner reported a passing build, tests and correct behaviour on the phone. This covered the revision with the offline “Licenze” dialog in Settings, the lower-right map target, the municipal detail buttons and the stable autosave notice.
 
-**Regression checks for future UI changes.** Compare the two dialogs in both themes. Check the action order, local offers, explicit loading and retry. Open the map from a distance-sorted nearby list and verify the selected marker.
+**Regression checks for future UI changes.** Compare the station sheet in both lists and themes. Check the action order, local offers, explicit loading and retry. Open the map from a distance-sorted nearby list and verify the selected marker.
 
 **Map centring at `28f7f80`.** The owner reported that the station sheet could cover the selected marker after “Mostra sulla mappa”. The [list action](DATA_SOURCES.md#list-to-map-selection) now centres that station above the measured sheet. Direct tab entry fits the stations around the municipal centre or nearby reference when available. “Ricentra” returns to the original nearby search point without a new location request.
 
@@ -526,23 +524,23 @@ If Android cannot find the target app but the test APK is present, repeat only `
 
 ### Station detail device checks
 
-1. Open a municipality result and a nearby result. Repeat offline with a restored search. Check “Dati dell’ultima ricerca”, the last communication time, filtered offers and disclosure. Wait and rotate. Expect no loading message or network error on opening.
+1. Open a municipality result and a nearby result. Repeat offline with a restored search. Check the last communication time, filtered offers and disclosure. Wait and rotate. Expect no loading message or network error on opening.
 2. Tap “Carica dettaglio completo” offline. Check that the search data remain visible after failure. Reconnect and verify that loading waits for “Riprova”. Check all returned offers and their validity dates or missing values. Close and reopen the same row. Expect the original search offers.
-3. Try a double tap and rotate during loading. Close during loading and open another row. Check that no previous response replaces it. Check “Indicazioni” and [“Mostra sulla mappa”](#list-to-map-device-checks) directly from the local dialog and try switching to the map during loading. Report only anonymous outcomes.
+3. Try a double tap and rotate during loading. Close during loading and open another row. Check that no previous response replaces it. Check “Indicazioni” and [“Mappa”](#list-to-map-device-checks) directly from the local sheet and try switching to the map during loading. Report only anonymous outcomes.
 
 ### List to Map device checks
 
-1. Use a public municipality with several results. Reset the map notice in Settings. Open a row in List, tap “Mostra sulla mappa” and decline the notice. Expect the same list without the detail dialog. Opening “Mappa” directly should have no pending selection.
-2. Repeat through the detail dialog and accept. Choose a station near the edge of the results. Check that the selected ring is centred in the map space above the matching sheet. Verify the selected price and compact credits. Pan with the sheet open and check that the camera stays where released. Compare its offers with the search filters. Check an overlapping station if available. Use Back with the sheet open and verify the [highlighted row](#map-to-list-device-checks).
+1. Use a public municipality with several results. Reset the map notice in Settings. Open a row in List, tap “Mappa” and decline the notice. Expect the same list without the detail sheet. Opening “Mappa” directly should have no pending selection.
+2. Repeat through the detail sheet and accept. Choose a station near the edge of the results. Check that the selected ring is centred in the map space above the matching sheet. Verify the selected price and compact credits. Pan with the sheet open and check that the camera stays where released. Compare its offers with the search filters. Check an overlapping station if available. Use Back with the sheet open and verify the [highlighted row](#map-to-list-device-checks).
 3. Close the sheet and move the map. The sheet should stay closed. Open the tab directly and check that all stations fit around the municipality centre with no selection or target button. Check rotation and a background round trip after selection. Try the button after “Carica dettaglio completo” fails offline, then reconnect and retry map startup. Check “Indicazioni” separately.
 4. If comfortable sharing the area with the provider, repeat for nearby results ordered by distance and for a restored search. On direct entry with an active search, check the centred blue point or ring. Pan and change zoom, then tap the lower-right target button with and without a station sheet. Verify the original search point returns to the visible centre at the current zoom without a new location request. Check that the restored search has no blue reference or button. Check both themes and large text. Share only anonymized outcomes.
 
 ### Map to List device checks
 
-1. Use a public municipality with several results. Select a station outside the previous list viewport and tap “Lista”. Check the correct title, address, border and “Selezionato sulla mappa” without a detail dialog. Scroll away and verify there is no second jump.
+1. Use a public municipality with several results. Select a station outside the previous list viewport and tap “Lista”. Check the correct title, address, border and “Selezionato sulla mappa” without a detail sheet. Scroll away and verify there is no second jump.
 2. Repeat with Back, a fully visible row and a non-first choice from an ambiguous tap. Close the card or leave the chooser open before returning. Expect no highlight or automatic scroll in those two cases.
 3. If comfortable sharing the area with the provider, repeat with nearby results sorted by distance, including a restored search. Change the sort order in List and check that the highlight follows the station. Verify that changing a filter, starting a search or resetting preferences removes it. Reopening Map starts unselected.
-4. Check light and dark themes. Tap a list row and confirm the usual detail dialog still works. Report only anonymous outcomes.
+4. Check light and dark themes. Tap a list row and confirm the usual detail sheet still works. Report only anonymous outcomes.
 
 ### Map usability handoff
 

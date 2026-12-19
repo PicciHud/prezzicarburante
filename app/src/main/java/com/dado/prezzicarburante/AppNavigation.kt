@@ -43,7 +43,7 @@ internal class MapTab(
     val icon: Int,
     val municipalityCentre: (MunicipalityBoundary) -> StationCoordinates?,
     val selectedStation: () -> MapListSelection?,
-    val detailAction: @Composable (stationId: Long, onShow: () -> Unit) -> Unit,
+    val detailAction: @Composable (stationId: Long, modifier: Modifier, onShow: () -> Unit) -> Unit,
     val screen: @Composable (stationId: Long?, onExit: () -> Unit) -> Unit,
     val information: @Composable () -> Unit,
 )
@@ -144,8 +144,8 @@ internal fun AppNavigation(
                 when (section) {
                     AppSection.List -> MunicipalitySearchScreen(
                         search, nearby, onNearby, listSelection, clearSelection = { listSelection = null },
-                    ) { id ->
-                        map?.detailAction?.invoke(id) {
+                    ) { id, modifier ->
+                        map?.detailAction?.invoke(id, modifier) {
                             search.closeStation()
                             navigate(AppSection.Map, id)
                         }

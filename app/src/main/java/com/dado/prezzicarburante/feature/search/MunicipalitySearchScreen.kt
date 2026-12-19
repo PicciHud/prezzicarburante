@@ -56,7 +56,7 @@ internal fun MunicipalitySearchScreen(
     onNearby: () -> Unit,
     selection: MapListSelection?,
     clearSelection: () -> Unit,
-    mapAction: @Composable (Long) -> Unit,
+    mapAction: @Composable (Long, Modifier) -> Unit,
 ) {
     val form by viewModel.state.collectAsState()
     val focus = LocalFocusManager.current

@@ -58,7 +58,7 @@ internal fun minimumOfferPrice(stations: Sequence<OspzStation>): Long? =
 internal fun OspzFuelPrice.isMinimum(minimum: Long?): Boolean =
     minimum != null && price?.value == minimum
 
-private val cardDateFormat = DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm", Locale.ITALY)
+internal val stationDateFormat = DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm", Locale.ITALY)
     .withZone(italianDateTimeFormat.zone)
 
 @Composable
@@ -160,7 +160,7 @@ private fun StationIdentity(station: OspzStation, distanceKm: Double?, modifier:
                 Text(it, style = MaterialTheme.typography.bodyMedium)
             }
             Text(
-                station.insertDate?.let { cardDateFormat.format(it) } ?: stringResource(R.string.station_date_missing),
+                station.insertDate?.let { stationDateFormat.format(it) } ?: stringResource(R.string.station_date_missing),
                 Modifier.clearAndSetSemantics { contentDescription = communication },
                 style = MaterialTheme.typography.bodySmall,
             )

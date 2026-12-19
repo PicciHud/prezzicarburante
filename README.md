@@ -21,7 +21,7 @@ The station card shows the station, available address and last communication tim
 
 With one station card open, tap “Lista” or use Back to find the highlighted station in the current list. Both the highlight and opening the list row work locally.
 
-Both lists use the same station dialog. The compact “Carica dettaglio completo” button and its privacy notice appear below the address. If the station has a matching marker, the green “Mostra sulla mappa” button follows the offers. It centres the marker above the station card, which shows the offers from the search.
+Both lists open a scrollable station sheet with the matching offers and communication time. “Carica dettaglio completo” and its privacy notice follow the offers. In debug builds, “Mappa” appears when the station has a matching marker. It centres the marker above the station card, which shows the offers from the search.
 
 Opening “Mappa” directly starts without a selection and fits all stations with usable positions around the municipal centre or nearby search position when available. Zoom in to separate overlapping prices. A blue dot or ring marks the precise or approximate position used for a nearby search. Tap the target at the bottom right to return to that point without requesting a new fix. Restored searches have no position or target button. Release builds have no map tab.
 

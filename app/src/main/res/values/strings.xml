@@ -101,6 +101,7 @@
     <string name="mode_self">Self-service</string>
     <string name="mode_served">Servito</string>
     <string name="mode_unknown">Modalità non indicata</string>
+    <string name="detail_communication">Comunicazione del %1$s</string>
     <string name="detail_search_offers">Dati dell’ultima ricerca</string>
     <string name="detail_load">Carica dettaglio completo</string>
     <string name="detail_privacy">Consulta tutti i carburanti e le date di validità disponibili. La richiesta invia al MIMIT l’identificativo dell’impianto.</string>

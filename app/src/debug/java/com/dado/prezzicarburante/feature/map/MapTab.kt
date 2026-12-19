@@ -1,10 +1,10 @@
 package com.dado.prezzicarburante.feature.map
 
 import android.content.Context
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
@@ -13,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.InitializerViewModelFactoryBuilder
@@ -40,19 +42,21 @@ internal fun createMapTab(models: ViewModelProvider): MapTab? {
         icon = R.drawable.ic_map,
         municipalityCentre = ::municipalityCentre,
         selectedStation = { selected },
-        detailAction = { id, onShow ->
+        detailAction = { id, modifier, onShow ->
             val townForm by search.state.collectAsState()
             val nearbyForm by nearby.state.collectAsState()
             if (remember(townForm, nearbyForm, id) { canShowOnMap(townForm, nearbyForm, id) }) {
-                Button(
+                FilledTonalButton(
                     onClick = {
                         if (canShowOnMap(search.state.value, nearby.state.value, id)) onShow()
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = modifier,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                 ) {
                     Icon(painterResource(R.drawable.ic_map), contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.map_show_station))
+                    val description = stringResource(R.string.map_show_station)
+                    Text(stringResource(R.string.nav_map), Modifier.clearAndSetSemantics { contentDescription = description })
                 }
             }
         },
