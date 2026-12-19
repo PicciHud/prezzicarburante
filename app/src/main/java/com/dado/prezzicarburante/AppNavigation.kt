@@ -51,18 +51,13 @@ internal class MapTab(
 private enum class AppSection { List, Map, Settings }
 
 @Composable
-internal fun SystemBarAppearance(settingsVisible: Boolean) {
+internal fun SystemBarAppearance() {
     val view = LocalView.current
     val lightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     SideEffect {
         val status = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
         val navigation = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-        // The Settings header extends behind the status bar and stays dark in both themes.
-        val appearance = when {
-            !lightSurface -> 0
-            settingsVisible -> navigation
-            else -> status or navigation
-        }
+        val appearance = if (lightSurface) status or navigation else 0
         view.windowInsetsController?.setSystemBarsAppearance(appearance, status or navigation)
     }
 }
@@ -96,7 +91,6 @@ internal fun AppNavigation(
 
     val backToList = { navigate(AppSection.List) }
     BackHandler(enabled = section != AppSection.List, onBack = backToList)
-    SystemBarAppearance(settingsVisible = section == AppSection.Settings)
 
     val colors = MaterialTheme.colorScheme
     Scaffold(

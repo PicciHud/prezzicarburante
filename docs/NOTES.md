@@ -2,6 +2,50 @@
 
 ## Current handoff
 
+**Map recentring, variant A.** The original station opened from List remains the camera target for this map visit, independent of subsequent marker selection. Direct tab entry retains the search reference. Build, offline checks, lint and device checks are pending. Test both entry paths in each search mode after panning, rotating, zooming, closing the card and picking another station. Re-enter via the tab and check restored nearby results with and without a List target.
+
+**Expanded station detail scrolling.** At `00f7b3c` the owner reported successful checks and confirmed on the phone that upward swipes no longer flicker from either Map or List.
+
+**List search forms, adaptive C.** The form arrangement uses measured spare height to lower the controls after the header by up to 64 dp. It keeps the original row spacing when scrolling is needed. The results lists are unchanged. Build, tests, lint and phone checks are pending. Check both modes, keyboard and suggestions, large text, rotation and the return from results before the final branch review.
+
+**Information, variant C.** The owner reported successful checks and phone behaviour at `ea517d7` for the grouped rows, tonal icons and inline details.
+
+**Search preferences, variant C.** At `19e3561` the owner confirmed on the phone that diesel retained self-service and LPG retained attended service after restart. These preferences are independent and editable. No change to service selection was needed. Use a disposable search for checks that clear saved results.
+
+**Settings appearance, variant C.** The owner reported successful checks and phone behaviour at `f49591b` for the compact header, inline theme choices and independent device colour switch. The old `ic_settings_theme` drawable is retained and may trigger an unused resource warning.
+
+**Visual map guide.** The owner reported successful checks and phone behaviour for option A at `8a11cec`. The guide now illustrates the “Mappa” action from List details between “Dettagli” and “Indicazioni”. The owner reported successful checks and phone behaviour at `b871ed3`.
+
+**Map licences.** The Settings dialog formats the four bundled notices offline. The source asset checksum check passed. A separate static comparison found all 53 HTTPS occurrences, including duplicate destinations. At `e95039c` the owner reported successful checks and phone behaviour.
+
+**Map attribution alignment.** At `133fb80` the owner reported successful checks and phone behaviour for the centred links.
+
+**Logo credits.** At `27cb406` the owner reported successful checks and phone behaviour. All eight file links now display “Wikimedia Commons” and an external link icon. The accessibility labels include each brand. The pinned revisions and separate Costantin licence link remain unchanged. At `dff9b7b` the owner reported successful checks and phone behaviour for the revised links.
+
+**Debug map detail prices.** The owner chose option A and reported successful checks and phone behaviour at `3cfecb8`.
+
+**Debug map recentring.** At `5f27a70` the owner reported successful checks and phone behaviour for north-up recentring.
+
+**Eni alias.** At `7bc3869` the owner reported that “AgipEni” lacked the Eni logo on the phone. The shared lookup now accepts that exact alias alongside “Agip Eni” and “Eni”. At `cf1d79a` the owner confirmed the Eni logo on the phone. Separate checks of fresh and restored rows and the selected marker remain unconfirmed. The stored brand and displayed title are unchanged.
+
+**Second logo group.** The owner approved Eni on anthracite, the isolated Giap emblem, Vega and Costantin. See [sources and the Costantin provenance caveat](DATA_SOURCES.md#station-brand-logos). All eight credits are packaged in `station-logos.txt`. Check both palettes and device colours in the list, detail, map sheets and selected marker, including switching from Eni to a white tile. Build, tests, lint and device checks are pending.
+
+**Selected marker logo (debug).** The owner chose option A. Only the selected label may show a local brand logo. Multi-marker logo placement is deferred. The offline `:app:checkMapSearchResults` checks now cover logo selection, clearing, generic brands, width, collisions and taps. At `fd98789` the owner reported successful checks and phone behaviour. Check selection changes, the minimum star, narrow windows, large text, the nearby reference, label edges, pan and zoom. Confirm that tapping the logo closes the card and that ordinary labels stay compact.
+
+**Debug map sheets.** The station heading uses the shared 40 dp tile and each chooser row uses a 32 dp tile. Check both palettes, large text, narrow screens, long addresses, the generic pump, both service modes and tied minimum prices. At `28a307a` the owner reported successful checks and phone behaviour.
+
+**Station detail logo.** The shared header uses the list tile and the original search station for both the logo and title. Check wrapping and closing with large text, both palettes, offline restoration and full offers. From the debug map, check that closing the detail preserves zoom and selection. At `9e07980` the owner reported successful checks and phone behaviour.
+
+**Station logos in lists.** Both lists use the same [local mapping](DATA_SOURCES.md#station-brand-logos) and 40 dp tile. No Room, network, detail or map changes. Static checks covered the source hashes, embedded PNG, vector colours and paths. A local preview is outside Git. At `1bd2a8a` the owner reported success with the standard build, test, lint and `:app:checkNearbyStations` command, without the KSP workaround, and confirmed the list logos on the phone.
+
+**Search filters.** Both forms reuse the 20 dp drop and car from `e4d5491` before the selected values. With 328 dp of available width, the 8 dp gap leaves two 160 dp buttons. Each reserves 66 dp for padding, spacing and icons. Below that threshold or its scaled equivalent, the controls stack. Check all four fuels and three service choices, including “Self + Servito”, with large text and both palettes. At `936891a` the owner reported success with `-Pksp.incremental=false` after a KSP snapshot error and confirmed phone behaviour. No persistent Gradle setting changed. The owner kept the existing white adaptive launcher background.
+
+**TV banner.** The owner chose banner integration only. The application references a [320 × 180 xhdpi PNG](../app/src/main/res/drawable-xhdpi/tv_banner.png) with the approved SVG on a white rounded square and the app name in Inter Variable. The manifest retains the phone launcher entry. TV discovery and remote navigation require separate review.
+
+**Launcher icon.** After PR #4 merged at `f19414b`, the owner approved the circular, rounded-square and monochrome previews and reported success at `15522bb` without a separate lint breakdown. The [adaptive icon](../app/src/main/res/mipmap-anydpi/ic_launcher.xml) centres the 60 dp tall artwork inside the 66 dp safe circle. The owner prefers a rounded square. [Android controls the outer mask](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive). The launcher and search header are unchanged in the banner step.
+
+### Previous redesign review
+
 **R3, ready for owner review and merge.** Local and public `main` matched at `e4d5491` during the review. The last application revision on `codex/ui-redesign` is `dce29f0`. The owner reported a passing build, tests and correct phone behaviour there. R3 changes only this handoff and [AGENTS.md](../AGENTS.md). No blocking regression was identified. The owner handles push and merge. After merge, compare the resulting tree with the final reviewed branch tip before cleanup.
 
 **Review scope.** Through `dce29f0`, the branch was 21 commits ahead and zero behind, with no merge commits and 44 changed files. This includes the previous handoff at `dc88910`, also referenced by the local `codex/docs-station-cards-handoff` branch. The history, Conventional Commit subjects, [identity and secret checks](#repository-privacy-review), whitespace checks and `git fsck --full --no-dangling` passed. The working tree was clean. Git ignored the mockups and tracked no files under `local/`. Dependencies, permissions, signing, release entry points and the map transport are unchanged.
@@ -173,7 +217,7 @@ The review at `6066986` identified two failure paths by code inspection. The own
 
 - [DA CONFERMARE] Review marker accessibility with TalkBack, label readability with larger text and rendering performance in dense areas. Preserve the list alternative, individual dots and the price-ordered chooser.
 - The [redesign](#ui-redesign-history) preserves the bottom navigation destinations and their order. Keep the [lint decisions](#owner-decisions-after-the-lint-review) and [overlay warning](#debug-map-price-markers) separate.
-- [DA CONFERMARE] Review the adaptive launcher icon and monochrome layer with the owner before implementation. The first release version and version code formula remain open.
+- [DA CONFERMARE] The first release version and version code formula remain open.
 - Before public distribution of any build containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), including FreeType, and recheck provider terms, licence notices, network behaviour and storage. Obtain explicit owner approval before enabling the release map or distributing a build containing MapLibre.
 
 ## Repository privacy review
@@ -665,7 +709,7 @@ At `4f811d3` the existing debug report recorded zero errors and six warnings. Th
 - `AndroidGradlePluginVersion` concerns the Gradle wrapper (9.8.1 to 9.9.4). AGP is already 9.5.3.
 - `Typos` misreads the Italian word “momento” as English. Declare [the Italian tools locale](https://developer.android.com/studio/write/tool-attributes#tools_locale) in the default Italian string resources.
 - `UseKtx` suggests `String.toUri()` for the directions intent. Core KTX 1.18.0 is already on the compile classpath.
-- `MissingApplicationIcon` remains open for launcher icon design before release.
+- Recheck `MissingApplicationIcon` after the [launcher integration](#current-handoff).
 
 ### Owner decisions after the lint review
 

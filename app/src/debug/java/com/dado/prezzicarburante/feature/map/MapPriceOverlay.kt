@@ -6,16 +6,19 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.util.TypedValue
 import android.view.View
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.feature.search.SearchFuel
+import com.dado.prezzicarburante.feature.search.stationBrandBackground
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdate
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
+import kotlin.math.roundToInt
 
 /** MapLibre handles gestures. This sibling draws prices and resolves confirmed taps on the last frame. */
 internal class MapPriceOverlay(
@@ -47,6 +50,9 @@ internal class MapPriceOverlay(
     private val pointer = Path()
     private val sidePadding = 10 * dp
     private val heightPx = textPaint.descent() - textPaint.ascent() + 14 * dp
+    private val logoSize = 24 * dp
+    private var selectedLogo: Drawable? = null
+    private var selectedLogoBackground = Color.WHITE
     private val baseline = 7 * dp - textPaint.ascent()
     private val priceFormat = MarkerPriceFormat()
     private var map: MapLibreMap? = null
@@ -163,7 +169,12 @@ internal class MapPriceOverlay(
                 CameraUpdateFactory.newLatLngPadding(target, 0.0, top, 0.0, bottom)
             } else {
                 CameraUpdateFactory.newCameraPosition(
-                    CameraPosition.Builder().target(target).zoom(zoom).padding(0.0, top, 0.0, bottom).build(),
+                    CameraPosition.Builder()
+                        .target(target)
+                        .zoom(zoom)
+                        .bearing(0.0)
+                        .padding(0.0, top, 0.0, bottom)
+                        .build(),
                 )
             }
         }
@@ -196,6 +207,13 @@ internal class MapPriceOverlay(
     }
 
     private fun publishSelection() {
+        selectedLogo = markers?.selectedLogoRes(selection)?.let { resource ->
+            selectedLogoBackground = stationBrandBackground(resource)
+            context.getDrawable(resource)
+        }?.apply {
+            val scale = logoSize * 0.8f / maxOf(intrinsicWidth, intrinsicHeight)
+            setBounds(0, 0, (intrinsicWidth * scale).roundToInt(), (intrinsicHeight * scale).roundToInt())
+        }
         resetSheet()
         frameReady = false
         onPick?.invoke(selection.picked)
@@ -236,6 +254,7 @@ internal class MapPriceOverlay(
         pixels = DoubleArray(coordinates.size)
         frameReady = false
         selection = MarkerSelection(items.size)
+        selectedLogo = null
         resetSheet()
         layout = MarkerLayout(count)
         val styles = items.priceStyles()
@@ -257,6 +276,17 @@ internal class MapPriceOverlay(
             Label(text, if (amount == null) "" else unit, width, (width - suffixWidth) / 2, style)
         }
         invalidate()
+    }
+
+    private fun drawLogo(canvas: Canvas, logo: Drawable, left: Float, top: Float) {
+        val x = left + 5 * dp
+        val y = top + (heightPx - logoSize) / 2
+        fill.color = selectedLogoBackground
+        canvas.drawRoundRect(x, y, x + logoSize, y + logoSize, 6 * dp, 6 * dp, fill)
+        canvas.save()
+        canvas.translate(x + (logoSize - logo.bounds.width()) / 2, y + (logoSize - logo.bounds.height()) / 2)
+        logo.draw(canvas)
+        canvas.restore()
     }
 
     private fun drawBadge(
@@ -288,11 +318,11 @@ internal class MapPriceOverlay(
     }
 
     private fun drawReference(canvas: Canvas, x: Float, y: Float, kind: ReferenceKind) {
-        fill.color = Color.argb(55, 0, 98, 235)
+        fill.color = REFERENCE_HALO
         canvas.drawCircle(x, y, 15 * dp, fill)
         fill.color = Color.WHITE
         canvas.drawCircle(x, y, 9 * dp, fill)
-        fill.color = Color.rgb(0, 87, 205)
+        fill.color = REFERENCE_BLUE
         canvas.drawCircle(x, y, 7 * dp, fill)
         if (kind == ReferenceKind.Approximate) {
             fill.color = Color.WHITE
@@ -353,10 +383,13 @@ internal class MapPriceOverlay(
             val label = labels[i]
             val selected = i == selection.selected
             val anchorGap = if (selected) 22 * dp else 13 * dp
-            if (!layout.place(x, y, label.width, heightPx, gap, w, maxY, anchorGap, minY)) continue
+            val logo = if (selected) selectedLogo else null
+            val prefix = if (logo != null) markerLogoSpace(label.width, logoSize, gap, w) else 0f
+            val labelWidth = label.width + prefix
+            if (!layout.place(x, y, labelWidth, heightPx, gap, w, maxY, anchorGap, minY)) continue
             val left = layout.left
             val top = layout.top
-            val right = left + label.width
+            val right = left + labelWidth
             val bottom = top + heightPx
             val border = if (selected) 4 * dp else dp
             selection.label(i, left - border, top - border, right + border, bottom + border)
@@ -368,8 +401,9 @@ internal class MapPriceOverlay(
                 drawBadge(canvas, left, top, right, bottom, 2 * dp, Color.WHITE)
             }
             drawBadge(canvas, left, top, right, bottom, 0f, label.style.background)
+            if (logo != null && prefix > 0f) drawLogo(canvas, logo, left, top)
             textPaint.color = label.style.foreground
-            canvas.drawText(label.amount, left + label.amountCentre, top + baseline, textPaint)
+            canvas.drawText(label.amount, left + prefix + label.amountCentre, top + baseline, textPaint)
             if (label.unit.isNotEmpty()) {
                 unitPaint.color = label.style.foreground
                 canvas.drawText(label.unit, right - sidePadding, top + baseline, unitPaint)
@@ -380,4 +414,6 @@ internal class MapPriceOverlay(
     }
 }
 
-private val SELECTION_COLOR = 0xFF14213D.toInt()
+internal val SELECTION_COLOR = 0xFF14213D.toInt()
+internal val REFERENCE_HALO = 0x370062EB
+internal val REFERENCE_BLUE = 0xFF0057CD.toInt()

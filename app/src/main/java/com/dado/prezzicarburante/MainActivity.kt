@@ -90,12 +90,12 @@ class MainActivity : ComponentActivity() {
                 theme = state.settings?.theme ?: ThemePreference.System,
                 useDeviceColors = state.settings?.useDeviceColors == true,
             ) { deviceColorsAvailable ->
+                SystemBarAppearance()
                 if (searchReady) {
                     AppNavigation(search, nearby, ::startNearby, map, state.resetPending) {
                         SettingsScreen(state, settings, deviceColorsAvailable, map?.information)
                     }
                 } else {
-                    SystemBarAppearance(settingsVisible = false)
                     Surface {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                     }

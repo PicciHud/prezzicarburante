@@ -126,9 +126,9 @@ internal class MapPreview(
         if (content === data) prices?.stationMeasured(items, index, height)
     }
 
-    fun recentre(results: MapSearchResults) {
+    fun recentre(results: MapSearchResults, entry: MapPriceMarker?) {
         if (loading) return
-        val point = results.recentrePoint(fittedCentre ?: return) ?: return
+        val point = results.recentrePoint(fittedCentre ?: return, entry) ?: return
         prices?.recentre(point)
     }
 

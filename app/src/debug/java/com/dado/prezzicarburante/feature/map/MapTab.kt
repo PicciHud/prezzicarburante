@@ -11,6 +11,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -23,6 +24,7 @@ import com.dado.prezzicarburante.MapTab
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.map.MapNoticeRepository
 import com.dado.prezzicarburante.data.settings.SettingsDataStore
+import com.dado.prezzicarburante.feature.search.DetailPriceChip
 import com.dado.prezzicarburante.feature.search.MapListSelection
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
@@ -81,9 +83,14 @@ internal fun createMapTab(models: ViewModelProvider): MapTab? {
             // Leave the preview and measured card mounted under the modal sheet.
             val detail by search.detail.collectAsState()
             detail?.let { state ->
+                val scale = results?.priceScale ?: return@let
                 StationDetailDialog(
                     state, search::closeStation, search::loadStationDetail, search::toggleStationOffers,
                     mapAction = { _, _ -> },
+                    priceChip = { price ->
+                        val style = scale.style(price)
+                        DetailPriceChip(Color(style.background), Color(style.foreground), style.isMinimum)
+                    },
                 )
             }
         },

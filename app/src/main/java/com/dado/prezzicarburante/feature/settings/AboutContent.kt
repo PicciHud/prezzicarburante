@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dado.prezzicarburante.R
 
@@ -40,19 +41,16 @@ internal fun AboutContent(mapInformation: (@Composable () -> Unit)?) {
     }
     SettingsRow(
         R.string.about_version, R.drawable.ic_settings_info,
-        value = version ?: stringResource(R.string.about_development),
+        value = version ?: stringResource(R.string.about_development), first = true,
     )
-    SettingsDivider()
     ExternalAboutRow(
         R.string.about_license, R.drawable.ic_about_license, R.string.about_gpl_url,
         value = stringResource(R.string.about_gpl),
     )
-    SettingsDivider()
     ExpandableAboutRow(
         R.string.about_search_privacy, R.drawable.ic_about_privacy,
         description = stringResource(R.string.about_search_data),
     )
-    SettingsDivider()
     ExpandableAboutRow(
         R.string.about_prices, R.drawable.ic_station_pump,
         description = stringResource(R.string.about_mimit), value = stringResource(R.string.about_mimit_short),
@@ -62,7 +60,6 @@ internal fun AboutContent(mapInformation: (@Composable () -> Unit)?) {
             AboutLink(R.string.about_iodl, R.string.about_iodl_url)
         }
     }
-    SettingsDivider()
     ExpandableAboutRow(
         R.string.about_areas, R.drawable.ic_about_areas,
         description = stringResource(R.string.about_istat), value = stringResource(R.string.about_istat_short),
@@ -72,25 +69,29 @@ internal fun AboutContent(mapInformation: (@Composable () -> Unit)?) {
             AboutLink(R.string.about_cc, R.string.about_cc_url)
         }
     }
+    StationLogoCredits()
     mapInformation?.invoke()
-    SettingsDivider()
     ExternalAboutRow(
         R.string.about_source, R.drawable.ic_about_code, R.string.about_source_url,
-        value = stringResource(R.string.app_name),
+        value = stringResource(R.string.app_name), last = true,
     )
 }
 
 @Composable
-private fun ExternalAboutRow(title: Int, icon: Int, url: Int, value: String) {
+private fun ExternalAboutRow(title: Int, icon: Int, url: Int, value: String, last: Boolean = false) {
     SettingsRow(
-        title, icon, value = value,
+        title, icon, value = value, last = last,
         modifier = Modifier.clickable(
             role = Role.Button, onClickLabel = stringResource(R.string.about_open_external),
             onClick = externalLinkAction(url),
         ),
-    ) {
-        Icon(painterResource(R.drawable.ic_about_external), contentDescription = null, modifier = Modifier.size(20.dp))
-    }
+        trailing = {
+            Icon(
+                painterResource(R.drawable.ic_about_external), contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+        },
+    )
 }
 
 @Composable
@@ -111,25 +112,33 @@ internal fun ExpandableAboutRow(
             stateDescription = state
         }.clickable(role = Role.Button) { expanded = !expanded },
         trailing = { SettingsChevron(expanded) },
-    )
-    alwaysVisible()
-    if (expanded) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-            Text(
-                description, modifier = Modifier.padding(bottom = 8.dp),
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            details()
+        first = expanded, last = expanded,
+    ) {
+        alwaysVisible()
+        if (expanded) {
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+                Text(
+                    description, modifier = Modifier.padding(bottom = 8.dp),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                details()
+            }
         }
     }
 }
 
 @Composable
-private fun externalLinkAction(url: Int): () -> Unit {
+internal fun externalLinkAction(url: Int): () -> Unit {
+    val address = stringResource(url)
+    val open = externalLinkOpener()
+    return { open(address) }
+}
+
+@Composable
+internal fun externalLinkOpener(): (String) -> Unit {
     val context = LocalContext.current
     val handler = LocalUriHandler.current
-    val address = stringResource(url)
-    return {
+    return { address ->
         try {
             handler.openUri(address)
         } catch (_: IllegalArgumentException) {
@@ -141,7 +150,7 @@ private fun externalLinkAction(url: Int): () -> Unit {
 }
 
 @Composable
-internal fun AboutLink(label: Int, url: Int, compact: Boolean = false) {
+internal fun AboutLink(label: Int, url: Int, compact: Boolean = false, textAlign: TextAlign? = null) {
     val open = externalLinkAction(url)
     if (compact) {
         Text(
@@ -149,8 +158,9 @@ internal fun AboutLink(label: Int, url: Int, compact: Boolean = false) {
             modifier = Modifier.clickable(role = Role.Button, onClick = open).padding(horizontal = 8.dp, vertical = 6.dp),
             color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.labelMedium,
+            textAlign = textAlign,
         )
     } else {
-        TextButton(onClick = open) { Text(stringResource(label)) }
+        TextButton(onClick = open) { Text(stringResource(label), textAlign = textAlign) }
     }
 }

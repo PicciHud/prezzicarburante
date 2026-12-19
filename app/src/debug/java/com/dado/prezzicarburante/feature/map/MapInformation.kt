@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.feature.settings.AboutLink
 import com.dado.prezzicarburante.feature.settings.ExpandableAboutRow
-import com.dado.prezzicarburante.feature.settings.SettingsDivider
 
 internal data class MapConsentLabels(
     val status: Int? = null,
@@ -39,15 +38,14 @@ internal fun MapDecision.settingsLabels(): MapConsentLabels = when (this) {
 @Composable
 internal fun MapInformation(decision: MapDecision, onReset: () -> Unit) {
     var showLicenses by rememberSaveable { mutableStateOf(false) }
-    SettingsDivider()
     ExpandableAboutRow(
         R.string.map_credits, R.drawable.ic_map,
         description = stringResource(R.string.map_credits_description),
     ) {
-        FlowRow {
-            AboutLink(R.string.map_provider, R.string.map_provider_url)
-            AboutLink(R.string.map_tiles, R.string.map_tiles_url)
-            AboutLink(R.string.map_osm, R.string.map_osm_url)
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            AboutLink(R.string.map_provider, R.string.map_provider_url, textAlign = TextAlign.Center)
+            AboutLink(R.string.map_tiles, R.string.map_tiles_url, textAlign = TextAlign.Center)
+            AboutLink(R.string.map_osm, R.string.map_osm_url, textAlign = TextAlign.Center)
         }
         OutlinedButton(
             onClick = { showLicenses = true },
@@ -55,13 +53,12 @@ internal fun MapInformation(decision: MapDecision, onReset: () -> Unit) {
         ) {
             Icon(painterResource(R.drawable.ic_about_license), contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.map_notices))
+            Text(stringResource(R.string.map_notices), textAlign = TextAlign.Center)
         }
     }
     if (showLicenses) StyleNotices { showLicenses = false }
 
     val labels = decision.settingsLabels()
-    SettingsDivider()
     ExpandableAboutRow(
         R.string.map_notice_title, R.drawable.ic_map_online,
         description = stringResource(R.string.map_notice),
@@ -74,11 +71,7 @@ internal fun MapInformation(decision: MapDecision, onReset: () -> Unit) {
             modifier = Modifier.padding(vertical = 8.dp).semantics { heading() },
             style = MaterialTheme.typography.titleSmall,
         )
-        Text(
-            stringResource(R.string.map_trial, stringResource(R.string.search_mode_both)),
-            modifier = Modifier.padding(bottom = 12.dp),
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        MapGuide()
     }
 }
 

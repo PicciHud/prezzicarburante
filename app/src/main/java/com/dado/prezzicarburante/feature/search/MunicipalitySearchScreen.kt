@@ -150,7 +150,7 @@ internal fun MunicipalitySearchScreen(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding(),
         state = formState,
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = SearchFormArrangement,
     ) {
         item { SearchHeader() }
         item {

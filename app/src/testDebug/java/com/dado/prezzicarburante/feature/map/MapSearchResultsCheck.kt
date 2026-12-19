@@ -123,9 +123,9 @@ object MapSearchResultsCheck {
         check(cut.classify(fallback) == MunicipalityPosition.Inside)
         val current = checkNotNull(mapSearchResults(town.copy(municipalityCentre = centre), NearbyForm()))
         check(current.reference == null && current.municipalityCentre == centre)
-        check(current.recentreLabel == R.string.map_recentre_municipality)
-        check(current.recentrePoint(centre) == centre)
-        check(current.copy(municipalityCentre = null).recentrePoint(fallback) == fallback)
+        check(current.recentreLabel(null) == R.string.map_recentre_municipality)
+        check(current.recentrePoint(centre, null) == centre)
+        check(current.copy(municipalityCentre = null).recentrePoint(fallback, null) == fallback)
         check(current.priceMarkers() == checkNotNull(mapSearchResults(town, NearbyForm())).priceMarkers())
         val one = current.copy(stations = listOf(current.stations.first().copy(location = fallback)))
         val bounds = MapArea(
@@ -133,6 +133,10 @@ object MapSearchResultsCheck {
             minOf(centre.latitude, fallback.latitude), minOf(centre.longitude, fallback.longitude),
         )
         check(!bounds.singlePoint && one.mapArea() == bounds)
+        val entry = one.markers.single()
+        check(one.recentrePoint(centre, entry) == fallback)
+        check(one.recentreLabel(entry) == R.string.map_recentre_station)
+        check(one.recentrePoint(centre, null) == centre)
         checkCamera(one, centre)
         val empty = town.copy(municipalityCentre = centre, stations = emptyList())
         val noStations = checkNotNull(mapSearchResults(empty, NearbyForm()))
@@ -156,6 +160,8 @@ object MapSearchResultsCheck {
         check(markers(ServiceMode.Self).single().thousandths == selfPrice)
         check(markers(ServiceMode.Served).single().thousandths == servedPrice)
         check(markers(ServiceMode.Both, fuel = SearchFuel.Diesel).isEmpty())
+        val branded = markers(ServiceMode.Both, listOf(station.copy(brand = "Api-Ip")))
+        checkMarkerLogos(branded.single())
         val unknown = station.copy(fuels = listOf(self.copy(isSelf = null)))
         check(markers(ServiceMode.Both, listOf(unknown)).single().thousandths == selfPrice)
         check(markers(ServiceMode.Self, listOf(unknown)).isEmpty())
@@ -191,6 +197,8 @@ object MapSearchResultsCheck {
         val members = selection.picked.map { checkNotNull(results.stationFor(sorted[it])) }
         check(members.map { it.id } == sorted.map { it.id })
         check(members.map { it.fuels.first().price?.value } == sorted.map { it.thousandths })
+        check(results.markers == sorted)
+        check(members.map { results.priceScale.style(it.fuels.first().price?.value) } == styles)
         // Only a validated individual card can return to List, including a missing-price station.
         check(results.listSelection(sorted, selection.picked) == null)
         check(!selection.selectFromList(0))
@@ -233,10 +241,13 @@ object MapSearchResultsCheck {
         check(!unknown.hasBothModes() && !unavailable.hasBothModes())
         check(!station.copy(fuels = listOf(self, self)).hasBothModes())
         check(!station.copy(fuels = listOf(served, self.copy(isSelf = null))).hasBothModes())
-        val sheetScale = MarkerPriceScale(sorted)
+        val sheetScale = results.priceScale
         check(sheetScale.style(ordered.first().price?.value) == styles.first())
         check(sheetScale.style(ordered.last().price?.value).background == 0xFFFF923D.toInt())
         check(sheetScale.style(null) == styles.last())
+        // A new search can turn the previous orange offer into the minimum.
+        val higherOnly = results.copy(stations = listOf(station.copy(fuels = listOf(ordered.last()))))
+        check(higherOnly.priceScale.style(ordered.last().price?.value).isMinimum)
 
         val format = MarkerPriceFormat()
         for (price in listOf(selfPrice, servedPrice)) {
@@ -245,6 +256,41 @@ object MapSearchResultsCheck {
         for (fuel in SearchFuel.entries) {
             val unit = if (fuel == SearchFuel.Methane) R.string.price_per_kg else R.string.price_per_litre
             check(fuel.priceFormat == unit)
+        }
+    }
+
+    private fun checkMarkerLogos(marker: MapPriceMarker) {
+        val markers = listOf(
+            marker, marker.copy(brand = "Q8"), marker.copy(brand = "Pompe Bianche"), marker.copy(brand = "Agip Eni"),
+            marker.copy(brand = "AgipEni"),
+        )
+        val selection = MarkerSelection(markers.size)
+        check(markers.selectedLogoRes(selection) == null)
+        check(selection.selectFromList(0) && markers.selectedLogoRes(selection) == R.drawable.ic_brand_ip)
+        selection.clear()
+        selection.dot(0, 100f, 90f)
+        selection.dot(1, 100f, 90f)
+        check(selection.tap(100f, 90f, 24f) && markers.selectedLogoRes(selection) == null)
+        check(selection.choose(1) && markers.selectedLogoRes(selection) == R.drawable.ic_brand_q8)
+
+        val layout = MarkerLayout(2)
+        val width = 90f + markerLogoSpace(90f, 24f, 6f, 240f)
+        check(width == 114f && markerLogoSpace(90f, 24f, 6f, 125f) == 0f)
+        check(layout.place(100f, 90f, width, 32f, 6f, 240f, 120f, anchorGap = 22f))
+        val left = layout.left
+        val top = layout.top
+        selection.dot(2, left + 8f, top + 16f)
+        selection.label(1, left, top, left + width, top + 32f)
+        // The extra width blocks a neighbouring badge and the logo tap dismisses the selection.
+        check(!layout.place(190f, 90f, 60f, 32f, 6f, 240f, 120f))
+        check(!selection.tap(left + 8f, top + 16f, 24f) { _, _ -> true })
+        check(selection.tap(left + 8f, top + 16f, 24f) && selection.picked.isEmpty())
+        check(markers.selectedLogoRes(selection) == null)
+        check(selection.selectFromList(2) && markers.selectedLogoRes(selection) == null)
+        selection.clear()
+        for (index in 3..4) {
+            check(selection.selectFromList(index) && markers.selectedLogoRes(selection) == R.drawable.ic_brand_eni)
+            selection.clear()
         }
     }
 
@@ -645,8 +691,8 @@ object MapSearchResultsCheck {
         val active = checkNotNull(mapSearchResults(town.copy(municipalityCentre = centre), one))
         check(active.municipalityCentre == null && active.reference == MapReference(centre, ReferenceKind.Search))
         val otherCentre = checkNotNull(complete.first { it.station.location != centre }.station.location)
-        check(active.recentrePoint(otherCentre) == centre && active.recentreLabel == R.string.map_recentre)
-        check(byPrice.recentrePoint(otherCentre) == null && byPrice.recentreLabel == null)
+        check(active.recentrePoint(otherCentre, null) == centre && active.recentreLabel(null) == R.string.map_recentre)
+        check(byPrice.recentrePoint(otherCentre, null) == null && byPrice.recentreLabel(null) == null)
         checkCamera(active, centre)
         checkCamera(checkNotNull(mapSearchResults(town, one.copy(
             approximateAgeSeconds = 0, stationsByPrice = complete,
@@ -657,8 +703,16 @@ object MapSearchResultsCheck {
         check(centre.latitude in fit.south..fit.north && centre.longitude in fit.west..fit.east)
         val approximate = checkNotNull(mapSearchResults(town, one.copy(approximateAgeSeconds = 0)))
         check(approximate.reference?.kind == ReferenceKind.Approximate)
-        check(approximate.recentrePoint(otherCentre) == centre)
-        check(approximate.recentreLabel == R.string.map_recentre_approximate)
+        check(approximate.recentrePoint(otherCentre, null) == centre)
+        check(approximate.recentreLabel(null) == R.string.map_recentre_approximate)
+        val entry = byPrice.markers.first { it.point != centre }
+        val fromList = byPrice.copy(reference = active.reference)
+        for (results in listOf(fromList, byPrice.copy(reference = approximate.reference), byPrice)) {
+            val index = checkNotNull(results.markerIndexFor(results.markers, entry.id))
+            val initial = results.markers[index]
+            check(results.recentreLabel(initial) == R.string.map_recentre_station)
+            check(results.recentrePoint(centre, initial) == entry.point)
+        }
         check(byPrice.reference == null && mapSearchResults(town, one.copy(status = NearbyStatus.Restored))?.reference == null)
         check(byPrice.stations.size == 39 && byPrice.stations == complete.map { it.station })
         check(byPrice.mode == ServiceMode.Both && byPrice.fuel == SearchFuel.Petrol && byPrice.radiusKm == 5)

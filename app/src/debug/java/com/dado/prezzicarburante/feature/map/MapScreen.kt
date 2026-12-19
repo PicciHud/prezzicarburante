@@ -3,7 +3,6 @@ package com.dado.prezzicarburante.feature.map
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -32,9 +31,6 @@ import com.dado.prezzicarburante.feature.search.ServiceMode
 import com.dado.prezzicarburante.feature.search.UnavailableCoordinatesWarning
 import com.dado.prezzicarburante.feature.search.unavailableWarningCount
 import com.dado.prezzicarburante.feature.settings.AboutLink
-import java.io.IOException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @Composable
 internal fun MapScreen(
@@ -54,10 +50,10 @@ internal fun MapScreen(
     var attempt by remember { mutableIntStateOf(0) }
     val area = remember(results) { results?.cameraArea() }
     // Keep the request through the notice and startup retries, never across replacement results.
-    var target by remember { mutableStateOf(requestedStationId) }
-    DisposableEffect(results, pending) {
-        onDispose { target = null }
-    }
+    val session = remember(results, pending) { Any() }
+    val entrySession = remember { session }
+    val entryStationId = requestedStationId.takeIf { session === entrySession }
+    var focusPending by remember { mutableStateOf(requestedStationId != null) }
     Column(Modifier.fillMaxSize()) {
         if (pending || area == null || results == null) {
             val message = mapUnavailableMessage(results, pending)
@@ -77,7 +73,8 @@ internal fun MapScreen(
         } else {
             key(attempt, area) {
                 MapPanel(
-                    area, accepted, results, municipality, target, onTargetHandled = { target = null },
+                    area, accepted, results, municipality, entryStationId, focusPending,
+                    onTargetHandled = { focusPending = false },
                     onRetry = { attempt++ }, onExit = onExit, onDetails = onDetails, onSelection = onSelection,
                 )
             }
@@ -192,7 +189,8 @@ private fun ColumnScope.MapPanel(
     accepted: Boolean,
     results: MapSearchResults,
     municipality: String,
-    target: Long?,
+    entryStationId: Long?,
+    focusPending: Boolean,
     onTargetHandled: () -> Unit,
     onRetry: () -> Unit,
     onExit: () -> Unit,
@@ -202,8 +200,12 @@ private fun ColumnScope.MapPanel(
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
-    val markers = remember(results) { results.priceMarkers() }
-    val requestedIndex = remember(results, target) { target?.let { results.markerIndexFor(markers, it) } }
+    val markers = remember(results) { results.markers }
+    // Only the initial sheet opening is consumed. Marker taps never replace the entry point.
+    val requestedIndex = remember(results, entryStationId) {
+        entryStationId?.let { results.markerIndexFor(markers, it) }
+    }
+    val entry = requestedIndex?.let { markers[it] }
     val preview = remember(owner, context, area) {
         MapPreview(context.applicationContext, scope, MapStyle.Liberty, accepted, area)
     }
@@ -242,7 +244,7 @@ private fun ColumnScope.MapPanel(
                 }
                 AndroidView(
                     factory = { context ->
-                        preview.mount(context, data, requestedIndex?.let { markers[it].point }, insets)
+                        preview.mount(context, data, entry?.point, insets)
                     },
                     update = {
                         preview.updatePrices(data, markers, results.fuel, results.reference, insets) { indices ->
@@ -254,8 +256,8 @@ private fun ColumnScope.MapPanel(
                     onReset = null,
                     onRelease = { if (preview.content === data) preview.close() },
                 )
-                if (!preview.loading && target != null) {
-                    LaunchedEffect(data, markers, target) {
+                if (!preview.loading && focusPending && entryStationId != null) {
+                    LaunchedEffect(data, markers, entryStationId) {
                         onTargetHandled()
                         requestedIndex?.let { index ->
                             preview.selectFromList(data, markers, index)
@@ -263,7 +265,7 @@ private fun ColumnScope.MapPanel(
                     }
                 }
                 if (picked.isNotEmpty()) {
-                    val scale = remember(markers) { MarkerPriceScale(markers) }
+                    val scale = results.priceScale
                     val close = { preview.clearSelection(data) }
                     Box(Modifier.fillMaxSize().padding(top = reserved)) {
                         key(picked) {
@@ -297,7 +299,7 @@ private fun ColumnScope.MapPanel(
                 .onSizeChanged { if (it.height > 0) top = it.height },
         )
         MapControls(
-            results, preview,
+            results, preview, entry,
             Modifier.align(Alignment.BottomCenter).padding(bottom = sheetOffset)
                 .heightIn(max = (maxHeight * 0.25f).coerceAtLeast(64.dp).coerceAtMost(maxHeight * 0.35f))
                 .onSizeChanged { if (it.height > 0) bottom = it.height },
@@ -377,7 +379,12 @@ private fun MapSummary(results: MapSearchResults, municipality: String, panels: 
 }
 
 @Composable
-private fun MapControls(results: MapSearchResults, preview: MapPreview, modifier: Modifier) {
+private fun MapControls(
+    results: MapSearchResults,
+    preview: MapPreview,
+    entry: MapPriceMarker?,
+    modifier: Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -398,9 +405,9 @@ private fun MapControls(results: MapSearchResults, preview: MapPreview, modifier
                 }
             }
         }
-        results.recentreLabel?.let { label ->
+        results.recentreLabel(entry)?.let { label ->
             Surface(
-                onClick = { preview.recentre(results) }, enabled = !preview.loading,
+                onClick = { preview.recentre(results, entry) }, enabled = !preview.loading,
                 modifier = Modifier.size(48.dp).mapPanel(preview.panels, CircleShape), shape = CircleShape,
                 color = colors.surface, contentColor = colors.primary, shadowElevation = 4.dp,
             ) {
@@ -412,38 +419,4 @@ private fun MapControls(results: MapSearchResults, preview: MapPreview, modifier
             }
         }
     }
-}
-
-@Composable
-internal fun StyleNotices(onClose: () -> Unit) {
-    val assets = LocalContext.current.assets
-    val unavailable = stringResource(R.string.map_notices_error)
-    val text by produceState<String?>(null, assets, unavailable) {
-        value = withContext(Dispatchers.IO) {
-            try {
-                listOf("NOTICE.txt", "licenses/openfreemap-styles.txt", "licenses/liberty.txt", "licenses/dark.txt")
-                    .joinToString("\n\n") { name -> assets.open("map/$name").bufferedReader().use { it.readText() } }
-            } catch (_: IOException) {
-                unavailable
-            }
-        }
-    }
-    AlertDialog(
-        onDismissRequest = onClose,
-        icon = { Icon(painterResource(R.drawable.ic_about_license), contentDescription = null) },
-        title = { Text(stringResource(R.string.map_notices_title)) },
-        text = {
-            val content = text
-            if (content == null) {
-                CircularProgressIndicator()
-            } else {
-                SelectionContainer {
-                    Text(content, Modifier.verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onClose) { Text(stringResource(R.string.detail_close)) }
-        },
-    )
 }
