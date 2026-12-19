@@ -59,7 +59,12 @@ internal fun StationDetailDialog(
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StationBrandLogo(searchStation.brand)
                 Text(
                     stationTitle(searchStation), Modifier.weight(1f).semantics { heading() },
                     style = MaterialTheme.typography.headlineSmall,

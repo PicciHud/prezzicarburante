@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Station logos in lists.** Both lists use the same [local mapping](DATA_SOURCES.md#station-brand-logos) and 40 dp tile. No Room, network, detail or map changes. Static checks covered the source hashes, embedded PNG, vector colours and paths. A local preview is outside Git. Run `:app:checkNearbyStations` for the brand checks alongside build, tests and lint. Check both searches and restored results, generic pumps, tied prices, narrow screens and both palettes on a device.
+**Station detail logo.** The shared header uses the list tile and the original search station for both the logo and title. Check wrapping and closing with large text, both palettes, offline restoration and full offers. From the debug map, check that closing the detail preserves zoom and selection. The compact map sheet, chooser and markers are unchanged. Build, tests, lint and device checks are pending.
+
+**Station logos in lists.** Both lists use the same [local mapping](DATA_SOURCES.md#station-brand-logos) and 40 dp tile. No Room, network, detail or map changes. Static checks covered the source hashes, embedded PNG, vector colours and paths. A local preview is outside Git. At `1bd2a8a` the owner reported success with the standard build, test, lint and `:app:checkNearbyStations` command, without the KSP workaround, and confirmed the list logos on the phone.
 
 **Search filters.** Both forms reuse the 20 dp drop and car from `e4d5491` before the selected values. With 328 dp of available width, the 8 dp gap leaves two 160 dp buttons. Each reserves 66 dp for padding, spacing and icons. Below that threshold or its scaled equivalent, the controls stack. Check all four fuels and three service choices, including “Self + Servito”, with large text and both palettes. At `936891a` the owner reported success with `-Pksp.incremental=false` after a KSP snapshot error and confirmed phone behaviour. No persistent Gradle setting changed. The owner kept the existing white adaptive launcher background.
 
