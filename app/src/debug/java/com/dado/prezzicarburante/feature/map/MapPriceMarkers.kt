@@ -5,12 +5,20 @@ import com.dado.prezzicarburante.data.mimit.OspzFuelPrice
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.feature.search.MapListSelection
+import com.dado.prezzicarburante.feature.search.stationBrandLogoRes
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToInt
 
-internal data class MapPriceMarker(val id: Long, val point: StationCoordinates, val thousandths: Long?)
+internal data class MapPriceMarker(val id: Long, val point: StationCoordinates, val thousandths: Long?, val brand: String?)
+
+internal fun List<MapPriceMarker>.selectedLogoRes(selection: MarkerSelection): Int? =
+    stationBrandLogoRes(getOrNull(selection.selected)?.brand)
+
+// Keep the full price when a narrow viewport cannot contain the extra tile.
+internal fun markerLogoSpace(priceWidth: Float, tile: Float, gap: Float, screenWidth: Float): Float =
+    if (priceWidth + tile + 2 * gap <= screenWidth) tile else 0f
 
 private fun MapSearchResults.matchingOffers(station: OspzStation) =
     station.fuels.filter { it.fuelId == fuel.portalId && mode.matches(it.isSelf) }
@@ -43,7 +51,7 @@ internal fun MapSearchResults.priceMarkers(): List<MapPriceMarker> =
         val point = station.location ?: return@mapNotNull null
         val offers = matchingOffers(station)
         if (offers.isEmpty()) return@mapNotNull null
-        MapPriceMarker(station.id, point, offers.mapNotNull { it.price?.value }.minOrNull())
+        MapPriceMarker(station.id, point, offers.mapNotNull { it.price?.value }.minOrNull(), station.brand)
     }.sortedWith(compareBy(nullsLast()) { marker: MapPriceMarker -> marker.thousandths }.thenBy { it.id })
 
 internal data class MarkerStyle(val background: Int, val foreground: Int, val isMinimum: Boolean = false)

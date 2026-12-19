@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Debug map sheets.** The station heading uses the shared 40 dp tile and each chooser row uses a 32 dp tile. Check both palettes, large text, narrow screens, long addresses, the generic pump, both service modes and tied minimum prices. Build, tests, lint and device checks are pending. Markers and hit testing are unchanged. The owner selected option A for a separate step, showing a logo only on the selected price marker. Adaptive placement is deferred.
+**Selected marker logo (debug).** The owner chose option A. Only the selected label may show a local brand logo. Multi-marker logo placement is deferred. The offline `:app:checkMapSearchResults` checks now cover logo selection, clearing, generic brands, width, collisions and taps. Build, tests, lint and device checks are pending. Check selection changes, the minimum star, narrow windows, large text, the nearby reference, label edges, pan and zoom. Confirm that tapping the logo closes the card and that ordinary labels stay compact.
+
+**Debug map sheets.** The station heading uses the shared 40 dp tile and each chooser row uses a 32 dp tile. Check both palettes, large text, narrow screens, long addresses, the generic pump, both service modes and tied minimum prices. At `28a307a` the owner reported successful checks and phone behaviour.
 
 **Station detail logo.** The shared header uses the list tile and the original search station for both the logo and title. Check wrapping and closing with large text, both palettes, offline restoration and full offers. From the debug map, check that closing the detail preserves zoom and selection. At `9e07980` the owner reported successful checks and phone behaviour.
 

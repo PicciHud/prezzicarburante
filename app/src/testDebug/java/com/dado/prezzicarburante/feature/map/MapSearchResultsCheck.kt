@@ -156,6 +156,8 @@ object MapSearchResultsCheck {
         check(markers(ServiceMode.Self).single().thousandths == selfPrice)
         check(markers(ServiceMode.Served).single().thousandths == servedPrice)
         check(markers(ServiceMode.Both, fuel = SearchFuel.Diesel).isEmpty())
+        val branded = markers(ServiceMode.Both, listOf(station.copy(brand = "Api-Ip")))
+        checkMarkerLogos(branded.single())
         val unknown = station.copy(fuels = listOf(self.copy(isSelf = null)))
         check(markers(ServiceMode.Both, listOf(unknown)).single().thousandths == selfPrice)
         check(markers(ServiceMode.Self, listOf(unknown)).isEmpty())
@@ -246,6 +248,33 @@ object MapSearchResultsCheck {
             val unit = if (fuel == SearchFuel.Methane) R.string.price_per_kg else R.string.price_per_litre
             check(fuel.priceFormat == unit)
         }
+    }
+
+    private fun checkMarkerLogos(marker: MapPriceMarker) {
+        val markers = listOf(marker, marker.copy(brand = "Q8"), marker.copy(brand = "Pompe Bianche"))
+        val selection = MarkerSelection(markers.size)
+        check(markers.selectedLogoRes(selection) == null)
+        check(selection.selectFromList(0) && markers.selectedLogoRes(selection) == R.drawable.ic_brand_ip)
+        selection.clear()
+        selection.dot(0, 100f, 90f)
+        selection.dot(1, 100f, 90f)
+        check(selection.tap(100f, 90f, 24f) && markers.selectedLogoRes(selection) == null)
+        check(selection.choose(1) && markers.selectedLogoRes(selection) == R.drawable.ic_brand_q8)
+
+        val layout = MarkerLayout(2)
+        val width = 90f + markerLogoSpace(90f, 24f, 6f, 240f)
+        check(width == 114f && markerLogoSpace(90f, 24f, 6f, 125f) == 0f)
+        check(layout.place(100f, 90f, width, 32f, 6f, 240f, 120f, anchorGap = 22f))
+        val left = layout.left
+        val top = layout.top
+        selection.dot(2, left + 8f, top + 16f)
+        selection.label(1, left, top, left + width, top + 32f)
+        // The extra width blocks a neighbouring badge and the logo tap dismisses the selection.
+        check(!layout.place(190f, 90f, 60f, 32f, 6f, 240f, 120f))
+        check(!selection.tap(left + 8f, top + 16f, 24f) { _, _ -> true })
+        check(selection.tap(left + 8f, top + 16f, 24f) && selection.picked.isEmpty())
+        check(markers.selectedLogoRes(selection) == null)
+        check(selection.selectFromList(2) && markers.selectedLogoRes(selection) == null)
     }
 
     private fun checkPriceScale(marker: MapPriceMarker, missing: MarkerStyle) {

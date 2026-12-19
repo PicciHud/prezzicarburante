@@ -10,7 +10,7 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
-The owner kept the white adaptive launcher background at `e99a830`. At `936891a` the owner reported success with `-Pksp.incremental=false` and on the phone for the search icons. At `1bd2a8a` the owner reported success with standard KSP settings and confirmed list logos on the phone. At `9e07980` the owner confirmed the shared detail on the phone and reported successful checks. The debug map card and chooser now reuse the [offline station logos](docs/DATA_SOURCES.md#station-brand-logos) at 40 and 32 dp. Build, tests, lint and device checks are pending. The owner chose a logo only on the selected marker for a separate step.
+The owner kept the white adaptive launcher background at `e99a830`. At `936891a` the owner reported success with `-Pksp.incremental=false` and on the phone for the search icons. At `1bd2a8a` the owner reported success with standard KSP settings and confirmed list logos on the phone. At `9e07980` the owner confirmed the shared detail on the phone and reported successful checks. The debug map card and chooser now reuse the [offline station logos](docs/DATA_SOURCES.md#station-brand-logos) at 40 and 32 dp. The owner reported successful checks and phone behaviour at `28a307a`. Only the selected debug marker now uses a 24 dp logo where available. Keep other markers compact. Build, tests, lint and device checks for the selected marker are pending.
 
 The owner reported success at `15522bb` for the adaptive and monochrome launcher icon. The [TV banner](docs/NOTES.md#current-handoff) uses a rounded-square logo. Keep TV support separate. The launcher mask remains system-controlled. The owner reported no separate TV test.
 
