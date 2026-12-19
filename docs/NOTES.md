@@ -2,6 +2,10 @@
 
 ## Current handoff
 
+**Launcher icon.** After PR #4 merged at `f19414b`, the owner approved the circular, rounded-square and monochrome previews. The manifest now references the [adaptive icon](../app/src/main/res/mipmap-anydpi/ic_launcher.xml). Both 108 dp layers centre the original 60 dp tall artwork inside the 66 dp safe circle. The header vector is unchanged. Check the build, tests, lint (including `MissingApplicationIcon`) and standard and themed icons on a device. TV banner work is separate.
+
+### Previous redesign review
+
 **R3, ready for owner review and merge.** Local and public `main` matched at `e4d5491` during the review. The last application revision on `codex/ui-redesign` is `dce29f0`. The owner reported a passing build, tests and correct phone behaviour there. R3 changes only this handoff and [AGENTS.md](../AGENTS.md). No blocking regression was identified. The owner handles push and merge. After merge, compare the resulting tree with the final reviewed branch tip before cleanup.
 
 **Review scope.** Through `dce29f0`, the branch was 21 commits ahead and zero behind, with no merge commits and 44 changed files. This includes the previous handoff at `dc88910`, also referenced by the local `codex/docs-station-cards-handoff` branch. The history, Conventional Commit subjects, [identity and secret checks](#repository-privacy-review), whitespace checks and `git fsck --full --no-dangling` passed. The working tree was clean. Git ignored the mockups and tracked no files under `local/`. Dependencies, permissions, signing, release entry points and the map transport are unchanged.
@@ -173,7 +177,7 @@ The review at `6066986` identified two failure paths by code inspection. The own
 
 - [DA CONFERMARE] Review marker accessibility with TalkBack, label readability with larger text and rendering performance in dense areas. Preserve the list alternative, individual dots and the price-ordered chooser.
 - The [redesign](#ui-redesign-history) preserves the bottom navigation destinations and their order. Keep the [lint decisions](#owner-decisions-after-the-lint-review) and [overlay warning](#debug-map-price-markers) separate.
-- [DA CONFERMARE] Review the adaptive launcher icon and monochrome layer with the owner before implementation. The first release version and version code formula remain open.
+- [DA CONFERMARE] The first release version and version code formula remain open.
 - Before public distribution of any build containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), including FreeType, and recheck provider terms, licence notices, network behaviour and storage. Obtain explicit owner approval before enabling the release map or distributing a build containing MapLibre.
 
 ## Repository privacy review
@@ -665,7 +669,7 @@ At `4f811d3` the existing debug report recorded zero errors and six warnings. Th
 - `AndroidGradlePluginVersion` concerns the Gradle wrapper (9.8.1 to 9.9.4). AGP is already 9.5.3.
 - `Typos` misreads the Italian word “momento” as English. Declare [the Italian tools locale](https://developer.android.com/studio/write/tool-attributes#tools_locale) in the default Italian string resources.
 - `UseKtx` suggests `String.toUri()` for the directions intent. Core KTX 1.18.0 is already on the compile classpath.
-- `MissingApplicationIcon` remains open for launcher icon design before release.
+- Recheck `MissingApplicationIcon` after the [launcher integration](#current-handoff).
 
 ### Owner decisions after the lint review
 

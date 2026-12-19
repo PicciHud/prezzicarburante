@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="979.2" android:viewportHeight="979.2">
+    <!-- Centre the 640-unit SVG so its 544-unit artwork spans 60 dp. -->
+    <group android:translateX="169.6" android:translateY="169.6">
+        <path android:pathData="M238 514.3 Q241 514 243 516 L278 551 C292 565 305 570 320 570 C335 570 348 565 362 551 L397 516 Q399 514 402 514.3 C459 520 498 534 498 550 C498 573 418 592 320 592 C222 592 142 573 142 550 C142 534 181 520 238 514.3 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:startX="320" android:startY="514" android:endX="320" android:endY="592"
+                    android:startColor="#99DDAA" android:endColor="#B0E7BD" />
+            </aapt:attr>
+        </path>
+        <path android:fillType="evenOdd" android:pathData="M107 240 A213 192 0 0 1 533 240 C533 350 422 470 352 540 C342 550 333 554 320 554 C307 554 298 550 288 540 C218 470 107 350 107 240 Z M263 150 H345 A32 32 0 0 1 377 182 V262 H381 A30 30 0 0 1 411 292 V327 A14 14 0 0 0 439 327 L437 260 Q437 257 434 256.5 C422 255 414 246 414 233 Q414 224 420 217 Q421.5 215.5 420 214 L398 192 A9 9 0 0 1 411 179 L450 218 Q455 223 455 231 L457 327 A32 32 0 0 1 393 327 V292 A12 12 0 0 0 381 280 H377 V367 H379 A13.5 13.5 0 0 1 379 394 H229 A13.5 13.5 0 0 1 229 367 H231 V182 A32 32 0 0 1 263 150 Z M263 174 H345 A10 10 0 0 1 355 184 V229 A10 10 0 0 1 345 239 H263 A10 10 0 0 1 253 229 V184 A10 10 0 0 1 263 174 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:startX="188" android:startY="66" android:endX="412" android:endY="530"
+                    android:startColor="#32B75F" android:centerColor="#2AAF58" android:endColor="#21A553" />
+            </aapt:attr>
+        </path>
+    </group>
+</vector>
