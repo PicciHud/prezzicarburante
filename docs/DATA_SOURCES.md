@@ -1,5 +1,20 @@
 # Data Sources, Persistence, and Mapping
 
+## Station brand logos
+
+The result lists resolve the optional MIMIT `brand` from live or restored rows using [StationBrandLogo.kt](../app/src/main/java/com/dado/prezzicarburante/feature/search/StationBrandLogo.kt). Match the entire trimmed value case-insensitively. Never infer a brand from the operator, name or address. Unmapped values use the local pump. No logo requests or new stored fields are needed.
+
+The owner approved these Wikimedia Commons files for identification. The linked description revisions classify the artwork as public domain based on simple shapes or lettering. Trademark rights remain separate. Use the marks only to identify stations, without implying endorsement. The MIMIT data licence covers a different source.
+
+| Brand values | Commons file and page revision | Credited author | Source SVG SHA-256 |
+| --- | --- | --- | --- |
+| Api-Ip, IP | [IP_Logo.svg](https://commons.wikimedia.org/w/index.php?title=File:IP_Logo.svg&oldid=1189254738) | Anonima Petroli Italiana S.p.A. | `504d9abdf0a97b83eccb92b75c79b042a4b2f71f17b04db25ecec4d04fe510de` |
+| Q8 | [Q8_logo.svg](https://commons.wikimedia.org/w/index.php?title=File:Q8_logo.svg&oldid=1120251842) | Kuwait Petroleum International | `9ad536a54d1469a17cb06cab0a4583d69182e8b3009690185055e7c38cc0b7d7` |
+| Esso | [Esso_textlogo.svg](https://commons.wikimedia.org/w/index.php?title=File:Esso_textlogo.svg&oldid=1142159314) | ExxonMobil | `980c40440046cdaa32707a70a3129dfa9fb96dd3061798c8801edc386281f286` |
+| Tamoil | [Tamoil.svg](https://commons.wikimedia.org/w/index.php?title=File:Tamoil.svg&oldid=849150906) | Unknown | `c8a4fb71543ae02573c64319bc6a53f2cd15b7b49bd17ea7d2388fdb4731e6e8` |
+
+For manual updates, review the file history, terms and brand mapping before changing a pin. Compare the original SVG bytes with the hashes above. IP embeds a 241 × 295 PNG. Decode the image data URI directly into `drawable-nodpi/ic_brand_ip.png`. For the other three files, preserve the SVG viewport, aspect ratio, path order and fill colours in Android vectors. Convert Tamoil's ellipse to two arcs and close the filled point lists. Compare the output against the originals at list size. Only the converted resources ship in the app.
+
 ## Primary Data Source: MIMIT
 
 Italian Ministry of Enterprises and Made in Italy (Ministero delle Imprese e del Made in Italy), Fuel Price Observatory (Osservaprezzi carburanti).

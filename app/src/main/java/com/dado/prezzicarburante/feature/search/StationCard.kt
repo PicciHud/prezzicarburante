@@ -1,7 +1,6 @@
 package com.dado.prezzicarburante.feature.search
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -27,19 +26,6 @@ internal fun displayBrand(brand: String?): String? = brand?.trim()?.takeUnless {
         "", "pompebianche", "bandieranonselezionata" -> true
         else -> false
     }
-}
-
-private val brandWords = Regex("[\\p{L}\\p{N}]+")
-
-internal fun stationInitials(brand: String?): String? {
-    val words = brandWords.findAll(displayBrand(brand) ?: return null).take(2).map { it.value }.toList()
-    val first = words.firstOrNull() ?: return null
-    val initials = when {
-        words.size == 2 -> first.take(1) + words[1].take(1)
-        first.length <= 2 -> first
-        else -> first.take(1)
-    }
-    return initials.uppercase(Locale.ITALY).take(2)
 }
 
 // Consistent positions for comparison across cards, independent of price or response order.
@@ -136,24 +122,9 @@ internal fun StationCard(
 
 @Composable
 private fun StationIdentity(station: OspzStation, distanceKm: Double?, modifier: Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val initials = remember(station.brand) { stationInitials(station.brand) }
     val communication = stationCommunication(station)
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(
-            Modifier.clearAndSetSemantics { }.background(colors.surface, MaterialTheme.shapes.medium)
-                .sizeIn(minWidth = 40.dp, minHeight = 40.dp).padding(4.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (initials == null) {
-                Icon(
-                    painterResource(R.drawable.ic_station_pump), contentDescription = null,
-                    modifier = Modifier.size(24.dp), tint = colors.primary,
-                )
-            } else {
-                Text(initials, color = colors.onSurface, style = MaterialTheme.typography.titleMedium)
-            }
-        }
+        StationBrandLogo(station.brand)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stationTitle(station), style = MaterialTheme.typography.titleMedium)
             station.address?.takeIf { it.isNotBlank() }?.let {
