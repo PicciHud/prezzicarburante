@@ -2,6 +2,8 @@
 
 ## Current handoff
 
+**Expanded station detail scrolling.** The owner reported flicker on upward swipes in the expanded detail from Map. The shared List and Map sheet now disables sheet dragging and edge stretch while expanded, keeps the close button visible and gives the offers their own scroll state. The original cause and the fix still need device confirmation. Check short and long offers, repeated swipes at both limits, large text, landscape, collapse and re-expansion, dismissal and the underlying map selection, zoom or list position. Build, tests and lint are pending.
+
 **List search forms, adaptive C.** The form arrangement uses measured spare height to lower the controls after the header by up to 64 dp. It keeps the original row spacing when scrolling is needed. The results lists are unchanged. Build, tests, lint and phone checks are pending. Check both modes, keyboard and suggestions, large text, rotation and the return from results before the final branch review.
 
 **Information, variant C.** The owner reported successful checks and phone behaviour at `ea517d7` for the grouped rows, tonal icons and inline details.

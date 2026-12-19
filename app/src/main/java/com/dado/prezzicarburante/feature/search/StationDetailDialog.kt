@@ -49,22 +49,24 @@ internal fun StationDetailDialog(
 ) {
     val station = state.station
     val searchStation = (state as? StationDetailState.Ready)?.searchStation ?: station
-    val scroll = rememberScrollState()
+    val expanded = state is StationDetailState.Ready && state.expanded
+    val compactScroll = rememberScrollState()
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
     ModalBottomSheet(
         onDismissRequest = onClose,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        // Keep the sheet anchored while the full offer list owns vertical gestures.
+        sheetGesturesEnabled = !expanded,
+        dragHandle = if (expanded) null else ({ BottomSheetDefaults.DragHandle() }),
         containerColor = colors.surface,
         contentColor = colors.onSurface,
     ) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(scroll)
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            if (expanded) Modifier.padding(top = 12.dp) else Modifier.verticalScroll(compactScroll),
         ) {
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -77,20 +79,31 @@ internal fun StationDetailDialog(
                     Icon(painterResource(R.drawable.ic_settings_close), stringResource(R.string.detail_close))
                 }
             }
-            val address = searchStation.address?.takeIf { it.isNotBlank() } ?: station.address
-            address?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
-            }
-            SearchOffers(searchStation, priceChip)
-            if (state is StationDetailState.Ready) {
-                FullOffers(state) {
-                    onToggle(state)
-                    if (state.expanded) scope.launch { scroll.scrollTo(0) }
-                }
+            val body = if (expanded) {
+                Modifier.verticalScroll(rememberScrollState(), overscrollEffect = null)
             } else {
-                DetailRequest(state, onLoad)
+                Modifier
             }
-            StationActions(station, R.drawable.ic_about_external, mapAction)
+            Column(
+                body.fillMaxWidth()
+                    .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                val address = searchStation.address?.takeIf { it.isNotBlank() } ?: station.address
+                address?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+                }
+                SearchOffers(searchStation, priceChip)
+                if (state is StationDetailState.Ready) {
+                    FullOffers(state) {
+                        onToggle(state)
+                        if (state.expanded) scope.launch { compactScroll.scrollTo(0) }
+                    }
+                } else {
+                    DetailRequest(state, onLoad)
+                }
+                StationActions(station, R.drawable.ic_about_external, mapAction)
+            }
         }
     }
 }
