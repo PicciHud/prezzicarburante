@@ -10,7 +10,9 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
-The [debug map](docs/DATA_SOURCES.md#map-station-selection) reuses tap targets for visible price labels. Preserve marker order on shared edges and List selection before the first frame. [Verification is pending](docs/NOTES.md#current-handoff).
+The Gradle daemon now has a 2 GiB maximum heap. [Release verification without a command-line override](docs/NOTES.md#current-handoff) is pending.
+
+The [debug map](docs/DATA_SOURCES.md#map-station-selection) reuses tap targets for visible price labels. Preserve marker order on shared edges and List selection before the first frame. At `e000788` the owner reported a passing build, tests and correct phone behaviour.
 
 The [municipal boundary reader](docs/DATA_SOURCES.md#kotlin-municipal-boundary-reader) avoids copying inflated blocks, single-block arcs and single-arc rings. Keep the index check on every asset load. At `9bafb60` the owner reported a passing build, tests and correct phone behaviour.
 
