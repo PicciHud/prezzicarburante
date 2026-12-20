@@ -67,7 +67,9 @@ Activity Compose hosts the screen, and Material 3 supplies its theme and text.
 The Compose BOM aligns the Compose library versions. Gradle, the Android Gradle
 plugin, Kotlin and these AndroidX libraries use the Apache License 2.0.
 
-Use the [strict build and verification commands](docs/NOTES.md#verification-commands) for both debug APKs, release Kotlin compilation, tests, lint, standalone checks and asset inspection. The standalone checks run separately from the standard unit test task.
+The Gradle daemon has a 2 GiB heap limit. Run `./gradlew :app:assembleRelease` to build the unsigned APK with R8 code and resource optimization. The [measured release build](docs/NOTES.md#current-handoff) at `3ec1229` was 23.76 MB, down from 50.48 MB before R8 and lossless compression of shared provincial boundaries. The [online map](#debug-map) remains exclusive to debug builds.
+
+Use the [strict build and verification commands](docs/NOTES.md#verification-commands) for both debug APKs, the optimized release APK, tests, lint, standalone checks and asset inspection. The standalone checks run separately from the standard unit test task.
 
 ## Offline area and map checks
 
