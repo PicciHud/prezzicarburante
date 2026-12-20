@@ -2,6 +2,10 @@
 
 ## Current handoff
 
+**Claude settings, [PR #9](https://github.com/PicciHud/prezzicarburante/pull/9).** Local and GitHub `main` matched at `746c3bb`, with the same tree as `1ccca6d`. The only addition was `.claude/settings.json`, with deny rules for `Bash(rm:*)` and `Bash(git push:*)`. JSON parsing and Git whitespace checks passed. The rules were not tested in Claude. The owner removed `feature/claude-settings`. Its absence was verified locally and on GitHub.
+
+**Settings merge, [PR #8](https://github.com/PicciHud/prezzicarburante/pull/8).** The merge at `0495b18` has the same tree as `1e16efa`. The branch `codex/settings-wording` was verified absent locally and on GitHub.
+
 **Settings wording.** The radius row and its picker use a dedicated label. The nearby search form keeps its original title. The ISTAT credit explains area selection for nearby searches and filtering by municipal boundaries, including stations exactly on the boundary. Dates and source links are unchanged. At `f148b39` the owner reported successful checks and confirmed the changes on the phone. No further wording decisions are open. [DA CONFERMARE] Separate results for large text in both themes and opening each ISTAT link were not reported.
 
 **PR #7 verified.** Local and GitHub `main` matched at `450de44`, with the same tree as `cf43a87`. Both `codex/docs-consolidation` and `codex/docs-ui-redesign-handoff` were absent locally and on GitHub.

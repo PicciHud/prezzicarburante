@@ -10,7 +10,11 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
-The owner merged [PR #7](https://github.com/PicciHud/prezzicarburante/pull/7) at `450de44`. The tree matches `cf43a87`. Both documentation branches were verified absent locally and on GitHub. Settings now identifies the nearby radius explicitly and explains both uses of ISTAT boundaries. At `f148b39` the owner reported successful checks and confirmed the updated [Settings](docs/SPEC.md#settings) wording on the phone.
+The owner merged [PR #9](https://github.com/PicciHud/prezzicarburante/pull/9) at `746c3bb`. The project’s `.claude/settings.json` lists `rm` and `git push` in Claude’s Bash deny rules. The [current handoff](docs/NOTES.md#current-handoff) records the merge and branch checks for PRs #8 and #9.
+
+The owner merged [PR #8](https://github.com/PicciHud/prezzicarburante/pull/8) at `0495b18`. Settings now identifies the nearby radius explicitly and explains both uses of ISTAT boundaries. At `f148b39` the owner reported successful checks and confirmed the updated [Settings](docs/SPEC.md#settings) wording on the phone.
+
+The owner merged [PR #7](https://github.com/PicciHud/prezzicarburante/pull/7) at `450de44`. The tree matches `cf43a87`. Both documentation branches were verified absent locally and on GitHub.
 
 The owner merged [PR #6](https://github.com/PicciHud/prezzicarburante/pull/6) at `c8e1549`. The tree matches `00efddc`. Removal of the documentation branch was verified locally and on GitHub. The [current handoff](docs/NOTES.md#current-handoff) records selective recovery of `c398289`, including map checks and historical scan results.
 
