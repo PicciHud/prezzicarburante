@@ -10,7 +10,9 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
-The [offline catalogue](docs/DATA_SOURCES.md#packaged-offline-municipality-catalogue) uses binary search for Italian names and checks alternate names in catalogue order. Preserve exact matches first and at most ten distinct suggestions. [Verification is pending](docs/NOTES.md#current-handoff).
+The [municipal boundary reader](docs/DATA_SOURCES.md#kotlin-municipal-boundary-reader) now avoids copying inflated blocks, single-block arcs and single-arc rings. Keep the index check on every asset load. [Verification is pending](docs/NOTES.md#current-handoff).
+
+The [offline catalogue](docs/DATA_SOURCES.md#packaged-offline-municipality-catalogue) uses binary search for Italian names and checks alternate names in catalogue order. Preserve exact matches first and at most ten distinct suggestions. At `9633f35` the owner reported a passing build, tests and correct phone behaviour.
 
 Both searches compute the lowest known price while selecting matching offers. Preserve offer order, stable price ties and unpriced stations last. At `4eb39d2` the owner reported a passing build, tests and correct phone behaviour.
 

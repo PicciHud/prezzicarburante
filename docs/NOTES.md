@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Municipality suggestions (1C.4).** An independent Python comparison found the same ordered results for all 47,918 distinct normalized nonempty prefixes in the packaged catalogue. The Kotlin `:app:checkMunicipalityCatalogue` check compares the new lookup with the previous full scan for alternate names and selected prefixes. Build, tests and phone verification are pending. Typing latency and memory use have not been measured on a device.
+**Municipal boundary reads (1C.5).** An independent Python replay compared all 25,040 arc slices with the original byte stream and matched the reference geometry digest for all 7,894 municipalities and 6,968,899 vertices. Repeat `:app:checkMunicipalityBoundaryReader` and `:app:checkMunicipalityFilter` with the usual checks. Build, tests and phone verification are pending. On-device allocation and timing changes remain unmeasured.
+
+**Municipality suggestions (1C.4).** An independent Python comparison found the same ordered results for all 47,918 distinct normalized nonempty prefixes in the packaged catalogue. The Kotlin `:app:checkMunicipalityCatalogue` check compares the new lookup with the previous full scan for alternate names and selected prefixes. At `9633f35` the owner reported a passing build, tests and correct phone behaviour. Typing latency and memory use have not been measured on a device.
 
 **Price sorting (1C.3).** Both searches compute the minimum during offer selection. The comparator reuses that value without building price lists. The offline `:app:checkNearbyStations` check compares complete rows against the previous algorithm for all three service modes, including ties and missing prices in both input orders. At `4eb39d2` the owner reported a passing build, tests and correct phone behaviour. Allocation and timing changes have not been measured on a device.
 

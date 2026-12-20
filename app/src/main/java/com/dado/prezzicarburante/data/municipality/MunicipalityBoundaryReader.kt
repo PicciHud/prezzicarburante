@@ -77,26 +77,37 @@ internal class MunicipalityBoundaryReader(
         return MunicipalityBoundary(components)
     }
 
-    private fun readArc(id: Int, blocks: MutableMap<Int, ByteArray>): LongArray {
+    private fun arcData(id: Int, blocks: MutableMap<Int, ByteArray>): ByteBuffer {
         val offset = ARC_TABLE + 4 * id
         val start = index.getInt(offset)
         val end = index.getInt(offset + 4)
         valid(start >= 0 && end <= RAW_SIZE && end - start in 1..35_427)
-        val bytes = ByteArray(end - start)
-        var pos = start
-        while (pos < end) {
-            val number = pos / BLOCK_SIZE
-            val block = blocks.getOrPut(number) {
+        fun blockAt(position: Int): ByteArray {
+            val number = position / BLOCK_SIZE
+            return blocks.getOrPut(number) {
                 valid(blocks.size < 12)
                 readBlock(number)
             }
+        }
+        // The validated end excludes the inflater's extra byte, even in the short final block.
+        if (start / BLOCK_SIZE == (end - 1) / BLOCK_SIZE) {
+            return ByteBuffer.wrap(blockAt(start), start % BLOCK_SIZE, end - start)
+        }
+        val bytes = ByteArray(end - start)
+        var pos = start
+        while (pos < end) {
+            val block = blockAt(pos)
             val from = pos % BLOCK_SIZE
-            val size = minOf(end - pos, block.size - from)
+            val size = minOf(end - pos, BLOCK_SIZE - from)
             valid(size > 0)
             block.copyInto(bytes, pos - start, from, from + size)
             pos += size
         }
-        val data = ByteBuffer.wrap(bytes)
+        return ByteBuffer.wrap(bytes)
+    }
+
+    private fun readArc(id: Int, blocks: MutableMap<Int, ByteArray>): LongArray {
+        val data = arcData(id, blocks)
         val points = LongArray(2 * data.count(7405))
         valid(points.size >= 4)
         var x = 0L
@@ -133,7 +144,7 @@ internal class MunicipalityBoundaryReader(
                 valid(count <= expected)
             }
             valid(count == expected && inflater.remaining == 0)
-            return output.copyOf(expected)
+            return output
         } catch (e: DataFormatException) {
             throw IOException("Invalid MCB1 compressed block", e)
         } finally {
@@ -203,6 +214,10 @@ private fun LongArray.reversePoints() {
 private fun joinRing(parts: List<LongArray>): LongArray {
     val size = 2 + parts.sumOf { it.size - 2 }
     valid(size in 8..50_156)
+    val first = parts.first()
+    val last = parts.last()
+    valid(first[0] == last[last.size - 2] && first[1] == last.last())
+    if (parts.size == 1) return first
     val ring = LongArray(size)
     var pos = 0
     for (part in parts) {
@@ -213,6 +228,5 @@ private fun joinRing(parts: List<LongArray>): LongArray {
         part.copyInto(ring, pos)
         pos += part.size
     }
-    valid(ring[0] == ring[size - 2] && ring[1] == ring.last())
     return ring
 }
