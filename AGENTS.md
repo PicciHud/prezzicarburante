@@ -10,7 +10,9 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
-The [nearby station filter](docs/DATA_SOURCES.md#offline-nearby-station-filter) now applies the radius after each decoded area response. Keep the final merge and price sort across all successful areas. [Verification is pending](docs/NOTES.md#current-handoff).
+The [province reader](docs/DATA_SOURCES.md#packaged-offline-selector) now streams the bundled index through an 8 KiB buffer. Recheck the maximum ring size on asset updates. [Verification is pending](docs/NOTES.md#current-handoff).
+
+The [nearby station filter](docs/DATA_SOURCES.md#offline-nearby-station-filter) applies the radius after each decoded area response. Keep the final merge and price sort across all successful areas. At `b1c89a1` the owner reported passing builds and tests with both KSP configurations and correct phone behaviour.
 
 The owner removed the unused `ic_settings_theme.xml` at `6f7a630` and reported a passing build, tests and correct phone behaviour. The [current handoff](docs/NOTES.md#current-handoff) records the cleanup scope and eight remaining debug lint warnings.
 

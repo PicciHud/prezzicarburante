@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Progressive nearby filtering (1C.1).** Each search keeps only in-range rows between area requests. The offline checks compare complete and partial results with a single batch and cover repeated IDs across areas. Run `:app:checkNearbyStations`, `:app:checkNearbySearch` and `:app:checkMapSearchResults` alongside the usual checks. Build, tests and phone verification are pending. Peak memory has not been measured on a device.
+**Buffered province reader (1C.2).** The [selector](DATA_SOURCES.md#packaged-offline-selector) keeps the decoded geometry for reuse. An independent Python comparison matched all province records and 1,354,858 points using whole-file input and chunks of 8,192 and 509 bytes. The Kotlin `:app:checkNearbyAreas` check now covers fragmented reads, selection order and malformed input. Build, tests and phone verification are pending. Peak memory has not been measured on a device.
+
+**Progressive nearby filtering (1C.1).** Each search keeps only in-range rows between area requests. The offline checks compare complete and partial results with a single batch and cover repeated IDs across areas. After a KSP snapshot failure at `b1c89a1`, the owner reported passing builds and tests with `-Pksp.incremental=false` and again with standard settings, plus correct phone behaviour. No persistent Gradle setting changed.
 
 **Cleanup merge.** [PR #12](https://github.com/PicciHud/prezzicarburante/pull/12) merged at `dc298d2`. Local and GitHub `main` matched and `refactor/remove-unused-theme-icon` was verified absent on both sides.
 

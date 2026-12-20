@@ -228,6 +228,8 @@ This confirms agreement with the regional control for this centre, radius, fuel 
 
 ### Packaged offline selector
 
+The PCB1 reader decodes the asset through a reusable 8 KiB buffer. It reads little-endian fields and variable-length deltas across buffer boundaries, rejects truncated or trailing data and retains the decoded coordinate arrays for subsequent searches. The current asset contains 110 units, 552 rings and 1,354,858 points. Before allocating each ring, the reader checks its size against the largest ring in this edition (31,304 points). Recheck `MAX_RING_POINTS` when regenerating the asset.
+
 The Kotlin component in `data.nearby` loads the bundled province index through `NearbyAreaSelector.load(assets)`. Its `select(latitude, longitude, radiusKm)` entry point accepts 5, 10, 15, 20 or 50 km and returns distinct MIMIT scopes. A province scope carries a region ID and province abbreviation. An intersection with any Sardinian unit yields the single scope (10, null). A disk outside Italian territory returns an empty set. These scopes are inputs to the nearby area search. The selector performs no I/O beyond reading the bundled asset.
 
 The index retains all polygon parts and holes. The selector discards distant bounding boxes, projects the remaining vertices onto the local east/north tangent plane of the WGS84 ellipsoid and checks whether any segment reaches the disk or the centre is inside the territory (even/odd ring crossings). The candidate radius includes a one-metre margin for rounding. This projection can slightly overselect near a tangent. The station filter below applies the selected radius to individual station coordinates.
