@@ -31,6 +31,9 @@ internal enum class SearchStatus {
     BoundaryError, UnresolvedSnapshot, HistoryUnavailable,
 }
 
+internal val OspzStation.directionsLocation: StationCoordinates?
+    get() = location?.takeUnless { it.latitude == 0.0 && it.longitude == 0.0 }
+
 internal sealed interface StationDetailState {
     val station: OspzStation
     class Local(override val station: OspzStation) : StationDetailState
@@ -236,7 +239,7 @@ internal class MunicipalitySearchViewModel(
             val result = try {
                 val station = withContext(Dispatchers.IO) { stationSource.load(selection.id) }
                 StationDetailState.Ready(
-                    station = station.copy(location = station.location ?: selection.location),
+                    station = station.copy(location = station.directionsLocation ?: selection.directionsLocation),
                     searchStation = selection,
                 )
             } catch (cancelled: CancellationException) {

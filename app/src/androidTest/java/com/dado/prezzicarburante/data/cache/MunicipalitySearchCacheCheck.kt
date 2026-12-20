@@ -3,6 +3,7 @@ package com.dado.prezzicarburante.data.cache
 import com.dado.prezzicarburante.data.mimit.OspzHttpResponse
 import com.dado.prezzicarburante.data.mimit.OspzMunicipalitySearch
 import com.dado.prezzicarburante.data.mimit.OspzStationDetail
+import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.data.municipality.MunicipalityBoundary
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import com.dado.prezzicarburante.data.settings.AppSettings
@@ -14,6 +15,7 @@ import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.SearchStatus
 import com.dado.prezzicarburante.feature.search.ServiceMode
 import com.dado.prezzicarburante.feature.search.StationDetailState
+import com.dado.prezzicarburante.feature.search.directionsLocation
 import com.dado.prezzicarburante.feature.search.searchDefaults
 import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
@@ -198,6 +200,26 @@ internal suspend fun verifySearchCache(
         cancelled.await()
         offline.loadStationDetail(reopened)
         check(offline.detail.value == null && detailRequests == 3)
+
+        val zeroLocation = selection.copy(location = StationCoordinates(0.0, 0.0))
+        check(zeroLocation.directionsLocation == null)
+        detailResponse = {
+            OspzHttpResponse(200, """{"id":30892,"location":{"lat":0,"lng":0},"fuels":[$offer]}""")
+        }
+        for ((row, expected) in listOf(selection to selection.location, zeroLocation to null)) {
+            offline.openStation(row)
+            offline.loadStationDetail(checkNotNull(offline.detail.value))
+            val ready = offline.detail.filterIsInstance<StationDetailState.Ready>().first()
+            check(ready.station.location == expected)
+            offline.closeStation()
+        }
+        detailResponse = { OspzHttpResponse(200, local) }
+        offline.openStation(zeroLocation)
+        offline.loadStationDetail(checkNotNull(offline.detail.value))
+        val located = offline.detail.filterIsInstance<StationDetailState.Ready>().first()
+        check(located.station.directionsLocation == selection.location)
+        offline.closeStation()
+        check(offline.state.value == saved && dao.read() == snapshotBeforeRetry)
 
         offline.search()
         val failed = offline.state.first { it.status == SearchStatus.NetworkError }

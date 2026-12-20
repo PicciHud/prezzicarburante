@@ -135,7 +135,7 @@ A successful response keeps the original search panel visible and expands “Tut
 
 “Riduci” hides the full list and returns to the top of the sheet. “Mostra tutti i carburanti” expands the same response without a new request. Both states survive rotation in List. Closing the sheet discards the response and returns to the same search results and scroll position.
 
-“Indicazioni” appears when the station has valid coordinates. Tapping it opens the station in the user's maps app. If Android cannot find a compatible app, the sheet stays open and displays a message.
+“Indicazioni” uses valid coordinates from the full detail when available. If they are missing, invalid or both zero, it uses the selected station’s search coordinates. The button stays hidden when neither source provides a valid destination. Tapping it opens the station in the user's maps app. If Android cannot find a compatible app, the sheet stays open and displays a message.
 
 **Debug only.** In List, “Mappa” has the accessible label “Mostra sulla mappa” and appears when the active search has one mappable result for this station with matching offers. The action closes the sheet and opens the [map](#map) through its usual privacy notice. It works before, during and after a detail request. The map and directions buttons share a row when space permits and stack on narrow screens or with larger text. A lone action uses the full width.
 

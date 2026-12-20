@@ -10,6 +10,8 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
+Station directions now ignore an exact zero pair and fall back to the same station’s search coordinates. Keep the action hidden without a usable destination. [Verification is pending](docs/NOTES.md#current-handoff).
+
 The owner merged [PR #9](https://github.com/PicciHud/prezzicarburante/pull/9) at `746c3bb`. The project’s `.claude/settings.json` lists `rm` and `git push` in Claude’s Bash deny rules. The [current handoff](docs/NOTES.md#current-handoff) records the merge and branch checks for PRs #8 and #9.
 
 The owner merged [PR #8](https://github.com/PicciHud/prezzicarburante/pull/8) at `0495b18`. Settings now identifies the nearby radius explicitly and explains both uses of ISTAT boundaries. At `f148b39` the owner reported successful checks and confirmed the updated [Settings](docs/SPEC.md#settings) wording on the phone.

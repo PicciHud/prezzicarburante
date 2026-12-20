@@ -690,7 +690,7 @@ The [offline notice formatter](../app/src/debug/java/com/dado/prezzicarburante/d
 
 ### Current station directions
 
-Directions from the list use the detail coordinates when available, otherwise the coordinates from the selected search result with the same station ID. Tapping “Indicazioni” passes only the station latitude and longitude to an external maps app through an Android `geo:` intent. The receiving app handles routing under its own permissions and privacy policy. Commit `3475d29` switched URI construction to Core KTX's `toUri()`. The owner [verified the destination](NOTES.md#lifecycle-verification) on the phone at `d57a52c`.
+The shared detail prefers coordinates from the matching MIMIT detail response and falls back to the selected search result for the same station ID. Both sources must pass the coordinate range checks. An exact zero pair is unavailable for directions, including on the debug map card. Tapping “Indicazioni” passes only the station latitude and longitude to an external maps app through an Android `geo:` intent. The receiving app handles routing under its own permissions and privacy policy. Commit `3475d29` switched URI construction to Core KTX's `toUri()`. The owner [verified the destination](NOTES.md#lifecycle-verification) on the phone at `d57a52c`.
 
 ### Planned in-app map
 
