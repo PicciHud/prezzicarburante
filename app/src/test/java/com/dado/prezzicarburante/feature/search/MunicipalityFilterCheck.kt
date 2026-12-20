@@ -1,7 +1,9 @@
 package com.dado.prezzicarburante.feature.search
 
 import com.dado.prezzicarburante.data.mimit.OspzJsonReader
+import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
+import com.dado.prezzicarburante.data.mimit.mergeSingleTownStations
 import com.dado.prezzicarburante.data.municipality.MunicipalityBoundary
 import com.dado.prezzicarburante.data.municipality.MunicipalityBoundaryReader
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
@@ -19,6 +21,7 @@ internal object MunicipalityFilterCheck {
         val catalogue = dir.resolve("catalogue.json").inputStream().use { MunicipalityCatalogue.read(it) }
         fun form(code: String) = SearchForm(selected = checkNotNull(catalogue.findByIstatCode(code)))
         val rows = OspzJsonReader.readArea(File(args[1]).readText())
+        verifySingleTownMerge(rows)
         val offers = SearchFuel.Petrol.matchingStations(rows, ServiceMode.Both)
         val station = offers.single { it.id == 30892L }
         val arese = form("015009")
@@ -74,5 +77,31 @@ internal object MunicipalityFilterCheck {
         check(arese.withCheckedStations(listOf(station)) { edge(504159000L) }.stations == listOf(station))
         check(arese.withCheckedStations(listOf(station)) { edge(504159001L) }.allExcluded)
         println("Offline municipality checks passed for eligibility, boundaries, exclusions, errors and cancellation.")
+    }
+
+    private fun verifySingleTownMerge(rows: List<OspzStation>) {
+        fun verify(input: List<OspzStation>) {
+            // Reference the previous grouping algorithm, including offer order and first-row metadata.
+            val expected = input.groupBy { it.id }.values.map { group ->
+                group.first().copy(fuels = group.flatMap { it.fuels }.distinct())
+            }
+            check(mergeSingleTownStations(input) == expected)
+        }
+        verify(emptyList())
+        verify(rows)
+        verify(rows + rows.asReversed())
+
+        val first = rows.single { it.id == 30892L }
+        val other = rows.single { it.id == 12065L }
+        val self = first.fuels.single()
+        val missing = self.copy(price = null, isSelf = null)
+        val duplicate = first.copy(fuels = listOf(self, self))
+        val additional = first.copy(location = null, fuels = other.fuels + self)
+        val mixed = first.copy(fuels = listOf(missing, self, missing, self.copy(price = null)))
+        verify(listOf(duplicate, other))
+        verify(listOf(mixed))
+        verify(listOf(duplicate, other, additional, mixed, duplicate))
+        verify(listOf(additional, other, mixed, first))
+        verify(listOf(first.copy(fuels = emptyList()), other, first))
     }
 }

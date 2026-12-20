@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Municipal boundary reads (1C.5).** An independent Python replay compared all 25,040 arc slices with the original byte stream and matched the reference geometry digest for all 7,894 municipalities and 6,968,899 vertices. Repeat `:app:checkMunicipalityBoundaryReader` and `:app:checkMunicipalityFilter` with the usual checks. Build, tests and phone verification are pending. On-device allocation and timing changes remain unmeasured.
+**Single-town aggregation (1C.6).** The reader keeps the first row per ID and collects offers across rows only for repeated IDs. The Kotlin `:app:checkMunicipalityFilter` check compares the ordered results with the previous grouping algorithm. An independent Python comparison matched the original behaviour in 503 cases, including 500 generated combinations of fixture data. Build, tests and phone verification are pending. On-device allocation changes remain unmeasured.
+
+**Municipal boundary reads (1C.5).** An independent Python replay compared all 25,040 arc slices with the original byte stream and matched the reference geometry digest for all 7,894 municipalities and 6,968,899 vertices. At `9bafb60` the owner reported a passing build, tests and correct phone behaviour. On-device allocation and timing changes remain unmeasured.
 
 **Municipality suggestions (1C.4).** An independent Python comparison found the same ordered results for all 47,918 distinct normalized nonempty prefixes in the packaged catalogue. The Kotlin `:app:checkMunicipalityCatalogue` check compares the new lookup with the previous full scan for alternate names and selected prefixes. At `9633f35` the owner reported a passing build, tests and correct phone behaviour. Typing latency and memory use have not been measured on a device.
 

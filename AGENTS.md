@@ -10,7 +10,7 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
-The [municipal boundary reader](docs/DATA_SOURCES.md#kotlin-municipal-boundary-reader) now avoids copying inflated blocks, single-block arcs and single-arc rings. Keep the index check on every asset load. [Verification is pending](docs/NOTES.md#current-handoff).
+The [municipal boundary reader](docs/DATA_SOURCES.md#kotlin-municipal-boundary-reader) avoids copying inflated blocks, single-block arcs and single-arc rings. Keep the index check on every asset load. At `9bafb60` the owner reported a passing build, tests and correct phone behaviour.
 
 The [offline catalogue](docs/DATA_SOURCES.md#packaged-offline-municipality-catalogue) uses binary search for Italian names and checks alternate names in catalogue order. Preserve exact matches first and at most ten distinct suggestions. At `9633f35` the owner reported a passing build, tests and correct phone behaviour.
 
@@ -24,7 +24,7 @@ The owner removed the unused `ic_settings_theme.xml` at `6f7a630` and reported a
 
 The owner merged [PR #11](https://github.com/PicciHud/prezzicarburante/pull/11) at `1a073be`. The tree matches `3dd6b56`. After a total nearby search failure, show “Cerca entro … km” below the warning. Keep retries explicit and preserve the last complete search on failure. At `3dd6b56` the owner reported a passing build, tests and correct phone behaviour.
 
-For [single-town searches](docs/DATA_SOURCES.md#search-by-citytown), keep the first record for each station ID and every distinct offer, including different prices for the same fuel and service. Keep the existing predecessor and nearby rules. At `052a96c` the owner reported a passing build, tests and correct phone behaviour.
+For [single-town searches](docs/DATA_SOURCES.md#search-by-citytown), keep the first record for each station ID and every distinct offer, including different prices for the same fuel and service. Keep the existing predecessor and nearby rules. At `052a96c` the owner reported a passing build, tests and correct phone behaviour. [Verification of the optimized aggregation is pending](docs/NOTES.md#current-handoff).
 
 Station directions now ignore an exact zero pair and fall back to the same station’s search coordinates. Keep the action hidden without a usable destination. At `3091de3` the owner reported a passing build, tests and correct phone behaviour.
 
