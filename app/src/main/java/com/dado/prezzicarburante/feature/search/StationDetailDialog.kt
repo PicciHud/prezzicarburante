@@ -303,7 +303,7 @@ internal fun StationActions(
         ) {
             val action = (if (stack) Modifier.fillMaxWidth() else Modifier.weight(1f)).heightIn(min = 52.dp)
             secondaryAction(station.id, action)
-            station.location?.let { location ->
+            station.directionsLocation?.let { location ->
                 Button(
                     onClick = { openDirections(context, location) }, modifier = action,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),

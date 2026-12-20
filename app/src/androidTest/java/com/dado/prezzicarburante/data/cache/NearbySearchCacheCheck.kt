@@ -61,7 +61,11 @@ internal suspend fun verifyNearbySearchCache(
         val failure = OspzHttpResponse(503, "")
         val centre = StationCoordinates(45.56176087890731, 9.053292274475098)
         var reply: suspend (String) -> OspzHttpResponse = { if (it == "MI") milan else failure }
-        val vm = NearbySearchViewModel(cache, { SearchLocation(centre, null) }, retainOrigin = true) {
+        var lookups = 0
+        val vm = NearbySearchViewModel(cache, {
+            lookups++
+            SearchLocation(centre, null)
+        }, retainOrigin = true) {
             NearbySearch(selector) { _, body ->
                 reply(Json.parseToJsonElement(body).jsonObject.getValue("province").jsonPrimitive.content)
             }
@@ -132,9 +136,23 @@ internal suspend fun verifyNearbySearchCache(
         town.state.first { it.savedAt == null }
 
         reply = { failure }
-        val failed = runSearch()
+        start()
+        val failed = vm.state.first { !it.busy }
+        check(failed.status == NearbyStatus.Failed && failed.stations?.isEmpty() == true)
         check(failed.coverageWarning == R.string.nearby_search_failed && failed.savedAt == null)
-        check(dao.read() == saved)
+        check(failed.origin == null && dao.read() == saved)
+
+        // A retry goes through permission handling again, even with unchanged filters.
+        val beforeRetry = lookups
+        reply = { if (it == "MI") empty else failure }
+        check(vm.prepare() && !vm.prepare())
+        check(vm.state.value == initial.copy(status = NearbyStatus.AwaitingPermission, sort = NearbySort.Distance))
+        check(lookups == beforeRetry)
+        vm.permissionResult(preciseGranted = true, approximateGranted = true)
+        val partialEmpty = vm.state.first { !it.busy }
+        check(lookups == beforeRetry + 1 && partialEmpty.status == NearbyStatus.Results)
+        check(partialEmpty.coverageWarning == R.string.nearby_partial_coverage && partialEmpty.stations?.isEmpty() == true)
+        check(partialEmpty.savedAt == null && dao.read() == saved)
 
         val started = CompletableDeferred<Unit>()
         val cancelled = CompletableDeferred<Unit>()

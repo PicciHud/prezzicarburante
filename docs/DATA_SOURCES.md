@@ -258,7 +258,7 @@ The nearby result contains the locally filtered stations, the number of successf
 
 `NearbySearchResult` classifies coverage independently of the station count. If at least one area responded successfully and none failed, the outcome is `Complete` and `canSave` is true. Mixed responses yield `Partial` and show a coverage warning even with zero matches. Zero successful responses yield `Failed`, including when the selector found no areas. A failed Sardinia request always selects “Copertura della Sardegna non disponibile”. Other failures with no successful responses show the retry message.
 
-In step 3C.2b, “Vicino a me” opens the [nearby form](../app/src/main/java/com/dado/prezzicarburante/feature/search/NearbySearchScreen.kt) in `Idle`. Only “Cerca entro … km” can request foreground location. The [ViewModel](../app/src/main/java/com/dado/prezzicarburante/feature/search/NearbySearchViewModel.kt) rejects submission while hidden or busy. It captures the displayed filters before entering `AwaitingPermission`. Permission callbacks outside this state are ignored.
+“Vicino a me” opens the [nearby form](../app/src/main/java/com/dado/prezzicarburante/feature/search/NearbySearchScreen.kt) in `Idle`. Only “Cerca entro … km” can request foreground location. A `Failed` coverage outcome keeps the empty list and warning visible and adds the same button below the warning. The [ViewModel](../app/src/main/java/com/dado/prezzicarburante/feature/search/NearbySearchViewModel.kt) rejects submission while hidden or busy. Each submission preserves the displayed filters and sort order, clears the previous warning and origin, and enters `AwaitingPermission`. Permission callbacks outside this state are ignored.
 
 The app requests `ACCESS_FINE_LOCATION` together with `ACCESS_COARSE_LOCATION` and checks the actual grants after the dialog. With approximate permission already granted it requests an upgrade at most once per search ViewModel lifetime. [Android location permission choices](https://developer.android.com/develop/sensors-and-location/location/permissions/runtime)
 
@@ -398,6 +398,8 @@ The initial Kotlin model for `ospzApi` keeps the source fuel ID and label, the o
 ## Search by City/Town
 
 The [municipality search](../app/src/main/java/com/dado/prezzicarburante/data/mimit/OspzMunicipalitySearch.kt) uses administrative keys and a fuel and service code. It has no search centre or radius. The [catalogue](#packaged-offline-municipality-catalogue) identifies the selected municipality. Only the [nearby filter](#offline-nearby-station-filter) uses the device fix for distance calculations. Address and postal code searches are excluded from the first version.
+
+For a single town, group rows by station ID before filtering. Keep the first row’s station metadata and coordinates. Retain offers in first-seen order and remove only exact matches across decoded fuel ID, name, service mode, price, insertion time and validity time. Room stores the matching offers by position under one station ID. The [predecessor pairs](#approved-search-policy-for-the-five-predecessor-pairs) retain their separate merge rule.
 
 The [map camera](#map-reference-points) can include an offline municipal centre after filtering. If the centre is unavailable, fit the eligible stations alone. Empty results leave the map unloaded.
 
@@ -690,7 +692,7 @@ The [offline notice formatter](../app/src/debug/java/com/dado/prezzicarburante/d
 
 ### Current station directions
 
-Directions from the list use the detail coordinates when available, otherwise the coordinates from the selected search result with the same station ID. Tapping “Indicazioni” passes only the station latitude and longitude to an external maps app through an Android `geo:` intent. The receiving app handles routing under its own permissions and privacy policy. Commit `3475d29` switched URI construction to Core KTX's `toUri()`. The owner [verified the destination](NOTES.md#lifecycle-verification) on the phone at `d57a52c`.
+The shared detail prefers coordinates from the matching MIMIT detail response and falls back to the selected search result for the same station ID. Both sources must pass the coordinate range checks. An exact zero pair is unavailable for directions, including on the debug map card. Tapping “Indicazioni” passes only the station latitude and longitude to an external maps app through an Android `geo:` intent. The receiving app handles routing under its own permissions and privacy policy. Commit `3475d29` switched URI construction to Core KTX's `toUri()`. The owner [verified the destination](NOTES.md#lifecycle-verification) on the phone at `d57a52c`.
 
 ### Planned in-app map
 

@@ -57,6 +57,11 @@ internal fun NearbySearchScreen(
     }
     var editing by rememberSaveable { mutableStateOf(false) }
     val stations = form.stations
+    val submitLabel = stringResource(R.string.nearby_submit, form.radiusKm)
+    val submit = {
+        editing = false
+        onSearch()
+    }
     BackHandler(enabled = handleBack) {
         if (editing && stations != null) editing = false else viewModel.leave()
     }
@@ -83,7 +88,9 @@ internal fun NearbySearchScreen(
                 item { Text(stringResource(R.string.nearby_saved_distances), style = MaterialTheme.typography.bodySmall) }
             }
             form.coverageWarning?.let { item { StatusText(it) } }
-            if (stations.isEmpty() && form.coverageWarning == null) {
+            if (form.status == NearbyStatus.Failed) {
+                item { SearchButton(submitLabel, true, submit) }
+            } else if (stations.isEmpty() && form.coverageWarning == null) {
                 item { StatusText(R.string.nearby_empty) }
             }
             if (stations.isNotEmpty()) {
@@ -129,15 +136,7 @@ internal fun NearbySearchScreen(
         item {
             SearchFilters(form.fuel, form.mode, viewModel::changeFuel, viewModel::changeMode)
         }
-        item {
-            SearchButton(
-                stringResource(R.string.nearby_submit, form.radiusKm),
-                enabled = !form.busy, onClick = {
-                    editing = false
-                    onSearch()
-                },
-            )
-        }
+        item { SearchButton(submitLabel, !form.busy, submit) }
         if (stations == null) form.approximateAgeSeconds?.let { age ->
             item { Text(stringResource(R.string.nearby_approximate_age, age / 60, age % 60)) }
         }
@@ -149,7 +148,7 @@ internal fun NearbySearchScreen(
             NearbyStatus.Interrupted -> R.string.nearby_interrupted
             NearbyStatus.Unavailable -> R.string.nearby_location_unavailable
             NearbyStatus.Searching -> R.string.search_loading
-            NearbyStatus.Failed -> R.string.nearby_search_failed
+            NearbyStatus.Failed -> if (stations == null) R.string.nearby_search_failed else null
             else -> null
         }
         message?.let { item { StatusText(it) } }

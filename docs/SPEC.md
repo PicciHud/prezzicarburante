@@ -18,6 +18,8 @@ For the five municipalities represented by two former municipalities in MIMIT, s
 
 Restore the existing last saved search on launch. Offline, matching municipality and filters can display that snapshot and its acquisition time, including a saved empty result. For any other combination, explain that prices are unavailable offline and preserve the previous snapshot. A catalogue suggestion indicates a municipality can be found locally, independently of local price availability.
 
+When a municipality uses one MIMIT town, each station appears once. Identical offers appear once, while different prices for the same fuel and service remain visible. The same list is available after offline restoration.
+
 ### Separation of search modes
 
 **Step 3C.2b.** The municipality form offers town, fuel and service mode. “Cerca prezzi” uses the selected municipality without a radius. “Vicino a me” opens a separate form without requesting permission, locating the device or starting a search. Back or “Comune” returns to the previous form and results.
@@ -33,6 +35,8 @@ Filter out stations beyond the municipality boundary silently. Keep the outside 
 The nearby form shows fuel, service mode and the preferred radius. Manual fuel and service choices on the municipality form take priority independently. Restored municipality filters alone do not override preferences. Changing a nearby filter clears the nearby results.
 
 Tap “Cerca entro … km” (showing the selected radius) to submit the displayed filters or retry. Only this action can request foreground location. Android lets the user choose precise or approximate access. If an earlier installation already has approximate access, the first nearby search can offer an upgrade to precise access. On denial or location failure, the screen explains how to retry or return to municipality search.
+
+If no area responds successfully or the search disk intersects no areas, “Cerca entro … km” appears directly below the warning in the results. Tapping it repeats the location and search steps with the same filters and sort order. “Modifica” still opens the form. Partial coverage and successful empty searches keep their usual results screen.
 
 With precise permission, each tap starts a new lookup. The app accepts only positions measured since the lookup began and waits up to 30 seconds.
 
@@ -135,7 +139,7 @@ A successful response keeps the original search panel visible and expands “Tut
 
 “Riduci” hides the full list and returns to the top of the sheet. “Mostra tutti i carburanti” expands the same response without a new request. Both states survive rotation in List. Closing the sheet discards the response and returns to the same search results and scroll position.
 
-“Indicazioni” appears when the station has valid coordinates. Tapping it opens the station in the user's maps app. If Android cannot find a compatible app, the sheet stays open and displays a message.
+“Indicazioni” uses valid coordinates from the full detail when available. If they are missing, invalid or both zero, it uses the selected station’s search coordinates. The button stays hidden when neither source provides a valid destination. Tapping it opens the station in the user's maps app. If Android cannot find a compatible app, the sheet stays open and displays a message.
 
 **Debug only.** In List, “Mappa” has the accessible label “Mostra sulla mappa” and appears when the active search has one mappable result for this station with matching offers. The action closes the sheet and opens the [map](#map) through its usual privacy notice. It works before, during and after a detail request. The map and directions buttons share a row when space permits and stack on narrow screens or with larger text. A lone action uses the full width.
 

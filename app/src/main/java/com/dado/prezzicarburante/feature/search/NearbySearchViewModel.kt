@@ -173,7 +173,8 @@ internal class NearbySearchViewModel(
             }
             val results = searching.copy(
                 origin = if (retainOrigin && result.stations.isNotEmpty()) SearchOrigin(location.point) else null,
-                status = NearbyStatus.Results, stationsByPrice = result.stations, coverageWarning = result.coverageWarning,
+                status = if (result.outcome == NearbySearchOutcome.Failed) NearbyStatus.Failed else NearbyStatus.Results,
+                stationsByPrice = result.stations, coverageWarning = result.coverageWarning,
             )
             if (!result.canSave) {
                 form.value = results
