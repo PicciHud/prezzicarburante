@@ -238,7 +238,9 @@ Using the decoded asset, a desktop PROJ/GEOS check compared tangent-plane select
 
 ### Offline nearby station filter
 
-`filterNearbyStations` takes decoded stations, a centre, one of the five supported radii and the selected fuel and service mode. It uses the unrounded haversine distance (Earth radius 6,371 km) and includes the boundary. Rows missing usable coordinates or outside the disk are excluded before merging. For repeated in-range IDs it retains the first station and its distance, and combines complementary offers by fuel ID and service mode, as for paired municipality searches. The existing fuel and mode filter orders the results by lowest matching price. The result carries the distance in kilometres for later display.
+Each search creates one `NearbyStationFilter` with its centre and one of the five supported radii. After each area response has fully decoded, the filter retains only rows with usable coordinates within the unrounded haversine distance limit (Earth radius 6,371 km), including the boundary. An area with no retained rows still counts as successful.
+
+After all requests, the filter merges repeated in-range IDs in response order. It retains the first eligible station and its distance and combines complementary offers by fuel ID and service mode, as for paired municipality searches. The existing fuel and mode filter orders the results by lowest matching price. The result carries the distance in kilometres for later display.
 
 **Arese replay.** With owner approval, on 11 December 2026 at 20:31:56–57 Italian time the development machine acquired three provincial responses from the MIMIT area endpoint with region 19, petrol `1-x` and descending portal price order. The requests contained MI, MB or VA. The station-30892 centre and 5 km radius were applied locally. The earlier Lombardia comparison supplies the independent [expected IDs](#arese-province-union-on-10-december-2026).
 

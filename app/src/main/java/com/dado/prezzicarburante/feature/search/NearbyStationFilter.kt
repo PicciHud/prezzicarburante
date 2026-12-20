@@ -22,26 +22,30 @@ internal enum class NearbySort(val label: Int) {
     }
 }
 
-/** Filters already decoded area results. Distances are unrounded and relative to the supplied centre. */
-internal fun filterNearbyStations(
-    stations: Iterable<OspzStation>,
-    centre: StationCoordinates,
-    radiusKm: Int,
-    fuel: SearchFuel,
-    mode: ServiceMode,
-): List<NearbyStation> {
-    require(radiusKm in nearbyRadiiKm)
-    val distances = mutableMapOf<Long, Double>()
-    val inside = stations.filter { station ->
-        val location = station.location ?: return@filter false
-        val distance = centre.distanceKmTo(location)
-        if (distance > radiusKm) return@filter false
-        distances.putIfAbsent(station.id, distance)
-        true
+/** One search retains only in-range rows, in response order across all areas. */
+internal class NearbyStationFilter(private val centre: StationCoordinates, private val radiusKm: Int) {
+    init {
+        require(radiusKm in nearbyRadiiKm)
     }
-    return fuel.matchingStations(mergeStationsById(inside), mode).map { station ->
-        NearbyStation(station, distances.getValue(station.id))
+
+    private val distances = mutableMapOf<Long, Double>()
+    private val inside = mutableListOf<OspzStation>()
+
+    fun addArea(stations: Iterable<OspzStation>) {
+        for (station in stations) {
+            val location = station.location ?: continue
+            val distance = centre.distanceKmTo(location)
+            if (distance > radiusKm) continue
+            distances.putIfAbsent(station.id, distance)
+            inside.add(station)
+        }
     }
+
+    // Merge before filtering offers so later areas can contribute complementary service modes.
+    fun results(fuel: SearchFuel, mode: ServiceMode): List<NearbyStation> =
+        fuel.matchingStations(mergeStationsById(inside), mode).map { station ->
+            NearbyStation(station, distances.getValue(station.id))
+        }
 }
 
 private const val EARTH_RADIUS_KM = 6371.0

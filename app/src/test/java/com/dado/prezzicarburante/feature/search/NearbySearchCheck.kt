@@ -2,6 +2,7 @@ package com.dado.prezzicarburante.feature.search
 
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzHttpResponse
+import com.dado.prezzicarburante.data.mimit.OspzJsonReader
 import com.dado.prezzicarburante.data.mimit.OspzTransport
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.data.mimit.checkOspzBodySize
@@ -52,6 +53,13 @@ internal object NearbySearchCheck {
             val expectedIds = if (failVarese) areseMilanIds else areseMilanIds + areseVareseIds
             val ids = result.stations.map { it.station.id }
             check(ids.size == expectedIds.size && ids.toSet() == expectedIds)
+            // Compare all offers, exact distances and tie order with one batch in request order.
+            val batch = requests.flatMap { (_, request) ->
+                val province = request.getValue("province").jsonPrimitive.content
+                if (failVarese && province == "VA") emptyList()
+                else OspzJsonReader.readArea(samples.getValue(province).body)
+            }
+            check(result.stations == filterNearbyStations(batch, centre, 5, SearchFuel.Petrol, ServiceMode.Both))
             if (failVarese) {
                 check(result.outcome == NearbySearchOutcome.Partial && !result.canSave)
                 check(result.unavailableAreas == setOf(SearchArea(19, "VA")))

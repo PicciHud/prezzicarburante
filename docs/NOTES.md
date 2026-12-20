@@ -2,6 +2,10 @@
 
 ## Current handoff
 
+**Progressive nearby filtering (1C.1).** Each search keeps only in-range rows between area requests. The offline checks compare complete and partial results with a single batch and cover repeated IDs across areas. Run `:app:checkNearbyStations`, `:app:checkNearbySearch` and `:app:checkMapSearchResults` alongside the usual checks. Build, tests and phone verification are pending. Peak memory has not been measured on a device.
+
+**Cleanup merge.** [PR #12](https://github.com/PicciHud/prezzicarburante/pull/12) merged at `dc298d2`. Local and GitHub `main` matched and `refactor/remove-unused-theme-icon` was verified absent on both sides.
+
 **Unused resource cleanup (1B).** The static inventory identified one unreferenced drawable, `ic_settings_theme.xml`. The owner approved its removal and deleted it in `6f7a630`. The debug map checks still use the Dark style. Keep the offline notices and the release map stubs. The owner reported success with `./gradlew assembleDebug compileReleaseKotlin test lint` and correct phone behaviour.
 
 **Debug lint after cleanup.** The available report shows zero errors and eight warnings, down from nine. The unused resource warning is gone and the available debug APK has no entry for the removed drawable. Four version notices cover Gradle, Compose BOM, Activity Compose and Ktor. The remaining warnings concern the Tamoil vector path, missing drawable densities, the map overlay constructor and a Canvas KTX suggestion. The report does not identify a Git revision.

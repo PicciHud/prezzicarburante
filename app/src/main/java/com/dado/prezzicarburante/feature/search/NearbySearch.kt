@@ -2,7 +2,6 @@ package com.dado.prezzicarburante.feature.search
 
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzHttpsTransport
-import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.OspzTransport
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.data.mimit.searchArea
@@ -49,21 +48,23 @@ internal class NearbySearch(
         mode: ServiceMode,
     ): NearbySearchResult = withContext(Dispatchers.IO) {
         val areas = selector.select(centre.latitude, centre.longitude, radiusKm)
-        val candidates = mutableListOf<OspzStation>()
+        val filter = NearbyStationFilter(centre, radiusKm)
         val unavailable = mutableSetOf<SearchArea>()
         val fuelType = fuel.queryCode(mode)
         for (area in areas) {
             ensureActive()
-            try {
-                candidates.addAll(transport.searchArea(area, fuelType))
+            val rows = try {
+                transport.searchArea(area, fuelType)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 unavailable.add(area)
+                continue
             }
+            filter.addArea(rows)
         }
         NearbySearchResult(
-            stations = filterNearbyStations(candidates, centre, radiusKm, fuel, mode),
+            stations = filter.results(fuel, mode),
             unavailableAreas = unavailable,
             successfulAreaCount = areas.size - unavailable.size,
         )
