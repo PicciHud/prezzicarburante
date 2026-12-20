@@ -11,15 +11,7 @@ internal class OspzMunicipalitySearch(private val transport: OspzTransport = Osp
         val keys = municipality.requestTowns
         if (keys.size == 1) {
             val key = keys.single()
-            val rows = search(key.regionId, key.province, key.town, fuelType)
-            // A single response can contain distinct prices for the same fuel and service.
-            return rows.groupBy { it.id }.values.map { records ->
-                val first = records.first()
-                if (records.size == 1 && first.fuels.size <= 1) first else {
-                    val offers = records.flatMapTo(linkedSetOf()) { it.fuels }
-                    first.copy(fuels = offers.toList())
-                }
-            }
+            return mergeSingleTownStations(search(key.regionId, key.province, key.town, fuelType))
         }
         require(keys.size == 2)
         val responses = coroutineScope {
@@ -36,5 +28,25 @@ internal class OspzMunicipalitySearch(private val transport: OspzTransport = Osp
     ): List<OspzStation> {
         require(province.isNotBlank() && town.isNotBlank()) { "Expected province and municipality" }
         return transport.searchArea(SearchArea(regionId, province), fuelType, town)
+    }
+}
+
+/** Keep the first station record and deduplicate only fully identical offers, in encounter order. */
+internal fun mergeSingleTownStations(rows: List<OspzStation>): List<OspzStation> {
+    val firstById = linkedMapOf<Long, OspzStation>()
+    val repeated = mutableMapOf<Long, MutableSet<OspzFuelPrice>>()
+    for (row in rows) {
+        val first = firstById.putIfAbsent(row.id, row) ?: continue
+        repeated.getOrPut(row.id) { first.fuels.toCollection(linkedSetOf()) }.addAll(row.fuels)
+    }
+    return firstById.map { (id, first) ->
+        val merged = repeated[id]
+        val offers = first.fuels
+        when {
+            merged != null -> first.copy(fuels = merged.toList())
+            offers.size <= 1 -> first
+            offers.size == 2 && offers[0] != offers[1] -> first
+            else -> first.copy(fuels = offers.distinct())
+        }
     }
 }

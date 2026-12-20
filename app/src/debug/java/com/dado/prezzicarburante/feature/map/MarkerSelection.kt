@@ -1,9 +1,9 @@
 package com.dado.prezzicarburante.feature.map
 
 /** Indices belong to one immutable price-ordered marker list. A new list gets a new selection. */
-internal class MarkerSelection(size: Int) {
+internal class MarkerSelection(private val size: Int) {
     private class Label {
-        var visible = false
+        var markerIndex = -1
         var left = 0f
         var top = 0f
         var right = 0f
@@ -11,7 +11,9 @@ internal class MarkerSelection(size: Int) {
     }
 
     private val dots = MarkerClusters(size)
-    private val labels = Array(size) { Label() }
+    // Reuse targets up to the largest number of labels placed in a single frame.
+    private val labels = ArrayList<Label>()
+    private var visibleCount = 0
     private var referenceX = 0f
     private var referenceY = 0f
     private var referenceRadius = 0f
@@ -28,7 +30,7 @@ internal class MarkerSelection(size: Int) {
     }
 
     fun selectFromList(index: Int): Boolean {
-        if (picked.isNotEmpty() || index !in labels.indices) return false
+        if (picked.isNotEmpty() || index !in 0 until size) return false
         picked = listOf(index)
         focusFromList = true
         return true
@@ -57,7 +59,7 @@ internal class MarkerSelection(size: Int) {
     fun beginFrame() {
         referenceRadius = 0f
         dots.beginFrame()
-        for (label in labels) label.visible = false
+        visibleCount = 0
     }
 
     fun reference(x: Float, y: Float, radius: Float) {
@@ -71,12 +73,13 @@ internal class MarkerSelection(size: Int) {
     }
 
     fun label(index: Int, left: Float, top: Float, right: Float, bottom: Float) {
-        val target = labels[index]
+        if (visibleCount == labels.size) labels.add(Label())
+        val target = labels[visibleCount++]
+        target.markerIndex = index
         target.left = left
         target.top = top
         target.right = right
         target.bottom = bottom
-        target.visible = true
     }
 
     private fun onReference(x: Float, y: Float): Boolean {
@@ -85,8 +88,16 @@ internal class MarkerSelection(size: Int) {
         return referenceRadius > 0f && dx * dx + dy * dy <= referenceRadius * referenceRadius
     }
 
-    private fun labelAt(x: Float, y: Float) = labels.indexOfFirst {
-        it.visible && x in it.left..it.right && y in it.top..it.bottom
+    private fun labelAt(x: Float, y: Float): Int {
+        // The selected label is drawn first, but shared edges still use marker order.
+        var hit = -1
+        for (i in 0 until visibleCount) {
+            val label = labels[i]
+            if (x in label.left..label.right && y in label.top..label.bottom &&
+                (hit < 0 || label.markerIndex < hit)
+            ) hit = label.markerIndex
+        }
+        return hit
     }
 
     private fun hit(x: Float, y: Float, radius: Float, covered: (Float, Float) -> Boolean): List<Int> {

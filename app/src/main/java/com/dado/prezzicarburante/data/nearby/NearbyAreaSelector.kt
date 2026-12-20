@@ -2,8 +2,6 @@ package com.dado.prezzicarburante.data.nearby
 
 import android.content.res.AssetManager
 import java.io.InputStream
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -33,20 +31,17 @@ internal class NearbyAreaSelector private constructor(private val provinces: Lis
             assets.open("nearby/provinces.bin").use { read(it) }
 
         internal fun read(input: InputStream): NearbyAreaSelector {
-            val data = ByteBuffer.wrap(input.readBytes()).order(ByteOrder.LITTLE_ENDIAN)
-            val magic = ByteArray(4)
-            data.get(magic)
-            require(magic.decodeToString() == "PCB1") { "Unsupported province asset" }
-            val provinces = List(data.short.toInt() and 0xffff) {
-                val code = ByteArray(2)
-                data.get(code)
-                val region = data.get().toInt() and 0xff
-                data.short // ISTAT territorial unit ID
-                val area = if (region == sardiniaArea.regionId) sardiniaArea else SearchArea(region, code.decodeToString())
-                val west = data.int / 1e6
-                val south = data.int / 1e6
-                val east = data.int / 1e6
-                val north = data.int / 1e6
+            val data = ProvinceInput(input)
+            require(data.text(4) == "PCB1") { "Unsupported province asset" }
+            val provinces = List(data.unsignedShort()) {
+                val code = data.text(2)
+                val region = data.octet()
+                data.unsignedShort() // ISTAT territorial unit ID
+                val area = if (region == sardiniaArea.regionId) sardiniaArea else SearchArea(region, code)
+                val west = data.int() / 1e6
+                val south = data.int() / 1e6
+                val east = data.int() / 1e6
+                val north = data.int() / 1e6
                 val rings = buildList {
                     repeat(data.readCount()) {
                         repeat(data.readCount()) { add(data.readRing()) }
@@ -54,7 +49,7 @@ internal class NearbyAreaSelector private constructor(private val provinces: Lis
                 }
                 Province(area, west, south, east, north, rings)
             }
-            require(!data.hasRemaining()) { "Unexpected trailing province data" }
+            require(data.exhausted()) { "Unexpected trailing province data" }
             return NearbyAreaSelector(provinces)
         }
     }
@@ -66,25 +61,48 @@ private data class Province(
     val rings: List<IntArray>,
 )
 
-private fun ByteBuffer.readCount(): Int {
+// Largest ring in the bundled ISTAT edition. Recheck when regenerating provinces.bin.
+private const val MAX_RING_POINTS = 31_304
+
+private class ProvinceInput(private val input: InputStream) {
+    private val buffer = ByteArray(8192)
+    private var position = 0
+    private var limit = 0
+
+    fun octet(): Int {
+        if (position == limit) {
+            limit = input.read(buffer, 0, buffer.size)
+            require(limit > 0) { "Truncated province asset" }
+            position = 0
+        }
+        return buffer[position++].toInt() and 0xff
+    }
+
+    fun text(size: Int) = ByteArray(size) { octet().toByte() }.decodeToString()
+    fun unsignedShort() = octet() or (octet() shl 8)
+    fun int() = unsignedShort() or (unsignedShort() shl 16)
+    fun exhausted() = position == limit && input.read() == -1
+}
+
+private fun ProvinceInput.readCount(): Int {
     var value = 0
     for (shift in 0..28 step 7) {
-        val octet = get().toInt() and 0xff
-        require(shift < 28 || octet <= 7) { "Invalid province asset integer" }
-        value = value or ((octet and 127) shl shift)
-        if (octet < 128) return value
+        val byte = octet()
+        require(shift < 28 || byte <= 7) { "Invalid province asset integer" }
+        value = value or ((byte and 127) shl shift)
+        if (byte < 128) return value
     }
     error("Unterminated province asset integer")
 }
 
-private fun ByteBuffer.readDelta(): Int {
+private fun ProvinceInput.readDelta(): Int {
     val value = readCount()
     return (value ushr 1) xor -(value and 1)
 }
 
-private fun ByteBuffer.readRing(): IntArray {
+private fun ProvinceInput.readRing(): IntArray {
     val count = readCount()
-    require(count in 4..(remaining() / 2)) { "Invalid province ring length" }
+    require(count in 4..MAX_RING_POINTS) { "Invalid province ring length" }
     val points = IntArray(count * 2)
     var lon = 0
     var lat = 0

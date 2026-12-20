@@ -10,11 +10,23 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
+The [debug map](docs/DATA_SOURCES.md#map-station-selection) reuses tap targets for visible price labels. Preserve marker order on shared edges and List selection before the first frame. [Verification is pending](docs/NOTES.md#current-handoff).
+
+The [municipal boundary reader](docs/DATA_SOURCES.md#kotlin-municipal-boundary-reader) avoids copying inflated blocks, single-block arcs and single-arc rings. Keep the index check on every asset load. At `9bafb60` the owner reported a passing build, tests and correct phone behaviour.
+
+The [offline catalogue](docs/DATA_SOURCES.md#packaged-offline-municipality-catalogue) uses binary search for Italian names and checks alternate names in catalogue order. Preserve exact matches first and at most ten distinct suggestions. At `9633f35` the owner reported a passing build, tests and correct phone behaviour.
+
+Both searches compute the lowest known price while selecting matching offers. Preserve offer order, stable price ties and unpriced stations last. At `4eb39d2` the owner reported a passing build, tests and correct phone behaviour.
+
+The [province reader](docs/DATA_SOURCES.md#packaged-offline-selector) streams the bundled index through an 8 KiB buffer. Recheck the maximum ring size on asset updates. At `546222d` the owner reported a passing build, tests and correct phone behaviour.
+
+The [nearby station filter](docs/DATA_SOURCES.md#offline-nearby-station-filter) applies the radius after each decoded area response. Keep the final merge and price sort across all successful areas. At `b1c89a1` the owner reported passing builds and tests with both KSP configurations and correct phone behaviour.
+
 The owner removed the unused `ic_settings_theme.xml` at `6f7a630` and reported a passing build, tests and correct phone behaviour. The [current handoff](docs/NOTES.md#current-handoff) records the cleanup scope and eight remaining debug lint warnings.
 
 The owner merged [PR #11](https://github.com/PicciHud/prezzicarburante/pull/11) at `1a073be`. The tree matches `3dd6b56`. After a total nearby search failure, show “Cerca entro … km” below the warning. Keep retries explicit and preserve the last complete search on failure. At `3dd6b56` the owner reported a passing build, tests and correct phone behaviour.
 
-For [single-town searches](docs/DATA_SOURCES.md#search-by-citytown), keep the first record for each station ID and every distinct offer, including different prices for the same fuel and service. Keep the existing predecessor and nearby rules. At `052a96c` the owner reported a passing build, tests and correct phone behaviour.
+For [single-town searches](docs/DATA_SOURCES.md#search-by-citytown), keep the first record for each station ID and every distinct offer, including different prices for the same fuel and service. Keep the existing predecessor and nearby rules. At `052a96c` the owner reported a passing build, tests and correct phone behaviour. The owner reported the same for optimized aggregation at `13181d3`.
 
 Station directions now ignore an exact zero pair and fall back to the same station’s search coordinates. Keep the action hidden without a usable destination. At `3091de3` the owner reported a passing build, tests and correct phone behaviour.
 

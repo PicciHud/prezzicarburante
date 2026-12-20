@@ -1,6 +1,8 @@
 package com.dado.prezzicarburante.data.municipality
 
 import java.io.File
+import java.text.Normalizer
+import java.util.Locale
 
 fun main(args: Array<String>) {
     val catalogue = File(args.single()).inputStream().use { MunicipalityCatalogue.read(it) }
@@ -37,9 +39,41 @@ fun main(args: Array<String>) {
     check(firstCode("Santa Caterina d’Este") == "028108")
     check(catalogue.suggestions("castro").take(2).map { it.istatCode } == listOf("016065", "075096"))
     check(catalogue.suggestions("san").size == 10)
+    verifySuggestionOrder(catalogue)
     for (text in listOf("", "   ", "%", ".*", "not a municipality")) check(catalogue.suggestions(text).isEmpty())
     check(catalogue.singleTownForSnapshot(10, "SU", " carbonia ")?.displayProvince == "CI")
     check(catalogue.singleTownForSnapshot(17, "VI", "Nanto") == null)
     println("Verified offline municipality suggestions, display provinces and snapshot lookup.")
     println("Verified 7,894 municipality codes and 7,899 MIMIT town keys, including all five predecessor pairs.")
+}
+
+private fun verifySuggestionOrder(catalogue: MunicipalityCatalogue) {
+    // Reference the previous full scan independently of the production index.
+    val marks = Regex("\\p{M}+")
+    fun key(name: String) = Normalizer.normalize(name.trim().lowercase(Locale.ROOT), Normalizer.Form.NFD)
+        .replace(marks, "").replace('’', '\'').replace('‘', '\'').replace('ʼ', '\'')
+    val entries = catalogue.municipalities.map { town ->
+        town to listOfNotNull(town.italianName, town.otherLanguageName, town.officialName).map(::key).distinct()
+    }.sortedWith(compareBy({ it.second.first() }, { it.first.displayProvince }))
+    val queries = mutableSetOf("a", "san", "castro", "  CHATILLON ", "dʼ", "zzzz")
+    for ((town, names) in entries) {
+        if (names.size == 1) continue
+        queries.add(town.officialName)
+        for (name in names) {
+            queries.add(name.take(3))
+            queries.add(name)
+        }
+    }
+    for (query in queries) {
+        val prefix = key(query)
+        val exact = mutableListOf<Municipality>()
+        val partial = mutableListOf<Municipality>()
+        for ((town, names) in entries) {
+            if (prefix in names) exact.add(town)
+            else if (partial.size < 10 && names.any { it.startsWith(prefix) }) partial.add(town)
+        }
+        check(catalogue.suggestions(query) == (exact + partial).take(10)) {
+            "Unexpected suggestion order for $query"
+        }
+    }
 }

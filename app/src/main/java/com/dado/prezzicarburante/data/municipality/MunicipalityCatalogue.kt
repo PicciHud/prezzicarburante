@@ -29,23 +29,62 @@ internal class MunicipalityCatalogue private constructor(private val byCode: Map
 
     fun findByIstatCode(code: String): Municipality? = byCode[code]
 
-    private data class IndexedName(val municipality: Municipality, val names: List<String>)
+    private class IndexedName(val municipality: Municipality, val key: String)
+    private class Aliases(val position: Int, val official: String?, val other: String?) {
+        fun matches(key: String) = official == key || other == key
+        fun startsWith(key: String) = official?.startsWith(key) == true || other?.startsWith(key) == true
+    }
 
-    private val index = municipalities.map { municipality ->
-        val names = listOfNotNull(municipality.italianName, municipality.otherLanguageName, municipality.officialName)
-        IndexedName(municipality, names.distinct().map(::searchKey).distinct())
-    }.sortedWith(compareBy({ it.names.first() }, { it.municipality.displayProvince }))
+    private val index = municipalities.map { IndexedName(it, searchKey(it.italianName)) }
+        .sortedWith(compareBy({ it.key }, { it.municipality.displayProvince }))
+
+    private val aliases = index.mapIndexedNotNull { position, entry ->
+        val town = entry.municipality
+        val official = town.officialName.takeUnless { it == town.italianName }
+        val other = town.otherLanguageName?.takeUnless { it == town.italianName || it == official }
+        if (official == null && other == null) null
+        else Aliases(position, official?.let(::searchKey), other?.let(::searchKey))
+    }
+
+    private fun firstPosition(key: String): Int {
+        var low = 0
+        var high = index.size
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            if (index[mid].key < key) low = mid + 1 else high = mid
+        }
+        return low
+    }
 
     fun suggestions(text: String): List<Municipality> {
         val key = searchKey(text)
         if (key.isEmpty()) return emptyList()
-        val exact = mutableListOf<Municipality>()
-        val prefixes = mutableListOf<Municipality>()
-        for ((municipality, names) in index) {
-            if (key in names) exact.add(municipality)
-            else if (prefixes.size < 10 && names.any { it.startsWith(key) }) prefixes.add(municipality)
+        val results = ArrayList<Municipality>(SUGGESTION_LIMIT)
+        var exactCount = 0
+        var position = firstPosition(key)
+        // Italian matches are contiguous, with exact matches first. Later aliases can still win.
+        val end = minOf(index.size, position + SUGGESTION_LIMIT)
+        var aliasIndex = 0
+        while (position < end || aliasIndex < aliases.size) {
+            // Visit each catalogue position once, even when both names match.
+            val primary = if (position < end) position else index.size
+            val alias = aliases.getOrNull(aliasIndex)
+            val next = minOf(primary, alias?.position ?: index.size)
+            val entry = index[next]
+            val names = alias?.takeIf { it.position == next }
+            if (names != null) aliasIndex++
+            if (next == primary) position++
+            if (entry.key == key || names?.matches(key) == true) {
+                if (results.size == SUGGESTION_LIMIT) results.removeAt(results.lastIndex)
+                results.add(exactCount++, entry.municipality)
+                if (exactCount == SUGGESTION_LIMIT) break
+            } else if (results.size < SUGGESTION_LIMIT &&
+                (entry.key.startsWith(key) || names?.startsWith(key) == true)
+            ) {
+                results.add(entry.municipality)
+            }
         }
-        return (exact + prefixes).take(10)
+        return results
     }
 
     /** Old snapshots contain the submitted town, sometimes entered in lower case. */
@@ -57,6 +96,7 @@ internal class MunicipalityCatalogue private constructor(private val byCode: Map
         }
 
     companion object {
+        private const val SUGGESTION_LIMIT = 10
         private val istatCode = Regex("[0-9]{6}")
         private val province = Regex("[A-Z]{2}")
 
