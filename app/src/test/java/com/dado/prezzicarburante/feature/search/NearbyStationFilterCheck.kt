@@ -57,10 +57,37 @@ fun main(args: Array<String>) {
         if (30892L in expected) check(byDistance.first().station.id == 30892L)
     }
     for ((province, expected) in expectedByProvince) verify(province, provinces.getValue(province), expected)
-    verify("Province union", provinces.values.flatten(), areseMilanIds + areseVareseIds)
+    val allRows = provinces.values.flatten()
+    verify("Province union", allRows, areseMilanIds + areseVareseIds)
+    verifyPriceOrder(allRows)
     verifyStationCards(provinces)
     verifyEdgeCases()
     println("Arese 30892, petrol, both modes: exactly 39 IDs within 5 km (MI 34, MB 0, VA 5).")
+}
+
+private fun verifyPriceOrder(rows: List<OspzStation>) {
+    val station = rows.single { it.id == 3503L }
+    val self = station.fuels.single { it.isSelf == true }
+    val missing = self.copy(price = null)
+    val others = rows.asSequence().filter { it.id != station.id }.take(3).toList()
+    val ties = listOf(
+        others[0].copy(fuels = listOf(missing)),
+        others[1].copy(fuels = listOf(missing, self, self.copy(isSelf = null))),
+        others[2].copy(fuels = listOf(missing, missing)),
+        station,
+    )
+    for (input in listOf(rows, ties, ties.reversed())) {
+        for (mode in ServiceMode.entries) {
+            // Replay the original comparator, including the complete offer list and stable tie order.
+            val expected = input.mapNotNull { row ->
+                val offers = row.fuels.filter { it.fuelId == SearchFuel.Petrol.portalId && mode.matches(it.isSelf) }
+                if (offers.isEmpty()) null else row.copy(fuels = offers)
+            }.sortedWith(compareBy(nullsLast()) { row: OspzStation ->
+                row.fuels.mapNotNull { it.price?.value }.minOrNull()
+            })
+            check(SearchFuel.Petrol.matchingStations(input, mode) == expected)
+        }
+    }
 }
 
 private fun verifyStationCards(provinces: Map<String, List<OspzStation>>) {

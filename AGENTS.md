@@ -10,7 +10,9 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
-The [province reader](docs/DATA_SOURCES.md#packaged-offline-selector) now streams the bundled index through an 8 KiB buffer. Recheck the maximum ring size on asset updates. [Verification is pending](docs/NOTES.md#current-handoff).
+Both searches compute the lowest known price while selecting matching offers. Preserve offer order, stable price ties and unpriced stations last. [Verification is pending](docs/NOTES.md#current-handoff).
+
+The [province reader](docs/DATA_SOURCES.md#packaged-offline-selector) streams the bundled index through an 8 KiB buffer. Recheck the maximum ring size on asset updates. At `546222d` the owner reported a passing build, tests and correct phone behaviour.
 
 The [nearby station filter](docs/DATA_SOURCES.md#offline-nearby-station-filter) applies the radius after each decoded area response. Keep the final merge and price sort across all successful areas. At `b1c89a1` the owner reported passing builds and tests with both KSP configurations and correct phone behaviour.
 

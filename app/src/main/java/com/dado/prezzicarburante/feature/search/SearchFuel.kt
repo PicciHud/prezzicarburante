@@ -1,6 +1,7 @@
 package com.dado.prezzicarburante.feature.search
 
 import com.dado.prezzicarburante.R
+import com.dado.prezzicarburante.data.mimit.OspzFuelPrice
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.settings.AppSettings
 
@@ -29,6 +30,8 @@ internal fun AppSettings.searchDefaults() = SearchDefaults(
     lpgMode = ServiceMode.entries.single { it.code == lpgMode.code },
 )
 
+private class StationMatch(val station: OspzStation, val minimum: Long?)
+
 internal enum class SearchFuel(val portalId: Long, val label: Int, val priceFormat: Int) {
     Petrol(1, R.string.fuel_petrol, R.string.price_per_litre),
     Diesel(2, R.string.fuel_diesel, R.string.price_per_litre),
@@ -37,13 +40,24 @@ internal enum class SearchFuel(val portalId: Long, val label: Int, val priceForm
 
     fun queryCode(mode: ServiceMode): String = "${portalId}-${mode.code}"
 
-    fun matchingStations(stations: List<OspzStation>, mode: ServiceMode): List<OspzStation> =
-        stations.mapNotNull { station ->
-            val offers = station.fuels.filter { it.fuelId == portalId && mode.matches(it.isSelf) }
-            if (offers.isEmpty()) null else station.copy(fuels = offers)
-        }.sortedWith(compareBy(nullsLast()) { station: OspzStation ->
-            station.fuels.mapNotNull { it.price?.value }.minOrNull()
-        })
+    fun matchingStations(stations: List<OspzStation>, mode: ServiceMode): List<OspzStation> {
+        val matches = mutableListOf<StationMatch>()
+        for (station in stations) {
+            var offers: ArrayList<OspzFuelPrice>? = null
+            var minimum: Long? = null
+            for (offer in station.fuels) {
+                if (offer.fuelId != portalId || !mode.matches(offer.isSelf)) continue
+                if (offers == null) offers = ArrayList(2)
+                offers.add(offer)
+                val price = offer.price?.value ?: continue
+                if (minimum == null || price < minimum) minimum = price
+            }
+            if (offers != null) matches.add(StationMatch(station.copy(fuels = offers), minimum))
+        }
+        // Stable sort preserves input order for ties, including stations with no known price.
+        matches.sortWith(compareBy(nullsLast()) { match: StationMatch -> match.minimum })
+        return matches.map { it.station }
+    }
 }
 
 internal enum class ServiceMode(val code: String, val label: Int) {

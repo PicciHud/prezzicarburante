@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Buffered province reader (1C.2).** The [selector](DATA_SOURCES.md#packaged-offline-selector) keeps the decoded geometry for reuse. An independent Python comparison matched all province records and 1,354,858 points using whole-file input and chunks of 8,192 and 509 bytes. The Kotlin `:app:checkNearbyAreas` check now covers fragmented reads, selection order and malformed input. Build, tests and phone verification are pending. Peak memory has not been measured on a device.
+**Price sorting (1C.3).** Both searches compute the minimum during offer selection. The comparator reuses that value without building price lists. The offline `:app:checkNearbyStations` check compares complete rows against the previous algorithm for all three service modes, including ties and missing prices in both input orders. Build, tests and phone verification are pending. Allocation and timing changes have not been measured on a device.
+
+**Buffered province reader (1C.2).** The [selector](DATA_SOURCES.md#packaged-offline-selector) keeps the decoded geometry for reuse. An independent Python comparison matched all province records and 1,354,858 points using whole-file input and chunks of 8,192 and 509 bytes. The Kotlin `:app:checkNearbyAreas` check now covers fragmented reads, selection order and malformed input. At `546222d` the owner reported a passing build, tests and correct phone behaviour. Peak memory has not been measured on a device.
 
 **Progressive nearby filtering (1C.1).** Each search keeps only in-range rows between area requests. The offline checks compare complete and partial results with a single batch and cover repeated IDs across areas. After a KSP snapshot failure at `b1c89a1`, the owner reported passing builds and tests with `-Pksp.incremental=false` and again with standard settings, plus correct phone behaviour. No persistent Gradle setting changed.
 

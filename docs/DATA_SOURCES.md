@@ -393,6 +393,8 @@ The component communicating with MIMIT must sit behind a data source/repository 
 
 ## Data Model
 
+For both search modes, `SearchFuel.matchingStations` keeps matching offers in input order and computes the lowest known price in integer thousandths during the same pass. The stable ascending sort uses that temporary value and places stations with only unpriced offers last. The sort key is discarded after ordering.
+
 The initial Kotlin model for `ospzApi` keeps the source fuel ID and label, the optional service mode, and an exact integer amount in thousandths of a euro per source unit. It distinguishes missing prices from zero. The station-level `insertDate` returned by area searches and the per-offer `insertDate` and `validityDate` in station details retain their source names and scopes. See [Price dates shown by the portal](#price-dates-shown-by-the-portal) for the observed display semantics. A station detail can lack coordinates. The model introduces no network access.
 
 - **Store prices as integers** (e.g. thousandths of a euro), not as `Double`. Verify the actual decimal precision used by the source.
