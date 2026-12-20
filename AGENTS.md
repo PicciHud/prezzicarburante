@@ -10,7 +10,9 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
-For [single-town searches](docs/DATA_SOURCES.md#search-by-citytown), keep the first record for each station ID and every distinct offer, including different prices for the same fuel and service. Keep the existing predecessor and nearby rules. [Verification is pending](docs/NOTES.md#current-handoff).
+After a total nearby search failure, show “Cerca entro … km” below the warning. Keep retries explicit and preserve the last complete search on failure. [Verification is pending](docs/NOTES.md#current-handoff).
+
+For [single-town searches](docs/DATA_SOURCES.md#search-by-citytown), keep the first record for each station ID and every distinct offer, including different prices for the same fuel and service. Keep the existing predecessor and nearby rules. At `052a96c` the owner reported a passing build, tests and correct phone behaviour.
 
 Station directions now ignore an exact zero pair and fall back to the same station’s search coordinates. Keep the action hidden without a usable destination. At `3091de3` the owner reported a passing build, tests and correct phone behaviour.
 

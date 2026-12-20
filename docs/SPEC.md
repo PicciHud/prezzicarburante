@@ -36,6 +36,8 @@ The nearby form shows fuel, service mode and the preferred radius. Manual fuel a
 
 Tap “Cerca entro … km” (showing the selected radius) to submit the displayed filters or retry. Only this action can request foreground location. Android lets the user choose precise or approximate access. If an earlier installation already has approximate access, the first nearby search can offer an upgrade to precise access. On denial or location failure, the screen explains how to retry or return to municipality search.
 
+If no area responds successfully or the search disk intersects no areas, “Cerca entro … km” appears directly below the warning in the results. Tapping it repeats the location and search steps with the same filters and sort order. “Modifica” still opens the form. Partial coverage and successful empty searches keep their usual results screen.
+
 With precise permission, each tap starts a new lookup. The app accepts only positions measured since the lookup began and waits up to 30 seconds.
 
 With approximate permission alone, a short dialog explains that the position may be up to ten minutes old and that precise access can improve distance estimates while travelling. “Ricerca per comune” or dismissing the dialog returns to municipality search. “Continua” accepts approximate access for this session. The app immediately uses the newest eligible position available from Android. If none is available, it waits up to six seconds for an eligible update. The list shows how old the approximate position was when the search began.

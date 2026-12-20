@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Single-town duplicates.** The owner approved retaining all distinct offers for repeated station IDs. The Room check simulates overlapping rows, checks both service modes and two self-service prices, then reopens the saved search offline. Build, tests and phone verification are pending.
+**Nearby retry.** After a total coverage failure, “Cerca entro … km” repeats the search directly from the results screen. The Room check covers permission handling, duplicate submission, a fresh lookup, partial coverage with no matches and preservation of the saved search. Build, tests and phone verification are pending.
+
+**Single-town duplicates.** The owner approved retaining all distinct offers for repeated station IDs. The Room check simulates overlapping rows, checks both service modes and two self-service prices, then reopens the saved search offline. At `052a96c` the owner reported a passing build, tests and correct phone behaviour.
 
 **Station directions.** The shared detail now ignores an exact zero pair from MIMIT and keeps the selected station’s usable coordinates. The Room suite covers fallback, two unusable positions, a valid detail replacing a zero pair and preservation of the saved search. At `3091de3` the owner reported a passing build, tests and correct phone behaviour.
 
