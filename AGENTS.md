@@ -10,7 +10,9 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
-After a total nearby search failure, show “Cerca entro … km” below the warning. Keep retries explicit and preserve the last complete search on failure. [Verification is pending](docs/NOTES.md#current-handoff).
+The owner removed the unused `ic_settings_theme.xml` at `6f7a630` and reported a passing build, tests and correct phone behaviour. The [current handoff](docs/NOTES.md#current-handoff) records the cleanup scope and eight remaining debug lint warnings.
+
+The owner merged [PR #11](https://github.com/PicciHud/prezzicarburante/pull/11) at `1a073be`. The tree matches `3dd6b56`. After a total nearby search failure, show “Cerca entro … km” below the warning. Keep retries explicit and preserve the last complete search on failure. At `3dd6b56` the owner reported a passing build, tests and correct phone behaviour.
 
 For [single-town searches](docs/DATA_SOURCES.md#search-by-citytown), keep the first record for each station ID and every distinct offer, including different prices for the same fuel and service. Keep the existing predecessor and nearby rules. At `052a96c` the owner reported a passing build, tests and correct phone behaviour.
 
