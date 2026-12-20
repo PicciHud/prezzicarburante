@@ -2,6 +2,18 @@
 
 ## Current handoff
 
+**Phase 1E RAM review (1E.1, 1E.1a and 1E.1b).** The owner sampled the optimized release from `3ec1229` on one device using Android’s `dumpsys meminfo`. The table summarizes proportional set size (PSS) in MiB. The repeated search and station detail runs each retained the same process throughout. Process continuity was not checked in the initial mixed run.
+
+| Scenario | Observed memory use |
+| --- | --- |
+| Mixed searches | The highest sampled PSS was 155.08 after ten varied searches. It fell to 66.11 in the background and measured 71.30 on return. |
+| Ten identical nearby searches | Searches 2–10 averaged 104.00 PSS, ranging from 103.50 to 104.40. The tenth reading was 0.18 above the second. |
+| Recovery after identical searches | PSS fell from 104.00 to 85.92 after 30 seconds idle and measured 87.49 after five minutes. It reached 49.23 after three minutes in the background. |
+| Station detail | Graphics memory rose from 33.43 to 63.07 on local opening, before the network request. Readings after loading the full detail, scrolling, collapsing and expanding ranged from 62.54 to 62.71. Closing the sheet brought it to 31.86. |
+| Ten local open and close cycles | With the sheet closed, PSS rose from 94.42 after the first cycle to 109.19 after the tenth. After one more open and close and two minutes idle, PSS was 86.83 and graphics returned to the initial 33.43. |
+
+**Interpretation.** Neither controlled run showed sustained accumulation after recovery. The higher mixed-search reading remains unexplained. These snapshots cannot rule out slow leaks, identify individual allocations or establish peak memory use. No code change or further phone test is planned from these observations. Startup timing and search latency were outside this review.
+
 **Phase 1D merged.** The owner merged [PR #14](https://github.com/PicciHud/prezzicarburante/pull/14) at `9d56d67`. Local and GitHub `main` matched the reviewed tree at `68fb924` after the fast-forward. Removal of `refactor/release-optimization` was verified on both sides. The three implementation commits below leave dependencies, permissions, signing configuration and municipal boundaries unchanged. The owner retained release-only R8 and the existing [online debug map](SPEC.md#map) with consent before provider requests. Offline maps are deferred to a future session. Release still has no map tab.
 
 | Revision | Change | Unsigned release APK (bytes) | Packaged province index (bytes) |
@@ -21,8 +33,6 @@ workdir=$(mktemp -d) &&
   python3 -B tools/generate_provinces.py "${ISTAT_ZIP:?Set ISTAT_ZIP first}" "$workdir/provinces.bin" &&
   cmp "$workdir/provinces.bin" app/src/main/assets/nearby/provinces.bin
 ```
-
-**Proposed next step [DA CONFERMARE].** Agree on device measurements for startup time, memory use and search responsiveness before further optimization. The owner has completed the functional phone checks for phase 1D.
 
 **Release optimization (1D.2b–d).** Only release enables [R8 code and resource optimization](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization). The unsigned APK shrank from 50,484,287 bytes at `6707f1c` to 25,054,902 at `e6ef6ee`. All geographic assets matched the sources and MCB stayed uncompressed in the APK. The owner reported passing builds and tests, then installed a locally debug-signed copy of the optimized release over debug. The owner confirmed startup, absence of the map, both searches, services, details, offline restoration, error handling, preferences and responsiveness, and approved keeping R8.
 
