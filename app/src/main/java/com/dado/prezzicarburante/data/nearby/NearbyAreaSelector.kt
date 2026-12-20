@@ -30,10 +30,17 @@ internal class NearbyAreaSelector private constructor(private val provinces: Lis
         fun load(assets: AssetManager): NearbyAreaSelector =
             assets.open("nearby/provinces.bin").use { read(it) }
 
-        internal fun read(input: InputStream): NearbyAreaSelector {
+        internal fun read(input: InputStream) = NearbyAreaSelector(readProvinces(input))
+
+        internal fun readProvinces(input: InputStream): List<Province> {
             val data = ProvinceInput(input)
-            require(data.text(4) == "PCB1") { "Unsupported province asset" }
-            val provinces = List(data.unsignedShort()) {
+            require(data.text(4) == "PCB2") { "Unsupported province asset" }
+            val units = data.unsignedShort()
+            require(units == UNIT_COUNT) { "Invalid province count" }
+            // Share the decoded arrays with the selector. Only the lookup list is temporary.
+            val previous = ArrayList<IntArray>(RING_COUNT)
+            var remaining = POINT_COUNT
+            val provinces = List(units) {
                 val code = data.text(2)
                 val region = data.octet()
                 data.unsignedShort() // ISTAT territorial unit ID
@@ -43,25 +50,38 @@ internal class NearbyAreaSelector private constructor(private val provinces: Lis
                 val east = data.int() / 1e6
                 val north = data.int() / 1e6
                 val rings = buildList {
-                    repeat(data.readCount()) {
-                        repeat(data.readCount()) { add(data.readRing()) }
+                    val polygons = data.readCount()
+                    require(polygons in 1..(RING_COUNT - previous.size)) { "Invalid province polygon count" }
+                    repeat(polygons) {
+                        val size = data.readCount()
+                        require(size in 1..(RING_COUNT - previous.size)) { "Invalid province ring count" }
+                        repeat(size) {
+                            val ring = data.readRing(previous, remaining)
+                            remaining -= ring.size / 2
+                            previous.add(ring)
+                            add(ring)
+                        }
                     }
                 }
                 Province(area, west, south, east, north, rings)
             }
             require(data.exhausted()) { "Unexpected trailing province data" }
-            return NearbyAreaSelector(provinces)
+            require(previous.size == RING_COUNT && remaining == 0) { "Incomplete province geometry" }
+            return provinces
         }
     }
 }
 
-private data class Province(
+internal data class Province(
     val area: SearchArea,
     val west: Double, val south: Double, val east: Double, val north: Double,
     val rings: List<IntArray>,
 )
 
-// Largest ring in the bundled ISTAT edition. Recheck when regenerating provinces.bin.
+// Bounds for the bundled ISTAT edition. Recheck when regenerating provinces.bin.
+private const val UNIT_COUNT = 110
+private const val RING_COUNT = 552
+private const val POINT_COUNT = 1_354_858
 private const val MAX_RING_POINTS = 31_304
 
 private class ProvinceInput(private val input: InputStream) {
@@ -100,18 +120,36 @@ private fun ProvinceInput.readDelta(): Int {
     return (value ushr 1) xor -(value and 1)
 }
 
-private fun ProvinceInput.readRing(): IntArray {
+private fun ProvinceInput.readRing(previous: List<IntArray>, remaining: Int): IntArray {
     val count = readCount()
-    require(count in 4..MAX_RING_POINTS) { "Invalid province ring length" }
+    require(count in 4..minOf(MAX_RING_POINTS, remaining)) { "Invalid province ring length" }
     val points = IntArray(count * 2)
-    var lon = 0
-    var lat = 0
-    for (i in points.indices step 2) {
-        lon += readDelta()
-        lat += readDelta()
-        points[i] = lon
-        points[i + 1] = lat
+    var i = 0
+    while (i < points.size) {
+        val command = readCount()
+        val length = command ushr 1
+        require(length in 1..((points.size - i) / 2)) { "Invalid province run length" }
+        if ((command and 1) == 0) {
+            // Deltas resume from the last point, including after a shared run.
+            repeat(length * 2) {
+                points[i] = (if (i < 2) 0 else points[i - 2]) + readDelta()
+                i++
+            }
+        } else {
+            val ring = readCount()
+            require(ring in previous.indices) { "Invalid province ring reference" }
+            val source = previous[ring]
+            val offset = readCount()
+            require(offset in (length - 1) until (source.size / 2)) { "Invalid province run offset" }
+            var from = offset * 2
+            repeat(length) {
+                points[i++] = source[from]
+                points[i++] = source[from + 1]
+                from -= 2
+            }
+        }
     }
+    require(points[0] == points[points.size - 2] && points[1] == points.last()) { "Open province ring" }
     return points
 }
 

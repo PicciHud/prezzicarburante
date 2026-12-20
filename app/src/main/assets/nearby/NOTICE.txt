@@ -4,4 +4,5 @@ https://www.istat.it/storage/cartografia/confini_amministrativi/non_generalizzat
 Licensed under Creative Commons Attribution 4.0 International.
 https://creativecommons.org/licenses/by/4.0/
 Adaptation by the Prezzi Carburante project: provincial polygons transformed to WGS84
-longitude and latitude, rounded to microdegrees, delta-encoded and indexed by MIMIT region ID.
+longitude and latitude, rounded to microdegrees, encoded using deltas and exact reversed
+segments from earlier rings, and indexed by MIMIT region ID.

@@ -21,6 +21,14 @@ android {
         targetSdk = 37
     }
 
+    buildTypes {
+        getByName("release") {
+            optimization {
+                enable = true
+            }
+        }
+    }
+
     sourceSets.getByName("androidTest").assets.directories.add("schemas")
 
     // The municipal boundary index addresses individually compressed blocks.
