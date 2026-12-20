@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Gradle heap (1D.2a).** At `178a9ae`, the owner reported a heap warning and a failure in `:app:mergeExtDexRelease` with a 512 MiB heap. A retry with a 2 GiB override succeeded. The unsigned release APK measured 50,484,287 bytes before R8 optimization. The project now sets `-Xmx2g` and keeps the remaining JVM options. Verification without the override is pending.
+**Release optimization trial (1D.2b).** Only the release build type enables [R8 code and resource optimization](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization) with the default Android rules and library consumer rules. Compare the unsigned APK against the 50,484,287-byte baseline at `6707f1c`. Check the packaged geographic assets and uncompressed MCB access. The optimized build and device verification of searches, details, Room restoration and DataStore preferences are pending. Debug tests alone do not exercise the optimized APK.
+
+**Gradle heap (1D.2a).** At `178a9ae`, the owner reported a heap warning and a failure in `:app:mergeExtDexRelease` with a 512 MiB heap. A retry with a 2 GiB override succeeded. The project now sets `-Xmx2g` and keeps the remaining JVM options. At `6707f1c` the owner reported a passing release build without the override.
 
 **Visible debug map labels (1C.7a).** The [selection model](DATA_SOURCES.md#map-station-selection) reuses visible label rectangles across frames. Dot handling is unchanged. An independent Python comparison matched the previous lookup for 32,712 synthetic queries across 500 frames. The offline `:app:checkMapSearchResults` check now covers sparse indices, shared edges and stale targets after redraws. At `e000788` the owner reported a passing build, tests and correct phone behaviour. PR #13 merged at `178a9ae` with the same tree. Device performance remains unmeasured.
 
