@@ -10,7 +10,9 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
-Both searches compute the lowest known price while selecting matching offers. Preserve offer order, stable price ties and unpriced stations last. [Verification is pending](docs/NOTES.md#current-handoff).
+The [offline catalogue](docs/DATA_SOURCES.md#packaged-offline-municipality-catalogue) uses binary search for Italian names and checks alternate names in catalogue order. Preserve exact matches first and at most ten distinct suggestions. [Verification is pending](docs/NOTES.md#current-handoff).
+
+Both searches compute the lowest known price while selecting matching offers. Preserve offer order, stable price ties and unpriced stations last. At `4eb39d2` the owner reported a passing build, tests and correct phone behaviour.
 
 The [province reader](docs/DATA_SOURCES.md#packaged-offline-selector) streams the bundled index through an 8 KiB buffer. Recheck the maximum ring size on asset updates. At `546222d` the owner reported a passing build, tests and correct phone behaviour.
 

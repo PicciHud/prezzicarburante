@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Price sorting (1C.3).** Both searches compute the minimum during offer selection. The comparator reuses that value without building price lists. The offline `:app:checkNearbyStations` check compares complete rows against the previous algorithm for all three service modes, including ties and missing prices in both input orders. Build, tests and phone verification are pending. Allocation and timing changes have not been measured on a device.
+**Municipality suggestions (1C.4).** An independent Python comparison found the same ordered results for all 47,918 distinct normalized nonempty prefixes in the packaged catalogue. The Kotlin `:app:checkMunicipalityCatalogue` check compares the new lookup with the previous full scan for alternate names and selected prefixes. Build, tests and phone verification are pending. Typing latency and memory use have not been measured on a device.
+
+**Price sorting (1C.3).** Both searches compute the minimum during offer selection. The comparator reuses that value without building price lists. The offline `:app:checkNearbyStations` check compares complete rows against the previous algorithm for all three service modes, including ties and missing prices in both input orders. At `4eb39d2` the owner reported a passing build, tests and correct phone behaviour. Allocation and timing changes have not been measured on a device.
 
 **Buffered province reader (1C.2).** The [selector](DATA_SOURCES.md#packaged-offline-selector) keeps the decoded geometry for reuse. An independent Python comparison matched all province records and 1,354,858 points using whole-file input and chunks of 8,192 and 509 bytes. The Kotlin `:app:checkNearbyAreas` check now covers fragmented reads, selection order and malformed input. At `546222d` the owner reported a passing build, tests and correct phone behaviour. Peak memory has not been measured on a device.
 
