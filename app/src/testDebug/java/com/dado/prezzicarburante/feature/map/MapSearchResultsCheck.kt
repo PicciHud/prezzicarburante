@@ -37,6 +37,7 @@ object MapSearchResultsCheck {
         checkPrices(milan)
         checkLayout()
         checkSelection()
+        checkVisibleLabels()
         checkCoveredTaps()
         checkAmbiguousTaps()
         checkCentre(town)
@@ -479,6 +480,30 @@ object MapSearchResultsCheck {
         selection.clear()
         check(selection.selected == -1 && selection.indexAt(0) == 0)
         check(MarkerSelection(4).selected == -1)
+    }
+
+    private fun checkVisibleLabels() {
+        val selection = MarkerSelection(1_000)
+        // List entry can select any marker before the first frame.
+        check(!selection.selectFromList(1_000))
+        check(selection.selectFromList(999))
+        selection.beginFrame()
+        selection.label(999, 70f, 20f, 130f, 40f)
+        selection.label(7, 10f, 20f, 70f, 40f)
+        check(selection.tap(70f, 30f, 24f) && selection.selected == 7)
+        check(selection.tap(100f, 30f, 24f) && selection.selected == 999)
+        selection.clear()
+
+        // Reusing the first target must discard both old rectangles and their indices.
+        selection.beginFrame()
+        selection.label(42, 140f, 20f, 200f, 40f)
+        selection.dot(8, 40f, 30f)
+        check(!selection.tap(100f, 30f, 24f))
+        check(selection.tap(40f, 30f, 24f) && selection.selected == 8)
+        check(selection.tap(140f, 40f, 24f) && selection.selected == 42)
+        selection.beginFrame()
+        check(selection.tap(140f, 40f, 24f) && selection.picked.isEmpty())
+        check(!selection.tap(140f, 40f, 24f))
     }
 
     private fun checkCoveredTaps() {

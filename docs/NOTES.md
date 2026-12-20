@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Single-town aggregation (1C.6).** The reader keeps the first row per ID and collects offers across rows only for repeated IDs. The Kotlin `:app:checkMunicipalityFilter` check compares the ordered results with the previous grouping algorithm. An independent Python comparison matched the original behaviour in 503 cases, including 500 generated combinations of fixture data. Build, tests and phone verification are pending. On-device allocation changes remain unmeasured.
+**Visible debug map labels (1C.7a).** The [selection model](DATA_SOURCES.md#map-station-selection) reuses visible label rectangles across frames. Dot handling is unchanged. An independent Python comparison matched the previous lookup for 32,712 synthetic queries across 500 frames. The offline `:app:checkMapSearchResults` check now covers sparse indices, shared edges and stale targets after redraws. Build, tests and phone verification are pending. Device performance remains unmeasured.
+
+**Single-town aggregation (1C.6).** The reader keeps the first row per ID and collects offers across rows only for repeated IDs. The Kotlin `:app:checkMunicipalityFilter` check compares the ordered results with the previous grouping algorithm. An independent Python comparison matched the original behaviour in 503 cases, including 500 generated combinations of fixture data. At `13181d3` the owner reported a passing build, tests and correct phone behaviour. On-device allocation changes remain unmeasured.
 
 **Municipal boundary reads (1C.5).** An independent Python replay compared all 25,040 arc slices with the original byte stream and matched the reference geometry digest for all 7,894 municipalities and 6,968,899 vertices. At `9bafb60` the owner reported a passing build, tests and correct phone behaviour. On-device allocation and timing changes remain unmeasured.
 
