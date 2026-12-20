@@ -10,6 +10,8 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
+Phase 1D is [reviewed for the owner’s push and merge](docs/NOTES.md#current-handoff) against `main` at `178a9ae`. At `3ec1229` the unsigned release APK measured 23,755,918 bytes. The owner reported passing builds, tests and phone checks for debug and a locally signed copy of the optimized release. Keep the online map debug-only and consent-gated. The owner deferred offline maps to a future session.
+
 At `6707f1c` the owner reported a passing release build with the project's 2 GiB Gradle heap and no override. The owner confirmed [release-only R8 optimization](docs/NOTES.md#current-handoff) after the optimized build, tests and phone checks at `e6ef6ee`.
 
 The [debug map](docs/DATA_SOURCES.md#map-station-selection) reuses tap targets for visible price labels. Preserve marker order on shared edges and List selection before the first frame. At `e000788` the owner reported a passing build, tests and correct phone behaviour.
@@ -20,7 +22,7 @@ The [offline catalogue](docs/DATA_SOURCES.md#packaged-offline-municipality-catal
 
 Both searches compute the lowest known price while selecting matching offers. Preserve offer order, stable price ties and unpriced stations last. At `4eb39d2` the owner reported a passing build, tests and correct phone behaviour.
 
-The [PCB2 province reader](docs/DATA_SOURCES.md#packaged-offline-selector) streams the index through an 8 KiB buffer and copies exact reversed runs from completed rings. Recheck counts, bounds and digests on asset updates. Build and phone checks are pending. Keep the municipal format unchanged.
+The [PCB2 province reader](docs/DATA_SOURCES.md#packaged-offline-selector) streams the index through an 8 KiB buffer and copies exact reversed runs from completed rings. Recheck counts, bounds and digests on asset updates. Keep the municipal format unchanged.
 
 The [nearby station filter](docs/DATA_SOURCES.md#offline-nearby-station-filter) applies the radius after each decoded area response. Keep the final merge and price sort across all successful areas. At `b1c89a1` the owner reported passing builds and tests with both KSP configurations and correct phone behaviour.
 

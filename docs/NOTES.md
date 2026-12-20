@@ -2,7 +2,17 @@
 
 ## Current handoff
 
-**Shared provincial boundaries (1D.3a).** The [PCB2 asset](DATA_SOURCES.md#packaged-offline-selector) reuses 437,312 points in 373 reversed runs. Independent Python decoding reproduced all 4,511,827 bytes of the PCB1 asset at `e6ef6ee`. The conversion used that asset as input. The original ISTAT ZIP was unavailable locally, so regeneration from the ZIP remains unverified. Raw DEFLATE at level 6 measured 2,618,740 bytes versus 3,917,757 previously. Actual APK size, the Kotlin geometry check, build, tests and phone behaviour are pending. The owner chose to leave municipal boundaries unchanged.
+**Phase 1D review before push (1D.4).** Reviewed `refactor/release-optimization` against local and GitHub `main` at `178a9ae`. The three implementation commits below leave dependencies, permissions, signing configuration and municipal boundaries unchanged. The owner retained release-only R8 and the existing [online debug map](SPEC.md#map) with consent before provider requests. Offline maps are deferred to a future session. Release still has no map tab.
+
+| Revision | Change | Unsigned release APK (bytes) | Packaged province index (bytes) |
+| --- | --- | ---: | ---: |
+| `6707f1c` | Gradle heap, before R8 | 50,484,287 | 3,917,757 |
+| `e6ef6ee` | R8 code and resource optimization | 25,054,902 | 3,917,757 |
+| `3ec1229` | PCB2 shared segments | 23,755,918 | 2,618,740 |
+
+**Final verification (1D.3c).** The unsigned APK shrank by 26,728,369 bytes (52.94%) from the baseline. At `3ec1229` the owner reported passing builds, tests and phone checks first on debug and then on the locally debug-signed release. The debug lint report recorded zero errors and eight warnings, none in the changed province code. The local test copy measured 23,772,745 bytes. `apksigner verify` passed. All 143 original entries matched the unsigned APK byte for byte. The only three extra ZIP entries were signature metadata. The test copy is for local verification only.
+
+**Shared provincial boundaries (1D.3a).** The [PCB2 asset](DATA_SOURCES.md#packaged-offline-selector) reuses 437,312 points in 373 reversed runs. The conversion used the reviewed PCB1 asset. The original ISTAT ZIP was unavailable locally, so regeneration from the ZIP remains unverified. The owner chose to leave municipal boundaries unchanged.
 
 **Release optimization (1D.2b–d).** Only release enables [R8 code and resource optimization](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization). The unsigned APK shrank from 50,484,287 bytes at `6707f1c` to 25,054,902 at `e6ef6ee`. All geographic assets matched the sources and MCB stayed uncompressed in the APK. The owner reported passing builds and tests, then installed a locally debug-signed copy of the optimized release over debug. The owner confirmed startup, absence of the map, both searches, services, details, offline restoration, error handling, preferences and responsiveness, and approved keeping R8.
 
