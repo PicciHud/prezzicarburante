@@ -2,7 +2,13 @@
 
 ## Current handoff
 
-**Nearby retry.** After a total coverage failure, “Cerca entro … km” repeats the search directly from the results screen. The Room check covers permission handling, duplicate submission, a fresh lookup, partial coverage with no matches and preservation of the saved search. Build, tests and phone verification are pending.
+**Unused resource cleanup (1B).** The static inventory identified one unreferenced drawable, `ic_settings_theme.xml`. The owner approved its removal and deleted it in `6f7a630`. The debug map checks still use the Dark style. Keep the offline notices and the release map stubs. The owner reported success with `./gradlew assembleDebug compileReleaseKotlin test lint` and correct phone behaviour.
+
+**Debug lint after cleanup.** The available report shows zero errors and eight warnings, down from nine. The unused resource warning is gone and the available debug APK has no entry for the removed drawable. Four version notices cover Gradle, Compose BOM, Activity Compose and Ktor. The remaining warnings concern the Tamoil vector path, missing drawable densities, the map overlay constructor and a Canvas KTX suggestion. The report does not identify a Git revision.
+
+**Search fixes (1A).** [PR #11](https://github.com/PicciHud/prezzicarburante/pull/11) merged all three fixes at `1a073be`, with the same tree as `3dd6b56`. Local and GitHub `main` matched after the fast-forward. Removal of `fix/station-directions` was verified locally and on GitHub.
+
+**Nearby retry.** After a total coverage failure, “Cerca entro … km” repeats the search directly from the results screen. The Room check covers permission handling, duplicate submission, a fresh lookup, partial coverage with no matches and preservation of the saved search. At `3dd6b56` the owner reported a passing build, tests and correct phone behaviour.
 
 **Single-town duplicates.** The owner approved retaining all distinct offers for repeated station IDs. The Room check simulates overlapping rows, checks both service modes and two self-service prices, then reopens the saved search offline. At `052a96c` the owner reported a passing build, tests and correct phone behaviour.
 
@@ -563,7 +569,7 @@ The [Room suite](../app/src/androidTest/java/com/dado/prezzicarburante/data/cach
 
 ### Verification commands
 
-Run from the repository root after code changes. Compare lint with the [five warnings in four categories](#current-handoff).
+Run from the repository root after code changes. Compare lint with the [latest debug lint report](#current-handoff).
 
 ```sh
 ./gradlew '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
