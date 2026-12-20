@@ -355,6 +355,28 @@ internal suspend fun verifySearchCache(
         check(live.status == SearchStatus.Idle && live.savedAt != null && live.stations == saved.stations)
         fresh.setHistoryAvailable(true)
         check(fresh.state.value == live && requests == beforeRestore + 2)
+
+        // Simulate overlapping rows using petrol offers from the MI fixture.
+        val petrol = """{"fuelId":1,"name":"Benzina","isSelf":true,"price":1.875}"""
+        val otherPrice = petrol.replace("1.875", "1.879")
+        val served = otherPrice.replace("true", "false")
+        response = success(
+            local.replace(offer, "$petrol,$petrol"),
+            """{"id":30892,"fuels":[$petrol,$otherPrice,$served]}""",
+        )
+        fresh.changeFuel(SearchFuel.Petrol)
+        fresh.changeMode(ServiceMode.Both)
+        fresh.search()
+        val merged = fresh.state.first { it.status != SearchStatus.Loading }
+        check(merged.status == SearchStatus.Idle && merged.savedAt != null)
+        check(requestedFuel == "1-x" && requests == beforeRestore + 3)
+        val station = checkNotNull(merged.stations).single()
+        check(station.id == selection.id && station.location == selection.location)
+        check(station.fuels.map { it.isSelf to it.price?.value } ==
+            listOf(true to 1875L, true to 1879L, false to 1879L))
+        val persisted = checkNotNull(dao.read())
+        check(persisted.stations.single().stationId == station.id && persisted.offers.size == 3)
+        check(reopen().state.value == merged && requests == beforeRestore + 3)
         dao.replace(snapshot)
     }
 }

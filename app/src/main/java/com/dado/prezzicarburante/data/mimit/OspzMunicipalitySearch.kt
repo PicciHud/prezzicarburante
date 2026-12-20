@@ -11,7 +11,15 @@ internal class OspzMunicipalitySearch(private val transport: OspzTransport = Osp
         val keys = municipality.requestTowns
         if (keys.size == 1) {
             val key = keys.single()
-            return search(key.regionId, key.province, key.town, fuelType)
+            val rows = search(key.regionId, key.province, key.town, fuelType)
+            // A single response can contain distinct prices for the same fuel and service.
+            return rows.groupBy { it.id }.values.map { records ->
+                val first = records.first()
+                if (records.size == 1 && first.fuels.size <= 1) first else {
+                    val offers = records.flatMapTo(linkedSetOf()) { it.fuels }
+                    first.copy(fuels = offers.toList())
+                }
+            }
         }
         require(keys.size == 2)
         val responses = coroutineScope {

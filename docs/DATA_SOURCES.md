@@ -399,6 +399,8 @@ The initial Kotlin model for `ospzApi` keeps the source fuel ID and label, the o
 
 The [municipality search](../app/src/main/java/com/dado/prezzicarburante/data/mimit/OspzMunicipalitySearch.kt) uses administrative keys and a fuel and service code. It has no search centre or radius. The [catalogue](#packaged-offline-municipality-catalogue) identifies the selected municipality. Only the [nearby filter](#offline-nearby-station-filter) uses the device fix for distance calculations. Address and postal code searches are excluded from the first version.
 
+For a single town, group rows by station ID before filtering. Keep the first row’s station metadata and coordinates. Retain offers in first-seen order and remove only exact matches across decoded fuel ID, name, service mode, price, insertion time and validity time. Room stores the matching offers by position under one station ID. The [predecessor pairs](#approved-search-policy-for-the-five-predecessor-pairs) retain their separate merge rule.
+
 The [map camera](#map-reference-points) can include an offline municipal centre after filtering. If the centre is unavailable, fit the eligible stations alone. Empty results leave the map unloaded.
 
 ### Municipality membership review

@@ -2,7 +2,9 @@
 
 ## Current handoff
 
-**Station directions.** The shared detail now ignores an exact zero pair from MIMIT and keeps the selected station’s usable coordinates. The Room suite covers fallback, two unusable positions, a valid detail replacing a zero pair and preservation of the saved search. Build, automated checks and phone verification are pending. Check “Indicazioni” before and after loading the full detail from List and the debug map.
+**Single-town duplicates.** The owner approved retaining all distinct offers for repeated station IDs. The Room check simulates overlapping rows, checks both service modes and two self-service prices, then reopens the saved search offline. Build, tests and phone verification are pending.
+
+**Station directions.** The shared detail now ignores an exact zero pair from MIMIT and keeps the selected station’s usable coordinates. The Room suite covers fallback, two unusable positions, a valid detail replacing a zero pair and preservation of the saved search. At `3091de3` the owner reported a passing build, tests and correct phone behaviour.
 
 **Claude settings, [PR #9](https://github.com/PicciHud/prezzicarburante/pull/9).** Local and GitHub `main` matched at `746c3bb`, with the same tree as `1ccca6d`. The only addition was `.claude/settings.json`, with deny rules for `Bash(rm:*)` and `Bash(git push:*)`. JSON parsing and Git whitespace checks passed. The rules were not tested in Claude. The owner removed `feature/claude-settings`. Its absence was verified locally and on GitHub.
 

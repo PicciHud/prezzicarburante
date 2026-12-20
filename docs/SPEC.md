@@ -18,6 +18,8 @@ For the five municipalities represented by two former municipalities in MIMIT, s
 
 Restore the existing last saved search on launch. Offline, matching municipality and filters can display that snapshot and its acquisition time, including a saved empty result. For any other combination, explain that prices are unavailable offline and preserve the previous snapshot. A catalogue suggestion indicates a municipality can be found locally, independently of local price availability.
 
+When a municipality uses one MIMIT town, each station appears once. Identical offers appear once, while different prices for the same fuel and service remain visible. The same list is available after offline restoration.
+
 ### Separation of search modes
 
 **Step 3C.2b.** The municipality form offers town, fuel and service mode. “Cerca prezzi” uses the selected municipality without a radius. “Vicino a me” opens a separate form without requesting permission, locating the device or starting a search. Back or “Comune” returns to the previous form and results.
