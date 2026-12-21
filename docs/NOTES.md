@@ -26,7 +26,7 @@
 
 **Shared provincial boundaries (1D.3a).** The [PCB2 asset](DATA_SOURCES.md#packaged-offline-selector) reuses 437,312 points in 373 reversed runs. The conversion used the reviewed PCB1 asset. Decoding the signed test copy reproduced the complete PCB1 file byte for byte. The owner chose to leave municipal boundaries unchanged.
 
-**Remaining check [DA CONFERMARE].** Direct regeneration from the pinned ISTAT archive remains unverified because the ZIP was unavailable locally. When available, set `ISTAT_ZIP` to its location and run the following from the repository root with PyShp and pyproj installed. A successful comparison produces no output from `cmp`.
+**Source reproduction verified.** At `8bcd70b`, the generator accepted the pinned ISTAT ZIP and verified the PCB2 checksum. `cmp` confirmed that all 3,015,943 bytes matched the bundled asset. To repeat the check, set `ISTAT_ZIP` to its location and run the following from the repository root with PyShp and pyproj installed. A successful comparison produces no output from `cmp`.
 
 ```sh
 workdir=$(mktemp -d) &&
