@@ -2,11 +2,12 @@
 
 ## Current work and next steps
 
-- **Current state.** The consent-gated map and UI fixes are merged into `main`. The owner reports a successful build without Kotlin warnings, passing Settings and Room suites and successful debug checks for station details and licence navigation.
-- **Verified scope.** Both local APKs matched the 14 map asset checksums. On a clean debug installation the owner observed no map database before first use and empty tile, resource and region tables after use. Neither filtered sample showed the selected map markers.
-- **[DA CONFERMARE] Release testing.** The earlier device checks predate the UI fixes. The installed test APK was not independently matched to the local release. The exact signed candidate still needs [device verification](#signed-candidate-checks).
-- **Approved, pending implementation.** The owner approved the [application IDs and versioning](#application-ids-and-versioning) for the first release. Gradle still uses one application ID and sets no explicit app version.
-- **Next step.** After the documentation merge, await owner approval to implement the variant settings and update the device checks together. Run the [verification commands](#verification) and [device checks](#device-checks). Signing changes and publication require separate approval.
+- **Merged.** The map, UI fixes and [approved versioning plan](#application-ids-and-versioning) are on `main`. The owner reported a successful build without Kotlin warnings and passing debug checks for Settings, Room, station details and licence navigation.
+- **Verified scope.** Both local APKs matched the 14 map asset checksums. On clean debug, the owner reported no map database before first use and empty tile, resource and region tables afterward. Neither filtered sample showed the selected map markers.
+- **Pending implementation.** Gradle and the inspected APKs still use one application ID for debug and release, with no explicit version. The instrumentation manifest and device helper still target that shared ID.
+- **[DA CONFERMARE] Open decision.** Should the debug launcher label be `Prezzi Carburante Debug`?
+- **Next step.** Await owner approval to implement versioning, debug separation and test targeting together. Then run the [build and test commands](#verification), [variant checks](#variant-checks) and [device suites](#device-checks).
+- **[DA CONFERMARE] Release testing.** The earlier device checks predate the UI fixes. The installed test APK was not independently matched to the local release. Repeat the [signed candidate checks](#signed-candidate-checks) before distribution. Signing changes and publication require separate approval.
 
 ## Build configuration
 
@@ -31,8 +32,6 @@ The following values are the approved targets for the first release. Keep the na
 - For example, `1.0.1` yields `1000001`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The first pair is `v1.0.0` and `PrezziCarburante-1.0.0.apk`.
 - Apply `applicationIdSuffix` of `.debug` and `versionNameSuffix` of `-debug` only to debug. The new debug installation will have independent data, permissions and map consent. An existing debug installation with the original ID will retain that ID and may block installation of a differently signed release.
 - Update the [instrumentation target](../app/src/androidTest/AndroidManifest.xml) and [device helper](../tools/check_map_device.py) together. Resolve the debug app and test APK IDs separately from the unchanged runner class name. Check the process filter and storage target. Preserve Room schema paths.
-- Verify both APK manifests and the version shown in **Impostazioni → Informazioni**. Test side-by-side installation, independent settings and debug instrumentation with both variants present.
-- **[DA CONFERMARE]** A distinct launcher label, `Prezzi Carburante Debug`, remains a proposal.
 
 ## Verification
 
@@ -74,6 +73,21 @@ For offline MIMIT parser replay, set `AREA` and `STATION` to the external Arese 
 ```
 
 Only for an intentional live request, run `./gradlew --dependency-verification strict :app:checkOspzHttps`. This sends one Arese search to MIMIT. Do not assert a fixed station count.
+
+## Variant checks
+
+After implementing the split and building both variants, set `BT` to the Android SDK Build Tools directory. Inspect the built APKs before installing them.
+
+```sh
+"${BT:?}/aapt2" dump badging app/build/outputs/apk/debug/app-debug.apk | grep '^package:'
+"$BT/aapt2" dump badging app/build/outputs/apk/release/app-release-unsigned.apk | grep '^package:'
+"$BT/aapt2" dump badging app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk | grep '^package:'
+"$BT/aapt2" dump xmltree app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk --file AndroidManifest.xml | grep -E 'targetPackage|LastSearchCacheCheck'
+```
+
+Compare the two app IDs, version names and codes with the [approved targets](#application-ids-and-versioning). The instrumentation target must match the debug app ID. Compare the test APK ID and runner class with the device helper before running the suites.
+
+With debug and a signed release installed together, check **Impostazioni → Informazioni → Versione app** in each. Change a preference and revoke map consent in debug. Verify that release retains its own settings and consent. Run the debug suites with both apps installed.
 
 ## Device checks
 
