@@ -644,6 +644,11 @@
             <sha256 value="f421c39e7a02e955237bc27b9cc6b2df535eea53dbd775f7b2ea44233e5b73e4" origin="Google Maven"/>
          </artifact>
       </component>
+      <component group="androidx.lifecycle" name="lifecycle-livedata" version="2.0.0">
+         <artifact name="lifecycle-livedata-2.0.0.pom">
+            <sha256 value="a84842ffc0f14e518db75c05cc112680a8a4a164fa78395be32d88304a439423" origin="Google Maven"/>
+         </artifact>
+      </component>
       <component group="androidx.lifecycle" name="lifecycle-livedata" version="2.11.1">
          <artifact name="lifecycle-livedata-2.11.1.aar">
             <sha256 value="917081edc738291d8764fa95aa796730a3a0e2b5b70ac9e22cd5345134ce6405" origin="Google Maven"/>
