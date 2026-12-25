@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.dado.prezzicarburante.R
+import com.dado.prezzicarburante.data.map.MapNetworkWarning
 import com.dado.prezzicarburante.data.map.MapStyle
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.feature.search.MapListSelection
@@ -295,7 +296,7 @@ private fun ColumnScope.MapPanel(
         // Leave the links visible when the summary has to scroll on short or large-text screens.
         val headerLimit = if (maxHeight < 360.dp || density.fontScale > 1.3f) 0.5f else 0.4f
         MapSummary(
-            results, municipality, preview.panels,
+            results, municipality, preview.networkWarning, preview.panels,
             Modifier.align(Alignment.TopCenter).heightIn(max = maxHeight * headerLimit)
                 .onSizeChanged { if (it.height > 0) top = it.height },
         )
@@ -326,7 +327,13 @@ private fun ColumnScope.MapPanel(
 }
 
 @Composable
-private fun MapSummary(results: MapSearchResults, municipality: String, panels: MapPanels, modifier: Modifier) {
+private fun MapSummary(
+    results: MapSearchResults,
+    municipality: String,
+    networkWarning: MapNetworkWarning?,
+    panels: MapPanels,
+    modifier: Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     val area = results.radiusKm?.let { stringResource(R.string.map_nearby_area, it) } ?: municipality
     val mode = if (results.mode == ServiceMode.Both) R.string.search_mode_both else results.mode.label
@@ -355,6 +362,17 @@ private fun MapSummary(results: MapSearchResults, municipality: String, panels: 
                     Text(
                         stringResource(R.string.map_price_title, stringResource(results.fuel.label), stringResource(mode)),
                         style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant,
+                    )
+                }
+                if (networkWarning != null) {
+                    val message = when (networkWarning) {
+                        MapNetworkWarning.Offline -> R.string.map_network_offline
+                        MapNetworkWarning.Unvalidated -> R.string.map_network_unvalidated
+                    }
+                    Text(
+                        stringResource(message),
+                        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = colors.error, style = MaterialTheme.typography.bodyMedium,
                     )
                 }
                 ProvideTextStyle(MaterialTheme.typography.bodySmall) {

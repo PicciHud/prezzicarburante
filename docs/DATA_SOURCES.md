@@ -708,6 +708,14 @@ Both views use the same [policy button](../app/src/debug/java/com/dado/prezzicar
 
 After setup, the 30-second startup check waits for a validated vector tile and a full render event. Startup failure offers retry and return to List. Once the check succeeds, missing tiles after panning may go undetected. Verify loss of connectivity, panning into an unloaded area, reconnection, retry and preservation of the search on a device before release.
 
+### Debug map connectivity
+
+**Phase 3B.3a.** After acceptance, successful session setup and preparation of the local style, [MapPreview](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapPreview.kt) registers a [default network observer](../app/src/debug/java/com/dado/prezzicarburante/data/map/MapConnectivity.kt) for that foreground interval. Initial metadata failure still uses the startup error screen. Closing the preview on stop, disposal or failure retires the observer, cancels pending warnings, unregisters the callback and clears the displayed state. A registration failure leaves the normal preview path available without this warning.
+
+The existing debug `ACCESS_NETWORK_STATE` permission suffices. The observer checks for an absent default network at registration, then uses [Android network callbacks](https://developer.android.com/develop/connectivity/network-ops/reading-network-state) on the main thread. It retains only the current network handle in memory to ignore events for a replaced network. It requests no location information and sends no probes. Repeated notifications of the same state do not restart the 1.5-second grace period. Both `NET_CAPABILITY_INTERNET` and `NET_CAPABILITY_VALIDATED` are required to clear the [warning](SPEC.md#map).
+
+The observer never reloads the style or issues retries. MapLibre 13.8.0 has its own [network recovery logic](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/platform/default/src/mln/storage/online_file_source.cpp) for outstanding requests classified as connection failures. Network validation alone cannot establish tile recovery. The [offline session checks](../app/src/testDebug/java/com/dado/prezzicarburante/data/map/MapSessionCheck.kt) simulate network identities and control the delay without Android callbacks or sockets.
+
 ### Map attribution
 
 Reviewed on 13 December 2026. [OpenFreeMap](https://openfreemap.org/) makes its own credit optional. The [OpenMapTiles design licence](https://github.com/openmaptiles/openmaptiles/blob/master/LICENSE.md) calls for visible credit with a link when using the short project name and recommends a corner for interactive maps. The [OSMF interactive map guidance](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines) accepts adjacent attribution and the short form “© OpenStreetMap” linked to [copyright and ODbL information](https://www.openstreetmap.org/copyright).

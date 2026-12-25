@@ -6,9 +6,11 @@ import kotlin.reflect.KClass
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -38,11 +40,12 @@ object MapSessionCheck {
                 checkPrivacyFailures()
                 checkMetadataFailures()
                 checkCancellation()
+                checkConnectivity()
                 checkStyleSwitch(styles)
                 checkRendererTeardown()
             }
         }
-        println("Offline map session checks passed for privacy, metadata, cancellation and both bundled styles.")
+        println("Offline map session checks passed for privacy, metadata, cancellation, connectivity and both bundled styles.")
     }
 
     private suspend fun denied(action: suspend () -> Unit) {
@@ -110,6 +113,65 @@ object MapSessionCheck {
         // Simulate an already received reply delivered after the caller cancelled.
         call.deliverAfterCancellation()
         check(trial.sent == 1 && trial.renderers == 0)
+    }
+
+    private suspend fun checkConnectivity() = coroutineScope {
+        // Release each grace period explicitly without relying on wall-clock timing.
+        val timers = Channel<CompletableDeferred<Unit>>(Channel.UNLIMITED)
+        val events = Channel<MapNetworkWarning?>(Channel.UNLIMITED)
+        val state = MapConnectivity<Int>(
+            this,
+            waitForHandover = {
+                val timer = CompletableDeferred<Unit>()
+                timers.send(timer)
+                timer.await()
+            },
+            show = { events.trySend(it).getOrThrow() },
+        )
+        state.initiallyOffline()
+        val initial = timers.receive()
+        check(events.tryReceive().isFailure)
+        initial.complete(Unit)
+        check(events.receive() == MapNetworkWarning.Offline)
+
+        state.available(1)
+        state.capabilities(1, internet = true, validated = false)
+        state.capabilities(1, internet = true, validated = false)
+        timers.receive().complete(Unit)
+        check(events.receive() == MapNetworkWarning.Unvalidated)
+        state.capabilities(1, internet = true, validated = true)
+        check(events.receive() == null)
+
+        // A brief outage and a late loss from the old network must not show a warning.
+        state.lost(1)
+        val brief = timers.receive()
+        state.available(2)
+        state.capabilities(2, internet = true, validated = true)
+        brief.complete(Unit)
+        check(events.receive() == null)
+        state.lost(1)
+        state.capabilities(1, internet = false, validated = false)
+        yield()
+        check(events.tryReceive().isFailure && timers.tryReceive().isFailure)
+        state.capabilities(2, internet = false, validated = true)
+        timers.receive().complete(Unit)
+        check(events.receive() == MapNetworkWarning.Unvalidated)
+
+        state.lost(2)
+        timers.receive().complete(Unit)
+        check(events.receive() == MapNetworkWarning.Offline)
+        state.available(3)
+        state.capabilities(3, internet = true, validated = true)
+        check(events.receive() == null)
+        state.lost(3)
+        val closing = timers.receive()
+        state.close()
+        closing.complete(Unit)
+        state.available(4)
+        state.capabilities(4, internet = true, validated = true)
+        state.initiallyOffline()
+        yield()
+        check(events.tryReceive().isFailure && timers.tryReceive().isFailure)
     }
 
     private suspend fun checkStyleSwitch(styles: File) {

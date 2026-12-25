@@ -62,6 +62,8 @@
     <string name="map_reset">Richiedi conferma al prossimo accesso</string>
     <string name="map_back">Torna alla lista</string>
     <string name="map_loading">Caricamento della mappa…</string>
+    <string name="map_network_offline">Connessione assente. La mappa potrebbe essere incompleta.</string>
+    <string name="map_network_unvalidated">Accesso a Internet non confermato. La mappa potrebbe essere incompleta.</string>
     <string name="map_failed">Mappa non disponibile</string>
     <string name="map_failure_detail">Non è stato possibile caricare la mappa. Puoi riprovare o tornare alla lista. La ricerca salvata resta disponibile.</string>
     <string name="map_log_retention">OpenFreeMap dichiara di non conservare indirizzi IP e URL nei registri ordinari di accesso. In caso di errore, questi dati possono essere conservati per 7 giorni. In caso di incidenti di sicurezza, gli indirizzi IP possono essere conservati fino a 30 giorni.</string>

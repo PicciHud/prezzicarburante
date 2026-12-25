@@ -10,10 +10,12 @@ import androidx.core.view.doOnLayout
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.dado.prezzicarburante.data.map.MapHttpSession
+import com.dado.prezzicarburante.data.map.MapNetworkWarning
 import com.dado.prezzicarburante.data.map.MapRenderCalls
 import com.dado.prezzicarburante.data.map.MapRequests
 import com.dado.prezzicarburante.data.map.MapStyle
 import com.dado.prezzicarburante.data.map.fileName
+import com.dado.prezzicarburante.data.map.monitorMapConnectivity
 import com.dado.prezzicarburante.data.map.openMapSession
 import com.dado.prezzicarburante.data.map.renderMapStyle
 import com.dado.prezzicarburante.data.map.reviewedMapStyle
@@ -52,7 +54,10 @@ internal class MapPreview(
         private set
     var failed by mutableStateOf(false)
         private set
+    var networkWarning by mutableStateOf<MapNetworkWarning?>(null)
+        private set
 
+    private var connectivity: AutoCloseable? = null
     private var opening: Job? = null
     private var deadline: Job? = null
     private var view: MapView? = null
@@ -74,6 +79,7 @@ internal class MapPreview(
                 }
                 val session = openMapSession(app, style, accepted)
                 val json = withContext(Dispatchers.Default) { renderMapStyle(document, session.source) }
+                connectivity = monitorMapConnectivity(app, scope) { networkWarning = it }
                 content = Content(session, json)
                 deadline = scope.launch {
                     delay(30_000)
@@ -249,6 +255,9 @@ internal class MapPreview(
     }
 
     fun close() {
+        connectivity?.close()
+        connectivity = null
+        networkWarning = null
         opening?.cancel()
         opening = null
         deadline?.cancel()

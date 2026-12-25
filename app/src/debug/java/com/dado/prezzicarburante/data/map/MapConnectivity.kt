@@ -1,0 +1,110 @@
+package com.dado.prezzicarburante.data.map
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.os.Handler
+import android.os.Looper
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+internal enum class MapNetworkWarning { Offline, Unvalidated }
+
+// All events and the delay run on the preview's main thread. A replacement default
+// network can arrive before the previous network's final callback.
+internal class MapConnectivity<N : Any>(
+    private val scope: CoroutineScope,
+    private val waitForHandover: suspend () -> Unit = { delay(1_500) },
+    private val show: (MapNetworkWarning?) -> Unit,
+) {
+    private var current: N? = null
+    private var pending: Job? = null
+    private var warning: MapNetworkWarning? = null
+    private var closed = false
+
+    // Wait for onCapabilitiesChanged before treating a new network as validated.
+    fun available(network: N) {
+        if (!closed) current = network
+    }
+
+    fun capabilities(network: N, internet: Boolean, validated: Boolean) {
+        if (network != current) return
+        update(if (internet && validated) null else MapNetworkWarning.Unvalidated)
+    }
+
+    fun lost(network: N) {
+        if (network != current) return
+        current = null
+        update(MapNetworkWarning.Offline)
+    }
+
+    fun initiallyOffline() {
+        if (current == null) update(MapNetworkWarning.Offline)
+    }
+
+    private fun update(next: MapNetworkWarning?) {
+        if (closed || next == warning) return
+        warning = next
+        pending?.cancel()
+        if (next == null) {
+            show(null)
+        } else {
+            pending = scope.launch {
+                waitForHandover()
+                show(next)
+            }
+        }
+    }
+
+    fun close() {
+        closed = true
+        current = null
+        pending?.cancel()
+    }
+}
+
+internal fun monitorMapConnectivity(
+    app: Context,
+    scope: CoroutineScope,
+    show: (MapNetworkWarning?) -> Unit,
+): AutoCloseable? {
+    val manager = app.getSystemService(ConnectivityManager::class.java) ?: return null
+    val state = MapConnectivity<Network>(scope, show = show)
+    val callback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) = state.available(network)
+
+        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+            state.capabilities(
+                network,
+                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
+                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
+            )
+        }
+
+        override fun onLost(network: Network) = state.lost(network)
+    }
+    try {
+        manager.registerDefaultNetworkCallback(callback, Handler(Looper.getMainLooper()))
+    } catch (_: RuntimeException) {
+        // A missing permission or exhausted callback quota must not prevent rendering.
+        state.close()
+        return null
+    }
+    // A disconnected device need not receive any initial callback.
+    try {
+        if (manager.activeNetwork == null) state.initiallyOffline()
+    } catch (_: RuntimeException) {
+        // Rely on subsequent callbacks if the initial snapshot is unavailable.
+    }
+    return AutoCloseable {
+        state.close()
+        try {
+            manager.unregisterNetworkCallback(callback)
+        } catch (_: RuntimeException) {
+            // The retired observer ignores any callbacks already in transit.
+        }
+    }
+}
