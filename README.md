@@ -18,6 +18,8 @@ Tap a station to see its matching offers and communication time offline. Only �
 
 ## Debug map
 
+The first release is intended to use the online map after review and testing. The [offline trials](docs/MAP_TRIALS.md) ended because the national data took too much space and the simplified map lacked detail. Release builds currently have no map tab. The offline municipality catalogue, boundary checks and saved results are independent of this decision.
+
 “Mappa” shows the active results and prices on a light [MapLibre map](docs/SPEC.md#map). OpenFreeMap and its network see the IP address and can infer the viewed area and zoom. This may reveal the vicinity of a nearby search. Open the map for one session or choose “Apri e non mostrare più” to remember the choice on this installation. In “Impostazioni” → “Informazioni”, “Mappa online” shows the current choice. Expand it for the provider’s privacy policy and a visual guide to prices, markers and map controls. Tap “Richiedi conferma al prossimo accesso” to revoke it even when the row is collapsed.
 
 In “Impostazioni” → “Informazioni”, expand “Attribuzioni della mappa” for full credits and the offline “Licenze” button. Compact OpenMapTiles and OpenStreetMap links sit beneath the floating search summary.
@@ -39,7 +41,7 @@ The lower-right target restores the initial zoom and north up without requesting
 - **From a station in “Lista”.** Tap “Mappa” in the detail sheet when the station has a matching marker. The map centres it above its card. The target returns to that station throughout this visit, even after you close the card or select another station.
 - **From the navigation bar.** The map starts without a selection and fits all usable stations. The target returns to the municipal centre (or the centre of the fitted bounds) or the nearby search position. A blue dot marks a precise fix and a ring marks an approximate one.
 
-Restored nearby searches have no saved position. Direct entry therefore has no target button, but opening a station from “Lista” still gives you a target. Release builds have no map tab.
+Restored nearby searches have no saved position. Direct entry therefore has no target button, but opening a station from “Lista” still gives you a target.
 
 ## Settings
 

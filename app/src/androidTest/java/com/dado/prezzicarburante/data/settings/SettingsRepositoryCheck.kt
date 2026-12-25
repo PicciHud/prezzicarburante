@@ -3,6 +3,7 @@ package com.dado.prezzicarburante.data.settings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -39,6 +40,8 @@ internal object SettingsRepositoryCheck {
         val directory = Files.createTempDirectory(cacheDir.toPath(), "settings-").toFile()
         val file = directory.resolve("test.preferences_pb")
         try {
+            // The revised notice must still honour and revoke choices from earlier installations.
+            val originalMapKey = booleanPreferencesKey("openfreemap_notice_v1")
             val saved = AppSettings(ThemePreference.Dark, PreferredFuel.Methane, 50, PreferredServiceMode.Self)
             withStore(file) { store ->
                 val repository = SettingsRepository(store)
@@ -66,12 +69,14 @@ internal object SettingsRepositoryCheck {
                     check(vm.state.first { !it.busy } == MapDecision.Ask)
                     vm.acceptSession()
                     check(vm.state.value.accepted && !notice.remembered())
+                    check(store.data.first()[originalMapKey] == null)
                     vm.reset()
                     check(vm.state.first { !it.busy } == MapDecision.Ask)
                     vm.remember()
                     check(vm.state.first { !it.busy } == MapDecision.Remembered)
                 }
                 check(store.data.first().asMap().size == 5)
+                check(store.data.first()[originalMapKey] == true)
                 repository.expect(saved)
             }
             withStore(file) { store ->
@@ -86,6 +91,7 @@ internal object SettingsRepositoryCheck {
                     check(reopened.state.first { !it.busy } == MapDecision.Ask)
                 }
                 check(!notice.remembered() && store.data.first().asMap().size == 4)
+                check(store.data.first()[originalMapKey] == null)
                 val invalid = runCatching { repository.setRadiusKm(0) }.exceptionOrNull()
                 check(invalid is IllegalArgumentException)
                 val failing = object : DataStore<Preferences> by store {

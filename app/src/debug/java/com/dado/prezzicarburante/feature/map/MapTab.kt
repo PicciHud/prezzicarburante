@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -17,7 +18,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.InitializerViewModelFactoryBuilder
 import androidx.lifecycle.viewmodel.initializer
 import com.dado.prezzicarburante.MapTab
@@ -29,6 +33,7 @@ import com.dado.prezzicarburante.feature.search.MapListSelection
 import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
 import com.dado.prezzicarburante.feature.search.StationDetailDialog
+import com.dado.prezzicarburante.feature.search.StationDetailState
 
 internal fun InitializerViewModelFactoryBuilder.addMapModel(app: Context) {
     initializer { MapNoticeViewModel(MapNoticeRepository(SettingsDataStore.open(app))) }
@@ -80,9 +85,23 @@ internal fun createMapTab(models: ViewModelProvider): MapTab? {
                     if (selection?.stationId != state.station.id) search.closeStation()
                 }
             }
-            // Leave the preview and measured card mounted under the modal sheet.
+            // The shared ViewModel owns the open detail, including full offers and expansion.
+            // Cancel only an unfinished explicit fetch and leave the local sheet open.
+            val owner = LocalLifecycleOwner.current
+            DisposableEffect(owner, search) {
+                val observer = object : DefaultLifecycleObserver {
+                    override fun onStop(owner: LifecycleOwner) {
+                        val state = search.detail.value
+                        if (state is StationDetailState.Loading && state.station.id == selected?.stationId) {
+                            search.openStation(state.station)
+                        }
+                    }
+                }
+                owner.lifecycle.addObserver(observer)
+                onDispose { owner.lifecycle.removeObserver(observer) }
+            }
             val detail by search.detail.collectAsState()
-            detail?.let { state ->
+            detail?.visibleMapDetail(selected?.stationId, decision.accepted)?.let { state ->
                 val scale = results?.priceScale ?: return@let
                 StationDetailDialog(
                     state, search::closeStation, search::loadStationDetail, search::toggleStationOffers,
@@ -100,3 +119,6 @@ internal fun createMapTab(models: ViewModelProvider): MapTab? {
         },
     )
 }
+
+internal fun StationDetailState.visibleMapDetail(selectedId: Long?, accepted: Boolean): StationDetailState? =
+    takeIf { accepted && station.id == selectedId }

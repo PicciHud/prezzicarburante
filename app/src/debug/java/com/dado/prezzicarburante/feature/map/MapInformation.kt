@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.feature.settings.AboutLink
 import com.dado.prezzicarburante.feature.settings.ExpandableAboutRow
+import com.dado.prezzicarburante.feature.settings.externalLinkAction
 
 internal data class MapConsentLabels(
     val status: Int? = null,
@@ -65,13 +67,34 @@ internal fun MapInformation(decision: MapDecision, onReset: () -> Unit) {
         value = labels.status?.let { stringResource(it) },
         alwaysVisible = { MapConsentActions(labels, onReset) },
     ) {
-        AboutLink(R.string.map_policy, R.string.map_policy_url)
+        Text(
+            stringResource(R.string.map_log_retention),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        MapPolicyLink()
         Text(
             stringResource(R.string.map_guide),
             modifier = Modifier.padding(vertical = 8.dp).semantics { heading() },
             style = MaterialTheme.typography.titleSmall,
         )
         MapGuide()
+    }
+}
+
+@Composable
+internal fun MapPolicyLink() {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        TextButton(onClick = externalLinkAction(R.string.map_policy_url)) {
+            Text(
+                stringResource(R.string.map_policy), modifier = Modifier.weight(1f, fill = false),
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.width(6.dp))
+            Icon(
+                painterResource(R.drawable.ic_about_external), contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }
 

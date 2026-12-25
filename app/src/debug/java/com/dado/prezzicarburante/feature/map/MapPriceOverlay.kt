@@ -74,7 +74,8 @@ internal class MapPriceOverlay(
     }
     private var initialZoom = INITIAL_ZOOM_LIMIT
     private var sheetHeight = 0
-    private var padded = false
+    var padded = false
+        private set
     private var frameReady = false
     private var onPick: ((List<Int>) -> Unit)? = null
 
@@ -84,25 +85,36 @@ internal class MapPriceOverlay(
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    fun attach(ready: MapLibreMap, zoom: Double) {
-        appliedPadding = insets
-        initialZoom = zoom
+    fun cameraPosition(): CameraPosition? = map?.cameraPosition
+
+    fun attach(ready: MapLibreMap, zoom: Double?) {
+        if (zoom != null) {
+            appliedPadding = insets
+            initialZoom = zoom
+        }
         map = ready
         ready.addOnCameraMoveListener(this)
         ready.addOnCameraIdleListener(this)
         ready.addOnMapClickListener(this)
+        if (zoom == null) schedulePadding()
     }
 
-    fun release() {
+    // Keep selection, measured sheet, callbacks and original recentring zoom across a reload.
+    fun detachMap() {
         removeCallbacks(refreshPadding)
         paddingScheduled = false
-        onPick = null
         val previous = map ?: return
         map = null
         frameReady = false
+        invalidate()
         previous.removeOnMapClickListener(this)
         previous.removeOnCameraMoveListener(this)
         previous.removeOnCameraIdleListener(this)
+    }
+
+    fun release() {
+        detachMap()
+        onPick = null
     }
 
     override fun onMapClick(point: LatLng): Boolean {
@@ -118,6 +130,12 @@ internal class MapPriceOverlay(
         if (!selection.tap(tap.x, tap.y, 24 * dp, covered)) return false
         publishSelection()
         return true
+    }
+
+    fun restoreStation(items: List<MapPriceMarker>, index: Int, useSheetPadding: Boolean) {
+        if (markers !== items || !selection.restore(index)) return
+        publishSelection()
+        padded = useSheetPadding
     }
 
     fun selectFromList(items: List<MapPriceMarker>, index: Int) {

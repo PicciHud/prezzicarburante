@@ -29,9 +29,15 @@ internal class MarkerSelection(private val size: Int) {
         picked = emptyList()
     }
 
-    fun selectFromList(index: Int): Boolean {
+    // A restored card must not move the camera when its sheet is measured again.
+    fun restore(index: Int): Boolean {
         if (picked.isNotEmpty() || index !in 0 until size) return false
         picked = listOf(index)
+        return true
+    }
+
+    fun selectFromList(index: Int): Boolean {
+        if (!restore(index)) return false
         focusFromList = true
         return true
     }

@@ -30,9 +30,28 @@ fun main(args: Array<String>) {
 }
 
 private fun checkNotices(styles: File) {
-    for (file in MapNoticeFile.entries) {
+    val files = MapNoticeFile.entries
+    val paths = files.map { it.path }
+    val notices = styles.walkTopDown().filter { it.isFile && it.extension == "txt" }
+        .map { it.relativeTo(styles).invariantSeparatorsPath }.toList()
+    check(paths.sorted() == notices.sorted())
+    val groups = NoticeGroup.entries.map { group -> files.filter { it.group == group } }
+    val expectedGroups = listOf(
+        listOf(MapNoticeFile.Credits, MapNoticeFile.OpenFreeMap, MapNoticeFile.Liberty, MapNoticeFile.Dark),
+        listOf(MapNoticeFile.MapLibre, MapNoticeFile.FreeType, MapNoticeFile.HarfBuzz, MapNoticeFile.Native),
+        listOf(
+            MapNoticeFile.Gestures, MapNoticeFile.JavaUtilities, MapNoticeFile.AndroidComponents, MapNoticeFile.Apache,
+        ),
+    )
+    check(groups == expectedGroups)
+    for (file in files) {
         val source = styles.resolve(file.path).readText()
+        check(source.isNotBlank())
         val blocks = file.formatNotice(source)
+        if (file.group != NoticeGroup.Styles) {
+            checkLegalText(source, blocks)
+            continue
+        }
         val paragraphs = blocks.filterIsInstance<NoticeBlock.Paragraph>()
         val spans = paragraphs.flatMap { it.spans }
         val links = spans.mapNotNull { it.url }
@@ -54,8 +73,24 @@ private fun checkNotices(styles: File) {
                 check("http://openmaptiles.org/" in text)
             }
             MapNoticeFile.Dark -> check(paragraphs.count { it.bullet } == 3)
+            else -> error("Unexpected style notice: $file")
         }
     }
+}
+
+private fun checkLegalText(source: String, blocks: List<NoticeBlock>) {
+    val paragraphs = blocks.map { it as NoticeBlock.Paragraph }
+    check(paragraphs.none { it.quote || it.bullet })
+    val restored = paragraphs.joinToString("\n\n") { paragraph ->
+        paragraph.spans.joinToString("") { it.text }
+    }
+    check(restored == source.replace("\r\n", "\n"))
+
+    // Both label and target can contain an address. Preserve each occurrence in source order.
+    val expected = Regex("""https://[a-zA-Z0-9._~:/?#%&=+-]+""").findAll(source).map { it.value }.toList()
+    val linked = paragraphs.flatMap { it.spans }.filter { it.url != null }
+    check(linked.map { it.url } == expected)
+    check(linked.all { it.text == it.url && it.text.startsWith("https://") })
 }
 
 private fun checkStyle(file: File, policy: MapResourcePolicy, relief: Boolean) {

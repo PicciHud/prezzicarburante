@@ -1,5 +1,7 @@
 package com.dado.prezzicarburante.feature.map
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -8,6 +10,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -23,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.dado.prezzicarburante.R
+import com.dado.prezzicarburante.data.map.MapNetworkWarning
 import com.dado.prezzicarburante.data.map.MapStyle
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.feature.search.MapListSelection
@@ -71,9 +76,16 @@ internal fun MapScreen(
         } else if (!accepted) {
             MapNotice(decision, onAccept, onRemember, onReset, onExit)
         } else {
-            key(attempt, area) {
+            val visit = remember(session) { MapVisitState() }
+            DisposableEffect(visit) {
+                onDispose {
+                    visit.clear()
+                    onSelection(null)
+                }
+            }
+            key(attempt, area, visit) {
                 MapPanel(
-                    area, accepted, results, municipality, entryStationId, focusPending,
+                    area, accepted, visit, results, municipality, entryStationId, focusPending,
                     onTargetHandled = { focusPending = false },
                     onRetry = { attempt++ }, onExit = onExit, onDetails = onDetails, onSelection = onSelection,
                 )
@@ -100,6 +112,7 @@ private fun MapNotice(
         loading = decision.busy,
     ) {
         if (decision.canAccept) {
+            MapPolicyLink()
             Text(
                 stringResource(R.string.map_decision), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -187,6 +200,7 @@ private fun MapMessage(
 private fun ColumnScope.MapPanel(
     area: MapArea,
     accepted: Boolean,
+    visit: MapVisitState,
     results: MapSearchResults,
     municipality: String,
     entryStationId: Long?,
@@ -207,7 +221,7 @@ private fun ColumnScope.MapPanel(
     }
     val entry = requestedIndex?.let { markers[it] }
     val preview = remember(owner, context, area) {
-        MapPreview(context.applicationContext, scope, MapStyle.Liberty, accepted, area)
+        MapPreview(context.applicationContext, scope, MapStyle.Liberty, accepted, area, visit)
     }
     DisposableEffect(preview) {
         owner.lifecycle.addObserver(preview)
@@ -239,9 +253,6 @@ private fun ColumnScope.MapPanel(
         if (data != null && top > 0 && bottom > 0) {
             key(data) {
                 val insets = MapInsets(top, bottom)
-                DisposableEffect(results) {
-                    onDispose { onSelection(null) }
-                }
                 AndroidView(
                     factory = { context ->
                         preview.mount(context, data, entry?.point, insets)
@@ -249,18 +260,28 @@ private fun ColumnScope.MapPanel(
                     update = {
                         preview.updatePrices(data, markers, results.fuel, results.reference, insets) { indices ->
                             picked = indices
-                            onSelection(results.listSelection(markers, indices))
+                            val selection = results.listSelection(markers, indices)
+                            visit.select(selection?.stationId)
+                            onSelection(selection)
                         }
                     },
                     modifier = Modifier.fillMaxSize().onGloballyPositioned { preview.panels.map = it },
                     onReset = null,
                     onRelease = { if (preview.content === data) preview.close() },
                 )
-                if (!preview.loading && focusPending && entryStationId != null) {
-                    LaunchedEffect(data, markers, entryStationId) {
-                        onTargetHandled()
-                        requestedIndex?.let { index ->
-                            preview.selectFromList(data, markers, index)
+                if (!preview.loading) {
+                    LaunchedEffect(data, markers) {
+                        if (focusPending && entryStationId != null) {
+                            onTargetHandled()
+                            requestedIndex?.let { preview.selectFromList(data, markers, it) }
+                        } else if (visit.selectedStationId != null) {
+                            val index = visit.restoredIndex(results, markers)
+                            if (index != null) {
+                                preview.restoreStation(data, markers, index)
+                            } else {
+                                visit.select(null)
+                                onSelection(null)
+                            }
                         }
                     }
                 }
@@ -294,7 +315,8 @@ private fun ColumnScope.MapPanel(
         // Leave the links visible when the summary has to scroll on short or large-text screens.
         val headerLimit = if (maxHeight < 360.dp || density.fontScale > 1.3f) 0.5f else 0.4f
         MapSummary(
-            results, municipality, preview.panels,
+            results, municipality, preview.networkWarning, !preview.loading && preview.incompleteTiles,
+            preview.canReload, preview.reloading, preview::reload, preview.panels,
             Modifier.align(Alignment.TopCenter).heightIn(max = maxHeight * headerLimit)
                 .onSizeChanged { if (it.height > 0) top = it.height },
         )
@@ -324,8 +346,25 @@ private fun ColumnScope.MapPanel(
     }
 }
 
+internal fun mapWarningMessage(networkWarning: MapNetworkWarning?, incompleteTiles: Boolean): Int? =
+    when (networkWarning) {
+        MapNetworkWarning.Offline -> R.string.map_network_offline
+        MapNetworkWarning.Unvalidated -> R.string.map_network_unvalidated
+        null -> if (incompleteTiles) R.string.map_tiles_incomplete else null
+    }
+
 @Composable
-private fun MapSummary(results: MapSearchResults, municipality: String, panels: MapPanels, modifier: Modifier) {
+private fun MapSummary(
+    results: MapSearchResults,
+    municipality: String,
+    networkWarning: MapNetworkWarning?,
+    incompleteTiles: Boolean,
+    canReload: Boolean,
+    reloading: Boolean,
+    onReload: () -> Unit,
+    panels: MapPanels,
+    modifier: Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     val area = results.radiusKm?.let { stringResource(R.string.map_nearby_area, it) } ?: municipality
     val mode = if (results.mode == ServiceMode.Both) R.string.search_mode_both else results.mode.label
@@ -356,8 +395,48 @@ private fun MapSummary(results: MapSearchResults, municipality: String, panels: 
                         style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant,
                     )
                 }
+                val message = mapWarningMessage(networkWarning, incompleteTiles)
+                if (message != null) {
+                    // Light error tones in dark or dynamic themes can wash out white text.
+                    val warningRed = remember(colors.error) {
+                        colors.error.takeIf { it.luminance() <= 0.18f } ?: lightColorScheme().error
+                    }
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .background(warningRed, MaterialTheme.shapes.small)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            stringResource(message),
+                            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            color = Color.White, style = MaterialTheme.typography.bodyMedium,
+                        )
+                        if (networkWarning == null && (canReload || reloading)) {
+                            OutlinedButton(
+                                onClick = onReload,
+                                enabled = canReload,
+                                modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
+                                border = BorderStroke(1.dp, Color.White),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = Color.White, disabledContentColor = Color.White,
+                                ),
+                            ) {
+                                if (reloading) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp,
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                Text(
+                                    stringResource(if (reloading) R.string.map_reloading else R.string.map_reload),
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                        }
+                    }
+                }
                 ProvideTextStyle(MaterialTheme.typography.bodySmall) {
-                    results.exclusions?.unavailableWarningCount?.let { UnavailableCoordinatesWarning(it) }
                     results.coverageWarning?.let { Text(stringResource(it)) }
                     if (results.missingLocationCount > 0) Text(stringResource(R.string.map_some_missing))
                     if (results.radiusKm != null && results.reference == null) {
@@ -407,7 +486,7 @@ private fun MapControls(
         }
         results.recentreLabel(entry)?.let { label ->
             Surface(
-                onClick = { preview.recentre(results, entry) }, enabled = !preview.loading,
+                onClick = { preview.recentre(results, entry) }, enabled = !preview.loading && !preview.reloading,
                 modifier = Modifier.size(48.dp).mapPanel(preview.panels, CircleShape), shape = CircleShape,
                 color = colors.surface, contentColor = colors.primary, shadowElevation = 4.dp,
             ) {

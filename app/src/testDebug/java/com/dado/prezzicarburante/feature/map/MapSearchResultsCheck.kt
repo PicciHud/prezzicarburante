@@ -1,6 +1,7 @@
 package com.dado.prezzicarburante.feature.map
 
 import com.dado.prezzicarburante.R
+import com.dado.prezzicarburante.data.map.MapNetworkWarning
 import com.dado.prezzicarburante.data.mimit.OspzJsonReader
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
@@ -15,6 +16,7 @@ import com.dado.prezzicarburante.feature.search.SearchFuel
 import com.dado.prezzicarburante.feature.search.SearchOrigin
 import com.dado.prezzicarburante.feature.search.SearchStatus
 import com.dado.prezzicarburante.feature.search.ServiceMode
+import com.dado.prezzicarburante.feature.search.StationDetailState
 import com.dado.prezzicarburante.feature.search.filterNearbyStations
 import java.io.File
 import kotlin.math.abs
@@ -37,13 +39,22 @@ object MapSearchResultsCheck {
         checkPrices(milan)
         checkLayout()
         checkSelection()
+        checkManualReload()
+        checkVisitCamera()
+        checkVisitStation(checkNotNull(mapSearchResults(town, NearbyForm())))
         checkVisibleLabels()
         checkCoveredTaps()
         checkAmbiguousTaps()
         checkCentre(town)
         checkMapConsentLabels()
+        check(mapWarningMessage(null, false) == null)
+        check(mapWarningMessage(null, true) == R.string.map_tiles_incomplete)
+        for (incomplete in listOf(false, true)) {
+            check(mapWarningMessage(MapNetworkWarning.Offline, incomplete) == R.string.map_network_offline)
+            check(mapWarningMessage(MapNetworkWarning.Unvalidated, incomplete) == R.string.map_network_unvalidated)
+        }
         checkUnavailableMessages(town)
-        println("Offline map results passed for active lists, coverage, reference points, centred bounds, prices, colours, contrast, label placement, ambiguous taps, selection, station cards, both selection directions, unavailable messages and consent controls.")
+        println("Offline map results passed for active lists, coverage, reference points, centred bounds, camera and station restoration, prices, colours, contrast, label placement, ambiguous taps, selection, station cards, both selection directions, unavailable messages and consent controls.")
     }
 
     private fun checkUnavailableMessages(town: SearchForm) {
@@ -416,6 +427,126 @@ object MapSearchResultsCheck {
         layout.reset()
         check(layout.place(100f, 110f, 174f, 48f, 6f, 200f, 120f, anchorGap = 22f))
         check(layout.pointerX == 100f && layout.top == 40f)
+    }
+
+    private fun checkVisitCamera() {
+        val visit = MapVisitState()
+        val centre = StationCoordinates(45.0, 9.0)
+        var reads = 0
+        visit.capture(loading = false) {
+            reads++
+            null
+        }
+        check(reads == 0 && visit.camera == null)
+        val fit = visit.initialFit(centre, 16.0)
+        check(fit.centre == centre && fit.zoom == INITIAL_ZOOM_LIMIT)
+        visit.capture(loading = false) { MapVisitState.Camera(45.5, 9.5, 17.25, 275.0, 35.0) }
+        val saved = checkNotNull(visit.camera)
+        check(saved.latitude == 45.5 && saved.longitude == 9.5)
+        check(saved.zoom == 17.25 && saved.bearing == 275.0 && saved.tilt == 35.0)
+
+        // Stops during a retry and unavailable native state preserve the last valid view.
+        visit.capture(loading = true) {
+            reads++
+            null
+        }
+        visit.capture(loading = false) { null }
+        visit.capture(loading = false) { throw IllegalStateException() }
+        visit.capture(loading = false) { throw LinkageError() }
+        visit.capture(loading = false) { MapVisitState.Camera(45.0, 9.0, Double.NaN, 0.0, 0.0) }
+        check(reads == 0 && visit.camera === saved)
+        visit.capture(loading = false) { MapVisitState.Camera(46.0, 10.0, 9.5, 0.0, 0.0) }
+        check(visit.camera?.zoom == 9.5 && visit.camera?.bearing == 0.0)
+        check(visit.initialFit(StationCoordinates(46.0, 10.0), 9.5) === fit)
+        check(visit.fit?.centre == centre && visit.fit?.zoom == INITIAL_ZOOM_LIMIT)
+
+        visit.clear()
+        check(visit.camera == null && visit.fit == null)
+        check(visit.initialFit(centre, 8.0).zoom == 8.0)
+        check(visit.camera == null)
+    }
+
+    private fun checkVisitStation(results: MapSearchResults) {
+        val markers = results.markers
+        val entry = markers.first()
+        val chosen = markers.last()
+        check(entry.id != chosen.id)
+        val station = checkNotNull(results.stationFor(chosen))
+        val visit = MapVisitState()
+        check(visit.restoredIndex(results, markers) == null)
+        visit.select(entry.id)
+        visit.select(chosen.id)
+        visit.initialFit(entry.point, 12.0)
+        visit.capture(loading = false) { MapVisitState.Camera(45.0, 9.0, 16.0, 70.0, 15.0, true) }
+        visit.capture(loading = true) { null }
+        check(visit.camera?.paddedForStation == true)
+
+        // Recreate the overlay twice. Resolve the same card by ID even with different indices.
+        for (items in listOf(markers.reversed(), markers)) {
+            val selection = MarkerSelection(items.size)
+            val index = checkNotNull(visit.restoredIndex(results, items))
+            check(!selection.restore(items.size))
+            check(selection.restore(index))
+            check(selection.selected == index && selection.indexAt(0) == index)
+            check(!selection.takeListFocus(index, 240))
+            check(!selection.restore(items.indexOf(entry)))
+            check(results.listSelection(items, selection.picked)?.stationId == chosen.id)
+            check(results.recentrePoint(entry.point, entry) == entry.point)
+        }
+        check(visit.restoredIndex(results, markers.dropLast(1)) == null)
+        check(visit.restoredIndex(results, markers + chosen) == null)
+        check(visit.restoredIndex(results, listOf(chosen.copy(point = entry.point, thousandths = -1L))) == null)
+
+        val ready = StationDetailState.Ready(station, station)
+        val states = listOf(
+            StationDetailState.Local(station), StationDetailState.Failed(station, networkError = true),
+            ready, ready.copy(expanded = false),
+        )
+        for (state in states) {
+            check(state.visibleMapDetail(visit.selectedStationId, accepted = true) === state)
+            check(state.visibleMapDetail(entry.id, accepted = true) == null)
+            check(state.visibleMapDetail(chosen.id, accepted = false) == null)
+        }
+        visit.select(null)
+        check(visit.restoredIndex(results, markers) == null)
+        check(ready.visibleMapDetail(visit.selectedStationId, accepted = true) == null)
+        visit.select(chosen.id)
+        visit.clear()
+        check(visit.selectedStationId == null && visit.camera == null)
+    }
+
+    private fun checkManualReload() {
+        check(canReloadMap(loading = false, incomplete = true, validated = true, reloading = false))
+        check(!canReloadMap(true, true, true, false))
+        check(!canReloadMap(false, false, true, false))
+        check(!canReloadMap(false, true, false, false))
+        check(!canReloadMap(false, true, true, true))
+
+        val previous = MapRenderAttempt()
+        previous.vectorReceived = true
+        val current = MapRenderAttempt()
+        current.rendered = true
+        check(!current.finishIfReady(current))
+        previous.rendered = true
+        check(!previous.finishIfReady(current))
+        current.vectorReceived = true
+        current.incomplete = true
+        check(current.finishIfReady(current) && current.incomplete)
+        check(!current.finishIfReady(current))
+        val retry = MapRenderAttempt()
+        retry.vectorReceived = true
+        check(!retry.finishIfReady(retry))
+        retry.rendered = true
+        check(!retry.finishIfReady(null))
+        check(retry.finishIfReady(retry) && !retry.incomplete)
+
+        // Rebuilding tap targets for the replacement view must not consume List focus twice.
+        val selection = MarkerSelection(3)
+        check(selection.selectFromList(2))
+        check(selection.takeListFocus(2, 100))
+        selection.beginFrame()
+        check(selection.picked == listOf(2) && selection.indexAt(0) == 2)
+        check(!selection.takeListFocus(2, 120))
     }
 
     private fun checkSelection() {

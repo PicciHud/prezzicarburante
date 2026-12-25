@@ -3294,12 +3294,12 @@
             <sha256 value="27df402a9eef70bb45ea077ba63084b6da62e97831dda124f466bedce68f81f3" origin="Maven Central"/>
          </artifact>
       </component>
-      <component group="org.maplibre.gl" name="android-sdk-opengl" version="13.8.0">
-         <artifact name="android-sdk-opengl-13.8.0.aar">
-            <sha256 value="847e0bc7149254965064440f617c5a9c317dbd899870c8a77fb628ef3190d041" origin="Maven Central"/>
+      <component group="org.maplibre.gl" name="android-sdk-opengl" version="13.8.1">
+         <artifact name="android-sdk-opengl-13.8.1.aar">
+            <sha256 value="10a85a5b74aa7341820f54dbab870955698374a4165e8e6eeefa7ef5ebc680ea" origin="Maven Central"/>
          </artifact>
-         <artifact name="android-sdk-opengl-13.8.0.module">
-            <sha256 value="093de3dbf7d98c83fcae72e0a75e3f1a2b79869f92f26e327f0c9f55e28e21a4" origin="Maven Central"/>
+         <artifact name="android-sdk-opengl-13.8.1.module">
+            <sha256 value="49d1c8cc72cd197367dc25f00f3d183058479e5ffc71bf1fc7bf41ab7b007433" origin="Maven Central"/>
          </artifact>
       </component>
       <component group="org.maplibre.gl" name="android-sdk-turf" version="6.0.1">

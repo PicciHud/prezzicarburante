@@ -1,18 +1,25 @@
 package com.dado.prezzicarburante.feature.map
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
@@ -25,36 +32,45 @@ import androidx.compose.ui.unit.dp
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.map.MapNoticeFile
 import com.dado.prezzicarburante.data.map.NoticeBlock
+import com.dado.prezzicarburante.data.map.NoticeGroup
 import com.dado.prezzicarburante.data.map.formatNotice
 import com.dado.prezzicarburante.feature.settings.externalLinkOpener
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private val MapNoticeFile.titleRes: Int
+    get() = when (this) {
+        MapNoticeFile.Credits -> R.string.map_notices_credits
+        MapNoticeFile.OpenFreeMap -> R.string.map_notices_styles
+        MapNoticeFile.Liberty -> R.string.map_notices_liberty
+        MapNoticeFile.Dark -> R.string.map_notices_dark
+        MapNoticeFile.MapLibre -> R.string.map_notices_maplibre
+        MapNoticeFile.FreeType -> R.string.map_notices_freetype
+        MapNoticeFile.HarfBuzz -> R.string.map_notices_harfbuzz
+        MapNoticeFile.Native -> R.string.map_notices_native
+        MapNoticeFile.Gestures -> R.string.map_notices_gestures
+        MapNoticeFile.JavaUtilities -> R.string.map_notices_java
+        MapNoticeFile.AndroidComponents -> R.string.map_notices_components
+        MapNoticeFile.Apache -> R.string.map_notices_apache
+    }
+
 @Composable
 internal fun StyleNotices(onClose: () -> Unit) {
-    val assets = LocalContext.current.assets
-    val notices by produceState<Map<MapNoticeFile, List<NoticeBlock>>?>(null, assets) {
-        value = withContext(Dispatchers.IO) {
-            try {
-                MapNoticeFile.entries.associateWith { file ->
-                    assets.open("map/${file.path}").bufferedReader().use { file.formatNotice(it.readText()) }
-                }
-            } catch (_: IOException) {
-                emptyMap()
-            }
-        }
-    }
+    var selected by rememberSaveable { mutableStateOf<MapNoticeFile?>(null) }
+    val indexScroll = rememberScrollState()
+    val file = selected
     AlertDialog(
-        onDismissRequest = onClose,
+        onDismissRequest = { if (file == null) onClose() else selected = null },
         icon = { Icon(painterResource(R.drawable.ic_about_license), contentDescription = null) },
-        title = { Text(stringResource(R.string.map_notices_title)) },
+        title = { Text(stringResource(file?.titleRes ?: R.string.map_notices_title)) },
         text = {
-            val content = notices
-            when {
-                content == null -> CircularProgressIndicator()
-                content.isEmpty() -> Text(stringResource(R.string.map_notices_error))
-                else -> NoticeContent(content)
+            if (file == null) NoticeIndex(indexScroll) { selected = it }
+            else key(file) { NoticeDocument(file) }
+        },
+        dismissButton = {
+            if (file != null) {
+                TextButton(onClick = { selected = null }) { Text(stringResource(R.string.map_notices_index)) }
             }
         },
         confirmButton = {
@@ -64,32 +80,86 @@ internal fun StyleNotices(onClose: () -> Unit) {
 }
 
 @Composable
-private fun NoticeContent(notices: Map<MapNoticeFile, List<NoticeBlock>>) {
-    val open = externalLinkOpener()
-    val colors = MaterialTheme.colorScheme
-    val links = TextLinkStyles(style = SpanStyle(color = colors.primary, textDecoration = TextDecoration.Underline))
-    SelectionContainer {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            for ((file, blocks) in notices) {
-                val title = when (file) {
-                    MapNoticeFile.Credits -> null
-                    MapNoticeFile.OpenFreeMap -> R.string.map_notices_styles
-                    MapNoticeFile.Liberty -> R.string.map_notices_liberty
-                    MapNoticeFile.Dark -> R.string.map_notices_dark
-                }
-                if (title != null) {
-                    HorizontalDivider()
-                    NoticeTitle(stringResource(title), 1)
-                }
-                for (block in blocks) {
-                    when (block) {
-                        NoticeBlock.Rule -> HorizontalDivider()
-                        is NoticeBlock.Heading -> NoticeTitle(block.text, block.level)
-                        is NoticeBlock.Paragraph -> NoticeParagraph(block, links, open)
-                    }
+private fun NoticeIndex(scroll: ScrollState, onSelect: (MapNoticeFile) -> Unit) {
+    Column(Modifier.fillMaxWidth().verticalScroll(scroll)) {
+        for (group in NoticeGroup.entries) {
+            val label = when (group) {
+                NoticeGroup.Styles -> R.string.map_notices_data_group
+                NoticeGroup.Engine -> R.string.map_notices_engine_group
+                NoticeGroup.Android -> R.string.map_notices_android_group
+            }
+            if (group != NoticeGroup.Styles) HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            Text(
+                stringResource(label), Modifier.semantics { heading() },
+                color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall,
+            )
+            for (file in MapNoticeFile.entries) {
+                if (file.group != group) continue
+                Row(
+                    Modifier.fillMaxWidth().clickable(role = Role.Button) { onSelect(file) }
+                        .heightIn(min = 48.dp).padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(stringResource(file.titleRes), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Icon(
+                        painterResource(R.drawable.ic_station_next), contentDescription = null,
+                        modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun NoticeDocument(file: MapNoticeFile) {
+    val assets = LocalContext.current.assets
+    val blocks by produceState<List<NoticeBlock>?>(null, assets, file) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                assets.open("map/${file.path}").bufferedReader().use { file.formatNotice(it.readText()) }
+            } catch (_: IOException) {
+                emptyList()
+            }
+        }
+    }
+    val content = blocks
+    when {
+        content == null -> CircularProgressIndicator()
+        content.isEmpty() -> Text(stringResource(R.string.map_notices_error))
+        else -> NoticeContent(file, content)
+    }
+}
+
+@Composable
+private fun NoticeContent(file: MapNoticeFile, blocks: List<NoticeBlock>) {
+    val open = externalLinkOpener()
+    val colors = MaterialTheme.colorScheme
+    val links = TextLinkStyles(style = SpanStyle(color = colors.primary, textDecoration = TextDecoration.Underline))
+    val spacing = Arrangement.spacedBy(12.dp)
+    if (file.group == NoticeGroup.Styles) {
+        SelectionContainer {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = spacing) {
+                for (block in blocks) NoticeItem(block, links, open)
+            }
+        }
+    } else {
+        // Keep selection within a composed paragraph when long notices scroll off screen.
+        LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = spacing) {
+            items(blocks) { block ->
+                SelectionContainer { NoticeItem(block, links, open) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoticeItem(block: NoticeBlock, links: TextLinkStyles, open: (String) -> Unit) {
+    when (block) {
+        NoticeBlock.Rule -> HorizontalDivider()
+        is NoticeBlock.Heading -> NoticeTitle(block.text, block.level)
+        is NoticeBlock.Paragraph -> NoticeParagraph(block, links, open)
     }
 }
 

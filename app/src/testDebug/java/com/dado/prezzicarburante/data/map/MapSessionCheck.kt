@@ -6,9 +6,11 @@ import kotlin.reflect.KClass
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -24,6 +26,7 @@ import okio.Buffer
 import okio.ForwardingSource
 import okio.Timeout
 import okio.buffer
+import org.maplibre.android.tile.TileOperation
 
 object MapSessionCheck {
     private const val BASE = "https://tiles.openfreemap.org/planet"
@@ -38,11 +41,13 @@ object MapSessionCheck {
                 checkPrivacyFailures()
                 checkMetadataFailures()
                 checkCancellation()
+                checkConnectivity()
+                checkTileRecovery()
                 checkStyleSwitch(styles)
                 checkRendererTeardown()
             }
         }
-        println("Offline map session checks passed for privacy, metadata, cancellation and both bundled styles.")
+        println("Offline map session checks passed for privacy, metadata, cancellation, connectivity, tile recovery and both bundled styles.")
     }
 
     private suspend fun denied(action: suspend () -> Unit) {
@@ -110,6 +115,171 @@ object MapSessionCheck {
         // Simulate an already received reply delivered after the caller cancelled.
         call.deliverAfterCancellation()
         check(trial.sent == 1 && trial.renderers == 0)
+    }
+
+    private suspend fun checkConnectivity() = coroutineScope {
+        // Release each grace period explicitly without relying on wall-clock timing.
+        val timers = Channel<CompletableDeferred<Unit>>(Channel.UNLIMITED)
+        val events = Channel<MapNetworkWarning?>(Channel.UNLIMITED)
+        val initialStates = mutableListOf<MapNetworkWarning?>()
+        val online = MapConnectivity<Int>(
+            this, onNetworkChange = { initialStates.add(it) }, show = { error("Unexpected banner") },
+        )
+        online.available(1)
+        check(initialStates.isEmpty())
+        repeat(2) { online.capabilities(1, internet = true, validated = true) }
+        check(initialStates.size == 1 && initialStates.single() == null)
+        online.available(2)
+        online.lost(1)
+        online.capabilities(1, internet = true, validated = true)
+        check(initialStates.last() == MapNetworkWarning.Unvalidated)
+        online.capabilities(2, internet = true, validated = true)
+        check(initialStates == listOf(null, MapNetworkWarning.Unvalidated, null))
+        online.close()
+
+        val overrides = mutableListOf<Boolean?>()
+        val network = MapNetworkOverride { overrides.add(it) }
+        val state = MapConnectivity<Int>(
+            this,
+            onNetworkChange = network::update,
+            waitForHandover = {
+                val timer = CompletableDeferred<Unit>()
+                timers.send(timer)
+                timer.await()
+            },
+            show = { events.trySend(it).getOrThrow() },
+        )
+        state.initiallyOffline()
+        check(overrides == listOf(false))
+        val initial = timers.receive()
+        check(events.tryReceive().isFailure)
+        initial.complete(Unit)
+        check(events.receive() == MapNetworkWarning.Offline)
+
+        state.available(1)
+        state.capabilities(1, internet = true, validated = false)
+        state.capabilities(1, internet = true, validated = false)
+        timers.receive().complete(Unit)
+        check(events.receive() == MapNetworkWarning.Unvalidated)
+        check(overrides == listOf(false))
+        state.capabilities(1, internet = true, validated = true)
+        state.capabilities(1, internet = true, validated = true)
+        check(overrides == listOf(false, null))
+        check(events.receive() == null)
+
+        // A brief outage and a late loss from the old network must not show a warning.
+        state.lost(1)
+        val brief = timers.receive()
+        state.available(2)
+        state.capabilities(2, internet = true, validated = true)
+        brief.complete(Unit)
+        check(events.receive() == null)
+        state.lost(1)
+        state.capabilities(1, internet = false, validated = false)
+        yield()
+        check(events.tryReceive().isFailure && timers.tryReceive().isFailure)
+        check(overrides == listOf(false, null, false, null))
+        overrides.clear()
+        state.capabilities(2, internet = false, validated = true)
+        timers.receive().complete(Unit)
+        check(events.receive() == MapNetworkWarning.Unvalidated)
+
+        // Unvalidated Internet by itself does not force the SDK offline.
+        check(overrides.isEmpty())
+        state.lost(2)
+        timers.receive().complete(Unit)
+        check(events.receive() == MapNetworkWarning.Offline)
+        state.available(3)
+        state.capabilities(3, internet = true, validated = true)
+        check(events.receive() == null)
+        state.lost(3)
+        val closing = timers.receive()
+        state.close()
+        // The request owner restores automatic detection after blocking HTTP.
+        check(overrides == listOf(false, null, false))
+        network.restore()
+        network.restore()
+        closing.complete(Unit)
+        state.available(4)
+        state.capabilities(4, internet = true, validated = true)
+        state.initiallyOffline()
+        yield()
+        check(events.tryReceive().isFailure && timers.tryReceive().isFailure)
+        check(overrides == listOf(false, null, false, null))
+
+        // If the SDK throws during validation, teardown can still restore it.
+        overrides.clear()
+        val failing = MapNetworkOverride {
+            overrides.add(it)
+            if (overrides.size == 2) throw IllegalStateException()
+        }
+        failing.update(MapNetworkWarning.Offline)
+        failing.update(MapNetworkWarning.Unvalidated)
+        failing.update(MapNetworkWarning.Offline)
+        failing.update(null)
+        failing.restore()
+        failing.restore()
+        check(overrides == listOf(false, null, null))
+    }
+
+    private fun checkTileRecovery() {
+        val recovery = MapRecovery()
+        val first = MapTileKey("openmaptiles", 0, 0, 2, 0, 2)
+        val second = first.copy(x = 1)
+        val relief = first.copy(source = "ne2_shaded")
+        fun deadline() = recovery.deadline { true }
+        fun complete(key: MapTileKey) {
+            recovery.observe(key, TileOperation.LoadFromNetwork, 20_000)
+            recovery.observe(key, TileOperation.EndParse, 20_001)
+        }
+
+        check(first.matchesZoom(2.9, 0, 14))
+        check(!first.matchesZoom(3.0, 0, 14))
+        check(!first.matchesZoom(2.0, 3, 14))
+        check(first.copy(overscaledZ = 4).matchesZoom(4.5, 0, 2))
+        check(relief.matchesZoom(1.0, 0, 14))
+        check(!relief.copy(z = 6).matchesZoom(7.0, 0, 14))
+
+        recovery.observe(first, TileOperation.RequestedFromCache, 0)
+        check(deadline() == null)
+        recovery.observe(first, TileOperation.RequestedFromNetwork, 0)
+        check(deadline() == 10_000L)
+        recovery.observe(first, TileOperation.Cancelled, 100)
+        check(deadline() == null)
+
+        recovery.observe(first, TileOperation.RequestedFromNetwork, 110)
+        recovery.observe(first, TileOperation.LoadFromNetwork, 120)
+        recovery.observe(first, TileOperation.EndParse, 130)
+        check(!recovery.tracking)
+
+        recovery.observe(first, TileOperation.Error, 200)
+        recovery.observe(first, TileOperation.Error, 500)
+        recovery.observe(first, TileOperation.RequestedFromNetwork, 600)
+        recovery.observe(first, TileOperation.EndParse, 700)
+        recovery.observe(second, TileOperation.Error, 900)
+        complete(relief)
+        complete(first.copy(wrap = 1))
+        recovery.idle()
+        check(deadline() == 1_700L)
+        check(recovery.deadline { it == relief } == null)
+        check(recovery.deadline { it == second } == 2_400L)
+
+        complete(first)
+        check(deadline() == 1_700L)
+        recovery.idle()
+        check(deadline() == 2_400L)
+        recovery.observe(second, TileOperation.LoadFromCache, 21_000)
+        recovery.idle()
+        check(deadline() != null)
+        recovery.observe(second, TileOperation.EndParse, 21_001)
+        recovery.idle()
+        check(deadline() == null)
+
+        recovery.observe(first, TileOperation.RequestedFromNetwork, 30_000)
+        recovery.observe(first, TileOperation.Error, 30_100)
+        check(deadline() == 31_600L)
+        recovery.clear()
+        check(deadline() == null)
     }
 
     private suspend fun checkStyleSwitch(styles: File) {
@@ -195,10 +365,18 @@ object MapSessionCheck {
         calls.close()
         calls.close()
         check(inFlight.isCanceled())
+        // The replacement shares the validated session, never its predecessor's pending calls.
+        var replacementTiles = 0
+        trial.holdResource = null
+        val replacement = MapRenderCalls(session.resources) { replacementTiles++ }
         inFlight.deliverAfterCancellation()
+        check(replacementTiles == 0)
         denied { queued.enqueue(callback) }
         denied { calls.newCall(request) }
         check(tiles == 1 && responses == 1 && failures == 1 && trial.sent == 3)
+        replacement.newCall(request).enqueue(callback)
+        check(replacementTiles == 1 && tiles == 1 && responses == 2 && trial.sent == 4)
+        replacement.close()
     }
 
     private fun MapHttpSession<*>.fetch(url: String) {
