@@ -62,6 +62,8 @@
     <string name="map_reset">Richiedi conferma al prossimo accesso</string>
     <string name="map_back">Torna alla lista</string>
     <string name="map_loading">Caricamento della mappa…</string>
+    <string name="map_reload">Ricarica mappa</string>
+    <string name="map_reloading">Ricaricamento…</string>
     <string name="map_tiles_incomplete">Mappa incompleta. Alcune zone non sono state caricate.</string>
     <string name="map_network_offline">Connessione assente. La mappa potrebbe essere incompleta.</string>
     <string name="map_network_unvalidated">Accesso a Internet non confermato. La mappa potrebbe essere incompleta.</string>

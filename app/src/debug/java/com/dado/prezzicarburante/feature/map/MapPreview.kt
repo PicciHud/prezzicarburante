@@ -59,6 +59,12 @@ internal class MapPreview(
     var incompleteTiles by mutableStateOf(false)
         private set
 
+    var reloading by mutableStateOf(false)
+        private set
+    private var validated by mutableStateOf(false)
+    val canReload get() = canReloadMap(loading, incompleteTiles, validated, reloading)
+    private var savedCamera: CameraPosition? = null
+    private var attempt: MapRenderAttempt? = null
     private var tileObserver: MapTileObserver? = null
     private var connectivity: AutoCloseable? = null
     private var opening: Job? = null
@@ -135,7 +141,7 @@ internal class MapPreview(
     }
 
     fun recentre(results: MapSearchResults, entry: MapPriceMarker?) {
-        if (loading) return
+        if (loading || reloading) return
         val point = results.recentrePoint(fittedCentre ?: return, entry) ?: return
         prices?.recentre(point)
     }
@@ -152,55 +158,111 @@ internal class MapPreview(
         val frame = FrameLayout(context)
         frame.isSaveFromParentEnabled = false
         if (data !== content) return frame
+        val overlay = try {
+            MapPriceOverlay(context, insets, panels::covers) {
+                val current = attempt
+                frame.post { if (current != null && attempt === current) renderFailed() }
+            }.also {
+                prices = it
+                frame.addView(it, FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT,
+                ))
+            }
+        } catch (_: RuntimeException) {
+            fail()
+            return frame
+        } catch (_: LinkageError) {
+            fail()
+            return frame
+        }
+        startRenderer(frame, data, overlay, station, null)
+        return frame
+    }
+
+    fun reload() {
+        val data = content ?: return
+        val overlay = prices ?: return
+        val frame = overlay.parent as? FrameLayout ?: return
+        if (!canReload || networkWarning != null) return
+        val camera = try {
+            overlay.cameraPosition() ?: savedCamera ?: return
+        } catch (_: RuntimeException) {
+            return
+        } catch (_: LinkageError) {
+            return
+        }
+        savedCamera = camera
+        reloading = true
+        stopRenderer()
+        startRenderer(frame, data, overlay, null, camera)
+    }
+
+    private fun startRenderer(
+        frame: FrameLayout,
+        data: Content,
+        overlay: MapPriceOverlay,
+        station: StationCoordinates?,
+        restore: CameraPosition?,
+    ) {
+        val current = MapRenderAttempt()
+        attempt = current
+        if (restore != null) {
+            deadline = scope.launch {
+                delay(30_000)
+                if (attempt === current && reloading) {
+                    // Keep a partial map usable and allow a late success or an explicit retry.
+                    reloading = false
+                    incompleteTiles = true
+                }
+            }
+        }
         try {
             val bounds = LatLngBounds.from(area.north, area.east, area.south, area.west)
             val requested = station?.let { LatLng(it.latitude, it.longitude) }
-            val camera = CameraPosition.Builder().target(requested ?: bounds.center).zoom(INITIAL_ZOOM_LIMIT).build()
+            val camera = restore ?: CameraPosition.Builder().target(requested ?: bounds.center).zoom(INITIAL_ZOOM_LIMIT).build()
             val options = data.session.options.camera(camera).textureMode(true)
                 .attributionEnabled(false).logoEnabled(false)
-            val overlay = MapPriceOverlay(context, insets, panels::covers) {
-                frame.post { if (content === data) fail() }
-            }
-            prices = overlay
-            var tileReceived = false
-            var rendered = false
             fun checkReady() {
-                if (content === data && tileReceived && rendered) {
-                    deadline?.cancel()
-                    overlay.visibility = View.VISIBLE
-                    loading = false
-                }
+                if (!current.finishIfReady(attempt)) return
+                deadline?.cancel()
+                overlay.visibility = View.VISIBLE
+                loading = false
+                reloading = false
+                savedCamera = null
+                incompleteTiles = current.incomplete
             }
             val requests = MapRenderCalls(data.session.resources) {
                 frame.post {
-                    tileReceived = true
+                    current.vectorReceived = true
                     checkReady()
                 }
             }
             calls = requests
             MapRequests.install(requests)
-            connectivity = monitorMapConnectivity(
-                app, scope,
-                onNetworkChange = { MapRequests.networkChanged(requests, it) },
-                show = { networkWarning = it },
-            )
-            val map = MapView(context, options)
+            if (connectivity == null) {
+                connectivity = monitorMapConnectivity(
+                    app, scope,
+                    onNetworkChange = { state ->
+                        validated = state == null
+                        calls?.let { MapRequests.networkChanged(it, state) }
+                    },
+                    show = { networkWarning = it },
+                )
+            }
+            val map = MapView(frame.context, options)
             map.isSaveFromParentEnabled = false
             view = map
-            frame.addView(map, FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT,
-            ))
-            frame.addView(overlay, FrameLayout.LayoutParams(
+            frame.addView(map, 0, FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT,
             ))
             map.onCreate(null)
             map.addOnDidFailLoadingMapListener {
-                frame.post { if (view === map) fail() }
+                frame.post { if (view === map) renderFailed() }
             }
             map.addOnDidFinishRenderingMapListener { fully ->
                 if (fully) frame.post {
                     if (view !== map || content !== data) return@post
-                    rendered = true
+                    current.rendered = true
                     checkReady()
                 }
             }
@@ -212,39 +274,43 @@ internal class MapPreview(
                 map.doOnLayout {
                     if (view !== map || content !== data) return@doOnLayout
                     try {
-                        // Fit once before the local style can request any tiles.
-                        val measured = overlay.insets
-                        val fitPadding = measured.fitPadding(map.width, map.height)
-                        val fit = if (area.singlePoint) camera else {
-                            checkNotNull(ready.getCameraForLatLngBounds(bounds, fitPadding))
+                        val position = restore ?: run {
+                            // Fit once before the local style can request any tiles.
+                            val measured = overlay.insets
+                            val fitPadding = measured.fitPadding(map.width, map.height)
+                            val fit = if (area.singlePoint) camera else {
+                                checkNotNull(ready.getCameraForLatLngBounds(bounds, fitPadding))
+                            }
+                            // Capture the ordinary fit before a station opened from List overrides the target.
+                            val centre = checkNotNull(fit.target)
+                            fittedCentre = StationCoordinates(centre.latitude, centre.longitude)
+                            CameraPosition.Builder(fit).apply {
+                                if (requested != null) target(requested)
+                                zoom(initialMapZoom(fit.zoom))
+                                padding(0.0, measured.top.toDouble(), 0.0, measured.bottom.toDouble())
+                            }.build()
                         }
-                        // Capture the ordinary fit before a station opened from List overrides the target.
-                        val centre = checkNotNull(fit.target)
-                        fittedCentre = StationCoordinates(centre.latitude, centre.longitude)
-                        val position = CameraPosition.Builder(fit).apply {
-                            if (requested != null) target(requested)
-                            zoom(initialMapZoom(fit.zoom))
-                            padding(0.0, measured.top.toDouble(), 0.0, measured.bottom.toDouble())
-                        }.build()
                         ready.moveCamera(CameraUpdateFactory.newCameraPosition(position))
-                        overlay.attach(ready, position.zoom)
+                        overlay.attach(ready, if (restore == null) position.zoom else null)
                         tileObserver = MapTileObserver(map, ready, data.session.source) { incomplete ->
-                            if (view === map && content === data) incompleteTiles = incomplete
+                            if (attempt === current) {
+                                current.incomplete = incomplete
+                                if (savedCamera == null) incompleteTiles = incomplete
+                            }
                         }
                         ready.setStyle(Style.Builder().fromJson(data.json))
                     } catch (_: RuntimeException) {
-                        frame.post { if (view === map) fail() }
+                        frame.post { if (view === map) renderFailed() }
                     } catch (_: LinkageError) {
-                        frame.post { if (view === map) fail() }
+                        frame.post { if (view === map) renderFailed() }
                     }
                 }
             }
         } catch (_: RuntimeException) {
-            fail()
+            renderFailed()
         } catch (_: LinkageError) {
-            fail()
+            renderFailed()
         }
-        return frame
     }
 
     private fun resumeView() {
@@ -264,29 +330,46 @@ internal class MapPreview(
         close()
     }
 
-    fun close() {
-        tileObserver?.close()
-        tileObserver = null
-        incompleteTiles = false
-        connectivity?.close()
-        connectivity = null
-        networkWarning = null
-        opening?.cancel()
-        opening = null
+    private fun renderFailed() {
+        if (savedCamera == null) return fail()
+        stopRenderer()
+        reloading = false
+        incompleteTiles = true
+    }
+
+    private fun stopRenderer() {
+        attempt = null
         deadline?.cancel()
         deadline = null
+        tileObserver?.close()
+        tileObserver = null
+        prices?.detachMap()
         calls?.let(MapRequests::release)
         calls = null
-        content = null
-        prices?.release()
-        prices = null
-        panels.map = null
-        fittedCentre = null
         pauseView()
         val previous = view
         view = null
         if (startedView) previous?.onStop()
         startedView = false
         previous?.onDestroy()
+        if (previous != null) (previous.parent as? FrameLayout)?.removeView(previous)
+    }
+
+    fun close() {
+        connectivity?.close()
+        connectivity = null
+        validated = false
+        networkWarning = null
+        opening?.cancel()
+        opening = null
+        stopRenderer()
+        savedCamera = null
+        reloading = false
+        incompleteTiles = false
+        content = null
+        prices?.release()
+        prices = null
+        panels.map = null
+        fittedCentre = null
     }
 }

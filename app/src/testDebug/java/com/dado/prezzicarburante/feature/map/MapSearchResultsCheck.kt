@@ -38,6 +38,7 @@ object MapSearchResultsCheck {
         checkPrices(milan)
         checkLayout()
         checkSelection()
+        checkManualReload()
         checkVisibleLabels()
         checkCoveredTaps()
         checkAmbiguousTaps()
@@ -423,6 +424,40 @@ object MapSearchResultsCheck {
         layout.reset()
         check(layout.place(100f, 110f, 174f, 48f, 6f, 200f, 120f, anchorGap = 22f))
         check(layout.pointerX == 100f && layout.top == 40f)
+    }
+
+    private fun checkManualReload() {
+        check(canReloadMap(loading = false, incomplete = true, validated = true, reloading = false))
+        check(!canReloadMap(true, true, true, false))
+        check(!canReloadMap(false, false, true, false))
+        check(!canReloadMap(false, true, false, false))
+        check(!canReloadMap(false, true, true, true))
+
+        val previous = MapRenderAttempt()
+        previous.vectorReceived = true
+        val current = MapRenderAttempt()
+        current.rendered = true
+        check(!current.finishIfReady(current))
+        previous.rendered = true
+        check(!previous.finishIfReady(current))
+        current.vectorReceived = true
+        current.incomplete = true
+        check(current.finishIfReady(current) && current.incomplete)
+        check(!current.finishIfReady(current))
+        val retry = MapRenderAttempt()
+        retry.vectorReceived = true
+        check(!retry.finishIfReady(retry))
+        retry.rendered = true
+        check(!retry.finishIfReady(null))
+        check(retry.finishIfReady(retry) && !retry.incomplete)
+
+        // Rebuilding tap targets for the replacement view must not consume List focus twice.
+        val selection = MarkerSelection(3)
+        check(selection.selectFromList(2))
+        check(selection.takeListFocus(2, 100))
+        selection.beginFrame()
+        check(selection.picked == listOf(2) && selection.indexAt(0) == 2)
+        check(!selection.takeListFocus(2, 120))
     }
 
     private fun checkSelection() {

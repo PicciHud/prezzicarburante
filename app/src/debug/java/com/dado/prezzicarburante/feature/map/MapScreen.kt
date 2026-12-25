@@ -1,5 +1,6 @@
 package com.dado.prezzicarburante.feature.map
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -299,7 +300,8 @@ private fun ColumnScope.MapPanel(
         // Leave the links visible when the summary has to scroll on short or large-text screens.
         val headerLimit = if (maxHeight < 360.dp || density.fontScale > 1.3f) 0.5f else 0.4f
         MapSummary(
-            results, municipality, preview.networkWarning, !preview.loading && preview.incompleteTiles, preview.panels,
+            results, municipality, preview.networkWarning, !preview.loading && preview.incompleteTiles,
+            preview.canReload, preview.reloading, preview::reload, preview.panels,
             Modifier.align(Alignment.TopCenter).heightIn(max = maxHeight * headerLimit)
                 .onSizeChanged { if (it.height > 0) top = it.height },
         )
@@ -342,6 +344,9 @@ private fun MapSummary(
     municipality: String,
     networkWarning: MapNetworkWarning?,
     incompleteTiles: Boolean,
+    canReload: Boolean,
+    reloading: Boolean,
+    onReload: () -> Unit,
     panels: MapPanels,
     modifier: Modifier,
 ) {
@@ -381,14 +386,40 @@ private fun MapSummary(
                     val warningRed = remember(colors.error) {
                         colors.error.takeIf { it.luminance() <= 0.18f } ?: lightColorScheme().error
                     }
-                    Text(
-                        stringResource(message),
+                    Column(
                         Modifier.fillMaxWidth()
                             .background(warningRed, MaterialTheme.shapes.small)
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                        color = Color.White, style = MaterialTheme.typography.bodyMedium,
-                    )
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            stringResource(message),
+                            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            color = Color.White, style = MaterialTheme.typography.bodyMedium,
+                        )
+                        if (networkWarning == null && (canReload || reloading)) {
+                            OutlinedButton(
+                                onClick = onReload,
+                                enabled = canReload,
+                                modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
+                                border = BorderStroke(1.dp, Color.White),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = Color.White, disabledContentColor = Color.White,
+                                ),
+                            ) {
+                                if (reloading) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp,
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                Text(
+                                    stringResource(if (reloading) R.string.map_reloading else R.string.map_reload),
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                        }
+                    }
                 }
                 ProvideTextStyle(MaterialTheme.typography.bodySmall) {
                     results.coverageWarning?.let { Text(stringResource(it)) }
@@ -440,7 +471,7 @@ private fun MapControls(
         }
         results.recentreLabel(entry)?.let { label ->
             Surface(
-                onClick = { preview.recentre(results, entry) }, enabled = !preview.loading,
+                onClick = { preview.recentre(results, entry) }, enabled = !preview.loading && !preview.reloading,
                 modifier = Modifier.size(48.dp).mapPanel(preview.panels, CircleShape), shape = CircleShape,
                 color = colors.surface, contentColor = colors.primary, shadowElevation = 4.dp,
             ) {

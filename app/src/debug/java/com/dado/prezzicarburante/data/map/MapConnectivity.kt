@@ -54,13 +54,20 @@ internal class MapConnectivity<N : Any>(
     private val show: (MapNetworkWarning?) -> Unit,
 ) {
     private var current: N? = null
+    private var reported = false
     private var pending: Job? = null
     private var warning: MapNetworkWarning? = null
     private var closed = false
 
     // Wait for onCapabilitiesChanged before treating a new network as validated.
     fun available(network: N) {
-        if (!closed) current = network
+        if (closed || current == network) return
+        if (reported && warning == null) {
+            // A new default network cannot inherit the previous one's reload eligibility.
+            reported = false
+            onNetworkChange(MapNetworkWarning.Unvalidated)
+        }
+        current = network
     }
 
     fun capabilities(network: N, internet: Boolean, validated: Boolean) {
@@ -79,9 +86,12 @@ internal class MapConnectivity<N : Any>(
     }
 
     private fun update(next: MapNetworkWarning?) {
-        if (closed || next == warning) return
-        warning = next
+        if (closed || (reported && next == warning)) return
+        // Report initial validation for manual reload eligibility without changing the banner.
+        reported = true
         onNetworkChange(next)
+        if (next == warning) return
+        warning = next
         pending?.cancel()
         if (next == null) {
             show(null)

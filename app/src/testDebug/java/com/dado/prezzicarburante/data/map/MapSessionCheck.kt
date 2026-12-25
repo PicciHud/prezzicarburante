@@ -121,6 +121,22 @@ object MapSessionCheck {
         // Release each grace period explicitly without relying on wall-clock timing.
         val timers = Channel<CompletableDeferred<Unit>>(Channel.UNLIMITED)
         val events = Channel<MapNetworkWarning?>(Channel.UNLIMITED)
+        val initialStates = mutableListOf<MapNetworkWarning?>()
+        val online = MapConnectivity<Int>(
+            this, onNetworkChange = { initialStates.add(it) }, show = { error("Unexpected banner") },
+        )
+        online.available(1)
+        check(initialStates.isEmpty())
+        repeat(2) { online.capabilities(1, internet = true, validated = true) }
+        check(initialStates.size == 1 && initialStates.single() == null)
+        online.available(2)
+        online.lost(1)
+        online.capabilities(1, internet = true, validated = true)
+        check(initialStates.last() == MapNetworkWarning.Unvalidated)
+        online.capabilities(2, internet = true, validated = true)
+        check(initialStates == listOf(null, MapNetworkWarning.Unvalidated, null))
+        online.close()
+
         val overrides = mutableListOf<Boolean?>()
         val network = MapNetworkOverride { overrides.add(it) }
         val state = MapConnectivity<Int>(
@@ -349,10 +365,18 @@ object MapSessionCheck {
         calls.close()
         calls.close()
         check(inFlight.isCanceled())
+        // The replacement shares the validated session, never its predecessor's pending calls.
+        var replacementTiles = 0
+        trial.holdResource = null
+        val replacement = MapRenderCalls(session.resources) { replacementTiles++ }
         inFlight.deliverAfterCancellation()
+        check(replacementTiles == 0)
         denied { queued.enqueue(callback) }
         denied { calls.newCall(request) }
         check(tiles == 1 && responses == 1 && failures == 1 && trial.sent == 3)
+        replacement.newCall(request).enqueue(callback)
+        check(replacementTiles == 1 && tiles == 1 && responses == 2 && trial.sent == 4)
+        replacement.close()
     }
 
     private fun MapHttpSession<*>.fetch(url: String) {
