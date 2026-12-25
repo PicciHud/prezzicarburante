@@ -42,7 +42,11 @@
 
 **Phase 3B.3c.3, closed.** No further code changes were needed. The owner confirmed manual recovery overall. Camera and selection retention, recentring, rapid taps, interrupted reloads, timeout and re-entry were not reported individually.
 
-**Next steps [DA CONFERMARE].** Wait for approval before testing repeated interruptions (3B.3d). Reassess native fixes and seek a separate owner decision before release integration (3B.4). The recommendation is to wait for an upstream fix before public distribution. Accepting residual risk for release or maintaining a custom native build would each require an explicit decision.
+**Phase 3B.3d, repeated interruptions, closed.** In five consecutive ADB cycles the debug map showed a single offline warning and returned to a warning-free state after each reconnection without further panning. A separate sequence of three brief interruptions also ended with the map open and no warning. These checks used UI labels and could not establish visual tile coverage.
+
+The ADB check for returning from List to Map was inconclusive because Android had no active network. The owner restored mobile data, completed the manual checks and reported success. The existing debug lint report showed zero errors and eight known warnings. All 14 reviewed map assets matched in the source tree and debug APK. No code changes were made.
+
+**Next steps [DA CONFERMARE].** Wait for approval before starting the native security review (3B.4). Reassess native fixes and seek a separate owner decision before release integration. The recommendation is to wait for an upstream fix before public distribution. Accepting residual risk for release or maintaining a custom native build would each require an explicit decision.
 
 **Later work [DA CONFERMARE].** Agree mitigations and release integration (3B), then validate the optimized APK (3C). The owner should run the [strict verification commands](#verification-commands) after implementation. Extend the debug asset and dependency checks to release as appropriate. On a device, test first use and refusal, revocation after restart, both search modes, marker selection and recentring, loss of connectivity, retry and return to List. Check permissions, credits, logging, storage and actual APK size. No device action is needed for this documentation change. Version code policy, release signing workflow and publication remain pending (4). Public distribution requires explicit approval after the native review.
 
