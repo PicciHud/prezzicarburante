@@ -30,9 +30,17 @@ Rounded labels point to the station dots. A double border marks the selected pri
 
 Tap a price or an isolated dot to open its station card. If several dots are within reach, “Scegli un distributore” lists them by lowest matching price with the service mode. A tap near a panel ignores dots covered by it. Visible prices remain selectable. Moving or resizing the map closes the chooser.
 
-The card pairs each price with its service mode, cheapest first, using the map colours. “Entrambi” indicates that both modes are present. Tap “Dettagli” to see the search prices in chips matching the map scale. Closing the detail returns to the selected card at the same zoom. Resizing the live map preserves the selection and zoom while adjusting the margins. Recreating the preview starts a fresh fit.
+The card pairs each price with its service mode, cheapest first, using the map colours. “Entrambi” indicates that both modes are present. Tap “Dettagli” to see the search prices in chips matching the map scale. Closing the detail returns to the selected card at the same zoom. Resizing the live map preserves the selection and zoom while adjusting the margins.
 
 Drag the card handle down or tap the close icon, the same station or empty space to clear the selection. With one card open, tap “Lista” or use Back to find the highlighted station in the current list.
+
+### Returning to the map
+
+If the connection drops, a red warning explains why parts of the map may be blank. The app tries to recover automatically when the connection returns. If the warning still offers “Ricarica mappa”, tap it to reload the map while keeping your view and selected station.
+
+When you return from another app during the same visit, the map can redraw. It remembers the centre, zoom, rotation, tilt, selected station and open detail in memory. Loaded offers stay expanded or collapsed as you left them. If Android stops the screen during a detail request, the local detail stays open. Tap “Carica dettaglio completo” to request the full data again.
+
+Leaving the map tab, changing the results, revoking consent or recreating the Activity ends the visit. The station chooser closes when Android stops the screen.
 
 ### Returning to the starting point
 

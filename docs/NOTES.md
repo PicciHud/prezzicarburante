@@ -66,9 +66,18 @@ Local checks used the existing debug lint XML and APK without rerunning Gradle o
 
 **Phase 3B.4d, final dependency review and 3B closure.** At `2955ce4`, the [current runtime reports](DATA_SOURCES.md#debug-map-dependency) confirmed that MapLibre OpenGL 13.8.1 and OkHttp Android 5.5.1 remain debug-only. The changes since the verified application at `d7ae712` are documentation only. No additional build or phone test was run. The accepted native risk and the requirement for a fresh review before public distribution remain in effect.
 
-**Agreed branch sequence.** The owner authorized pushing `docs/map-release-decision` and merging it into `main` through a pull request. After the merge, create `feature/map-release` from up-to-date `main` for 3C. Begin with a read-only review of release integration.
+**Phase 3B merged.** The owner merged [PR #18](https://github.com/PicciHud/prezzicarburante/pull/18) at `b26a821`. Local `main` advanced from `f4997cf` by fast-forward and matched GitHub. All 29 commits in `f4997cf..ba98ebf` are reachable from the merge and the file tree matches `ba98ebf`. The local `docs/map-release-decision` branch was removed. Its remote branch still pointed to `ba98ebf` at the handoff check.
 
-**Release validation (3C).** The owner should run the [strict verification commands](#verification-commands) after implementation. Extend the debug asset and dependency checks to release as appropriate. On a device, test first use and refusal, revocation after restart, both search modes, marker selection and recentring, loss of connectivity, retry and return to List. Check permissions, credits, logging, storage and actual APK size. No device action is needed for this documentation change. Version code policy, release signing workflow and publication remain pending (4). Public distribution requires explicit approval after the native review.
+**Next step [DA CONFERMARE].** Phase 3C has not started. After owner approval, start a read-only review of the changes needed to integrate the map into release. Run the following from a clean working tree after the documentation PR has merged. Check the status before switching branches.
+
+```sh
+git status --short --branch
+git switch main
+git pull --ff-only origin main
+git switch -c feature/map-release
+```
+
+**Release validation (3C) [DA CONFERMARE].** The owner should run the [strict verification commands](#verification-commands) after implementation. Extend the debug asset and dependency checks to release as appropriate. On a device, test first use and refusal, revocation after restart, both search modes, marker selection and recentring, loss of connectivity, automatic and manual recovery, background returns with an open detail and return to List. Check permissions, credits, logging, storage and actual APK size. No device action is needed for this documentation change. Version code policy, release signing workflow and publication remain pending (4). Public distribution requires explicit approval after the native review.
 
 ### Earlier release work
 
