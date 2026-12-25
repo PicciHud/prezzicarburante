@@ -499,7 +499,8 @@ object MapSearchResultsCheck {
 
         val ready = StationDetailState.Ready(station, station)
         val states = listOf(
-            StationDetailState.Local(station), StationDetailState.Failed(station, networkError = true),
+            StationDetailState.Local(station), StationDetailState.Loading(station),
+            StationDetailState.Failed(station, networkError = true),
             ready, ready.copy(expanded = false),
         )
         for (state in states) {

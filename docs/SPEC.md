@@ -51,7 +51,7 @@ The Liberty basemap stays light in both themes. Keep compact credits visible. Di
 - From List detail, **Mappa** opens the uniquely matching mappable station after consent. Centre it once above the measured sheet. This entry station remains the target even after selection changes.
 - Every station has a dot. Labels show the lowest matching offer. Larger green dots and starred labels mark tied minima. Other known prices progress from light green through yellow to orange. Missing prices are grey. The scale covers all mapped results, independent of viewport and sort order.
 - Tap a visible price or isolated dot for a card without moving the camera. The selected label gains an outline and, when space permits, a known logo. Tap again or tap empty space to clear. Multiple exposed dots within 24 dp open a price-ordered chooser. Moving the map dismisses the chooser.
-- The card shows the matching offers and supports **Dettagli** and **Indicazioni**. Detail opened here uses marker colours for search offers only. Returning to **Lista** with one selection highlights and scrolls to its row once. Without one selection, preserve scroll position.
+- The card shows the matching offers and supports **Dettagli** and **Indicazioni**. **Dettagli** replaces the card with a single sheet and uses marker colours for search offers only. Dismissing it clears the selection and returns directly to the map. Returning to **Lista** with one selection highlights and scrolls to its row once. Without one selection, preserve scroll position.
 
 ### Recovery
 

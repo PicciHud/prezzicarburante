@@ -48,6 +48,7 @@ internal fun MapScreen(
     onRemember: () -> Unit,
     onReset: () -> Unit,
     onExit: () -> Unit,
+    detailSheet: (@Composable (onClose: () -> Unit) -> Unit)?,
     onDetails: (OspzStation) -> Unit,
     onSelection: (MapListSelection?) -> Unit,
 ) {
@@ -87,7 +88,8 @@ internal fun MapScreen(
                 MapPanel(
                     area, accepted, visit, results, municipality, entryStationId, focusPending,
                     onTargetHandled = { focusPending = false },
-                    onRetry = { attempt++ }, onExit = onExit, onDetails = onDetails, onSelection = onSelection,
+                    onRetry = { attempt++ }, onExit = onExit, detailSheet = detailSheet,
+                    onDetails = onDetails, onSelection = onSelection,
                 )
             }
         }
@@ -208,6 +210,7 @@ private fun ColumnScope.MapPanel(
     onTargetHandled: () -> Unit,
     onRetry: () -> Unit,
     onExit: () -> Unit,
+    detailSheet: (@Composable (onClose: () -> Unit) -> Unit)?,
     onDetails: (OspzStation) -> Unit,
     onSelection: (MapListSelection?) -> Unit,
 ) {
@@ -230,6 +233,14 @@ private fun ColumnScope.MapPanel(
             preview.close()
         }
     }
+    detailSheet?.invoke {
+        // The native overlay may still be restarting after a background stop.
+        preview.content?.let { preview.clearSelection(it) }
+        if (visit.selectedStationId != null) {
+            visit.select(null)
+            onSelection(null)
+        }
+    }
     if (preview.failed) {
         MapMessage(
             R.string.map_failed, R.string.map_failure_detail, onExit,
@@ -248,7 +259,7 @@ private fun ColumnScope.MapPanel(
         var picked by remember(data, results) { mutableStateOf(emptyList<Int>()) }
         var sheetHeight by remember(data, results, picked) { mutableIntStateOf(0) }
         val density = LocalDensity.current
-        val sheetOffset = with(density) { sheetHeight.toDp() }
+        val sheetOffset = if (detailSheet == null) with(density) { sheetHeight.toDp() } else 0.dp
         val reserved = with(density) { (top + bottom).toDp() }
         if (data != null && top > 0 && bottom > 0) {
             key(data) {
@@ -285,7 +296,7 @@ private fun ColumnScope.MapPanel(
                         }
                     }
                 }
-                if (picked.isNotEmpty()) {
+                if (detailSheet == null && picked.isNotEmpty()) {
                     val scale = results.priceScale
                     val close = { preview.clearSelection(data) }
                     Box(Modifier.fillMaxSize().padding(top = reserved)) {
