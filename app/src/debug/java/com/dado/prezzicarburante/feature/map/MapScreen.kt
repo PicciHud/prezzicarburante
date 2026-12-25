@@ -386,7 +386,6 @@ private fun MapSummary(
                     )
                 }
                 ProvideTextStyle(MaterialTheme.typography.bodySmall) {
-                    results.exclusions?.unavailableWarningCount?.let { UnavailableCoordinatesWarning(it) }
                     results.coverageWarning?.let { Text(stringResource(it)) }
                     if (results.missingLocationCount > 0) Text(stringResource(R.string.map_some_missing))
                     if (results.radiusKm != null && results.reference == null) {
