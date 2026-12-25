@@ -251,6 +251,8 @@ If the retry confirms that no reset is pending, restore the saved search when th
 
 Check each theme with device colors off and on. Change the system appearance while following the system and while forcing each mode. Restart offline with a saved search and verify both preferences, filters and saved time. Check the fallback where available. On a small screen with enlarged text, check switch labels, scrolling, checked options, dismissal, rotation and TalkBack. Verify that changing a search preference still clears the search.
 
+At `dbc72c2` the owner reported correct phone behaviour for the [red network warnings and updated map summary](#map).
+
 At `028c076` the owner confirmed on the phone that “Privacy di OpenFreeMap” was centred in both the first-use panel and Settings. At `6aebc55` the owner reported correct phone behaviour for the [debug licence index](#map). The owner confirmed both themes and the [license link](NOTES.md#app-information). At `d57a52c`, the owner also confirmed offline restoration, persistent preferences, rotation, navigation and the destination opened by “Indicazioni”. The following checklist is for future UI changes.
 
 For both search modes, check that the controls remain readable with larger text, both prices fit when available and “Ultima ricerca” stays distinct from the station communication time. In the debug build, rotate with both map information rows expanded. Check offline licenses before acceptance and revoke both session and remembered access with “Mappa online” collapsed. The next visit with usable results should ask for confirmation again.
