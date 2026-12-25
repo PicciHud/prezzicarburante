@@ -172,6 +172,7 @@ Validate tile coordinates against zoom and glyph ranges in aligned blocks of 256
 
 - MapPreview wraps the native MapView in AndroidView. Fit after measuring insets and reserve one tenth of the shorter usable dimension. Cap initial zoom at 14. MapVisitState keeps the original fit separate from current camera and selection. Restore only within the [same visit](SPEC.md#recovery).
 - MapPriceOverlay updates margins and tap targets on resize. Preserve marker order at shared label edges, prioritize visible labels, exclude covered dot centres and keep the blue reference out of hit testing. Resolve List entry by station ID before the first frame.
+- MapTab supplies a detail sheet only for the selected station with an accepted notice. MapScreen hides the card and removes its control offset while the sheet is open. Dismissal clears the overlay selection or, if the renderer is restarting, the selection in MapVisitState. This closes the shared detail and cancels any pending request.
 - Startup requires a validated vector tile and full render. Preserve the 30-second timeout and separate startup retry. MapConnectivity allows 1.5 seconds for handover. Delay native reconnection until Android validates the replacement network. Clear the override at session end.
 - MapTileObserver and MapRecovery track visible tile identities including wrap and overscaling. Allow 1.5 seconds for errors and ten seconds for pending requests. Ignore cancelled or offscreen tiles. Require load, parse and subsequent idle to clear a recovered tile. Manual reload has a 30-second deadline. Neither path repeats a station request.
 
@@ -197,6 +198,8 @@ Before distribution, compare the selected SDK with available fixes. Verify AAR c
 - Keep Apache 2.0 notices for the AndroidX, Kotlin, Ktor and OkHttp components. Check resolved transitives and required notices on dependency changes.
 
 ### Map notices
+
+[StyleNotices](../app/src/main/java/com/dado/prezzicarburante/feature/map/StyleNotices.kt) keeps one dialog and its index scroll state. It reads and formats the selected asset on the IO dispatcher. Keep the index visible until the document or read error is ready.
 
 Keep visible links for [© OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap](https://www.openstreetmap.org/copyright). See the [schema licence](https://github.com/openmaptiles/openmaptiles/blob/master/LICENSE.md) and [compact attribution guidance](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines#Attribution_text). [OpenFreeMap](https://openfreemap.org/) makes its own on-map credit optional. Include OpenFreeMap and the full ODbL attribution in [map credits](../app/src/main/assets/map/NOTICE.txt). Preserve the Liberty, Dark and OpenFreeMap style notices alongside the eight library documents below. The [asset checker](../tools/check_map_assets.py) pins the exact set of 14 assets including both styles. Review changes against the upstream licences before updating hashes.
 
