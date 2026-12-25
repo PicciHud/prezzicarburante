@@ -56,7 +56,10 @@ internal class MapPreview(
         private set
     var networkWarning by mutableStateOf<MapNetworkWarning?>(null)
         private set
+    var incompleteTiles by mutableStateOf(false)
+        private set
 
+    private var tileObserver: MapTileObserver? = null
     private var connectivity: AutoCloseable? = null
     private var opening: Job? = null
     private var deadline: Job? = null
@@ -221,6 +224,9 @@ internal class MapPreview(
                         }.build()
                         ready.moveCamera(CameraUpdateFactory.newCameraPosition(position))
                         overlay.attach(ready, position.zoom)
+                        tileObserver = MapTileObserver(map, ready, data.session.source) { incomplete ->
+                            if (view === map && content === data) incompleteTiles = incomplete
+                        }
                         ready.setStyle(Style.Builder().fromJson(data.json))
                     } catch (_: RuntimeException) {
                         frame.post { if (view === map) fail() }
@@ -255,6 +261,9 @@ internal class MapPreview(
     }
 
     fun close() {
+        tileObserver?.close()
+        tileObserver = null
+        incompleteTiles = false
         connectivity?.close()
         connectivity = null
         networkWarning = null

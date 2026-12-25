@@ -1,6 +1,7 @@
 package com.dado.prezzicarburante.feature.map
 
 import com.dado.prezzicarburante.R
+import com.dado.prezzicarburante.data.map.MapNetworkWarning
 import com.dado.prezzicarburante.data.mimit.OspzJsonReader
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
@@ -42,6 +43,12 @@ object MapSearchResultsCheck {
         checkAmbiguousTaps()
         checkCentre(town)
         checkMapConsentLabels()
+        check(mapWarningMessage(null, false) == null)
+        check(mapWarningMessage(null, true) == R.string.map_tiles_incomplete)
+        for (incomplete in listOf(false, true)) {
+            check(mapWarningMessage(MapNetworkWarning.Offline, incomplete) == R.string.map_network_offline)
+            check(mapWarningMessage(MapNetworkWarning.Unvalidated, incomplete) == R.string.map_network_unvalidated)
+        }
         checkUnavailableMessages(town)
         println("Offline map results passed for active lists, coverage, reference points, centred bounds, prices, colours, contrast, label placement, ambiguous taps, selection, station cards, both selection directions, unavailable messages and consent controls.")
     }

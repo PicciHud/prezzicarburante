@@ -26,6 +26,7 @@ import okio.Buffer
 import okio.ForwardingSource
 import okio.Timeout
 import okio.buffer
+import org.maplibre.android.tile.TileOperation
 
 object MapSessionCheck {
     private const val BASE = "https://tiles.openfreemap.org/planet"
@@ -41,11 +42,12 @@ object MapSessionCheck {
                 checkMetadataFailures()
                 checkCancellation()
                 checkConnectivity()
+                checkTileRecovery()
                 checkStyleSwitch(styles)
                 checkRendererTeardown()
             }
         }
-        println("Offline map session checks passed for privacy, metadata, cancellation, connectivity and both bundled styles.")
+        println("Offline map session checks passed for privacy, metadata, cancellation, connectivity, tile recovery and both bundled styles.")
     }
 
     private suspend fun denied(action: suspend () -> Unit) {
@@ -172,6 +174,66 @@ object MapSessionCheck {
         state.initiallyOffline()
         yield()
         check(events.tryReceive().isFailure && timers.tryReceive().isFailure)
+    }
+
+    private fun checkTileRecovery() {
+        val recovery = MapRecovery()
+        val first = MapTileKey("openmaptiles", 0, 0, 2, 0, 2)
+        val second = first.copy(x = 1)
+        val relief = first.copy(source = "ne2_shaded")
+        fun deadline() = recovery.deadline { true }
+        fun complete(key: MapTileKey) {
+            recovery.observe(key, TileOperation.LoadFromNetwork, 20_000)
+            recovery.observe(key, TileOperation.EndParse, 20_001)
+        }
+
+        check(first.matchesZoom(2.9, 0, 14))
+        check(!first.matchesZoom(3.0, 0, 14))
+        check(!first.matchesZoom(2.0, 3, 14))
+        check(first.copy(overscaledZ = 4).matchesZoom(4.5, 0, 2))
+        check(relief.matchesZoom(1.0, 0, 14))
+        check(!relief.copy(z = 6).matchesZoom(7.0, 0, 14))
+
+        recovery.observe(first, TileOperation.RequestedFromCache, 0)
+        check(deadline() == null)
+        recovery.observe(first, TileOperation.RequestedFromNetwork, 0)
+        check(deadline() == 10_000L)
+        recovery.observe(first, TileOperation.Cancelled, 100)
+        check(deadline() == null)
+
+        recovery.observe(first, TileOperation.RequestedFromNetwork, 110)
+        recovery.observe(first, TileOperation.LoadFromNetwork, 120)
+        recovery.observe(first, TileOperation.EndParse, 130)
+        check(!recovery.tracking)
+
+        recovery.observe(first, TileOperation.Error, 200)
+        recovery.observe(first, TileOperation.Error, 500)
+        recovery.observe(first, TileOperation.RequestedFromNetwork, 600)
+        recovery.observe(first, TileOperation.EndParse, 700)
+        recovery.observe(second, TileOperation.Error, 900)
+        complete(relief)
+        complete(first.copy(wrap = 1))
+        recovery.idle()
+        check(deadline() == 1_700L)
+        check(recovery.deadline { it == relief } == null)
+        check(recovery.deadline { it == second } == 2_400L)
+
+        complete(first)
+        check(deadline() == 1_700L)
+        recovery.idle()
+        check(deadline() == 2_400L)
+        recovery.observe(second, TileOperation.LoadFromCache, 21_000)
+        recovery.idle()
+        check(deadline() != null)
+        recovery.observe(second, TileOperation.EndParse, 21_001)
+        recovery.idle()
+        check(deadline() == null)
+
+        recovery.observe(first, TileOperation.RequestedFromNetwork, 30_000)
+        recovery.observe(first, TileOperation.Error, 30_100)
+        check(deadline() == 31_600L)
+        recovery.clear()
+        check(deadline() == null)
     }
 
     private suspend fun checkStyleSwitch(styles: File) {

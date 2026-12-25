@@ -299,7 +299,7 @@ private fun ColumnScope.MapPanel(
         // Leave the links visible when the summary has to scroll on short or large-text screens.
         val headerLimit = if (maxHeight < 360.dp || density.fontScale > 1.3f) 0.5f else 0.4f
         MapSummary(
-            results, municipality, preview.networkWarning, preview.panels,
+            results, municipality, preview.networkWarning, !preview.loading && preview.incompleteTiles, preview.panels,
             Modifier.align(Alignment.TopCenter).heightIn(max = maxHeight * headerLimit)
                 .onSizeChanged { if (it.height > 0) top = it.height },
         )
@@ -329,11 +329,19 @@ private fun ColumnScope.MapPanel(
     }
 }
 
+internal fun mapWarningMessage(networkWarning: MapNetworkWarning?, incompleteTiles: Boolean): Int? =
+    when (networkWarning) {
+        MapNetworkWarning.Offline -> R.string.map_network_offline
+        MapNetworkWarning.Unvalidated -> R.string.map_network_unvalidated
+        null -> if (incompleteTiles) R.string.map_tiles_incomplete else null
+    }
+
 @Composable
 private fun MapSummary(
     results: MapSearchResults,
     municipality: String,
     networkWarning: MapNetworkWarning?,
+    incompleteTiles: Boolean,
     panels: MapPanels,
     modifier: Modifier,
 ) {
@@ -367,11 +375,8 @@ private fun MapSummary(
                         style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant,
                     )
                 }
-                if (networkWarning != null) {
-                    val message = when (networkWarning) {
-                        MapNetworkWarning.Offline -> R.string.map_network_offline
-                        MapNetworkWarning.Unvalidated -> R.string.map_network_unvalidated
-                    }
+                val message = mapWarningMessage(networkWarning, incompleteTiles)
+                if (message != null) {
                     // Light error tones in dark or dynamic themes can wash out white text.
                     val warningRed = remember(colors.error) {
                         colors.error.takeIf { it.luminance() <= 0.18f } ?: lightColorScheme().error
