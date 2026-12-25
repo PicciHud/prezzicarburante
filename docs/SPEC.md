@@ -145,6 +145,8 @@ A successful response keeps the original search panel visible and expands “Tut
 
 ### Map
 
+**First-release direction.** The owner chose the existing online experience after the [offline comparison](MAP_TRIALS.md). Preserve explicit consent and revocation, the active results, the light map in all themes, visible credits, and access to the list and external directions when the provider is unavailable. The descriptions below apply to debug today. Shipping this experience still requires security review, approval and release testing. The experimental offline style, disabled rotation and demo prices do not define product behaviour.
+
 **Debug preview.** “Mappa” opens a [MapLibre preview](DATA_SOURCES.md#station-camera) of the area covered by the active station results. The basemap uses the light Liberty style in every theme. The surrounding controls and the rest of the app follow the selected theme. The map makes no location request. It can reuse the position of the active nearby search in memory. Reopening or recreating the preview fits the current results again. “Indicazioni” continues to open an external maps app. Release builds have no map tab.
 
 The live map extends down to the shared navigation bar. A floating read-only summary shows the municipality or “Vicino a me” with radius, fuel and service choice. It wraps and scrolls when necessary and retains the search warnings. The lower-left legend explains the minimum star and the price unit, including €/kg for methane. For “Self + Servito” it also identifies the minimum per station. The legend and target stay above an open sheet. Search editing stays in List.

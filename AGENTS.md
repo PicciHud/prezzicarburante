@@ -10,9 +10,11 @@ Related documents (update them at the end of each task if they change):
 
 ## Project status and handoff
 
+The owner closed the [external offline basemap trials](docs/MAP_TRIALS.md) after 2D.6 because of package size, perceived speed and missing detail. Skip 2D.7. The first-release target is the existing online MapLibre and OpenFreeMap experience. Keep it debug-only pending review, mitigation and explicit approval. The proposed next step is a read-only phase 3A review. See the [handoff](docs/NOTES.md#current-handoff). No offline trial assets, dependencies, device logs or signing material belong in Git.
+
 The [phase 1E RAM review](docs/NOTES.md#current-handoff) covered the optimized release on one device. Repeated nearby searches and station detail cycles showed no sustained memory growth in the sampled intervals. Keep the results aggregate and anonymous. No further device checks are requested for this review.
 
-The owner merged [PR #14](https://github.com/PicciHud/prezzicarburante/pull/14) at `9d56d67`. Its tree matches `68fb924`. Removal of `refactor/release-optimization` was verified locally and on GitHub. At `3ec1229` the unsigned release APK measured 23,755,918 bytes. The owner reported passing builds, tests and phone checks for debug and a locally signed copy of the optimized release. At `8bcd70b`, direct regeneration from the pinned ISTAT archive reproduced the [PCB2 asset](docs/DATA_SOURCES.md#packaged-offline-selector) byte for byte. Keep the online map debug-only and consent-gated. The owner deferred offline maps to a future session.
+The owner merged [PR #14](https://github.com/PicciHud/prezzicarburante/pull/14) at `9d56d67`. Its tree matches `68fb924`. Removal of `refactor/release-optimization` was verified locally and on GitHub. At `3ec1229` the unsigned release APK measured 23,755,918 bytes. The owner reported passing builds, tests and phone checks for debug and a locally signed copy of the optimized release. At `8bcd70b`, direct regeneration from the pinned ISTAT archive reproduced the [PCB2 asset](docs/DATA_SOURCES.md#packaged-offline-selector) byte for byte. Keep the online map debug-only and consent-gated. The later external basemap study is recorded above.
 
 At `6707f1c` the owner reported a passing release build with the project's 2 GiB Gradle heap and no override. The owner confirmed [release-only R8 optimization](docs/NOTES.md#current-handoff) after the optimized build, tests and phone checks at `e6ef6ee`.
 

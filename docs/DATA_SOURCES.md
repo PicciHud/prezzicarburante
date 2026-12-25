@@ -696,6 +696,10 @@ In the offline [information section](SPEC.md#settings), expand “Prezzi e impia
 
 ## Mapping
 
+The [national basemap experiments](MAP_TRIALS.md) used external OpenStreetMap extracts, PCM1 and vector tiles. The owner ended that work after 2D.6 and selected the online debug map as the first-release target. No national basemap is packaged in this project. The bundled ISTAT selector remains independent.
+
+The historical provider assessment below predates the [OpenFreeMap policy dated 17 December 2026](https://openfreemap.org/privacy/). It describes Cloudflare delivery, access logs without IP addresses or URLs, possible IP and URL retention in error logs for seven days, and security incident logging for up to 30 days. Requests still expose the public IP and viewed area. [DA CONFERMARE] Recheck the policy, in-app disclosures and [native security review](#native-security-review) before enabling the map in release.
+
 ### Map attribution
 
 Reviewed on 13 December 2026. [OpenFreeMap](https://openfreemap.org/) makes its own credit optional. The [OpenMapTiles design licence](https://github.com/openmaptiles/openmaptiles/blob/master/LICENSE.md) calls for visible credit with a link when using the short project name and recommends a corner for interactive maps. The [OSMF interactive map guidance](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines) accepts adjacent attribution and the short form “© OpenStreetMap” linked to [copyright and ODbL information](https://www.openstreetmap.org/copyright).

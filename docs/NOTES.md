@@ -2,6 +2,24 @@
 
 ## Current handoff
 
+**Map decision after 2D.6.** The owner wants the online debug map for the first release and closed the [offline trials](MAP_TRIALS.md). The size, perceived latency and missing detail outweighed offline access. No 2D.7 release experiment or further offline phone checks are planned. The prototypes and trial data stayed outside Git. At `f4997cf`, MapLibre and OkHttp are debug dependencies. The release map factory returns null. No release integration, permission change, signing or publication was performed.
+
+**Proposed next step [DA CONFERMARE].** Phase 3A is a read-only review of the pinned SDK and native FreeType and HarfBuzz revisions, current advisories, provider terms and privacy disclosures, resource restrictions, consent and revocation, caching, network loss and recovery. The prior risk acceptance covers debug only. Record remaining exposure and mitigation options for owner approval before changing dependencies, permissions or release scope.
+
+Start the review with these read-only commands from the repository root.
+
+```sh
+git --no-optional-locks status --short --branch
+git log -1 --oneline
+git grep -nEi 'maplibre|okhttp' -- gradle/libs.versions.toml app/build.gradle.kts
+git ls-files app/src/debug app/src/release app/src/testDebug
+git grep -nE 'ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE|usesCleartextTraffic' -- 'app/src/*/AndroidManifest.xml'
+```
+
+**Later work [DA CONFERMARE].** Agree mitigations and release integration (3B), then validate the optimized APK (3C). The owner should run the [strict verification commands](#verification-commands) after implementation. Extend the debug asset and dependency checks to release as appropriate. On a device, test first use and refusal, revocation after restart, both search modes, marker selection and recentring, loss of connectivity, retry and return to List. Check permissions, credits, logging, storage and actual APK size. No device action is needed for this documentation change. Version code policy, release signing workflow and publication remain pending (4). Public distribution requires explicit approval after the native review.
+
+### Earlier release work
+
 **Phase 1E RAM review (1E.1, 1E.1a and 1E.1b).** The owner sampled the optimized release from `3ec1229` on one device using Android’s `dumpsys meminfo`. The table summarizes proportional set size (PSS) in MiB. The repeated search and station detail runs each retained the same process throughout. Process continuity was not checked in the initial mixed run.
 
 | Scenario | Observed memory use |
@@ -14,7 +32,7 @@
 
 **Interpretation.** Neither controlled run showed sustained accumulation after recovery. The higher mixed-search reading remains unexplained. These snapshots cannot rule out slow leaks, identify individual allocations or establish peak memory use. No code change or further phone test is planned from these observations. Startup timing and search latency were outside this review.
 
-**Phase 1D merged.** The owner merged [PR #14](https://github.com/PicciHud/prezzicarburante/pull/14) at `9d56d67`. Local and GitHub `main` matched the reviewed tree at `68fb924` after the fast-forward. Removal of `refactor/release-optimization` was verified on both sides. The three implementation commits below leave dependencies, permissions, signing configuration and municipal boundaries unchanged. The owner retained release-only R8 and the existing [online debug map](SPEC.md#map) with consent before provider requests. Offline maps are deferred to a future session. Release still has no map tab.
+**Phase 1D merged.** The owner merged [PR #14](https://github.com/PicciHud/prezzicarburante/pull/14) at `9d56d67`. Local and GitHub `main` matched the reviewed tree at `68fb924` after the fast-forward. Removal of `refactor/release-optimization` was verified on both sides. The three implementation commits below leave dependencies, permissions, signing configuration and municipal boundaries unchanged. The owner retained release-only R8 and the existing [online debug map](SPEC.md#map) with consent before provider requests. At that handoff, the owner deferred the offline study. Release still has no map tab.
 
 | Revision | Change | Unsigned release APK (bytes) | Packaged province index (bytes) |
 | --- | --- | ---: | ---: |
