@@ -1,5 +1,12 @@
 # Developer operations
 
+## Current work and next steps
+
+- **Current state.** The online map is the first-release target. It remains debug-only and requires consent. Offline basemap trials are closed.
+- **Next step.** Wait for owner authorization to start phase 3C. Then create `feature/map-release` from updated `main` and review release integration without changing files.
+- **After the review.** Present the findings to the owner. Obtain separate approval before integrating the map into release builds.
+- **Pending decisions.** Agree on the `versionCode` formula before first publication. Public distribution with MapLibre requires a fresh security review and explicit owner approval under the [release gates](#release-gates).
+
 ## Build configuration
 
 Follow the [SDK setup](../README.md#run-locally). Run shell commands from the repository root.
@@ -81,7 +88,7 @@ Manually verify the [interface](SPEC.md) on the target device.
 No GitHub Actions workflow, release signing configuration or explicit app version is tracked. The commands above produce local builds only.
 
 - Use `versionName` X.Y.Z, tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. Agree the increasing `versionCode` formula before first publication and keep it stable for Android and Obtainium updates.
-- The online map is the first-release target. Offline basemap trials are closed. Wait for owner authorization to start 3C with a read-only review on `feature/map-release` from updated `main`. Integration requires approval. Until then verify that `./gradlew --dependency-verification strict :app:dependencies --configuration releaseRuntimeClasspath` excludes MapLibre and OkHttp.
+- Until release integration is approved, verify that `./gradlew --dependency-verification strict :app:dependencies --configuration releaseRuntimeClasspath` excludes MapLibre and OkHttp.
 - Before any public distribution containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), verify provider terms, privacy, notices, network and storage behaviour, test the signed optimized build and obtain explicit owner approval.
 - Protect main and release tags with repository rules. Require pull requests for main and disable force pushes. Verify enforcement on GitHub separately.
 
