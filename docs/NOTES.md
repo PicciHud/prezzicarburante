@@ -2,12 +2,12 @@
 
 ## Current work and next steps
 
-- **Current state.** Both variants share the consent-gated online map. The owner reports a successful build, passing Settings and Room suites and all manual debug checks (A–F) without crashes or anomalies. Offline basemap trials are closed.
+- **Current state.** Both variants share the consent-gated online map. On the UI fix branch the owner reports a successful build without Kotlin warnings, passing Settings and Room suites and successful debug device checks for single-sheet station details and stable licence navigation. Offline basemap trials are closed.
 - **Verification.** Debug and release packaging models agree on all 106 components, including the 13 listed in the Android map notice. Both APKs match the map asset checksums and declare the same permissions, including network state and excluding Wi-Fi state.
 - **Debug privacy.** The owner’s [device checks](#device-checks) detected no map directory or database before first use. After use, the private database contained no rows in `tiles`, `resources` or `regions`. Neither log sample contained the selected map markers.
-- **Release testing.** The owner reports passing A–H on a test installation without crashes or anomalies. Multiple signed test copies existed. The installed build was not independently matched to the local release. Keep test APKs private.
+- **Release testing.** The owner’s earlier A–H checks passed before the UI fixes. The installed test APK was not independently matched to the local release. Verify both fixes on the exact signed candidate before distribution. Keep test APKs private.
 - **Map review.** The [provider disclosures](DATA_SOURCES.md#map-notice-preference) and [attribution](DATA_SOURCES.md#map-notices) match the reviewed online use. The local unsigned APK contains both styles and all twelve map documents with their expected checksums.
-- **Next step.** The owner can push `feature/map-release` and merge it into `main` through a pull request. Before distribution, verify the exact signed candidate and repeat the [release checks](#release-gates).
+- **Next step.** The owner can push `fix/map-sheets-and-licenses` and merge it into `main` through a pull request.
 - **Pending decisions.** Agree on the `versionCode` formula before first publication. Public distribution with MapLibre requires a fresh security review and explicit owner approval under the [release gates](#release-gates).
 
 ## Build configuration

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -73,9 +74,24 @@ internal fun createMapTab(models: ViewModelProvider): MapTab? {
             val townForm by search.state.collectAsState()
             val nearbyForm by nearby.state.collectAsState()
             val results = remember(townForm, nearbyForm) { mapSearchResults(townForm, nearbyForm) }
+            val detail by search.detail.collectAsState()
+            val state = detail?.visibleMapDetail(selected?.stationId, decision.accepted)
+            val scale = results?.priceScale
+            val detailSheet: (@Composable (onClose: () -> Unit) -> Unit)? =
+                if (state == null || scale == null) null else ({ onClose ->
+                    StationDetailDialog(
+                        state, onClose, search::loadStationDetail, search::toggleStationOffers,
+                        mapAction = { _, _ -> },
+                        priceChip = { price ->
+                            val style = scale.style(price)
+                            DetailPriceChip(Color(style.background), Color(style.foreground), style.isMinimum)
+                        },
+                    )
+                })
             MapScreen(
                 results, townForm.town, mapSearchPending(townForm, nearbyForm), decision, stationId,
                 notice::acceptSession, notice::remember, notice::reset, onExit,
+                detailSheet = detailSheet,
                 onDetails = { station ->
                     if (selected?.stationId == station.id) search.openStation(station)
                 },
@@ -99,18 +115,6 @@ internal fun createMapTab(models: ViewModelProvider): MapTab? {
                 }
                 owner.lifecycle.addObserver(observer)
                 onDispose { owner.lifecycle.removeObserver(observer) }
-            }
-            val detail by search.detail.collectAsState()
-            detail?.visibleMapDetail(selected?.stationId, decision.accepted)?.let { state ->
-                val scale = results?.priceScale ?: return@let
-                StationDetailDialog(
-                    state, search::closeStation, search::loadStationDetail, search::toggleStationOffers,
-                    mapAction = { _, _ -> },
-                    priceChip = { price ->
-                        val style = scale.style(price)
-                        DetailPriceChip(Color(style.background), Color(style.foreground), style.isMinimum)
-                    },
-                )
             }
         },
         information = {
