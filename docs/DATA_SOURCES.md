@@ -731,6 +731,15 @@ Phase 3B.1a adds eight UTF-8 files to the [debug licence directory](../app/src/d
 
 **Index and reader (3B.1b).** The [catalogue](../app/src/debug/java/com/dado/prezzicarburante/data/map/MapNotices.kt) groups fixed asset paths. The [dialog](../app/src/debug/java/com/dado/prezzicarburante/feature/map/StyleNotices.kt) keeps the selection and index scroll state separate. Only a selected entry starts a local read on the IO dispatcher. A read failure affects that entry alone. The eight library documents use a lazy list of selectable paragraphs. Their HTTPS annotations preserve visible URLs, including repeated addresses in Markdown. The [offline resource check](../app/src/testDebug/java/com/dado/prezzicarburante/data/map/MapResourcePolicyCheck.kt) compares the index to the text assets, checks the groups and entry order, reconstructs the legal texts with normalized line endings and compares HTTPS occurrences in order. The original formatting checks still apply to the four style and data notices.
 
+**Package verification (3B.1c, `6aebc55`).** All 14 debug map assets matched the recorded SHA-256 values and the source files byte for byte. The eight new licence files added 126,516 bytes before compression and 36,436 bytes of compressed ZIP payload. The six original entries retained their combined compressed size.
+
+| Measurement in bytes | Previous debug APK | Debug APK after 3B.1b | Change |
+| --- | ---: | ---: | ---: |
+| Entire APK | 104,836,256 | 103,806,793 | −1,029,463 |
+| Compressed map assets | 16,298 | 52,734 | +36,436 |
+
+The previous measurement used the local debug APK available before the rebuild. The comparison does not isolate the cause of the overall size decrease. Both current APKs passed ZIP integrity checks. The debug APK contained the notice group and reader in DEX and `libmaplibre.so` for four ABIs. The unsigned release measured 23,755,918 bytes and contained neither `assets/map/` entries nor `libmaplibre.so`.
+
 The existing debug APK and OkHttp Android 5.5.1 AAR contained the same [compiled suffix list](https://github.com/square/okhttp/blob/parent-5.5.1/okhttp/src/androidMain/assets/PublicSuffixDatabase.list) as the upstream tag (SHA-256 `c75ab827afd7ffff59a51b14729c25dbfc3b45237eb40ccf02bec7b7d44304a4`). This comparison does not identify the original list revision. Before distribution, verify corresponding source availability under [MPL 2.0 section 3.2](https://www.mozilla.org/en-US/MPL/2.0/), reconcile the Java metadata with the source headers and check notices against the actual release dependency graph and packaged files.
 
 ### Current station directions
