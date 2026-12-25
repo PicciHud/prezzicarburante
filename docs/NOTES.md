@@ -64,9 +64,9 @@ Local checks used the existing debug lint XML and APK without rerunning Gradle o
 
 **Phase 3B.4c.1d, background restoration closed.** The owner approved closure based on the verification recorded in `1890132`. No issue requiring a correction was reported. The debug map retains the camera, selected station, card and open detail in RAM for the same visit. The native session still closes on stop. This documentation update involved no code changes or additional test runs.
 
-**Next steps.** Wait for approval before the final dependency review and 3B closure (3B.4d). The available release lint model predates the SDK update. Confirm the current release runtime graph during that review.
+**Phase 3B.4d, final dependency review and 3B closure.** At `2955ce4`, the [current runtime reports](DATA_SOURCES.md#debug-map-dependency) confirmed that MapLibre OpenGL 13.8.1 and OkHttp Android 5.5.1 remain debug-only. The changes since the verified application at `d7ae712` are documentation only. No additional build or phone test was run. The accepted native risk and the requirement for a fresh review before public distribution remain in effect.
 
-**Agreed branch sequence.** Finish 3B on `docs/map-release-decision`. The owner handles the push and PR merge into `main`. After the merge, create `feature/map-release` from up-to-date `main` for 3C. Begin with a read-only review of release integration.
+**Agreed branch sequence.** The owner authorized pushing `docs/map-release-decision` and merging it into `main` through a pull request. After the merge, create `feature/map-release` from up-to-date `main` for 3C. Begin with a read-only review of release integration.
 
 **Release validation (3C).** The owner should run the [strict verification commands](#verification-commands) after implementation. Extend the debug asset and dependency checks to release as appropriate. On a device, test first use and refusal, revocation after restart, both search modes, marker selection and recentring, loss of connectivity, retry and return to List. Check permissions, credits, logging, storage and actual APK size. No device action is needed for this documentation change. Version code policy, release signing workflow and publication remain pending (4). Public distribution requires explicit approval after the native review.
 
