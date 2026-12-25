@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -82,10 +83,18 @@ internal fun MapInformation(decision: MapDecision, onReset: () -> Unit) {
 
 @Composable
 internal fun MapPolicyLink() {
-    TextButton(onClick = externalLinkAction(R.string.map_policy_url)) {
-        Text(stringResource(R.string.map_policy), modifier = Modifier.weight(1f, fill = false))
-        Spacer(Modifier.width(6.dp))
-        Icon(painterResource(R.drawable.ic_about_external), contentDescription = null, modifier = Modifier.size(18.dp))
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        TextButton(onClick = externalLinkAction(R.string.map_policy_url)) {
+            Text(
+                stringResource(R.string.map_policy), modifier = Modifier.weight(1f, fill = false),
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.width(6.dp))
+            Icon(
+                painterResource(R.drawable.ic_about_external), contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }
 
