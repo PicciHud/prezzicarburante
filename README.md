@@ -10,6 +10,10 @@ Compare fuel prices across Italy using the Ministry of Enterprises and Made in I
 - Open **Mappa** to explore the current results. Map loading requires consent. OpenFreeMap and Cloudflare can infer the displayed area and zoom from requests.
 - Tap a station and choose **Dettagli** to replace the card with its details. Close once to return to the map. Find offline map licences under **Impostazioni → Informazioni → Attribuzioni della mappa → Licenze**.
 
+## First release plan
+
+The first planned release is `1.0.0` with application ID `com.dado.prezzicarburante`. A separate `.debug` ID is approved for side-by-side testing. Both builds still share the same ID until the [versioning plan](docs/NOTES.md#application-ids-and-versioning) is implemented.
+
 ## Run locally
 
 Use a full JDK 17, Android SDK Platform 37 and a device or emulator running Android 15 (API 35) or later. Set `ANDROID_HOME` to the SDK directory or put its absolute path in `sdk.dir` in the untracked root `local.properties`. Run from the repository root with Android Platform Tools on PATH.
