@@ -12,7 +12,9 @@
 
 **Phase 3B.1c, verification at `6aebc55`.** The owner reported successful builds and tests and confirmed correct behaviour on the phone. Local checks used the existing reports and APKs without rerunning Gradle or device tests. Debug lint reported zero errors and the same eight warnings as after cleanup. None concerned the licence index. The [APK comparison](DATA_SOURCES.md#offline-map-library-notices) verified all 14 debug map assets. The municipal check also passed for the boundaries, catalogue and notice, with MCB1 stored uncompressed.
 
-**Next step [DA CONFERMARE].** Review the [first-use disclosure](DATA_SOURCES.md#mapping) and direct privacy link (3B.2) only after owner approval.
+**Phase 3B.2a, debug privacy notice.** The owner approved option A and retention of [the existing consent key](DATA_SOURCES.md#map-notice-preference). The [first-use panel](SPEC.md#map) links to the policy whenever an acceptance choice is available. The expanded Settings row adds an offline retention summary and the same link. The map client, consent state machine and storage are unchanged. The Settings suite now checks the URL and the original key. Static resource and source checks only. Gradle and device checks are pending.
+
+**Next step [DA CONFERMARE].** Wait for owner approval for 3B.2b. Run the [verification commands](#verification-commands) and device suites. Check retention across an in-place update before revoking a remembered choice. With usable results, verify the policy link before acceptance, return without granting access, exit to List, session access, remembering and revocation. Check the expanded Settings text offline, collapsed controls and readability with large text.
 
 **Remaining proposals [DA CONFERMARE].** Verify network loss and recovery after the first render (3B.3). Reassess native fixes and seek a separate owner decision before release integration (3B.4). The recommendation is to wait for an upstream fix before public distribution. Accepting residual risk for release or maintaining a custom native build would each require an explicit decision.
 

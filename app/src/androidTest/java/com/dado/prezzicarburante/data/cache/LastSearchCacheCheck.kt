@@ -5,6 +5,7 @@ import android.app.Instrumentation
 import android.database.sqlite.SQLiteConstraintException
 import android.database.sqlite.SQLiteDatabase
 import android.os.Bundle
+import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.municipality.MunicipalityBoundaryReader
 import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import com.dado.prezzicarburante.data.nearby.NearbyAreaSelector
@@ -35,6 +36,8 @@ class LastSearchCacheCheck : Instrumentation() {
                         "Last search cache check passed."
                     }
                     "settings" -> {
+                        // Check the shared external destination without launching a browser.
+                        check(targetContext.getString(R.string.map_policy_url) == "https://openfreemap.org/privacy/")
                         SettingsRepositoryCheck.run(targetContext.cacheDir)
                         verifySettingsViewModel()
                         "Settings repository check passed.\nSettings ViewModel check passed."

@@ -34,7 +34,7 @@
     <string name="map_choice_saving">Aggiornamento…</string>
     <string name="map_choice_write_error">Scelta non salvata. Apri la scheda Mappa per riprovare.</string>
     <string name="map_guide">Come leggere la mappa</string>
-    <string name="map_notice">OpenFreeMap e la sua rete vedono il tuo indirizzo IP e possono dedurre zona e zoom. Con «Vicino a me» la zona può rivelare dove ti trovi. Le coordinate GPS restano sul dispositivo.</string>
+    <string name="map_notice">Quando apri o sposti la mappa, OpenFreeMap e Cloudflare vedono il tuo indirizzo IP e possono dedurre la zona visualizzata e il livello di zoom.\n\nCon «Vicino a me» la zona può rivelare dove ti trovi. Le tue coordinate GPS restano sul dispositivo.</string>
     <string name="map_guide_lowest">Prezzo più basso, anche a pari merito.</string>
     <string name="map_guide_scale">Dal verde all’arancione il prezzo aumenta.</string>
     <string name="map_guide_selected">Distributore selezionato. Logo se disponibile.</string>
@@ -48,7 +48,7 @@
     <string name="map_guide_station">Visualizza il distributore sulla mappa dell’app.</string>
     <string name="map_guide_directions">Apri un’app esterna con le coordinate dell’impianto.</string>
     <string name="map_guide_close">Chiudi la scheda con la X o trascina la maniglia in basso.</string>
-    <string name="map_decision">Se scegli «Apri e non mostrare più», la scelta verrà salvata sul dispositivo. Puoi cambiarla in Impostazioni.</string>
+    <string name="map_decision">Se scegli «Apri e non mostrare più», la scelta viene salvata sul dispositivo. Puoi revocarla in Impostazioni, nella sezione «Mappa online».</string>
     <string name="map_continue">Apri per questa sessione</string>
     <string name="map_remember">Apri e non mostrare più</string>
     <string name="map_read_error">Impossibile leggere la scelta salvata.</string>
@@ -64,6 +64,7 @@
     <string name="map_loading">Caricamento della mappa…</string>
     <string name="map_failed">Mappa non disponibile</string>
     <string name="map_failure_detail">Non è stato possibile caricare la mappa. Puoi riprovare o tornare alla lista. La ricerca salvata resta disponibile.</string>
+    <string name="map_log_retention">OpenFreeMap dichiara di non conservare indirizzi IP e URL nei registri ordinari di accesso. In caso di errore, questi dati possono essere conservati per 7 giorni. In caso di incidenti di sicurezza, gli indirizzi IP possono essere conservati fino a 30 giorni.</string>
     <string name="map_policy">Privacy di OpenFreeMap</string>
     <string name="map_notices">Licenze</string>
     <string name="map_notices_title">Licenze della mappa</string>

@@ -100,6 +100,7 @@ private fun MapNotice(
         loading = decision.busy,
     ) {
         if (decision.canAccept) {
+            MapPolicyLink()
             Text(
                 stringResource(R.string.map_decision), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
