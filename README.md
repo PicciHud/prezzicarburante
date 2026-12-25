@@ -1,3 +1,5 @@
+<img src="docs/assets/prezzi-carburante.svg" width="96" height="96" alt="">
+
 # Prezzi Carburante
 
 Compare fuel prices across Italy using the Ministry of Enterprises and Made in Italy (MIMIT) Osservaprezzi service. The Android app has an Italian interface, no accounts, ads or analytics.
