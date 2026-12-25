@@ -18,6 +18,14 @@ SHA256 = {
     "licenses/openfreemap-styles.txt": "d1754e5d291e4e8b9b0047ddba0a6ec75e1046ccd61a02c2cea3dac58f3fe355",
     "licenses/liberty.txt": "932694202d771c52089e87f13105e02f2b68341f584b0f3d8adc557c9d7cefa3",
     "licenses/dark.txt": "af3dc5ef93dcc803b22a2d016c82c4043114bd1f434affdb18104d09c1b17d4c",
+    "licenses/maplibre-android.txt": "db3cc41e2c79f394a1dddd890c55c263426175029a898d5167820498ddebf152",
+    "licenses/freetype-credit.txt": "ab8e52039a0170a0ffcb935c6908414a06dd988facf75446ba1474201c60c8a6",
+    "licenses/harfbuzz.txt": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+    "licenses/native-additional.txt": "d6b7bbe1774ca81805a318852f36ffdd64b1955b5f5ec89fbc2c6597aa48d5a6",
+    "licenses/gestures.txt": "e82169bcba4d61ddb2d838aa154d153517e227efb07a60668efbcc472b18773f",
+    "licenses/maplibre-java.txt": "dadad2362fe4add0a1cad6d134dd76e9a1b393ca26b5ab7d2404fc9ee8bd6ce1",
+    "licenses/android-components.txt": "3ef56f537fac0225b6746e0835eced5b9ca37b29720957fdb36f091d38dfee0d",
+    "licenses/apache-2.0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
 }
 
 

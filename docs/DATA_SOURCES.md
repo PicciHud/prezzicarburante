@@ -712,7 +712,24 @@ Reviewed on 13 December 2026. [OpenFreeMap](https://openfreemap.org/) makes its 
 
 The debug app disables the SDK attribution control and provides its own links. The [map](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapScreen.kt) keeps © OpenMapTiles and © OpenStreetMap in a surface at the upper right below the search summary, outside the price label and sheet areas. The [information section](../app/src/debug/java/com/dado/prezzicarburante/feature/map/MapInformation.kt) lists all three sources under “Attribuzioni della mappa”. The separate “Mappa online” row observes the [notice decision](#map-notice-preference) and offers revocation. Expanding either row does not start a map session. The links use fixed HTTPS targets on explicit taps. The “Licenze” button in that same Settings entry opens the bundled style notices offline.
 
-The [offline notice formatter](../app/src/debug/java/com/dado/prezzicarburante/data/map/MapNotices.kt) handles only the plain text and Markdown constructs present in the four packaged files. It resolves local reference definitions and retains the attribution lines. The [dialog](../app/src/debug/java/com/dado/prezzicarburante/feature/map/StyleNotices.kt) renders native Compose text without a web view or network fetch. The historical HTTP address in the Liberty wording stays plain text. Review formatting and run `:app:checkMapResourcePolicy` and `python3 tools/check_map_assets.py` when these files change.
+The [offline notice formatter](../app/src/debug/java/com/dado/prezzicarburante/data/map/MapNotices.kt) handles only the plain text and Markdown constructs present in the four original notices. It resolves local reference definitions and retains the attribution lines. The [dialog](../app/src/debug/java/com/dado/prezzicarburante/feature/map/StyleNotices.kt) renders native Compose text without a web view or network fetch. The historical HTTP address in the Liberty wording stays plain text. Review formatting and run `:app:checkMapResourcePolicy` and `python3 tools/check_map_assets.py` when these files change.
+
+#### Offline map library notices
+
+Phase 3B.1a adds eight UTF-8 files to the [debug licence directory](../app/src/debug/assets/map/licenses/). The [asset checker](../tools/check_map_assets.py) pins each final SHA-256 and checks the exact set on disk and optionally in the APK. The four original notices remain the only ones registered in the dialog. The additional files are distribution notices, not an inventory of code reachable on Android. Upstream lists include other platforms and historical dependency versions.
+
+| Asset | Source and handling |
+| --- | --- |
+| `maplibre-android.txt` | Unchanged [Android 13.8.0 licence](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/platform/android/LICENSE.md). The first 28 sections of the [core list](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/LICENSES.core.md) appear together in this document. The last section covers HarfBuzz separately. |
+| `harfbuzz.txt` | Unchanged [HarfBuzz 8.2.0 COPYING](https://github.com/harfbuzz/harfbuzz/blob/c1eb66d4159fec311334aee5c0a59384491d3989/COPYING), also found in the core list. |
+| `freetype-credit.txt` | Credit using the year in the [2.13.3 README](https://github.com/freetype/freetype/blob/42608f77f20749dd6ddc9e0536788eaad70ea4b5/README), followed by the original [FTL](https://github.com/freetype/freetype/blob/42608f77f20749dd6ddc9e0536788eaad70ea4b5/docs/FTL.TXT). The Android copy uses different FreeType URLs and retains the year placeholder. |
+| `native-additional.txt` | Headings and pinned source URLs followed by the notices for Native Base, PMTiles, unordered_dense and jni.hpp. For [MapLibre Tile Specification](https://github.com/maplibre/maplibre-tile-spec/blob/751ebb1837e4fd03c9074b91fce24727013c1868/cpp/CMakeLists.txt), retain the 2024 copyright and refer to the shared Apache text. Its [LICENSE-APACHE](https://github.com/maplibre/maplibre-tile-spec/blob/751ebb1837e4fd03c9074b91fce24727013c1868/LICENSE-APACHE) differs from that text only in whitespace and the filled copyright template. |
+| `gestures.txt` | Unchanged [Android Gestures 0.0.4 licence](https://github.com/maplibre/maplibre-gestures-android/blob/0.0.4/LICENSE.md), including the notices for derived code. |
+| `maplibre-java.txt` | Project explanation, links to both 6.0.1 POMs and the original [MIT notice](https://github.com/maplibre/maplibre-java/blob/6.0.1/LICENSE). The POMs identify Apache 2.0. Retain both texts without assuming dual licensing. |
+| `apache-2.0.txt` | Unchanged [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) shared by the listed components. |
+| `android-components.txt` | Selected Android dependencies from the existing debug lint model, plus the [OkHttp notice](https://github.com/square/okhttp/blob/parent-5.5.1/okhttp/src/jvmTest/resources/okhttp3/internal/publicsuffix/NOTICE) and [MPL 2.0](https://www.mozilla.org/media/MPL/2.0/index.815ca599c9df.txt) for the Public Suffix List. Trailing whitespace was removed. |
+
+The existing debug APK and OkHttp Android 5.5.1 AAR contained the same [compiled suffix list](https://github.com/square/okhttp/blob/parent-5.5.1/okhttp/src/androidMain/assets/PublicSuffixDatabase.list) as the upstream tag (SHA-256 `c75ab827afd7ffff59a51b14729c25dbfc3b45237eb40ccf02bec7b7d44304a4`). This comparison does not identify the original list revision. Before distribution, verify corresponding source availability under [MPL 2.0 section 3.2](https://www.mozilla.org/en-US/MPL/2.0/), reconcile the Java metadata with the source headers and check notices against the actual release dependency graph and packaged files.
 
 ### Current station directions
 
@@ -758,7 +775,7 @@ The default Vulkan AAR requires Vulkan 1.0 and measured 18,755,312 bytes. The [O
 | Group | Artifacts | Version | Licence |
 | --- | --- | --- | --- |
 | org.maplibre.gl | android-sdk-opengl | 13.8.0 | BSD-2-Clause |
-| org.maplibre.gl | android-sdk-geojson, android-sdk-turf | 6.0.1 | Apache-2.0 |
+| org.maplibre.gl | android-sdk-geojson, android-sdk-turf | 6.0.1 | [Apache-2.0 in POMs, MIT in source tag](#offline-map-library-notices) |
 | org.maplibre.gl | maplibre-android-gestures | 0.0.4 | BSD-2-Clause |
 | com.google.code.gson | gson | 2.10.1 | Apache-2.0 |
 | com.squareup.okhttp3 | okhttp | 4.12.0 via MapLibre in step 2A, [5.5.1 resolved in step 2C.1](#debug-okhttp-dependency) | Apache-2.0 |
@@ -775,7 +792,7 @@ The reviewed licences allow GPLv3 distribution with their notices retained. Chec
 
 **Exposure in debug.** Both local style digests matched. The active Liberty style specifies PBF glyph ranges and declares no external font faces. The [native glyph manager](https://github.com/maplibre/maplibre-native/blob/android-v13.8.0/src/mln/text/glyph_manager.cpp) handles glyph ranges and complete font faces separately. The restricted HTTPS client only allows reviewed OpenFreeMap paths, including specific Noto Sans PBF ranges. It rejects full font downloads and redirects. These implemented controls reduce exposure. Structural response checks cannot establish that vulnerable native code is unreachable.
 
-**Licence gap.** The four offline notices cover map data and styles. Inspection found no complete native notice set in the app assets, the OpenGL AAR or its classes archive. Reconcile the Android and core notices linked above, including the HarfBuzz permission notice and FreeType acknowledgement, before distribution.
+**Licence gap at `7d8d5c4`.** The four original offline notices cover map data and styles. Inspection found no complete native notice set in the app assets, the OpenGL AAR or its classes archive. Reconcile the Android and core notices linked above, including the HarfBuzz permission notice and FreeType acknowledgement, before distribution.
 
 Before distributing any build containing MapLibre publicly, check the latest stable SDK, identify the native revisions in the selected build, rerun advisory checks for both Maven and native components, and reassess reachability and available fixes. Record the evidence, remaining risks, results of network and storage tests, licence notices and provider terms. Keep distribution blocked until the owner reviews the findings and explicitly approves the decision. Debug approval does not carry over to release.
 
