@@ -78,7 +78,10 @@ internal fun MapScreen(
         } else {
             val visit = remember(session) { MapVisitState() }
             DisposableEffect(visit) {
-                onDispose { visit.clear() }
+                onDispose {
+                    visit.clear()
+                    onSelection(null)
+                }
             }
             key(attempt, area, visit) {
                 MapPanel(
@@ -250,9 +253,6 @@ private fun ColumnScope.MapPanel(
         if (data != null && top > 0 && bottom > 0) {
             key(data) {
                 val insets = MapInsets(top, bottom)
-                DisposableEffect(results) {
-                    onDispose { onSelection(null) }
-                }
                 AndroidView(
                     factory = { context ->
                         preview.mount(context, data, entry?.point, insets)
@@ -260,18 +260,28 @@ private fun ColumnScope.MapPanel(
                     update = {
                         preview.updatePrices(data, markers, results.fuel, results.reference, insets) { indices ->
                             picked = indices
-                            onSelection(results.listSelection(markers, indices))
+                            val selection = results.listSelection(markers, indices)
+                            visit.select(selection?.stationId)
+                            onSelection(selection)
                         }
                     },
                     modifier = Modifier.fillMaxSize().onGloballyPositioned { preview.panels.map = it },
                     onReset = null,
                     onRelease = { if (preview.content === data) preview.close() },
                 )
-                if (!preview.loading && focusPending && entryStationId != null) {
-                    LaunchedEffect(data, markers, entryStationId) {
-                        onTargetHandled()
-                        requestedIndex?.let { index ->
-                            preview.selectFromList(data, markers, index)
+                if (!preview.loading) {
+                    LaunchedEffect(data, markers) {
+                        if (focusPending && entryStationId != null) {
+                            onTargetHandled()
+                            requestedIndex?.let { preview.selectFromList(data, markers, it) }
+                        } else if (visit.selectedStationId != null) {
+                            val index = visit.restoredIndex(results, markers)
+                            if (index != null) {
+                                preview.restoreStation(data, markers, index)
+                            } else {
+                                visit.select(null)
+                                onSelection(null)
+                            }
                         }
                     }
                 }

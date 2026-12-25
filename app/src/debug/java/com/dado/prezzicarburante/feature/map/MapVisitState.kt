@@ -12,12 +12,24 @@ internal class MapVisitState {
         val zoom: Double,
         val bearing: Double,
         val tilt: Double,
+        val paddedForStation: Boolean = false,
     )
 
     var fit: Fit? = null
         private set
     var camera: Camera? = null
         private set
+
+    // A chooser has no unique station. Never retain indices from a retired overlay.
+    var selectedStationId: Long? = null
+        private set
+
+    fun select(stationId: Long?) {
+        selectedStationId = stationId
+    }
+
+    fun restoredIndex(results: MapSearchResults, markers: List<MapPriceMarker>): Int? =
+        selectedStationId?.let { results.markerIndexFor(markers, it) }
 
     fun initialFit(centre: StationCoordinates, zoom: Double): Fit =
         fit ?: Fit(centre, initialMapZoom(zoom)).also { fit = it }
@@ -40,6 +52,7 @@ internal class MapVisitState {
     }
 
     fun clear() {
+        selectedStationId = null
         camera = null
         fit = null
     }

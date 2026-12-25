@@ -120,7 +120,10 @@ internal class MapPreview(
             visit.capture(loading) {
                 val camera = prices?.cameraPosition() ?: savedCamera ?: return@capture null
                 val target = camera.target ?: return@capture null
-                MapVisitState.Camera(target.latitude, target.longitude, camera.zoom, camera.bearing, camera.tilt)
+                MapVisitState.Camera(
+                    target.latitude, target.longitude, camera.zoom, camera.bearing, camera.tilt,
+                    paddedForStation = prices?.padded == true,
+                )
             }
         } finally {
             close()
@@ -141,6 +144,11 @@ internal class MapPreview(
         val overlay = prices ?: return
         overlay.updateInsets(insets)
         overlay.submit(items, fuel, reference, onPick)
+    }
+
+    fun restoreStation(data: Content, items: List<MapPriceMarker>, index: Int) {
+        if (content !== data || loading) return
+        prices?.restoreStation(items, index, visit.camera?.paddedForStation == true)
     }
 
     fun selectFromList(data: Content, items: List<MapPriceMarker>, index: Int) {

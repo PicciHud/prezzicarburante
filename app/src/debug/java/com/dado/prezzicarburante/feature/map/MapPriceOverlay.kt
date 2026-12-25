@@ -74,7 +74,8 @@ internal class MapPriceOverlay(
     }
     private var initialZoom = INITIAL_ZOOM_LIMIT
     private var sheetHeight = 0
-    private var padded = false
+    var padded = false
+        private set
     private var frameReady = false
     private var onPick: ((List<Int>) -> Unit)? = null
 
@@ -129,6 +130,12 @@ internal class MapPriceOverlay(
         if (!selection.tap(tap.x, tap.y, 24 * dp, covered)) return false
         publishSelection()
         return true
+    }
+
+    fun restoreStation(items: List<MapPriceMarker>, index: Int, useSheetPadding: Boolean) {
+        if (markers !== items || !selection.restore(index)) return
+        publishSelection()
+        padded = useSheetPadding
     }
 
     fun selectFromList(items: List<MapPriceMarker>, index: Int) {
