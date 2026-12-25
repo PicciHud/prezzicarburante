@@ -2,13 +2,10 @@
 
 ## Current work and next steps
 
-- **Current state.** Both variants share the consent-gated online map. On the UI fix branch the owner reports a successful build without Kotlin warnings, passing Settings and Room suites and successful debug device checks for single-sheet station details and stable licence navigation. Offline basemap trials are closed.
-- **Verification.** Debug and release packaging models agree on all 106 components, including the 13 listed in the Android map notice. Both APKs match the map asset checksums and declare the same permissions, including network state and excluding Wi-Fi state.
-- **Debug privacy.** The owner’s [device checks](#device-checks) detected no map directory or database before first use. After use, the private database contained no rows in `tiles`, `resources` or `regions`. Neither log sample contained the selected map markers.
-- **Release testing.** The owner’s earlier A–H checks passed before the UI fixes. The installed test APK was not independently matched to the local release. Verify both fixes on the exact signed candidate before distribution. Keep test APKs private.
-- **Map review.** The [provider disclosures](DATA_SOURCES.md#map-notice-preference) and [attribution](DATA_SOURCES.md#map-notices) match the reviewed online use. The local unsigned APK contains both styles and all twelve map documents with their expected checksums.
-- **Next step.** The owner can push `fix/map-sheets-and-licenses` and merge it into `main` through a pull request.
-- **Pending decisions.** Agree on the `versionCode` formula before first publication. Public distribution with MapLibre requires a fresh security review and explicit owner approval under the [release gates](#release-gates).
+- **Current state.** The consent-gated map and UI fixes are merged into `main`. The owner reports a successful build without Kotlin warnings, passing Settings and Room suites and successful debug checks for station details and licence navigation.
+- **Verified scope.** Both local APKs matched the 14 map asset checksums. On a clean debug installation the owner observed no map database before first use and empty tile, resource and region tables after use. Neither filtered sample showed the selected map markers.
+- **[DA CONFERMARE] Release testing.** The earlier device checks predate the UI fixes. The installed test APK was not independently matched to the local release. The exact signed candidate still needs [device verification](#signed-candidate-checks).
+- **[DA CONFERMARE] Proposed next step.** Agree on the increasing `versionCode` formula and the first version before preparing a candidate. Use the [verification commands](#verification) and [release gates](#release-gates). Signing changes and publication require separate owner approval.
 
 ## Build configuration
 
@@ -63,7 +60,7 @@ Only for an intentional live request, run `./gradlew --dependency-verification s
 
 ## Device checks
 
-Update in place and run the offline device suites. Keep the installation and its data.
+Run the offline suites on debug only. Update an existing debug installation with the same signing key to keep its data.
 
 ```sh
 adb install -r -t app/build/outputs/apk/debug/app-debug.apk &&
@@ -86,6 +83,22 @@ Manually verify the [interface](SPEC.md) on the target device.
 5. Test rejection, session access, remembered consent and revocation. Check credits and offline notices. Use a public area suitable for disclosure. Test both entry paths, dense markers, scrolling, live resizing, gestures and recentring.
 6. Interrupt connectivity, pan to unloaded tiles and reconnect without panning again. Check automatic recovery, manual reload and background restoration with an open detail. Verify no automatic detail request.
 7. For an authorized privacy check on a clean debug installation, use `python3 -B tools/check_map_device.py before` before first map use and `python3 -B tools/check_map_device.py after` after use. These inspect storage and filter a log sample on-device. Share only fixed summaries. Stop on conflicts. An unavailable row check cannot establish an empty cache.
+
+### Signed candidate checks
+
+The owner should use a separate test environment when the installed app has a different signature. Set `APK` to the exact signed candidate and `BT` to the Android SDK Build Tools directory. Run from the repository root with one test device connected.
+
+```sh
+"${BT:?}/apksigner" verify --verbose --print-certs "${APK:?}" &&
+"${BT:?}/zipalign" -c -P 16 4 "$APK" &&
+python3 -B tools/check_map_assets.py --apk "$APK" &&
+python3 -B tools/check_municipality_boundaries.py --apk "$APK"
+```
+
+Compare the signer certificate fingerprint locally with the expected fingerprint. Stop on a mismatch. After a match, install the same file with `adb install -r "${APK:?}"`. Repeat manual checks 1–6 above, including the following cases.
+
+- Open **Dettagli** from a marker. Verify that only one sheet is visible. Repeat after returning from the background. Closing once must return directly to the map.
+- Open short and long documents under **Attribuzioni della mappa → Licenze**. Check for flicker and confirm **Indice** restores the previous scroll position.
 
 ## Release gates
 

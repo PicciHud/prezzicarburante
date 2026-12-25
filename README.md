@@ -7,7 +7,8 @@ Compare fuel prices across Italy using the Ministry of Enterprises and Made in I
 - Choose **Comune** to search within an ISTAT municipal boundary without location permission.
 - Choose **Vicino a me** to search across municipal borders. The phone calculates distances locally. MIMIT receives area identifiers and fuel filters that can reveal the vicinity.
 - Compare matching offers, open station details and request directions. The last complete search is available offline. Starting the app does not refresh prices.
-- The app includes an online map. After consent, OpenFreeMap and Cloudflare can infer the displayed area and zoom from requests.
+- Open **Mappa** to explore the current results. Map loading requires consent. OpenFreeMap and Cloudflare can infer the displayed area and zoom from requests.
+- Tap a station and choose **Dettagli** to replace the card with its details. Close once to return to the map. Find offline map licences under **Impostazioni → Informazioni → Attribuzioni della mappa → Licenze**.
 
 ## Run locally
 
