@@ -121,8 +121,11 @@ object MapSessionCheck {
         // Release each grace period explicitly without relying on wall-clock timing.
         val timers = Channel<CompletableDeferred<Unit>>(Channel.UNLIMITED)
         val events = Channel<MapNetworkWarning?>(Channel.UNLIMITED)
+        val overrides = mutableListOf<Boolean?>()
+        val network = MapNetworkOverride { overrides.add(it) }
         val state = MapConnectivity<Int>(
             this,
+            onNetworkChange = network::update,
             waitForHandover = {
                 val timer = CompletableDeferred<Unit>()
                 timers.send(timer)
@@ -131,6 +134,7 @@ object MapSessionCheck {
             show = { events.trySend(it).getOrThrow() },
         )
         state.initiallyOffline()
+        check(overrides == listOf(false))
         val initial = timers.receive()
         check(events.tryReceive().isFailure)
         initial.complete(Unit)
@@ -141,7 +145,10 @@ object MapSessionCheck {
         state.capabilities(1, internet = true, validated = false)
         timers.receive().complete(Unit)
         check(events.receive() == MapNetworkWarning.Unvalidated)
+        check(overrides == listOf(false))
         state.capabilities(1, internet = true, validated = true)
+        state.capabilities(1, internet = true, validated = true)
+        check(overrides == listOf(false, null))
         check(events.receive() == null)
 
         // A brief outage and a late loss from the old network must not show a warning.
@@ -155,10 +162,14 @@ object MapSessionCheck {
         state.capabilities(1, internet = false, validated = false)
         yield()
         check(events.tryReceive().isFailure && timers.tryReceive().isFailure)
+        check(overrides == listOf(false, null, false, null))
+        overrides.clear()
         state.capabilities(2, internet = false, validated = true)
         timers.receive().complete(Unit)
         check(events.receive() == MapNetworkWarning.Unvalidated)
 
+        // Unvalidated Internet by itself does not force the SDK offline.
+        check(overrides.isEmpty())
         state.lost(2)
         timers.receive().complete(Unit)
         check(events.receive() == MapNetworkWarning.Offline)
@@ -168,12 +179,31 @@ object MapSessionCheck {
         state.lost(3)
         val closing = timers.receive()
         state.close()
+        // The request owner restores automatic detection after blocking HTTP.
+        check(overrides == listOf(false, null, false))
+        network.restore()
+        network.restore()
         closing.complete(Unit)
         state.available(4)
         state.capabilities(4, internet = true, validated = true)
         state.initiallyOffline()
         yield()
         check(events.tryReceive().isFailure && timers.tryReceive().isFailure)
+        check(overrides == listOf(false, null, false, null))
+
+        // If the SDK throws during validation, teardown can still restore it.
+        overrides.clear()
+        val failing = MapNetworkOverride {
+            overrides.add(it)
+            if (overrides.size == 2) throw IllegalStateException()
+        }
+        failing.update(MapNetworkWarning.Offline)
+        failing.update(MapNetworkWarning.Unvalidated)
+        failing.update(MapNetworkWarning.Offline)
+        failing.update(null)
+        failing.restore()
+        failing.restore()
+        check(overrides == listOf(false, null, null))
     }
 
     private fun checkTileRecovery() {

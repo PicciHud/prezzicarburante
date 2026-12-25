@@ -22,10 +22,12 @@ private val privacyGuard = MapPrivacyGuard()
 internal object MapRequests {
     private val denied = Call.Factory { throw IOException("Map rendering is disabled") }
     private var active: MapRenderCalls? = null
+    private val network = MapNetworkOverride { MapLibre.setConnected(it) }
 
     fun requireIdle() {
         check(active == null)
         HttpRequestUtil.setOkHttpClient(denied)
+        network.restore()
     }
 
     fun install(calls: MapRenderCalls) {
@@ -34,10 +36,16 @@ internal object MapRequests {
         active = calls
     }
 
+    fun networkChanged(calls: MapRenderCalls, state: MapNetworkWarning?) {
+        if (active === calls) network.update(state)
+    }
+
     fun release(calls: MapRenderCalls) {
         if (active === calls) {
             HttpRequestUtil.setOkHttpClient(denied)
             active = null
+            // Restoring automatic connectivity may wake native requests. Block HTTP first.
+            network.restore()
         }
         calls.close()
     }

@@ -13,10 +13,43 @@ import kotlinx.coroutines.launch
 
 internal enum class MapNetworkWarning { Offline, Unvalidated }
 
+// Only an actual loss starts an override. A replacement network can be
+// available for some time before Android validates Internet access.
+internal class MapNetworkOverride(private val setConnected: (Boolean?) -> Unit) {
+    private var restorePending = false
+
+    fun update(state: MapNetworkWarning?) {
+        when (state) {
+            MapNetworkWarning.Offline -> if (!restorePending) {
+                restorePending = true
+                applyState(false)
+            }
+            MapNetworkWarning.Unvalidated -> Unit
+            null -> restore()
+        }
+    }
+
+    fun restore() {
+        if (restorePending) applyState(null)
+    }
+
+    private fun applyState(value: Boolean?) {
+        try {
+            setConnected(value)
+            if (value == null) restorePending = false
+        } catch (_: RuntimeException) {
+            // Keep warning delivery and session teardown available on SDK failure.
+        } catch (_: LinkageError) {
+            // The native connectivity listener may be unavailable.
+        }
+    }
+}
+
 // All events and the delay run on the preview's main thread. A replacement default
 // network can arrive before the previous network's final callback.
 internal class MapConnectivity<N : Any>(
     private val scope: CoroutineScope,
+    private val onNetworkChange: (MapNetworkWarning?) -> Unit,
     private val waitForHandover: suspend () -> Unit = { delay(1_500) },
     private val show: (MapNetworkWarning?) -> Unit,
 ) {
@@ -48,6 +81,7 @@ internal class MapConnectivity<N : Any>(
     private fun update(next: MapNetworkWarning?) {
         if (closed || next == warning) return
         warning = next
+        onNetworkChange(next)
         pending?.cancel()
         if (next == null) {
             show(null)
@@ -69,10 +103,11 @@ internal class MapConnectivity<N : Any>(
 internal fun monitorMapConnectivity(
     app: Context,
     scope: CoroutineScope,
+    onNetworkChange: (MapNetworkWarning?) -> Unit,
     show: (MapNetworkWarning?) -> Unit,
 ): AutoCloseable? {
     val manager = app.getSystemService(ConnectivityManager::class.java) ?: return null
-    val state = MapConnectivity<Network>(scope, show = show)
+    val state = MapConnectivity<Network>(scope, onNetworkChange, show = show)
     val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) = state.available(network)
 

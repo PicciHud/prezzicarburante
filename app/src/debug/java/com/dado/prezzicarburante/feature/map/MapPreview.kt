@@ -82,7 +82,6 @@ internal class MapPreview(
                 }
                 val session = openMapSession(app, style, accepted)
                 val json = withContext(Dispatchers.Default) { renderMapStyle(document, session.source) }
-                connectivity = monitorMapConnectivity(app, scope) { networkWarning = it }
                 content = Content(session, json)
                 deadline = scope.launch {
                     delay(30_000)
@@ -180,6 +179,11 @@ internal class MapPreview(
             }
             calls = requests
             MapRequests.install(requests)
+            connectivity = monitorMapConnectivity(
+                app, scope,
+                onNetworkChange = { MapRequests.networkChanged(requests, it) },
+                show = { networkWarning = it },
+            )
             val map = MapView(context, options)
             map.isSaveFromParentEnabled = false
             view = map
