@@ -63,9 +63,9 @@ dependencies {
     implementation(libs.serialization.json)
     implementation(libs.ktor.client.android)
     implementation(libs.compose.material3)
-    debugImplementation(libs.maplibre.opengl)
-    // MapLibre requests OkHttp 4.12.0 at runtime. Use the patched Android client on both debug classpaths.
-    debugImplementation(libs.okhttp)
+    implementation(libs.maplibre.opengl)
+    // MapLibre requests OkHttp 4.12.0 at runtime. Use the patched Android client on both variants.
+    implementation(libs.okhttp)
 }
 
 // The standalone checks have their own JavaExec entry points.
@@ -102,7 +102,7 @@ tasks.register<JavaExec>("checkMapSession") {
     dependsOn("compileDebugUnitTestKotlin")
     classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
     mainClass.set("com.dado.prezzicarburante.data.map.MapSessionCheck")
-    val styles = layout.projectDirectory.dir("src/debug/assets/map")
+    val styles = layout.projectDirectory.dir("src/main/assets/map")
     inputs.files(styles.file("liberty.json"), styles.file("dark.json"))
     args(styles.asFile.absolutePath)
 }
@@ -118,7 +118,7 @@ tasks.register<JavaExec>("checkMapPrivacy") {
 
 tasks.register<JavaExec>("checkMapHttpClient") {
     group = "verification"
-    description = "Exercise the debug map HTTP checks with in-memory requests and responses."
+    description = "Exercise the map HTTP checks with in-memory requests and responses."
     dependsOn("compileDebugUnitTestKotlin")
     classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
     mainClass.set("com.dado.prezzicarburante.data.map.MapHttpClientCheck")
@@ -126,11 +126,11 @@ tasks.register<JavaExec>("checkMapHttpClient") {
 
 tasks.register<JavaExec>("checkMapResourcePolicy") {
     group = "verification"
-    description = "Check debug map resource rules and bundled notice formatting without network access."
+    description = "Check map resource rules and bundled notice formatting without network access."
     dependsOn("compileDebugUnitTestKotlin")
     classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
     mainClass.set("com.dado.prezzicarburante.data.map.MapResourcePolicyCheckKt")
-    val styles = layout.projectDirectory.dir("src/debug/assets/map")
+    val styles = layout.projectDirectory.dir("src/main/assets/map")
     inputs.files(styles.file("liberty.json"), styles.file("dark.json"))
     inputs.files(styles.file("NOTICE.txt"), styles.dir("licenses"))
     args(styles.asFile.absolutePath)
