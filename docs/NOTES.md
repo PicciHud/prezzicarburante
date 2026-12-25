@@ -5,17 +5,34 @@
 - **Current state.** The consent-gated map and UI fixes are merged into `main`. The owner reports a successful build without Kotlin warnings, passing Settings and Room suites and successful debug checks for station details and licence navigation.
 - **Verified scope.** Both local APKs matched the 14 map asset checksums. On a clean debug installation the owner observed no map database before first use and empty tile, resource and region tables after use. Neither filtered sample showed the selected map markers.
 - **[DA CONFERMARE] Release testing.** The earlier device checks predate the UI fixes. The installed test APK was not independently matched to the local release. The exact signed candidate still needs [device verification](#signed-candidate-checks).
-- **[DA CONFERMARE] Proposed next step.** Agree on the increasing `versionCode` formula and the first version before preparing a candidate. Use the [verification commands](#verification) and [release gates](#release-gates). Signing changes and publication require separate owner approval.
+- **Approved, pending implementation.** The owner approved the [application IDs and versioning](#application-ids-and-versioning) for the first release. Gradle still uses one application ID and sets no explicit app version.
+- **Next step.** After the documentation merge, await owner approval to implement the variant settings and update the device checks together. Run the [verification commands](#verification) and [device checks](#device-checks). Signing changes and publication require separate approval.
 
 ## Build configuration
 
 Follow the [SDK setup](../README.md#run-locally). Run shell commands from the repository root.
 
-- [Settings](../settings.gradle.kts) include only `:app`. The [application](../app/build.gradle.kts) uses namespace and application ID `com.dado.prezzicarburante`, minimum API 35, compile and target API 37 and Java 17.
+- [Settings](../settings.gradle.kts) include only `:app`. The [application](../app/build.gradle.kts) uses namespace and base application ID `com.dado.prezzicarburante`, minimum API 35, compile and target API 37 and Java 17.
 - Use the [Gradle 9.8.1 wrapper](../gradle/wrapper/gradle-wrapper.properties) with its distribution checksum, [daemon JDK 17](../gradle/gradle-daemon-jvm.properties) and [2 GiB heap](../gradle.properties). If discovery fails, verify that the local JDK includes `bin/javac`.
 - Keep AGP 9.5.3 and Compose BOM 2026.09.00. Defer wrapper, BOM and compile SDK upgrades. Check the [version catalog](../gradle/libs.versions.toml) and [verification metadata](../gradle/verification-metadata.xml) together. Investigate checksum mismatches against trusted upstream artifacts before changing pins.
 - Preserve the Lifecycle runtime constraint for lint compatibility. The KSP-only Guava constraint addresses CVE-2026-102554. Reassess when Room requests 33.7.2-jre or later. Review map OkHttp separately from Ktor.
-- Build the optimized unsigned APK with `./gradlew --dependency-verification strict :app:assembleRelease`. R8 optimization applies only to release. Check `app/build/outputs/apk/release/app-release-unsigned.apk`. Both variants share the application ID. Use a separate test environment for differently signed builds to preserve installed data.
+- Build the optimized unsigned APK with `./gradlew --dependency-verification strict :app:assembleRelease`. R8 optimization applies only to release. Check `app/build/outputs/apk/release/app-release-unsigned.apk`. Both variants currently share the application ID. Use a separate test environment for differently signed builds to preserve installed data.
+
+## Application IDs and versioning
+
+The following values are the approved targets for the first release. Keep the namespace and Kotlin packages at `com.dado.prezzicarburante` for both variants.
+
+| Variant | Application ID | Version name | Version code |
+| --- | --- | --- | --- |
+| Release | `com.dado.prezzicarburante` | `1.0.0` | `1000000` |
+| Debug | `com.dado.prezzicarburante.debug` | `1.0.0-debug` | `1000000` |
+
+- Define major, minor and patch once. Derive `versionName` as `X.Y.Z` and calculate `versionCode = X * 1_000_000 + Y * 1_000 + Z` automatically. Keep minor and patch in 0–999. Check the result using wide integer arithmetic before converting to a positive Android integer. Each published release must exceed the previous code.
+- For example, `1.0.1` yields `1000001`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The first pair is `v1.0.0` and `PrezziCarburante-1.0.0.apk`.
+- Apply `applicationIdSuffix` of `.debug` and `versionNameSuffix` of `-debug` only to debug. The new debug installation will have independent data, permissions and map consent. An existing debug installation with the original ID will retain that ID and may block installation of a differently signed release.
+- Update the [instrumentation target](../app/src/androidTest/AndroidManifest.xml) and [device helper](../tools/check_map_device.py) together. Resolve the debug app and test APK IDs separately from the unchanged runner class name. Check the process filter and storage target. Preserve Room schema paths.
+- Verify both APK manifests and the version shown in **Impostazioni → Informazioni**. Test side-by-side installation, independent settings and debug instrumentation with both variants present.
+- **[DA CONFERMARE]** A distinct launcher label, `Prezzi Carburante Debug`, remains a proposal.
 
 ## Verification
 
@@ -60,7 +77,7 @@ Only for an intentional live request, run `./gradlew --dependency-verification s
 
 ## Device checks
 
-Run the offline suites on debug only. Update an existing debug installation with the same signing key to keep its data.
+Run the offline suites on debug only. Update an existing debug installation with the same application ID and signing key to keep its data.
 
 ```sh
 adb install -r -t app/build/outputs/apk/debug/app-debug.apk &&
@@ -102,9 +119,9 @@ Compare the signer certificate fingerprint locally with the expected fingerprint
 
 ## Release gates
 
-No GitHub Actions workflow, release signing configuration or explicit app version is tracked. The commands above produce local builds only.
+No GitHub Actions workflow or release signing configuration is tracked. The commands above produce local builds only.
 
-- Use `versionName` X.Y.Z, tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. Agree the increasing `versionCode` formula before first publication and keep it stable for Android and Obtainium updates.
+- Check the APK, tag and asset against the [approved versioning rules](#application-ids-and-versioning) before publication. Keep the release ID stable for Android and Obtainium updates.
 - Verify that `./gradlew --dependency-verification strict :app:dependencies --configuration releaseRuntimeClasspath` resolves MapLibre OpenGL 13.8.1 and OkHttp Android 5.5.1. Compare resolved components with the map notices. Check both APK manifests for `ACCESS_NETWORK_STATE` and the absence of `ACCESS_WIFI_STATE`.
 - Before any public distribution containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), verify provider terms, privacy, notices, network and storage behaviour, test the signed optimized build and obtain explicit owner approval.
 - Protect main and release tags with repository rules. Require pull requests for main and disable force pushes. Verify enforcement on GitHub separately.

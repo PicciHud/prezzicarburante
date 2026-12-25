@@ -15,7 +15,7 @@ Read [Current work and next steps](docs/NOTES.md#current-work-and-next-steps) fi
 
 | Location | Responsibility |
 | --- | --- |
-| [app](app/build.gradle.kts) | Only module. Check namespace, SDK levels, optimization, variants and verification tasks here. |
+| [app](app/build.gradle.kts) | Only module. Follow the [approved application IDs and versioning](docs/NOTES.md#application-ids-and-versioning). Keep the Kotlin namespace stable when changing the debug ID. Check SDK levels, optimization, variants and verification tasks here. |
 | [Main sources](app/src/main/java/com/dado/prezzicarburante/) | MainActivity wires dependencies and permissions. AppNavigation controls navigation. Feature screens and ViewModels consume data from repositories and search services. |
 | [Online map](app/src/main/java/com/dado/prezzicarburante/feature/map/) | Both variants require consent before map initialization. Obtain [release approval](docs/NOTES.md#release-gates) before distribution. |
 | [Resources](app/src/main/res/) and [assets](app/src/main/assets/) | Italian UI, icons, offline data and notices. Preserve the approved [artwork](docs/assets/prezzi-carburante.svg). |
