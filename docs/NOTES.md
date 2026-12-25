@@ -62,7 +62,9 @@ The [artifact review](DATA_SOURCES.md#debug-map-dependency) confirmed OpenGL 13.
 
 Local checks used the existing debug lint XML and APK without rerunning Gradle or device tests. Lint showed zero errors and eight known warnings. No separate full release lint report was available. All 14 map assets matched the reviewed SHA-256 values in source and APK. The municipal boundary, catalogue and notice checks also passed.
 
-**Next steps.** Wait for approval before any corrections and closure (3B.4c.1d). The final dependency review and 3B closure (3B.4d) follow separately. The available release lint model predates the SDK update. Confirm the current release runtime graph during that review.
+**Phase 3B.4c.1d, background restoration closed.** The owner approved closure based on the verification recorded in `1890132`. No issue requiring a correction was reported. The debug map retains the camera, selected station, card and open detail in RAM for the same visit. The native session still closes on stop. This documentation update involved no code changes or additional test runs.
+
+**Next steps.** Wait for approval before the final dependency review and 3B closure (3B.4d). The available release lint model predates the SDK update. Confirm the current release runtime graph during that review.
 
 **Agreed branch sequence.** Finish 3B on `docs/map-release-decision`. The owner handles the push and PR merge into `main`. After the merge, create `feature/map-release` from up-to-date `main` for 3C. Begin with a read-only review of release integration.
 
