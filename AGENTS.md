@@ -17,9 +17,9 @@ Read [Current work and next steps](docs/NOTES.md#current-work-and-next-steps) fi
 | --- | --- |
 | [app](app/build.gradle.kts) | Only module. Check namespace, SDK levels, optimization, variants and verification tasks here. |
 | [Main sources](app/src/main/java/com/dado/prezzicarburante/) | MainActivity wires dependencies and permissions. AppNavigation controls navigation. Feature screens and ViewModels consume data from repositories and search services. |
-| [Debug](app/src/debug/) and [release](app/src/release/) | Separate map bindings. Keep the online map debug-only and consent-gated pending [release approval](docs/NOTES.md#release-gates). |
+| [Online map](app/src/main/java/com/dado/prezzicarburante/feature/map/) | Both variants require consent before map initialization. Obtain [release approval](docs/NOTES.md#release-gates) before distribution. |
 | [Resources](app/src/main/res/) and [assets](app/src/main/assets/) | Italian UI, icons, offline data and notices. Preserve the approved [artwork](docs/assets/prezzi-carburante.svg). |
-| [Schemas](app/schemas/), [test](app/src/test/), [testDebug](app/src/testDebug/), [androidTest](app/src/androidTest/) | Room migrations, offline fixtures, map checks and device suites. |
+| [Schemas](app/schemas/), [test](app/src/test/), [androidTest](app/src/androidTest/) | Room migrations, offline fixtures, map checks and device suites. |
 | [Tools](tools/) and [Gradle](gradle/) | Offline generators, asset and device checks, dependency versions and verification metadata. |
 
 ## Development rules

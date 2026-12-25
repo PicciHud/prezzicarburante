@@ -2,7 +2,7 @@
 
 ## Architecture
 
-Start in [MainActivity](../app/src/main/java/com/dado/prezzicarburante/MainActivity.kt). It creates the ViewModel factory, connects settings to both searches and handles permission results. [AppNavigation](../app/src/main/java/com/dado/prezzicarburante/AppNavigation.kt) connects Compose destinations and station selection. Release [MapTab](../app/src/release/java/com/dado/prezzicarburante/feature/map/MapTab.kt) supplies no map model or tab.
+Start in [MainActivity](../app/src/main/java/com/dado/prezzicarburante/MainActivity.kt). It creates the ViewModel factory, connects settings to both searches and handles permission results. [AppNavigation](../app/src/main/java/com/dado/prezzicarburante/AppNavigation.kt) connects Compose destinations and station selection. Shared [MapTab](../app/src/main/java/com/dado/prezzicarburante/feature/map/MapTab.kt) registers the notice model and provides the map tab in both variants.
 
 Packages below are relative to [com.dado.prezzicarburante](../app/src/main/java/com/dado/prezzicarburante/). Follow a change from the UI event through the ViewModel, suspend operation and state update. Use the [interface guide](SPEC.md) for user-visible outcomes.
 
@@ -14,7 +14,7 @@ Packages below are relative to [com.dado.prezzicarburante](../app/src/main/java/
 | [data.cache](../app/src/main/java/com/dado/prezzicarburante/data/cache/) | LastSearchRepository, Room entities, DAO and migrations |
 | [data.settings](../app/src/main/java/com/dado/prezzicarburante/data/settings/) and [feature.settings](../app/src/main/java/com/dado/prezzicarburante/feature/settings/) | Preferences, reset coordination, SettingsViewModel, controls and credits |
 | [ui](../app/src/main/java/com/dado/prezzicarburante/ui/) | Shared selection sheet and Material 3 theme |
-| Debug [data.map](../app/src/debug/java/com/dado/prezzicarburante/data/map/) and [feature.map](../app/src/debug/java/com/dado/prezzicarburante/feature/map/) | Consent, transport, SDK guard, preview lifecycle and overlays |
+| [data.map](../app/src/main/java/com/dado/prezzicarburante/data/map/) and [feature.map](../app/src/main/java/com/dado/prezzicarburante/feature/map/) | Consent, transport, SDK guard, preview lifecycle and overlays |
 
 ## MIMIT service
 
@@ -97,7 +97,7 @@ Replace the snapshot transactionally only for a complete search, including genui
 | `service_mode` | String | Petrol, diesel and methane. Both `x`, self-service `1`, attended `0` | `x` |
 | `lpg_service_mode` | String | LPG only. Both `x`, self-service `1`, attended `0` | `0` |
 | `search_reset_pending` | Boolean | True until the [search reset](#search-reset) completes | Absent |
-| `openfreemap_notice_v1` (debug) | Boolean | Explicit [remembered map choice](#map-notice-preference) | Absent |
+| `openfreemap_notice_v1` | Boolean | Explicit [remembered map choice](#map-notice-preference) | Absent |
 
 Missing, unknown or incorrectly typed values use the corresponding default in memory. Other fields are preserved. Reads never write defaults back. The radius setter rejects unsupported input before writing. A read I/O failure, including a corrupt file, emits `SettingsRead.ReadError` and ends that collection. Collect again to retry. A write I/O failure returns `SettingsWrite.WriteError`. Neither path resets the file. Coroutine cancellation propagates.
 
@@ -139,13 +139,13 @@ cmp "$OUT/provinces.bin" app/src/main/assets/nearby/provinces.bin
 
 MapSearchResults uses only the active list. Skip missing positions, zero pairs and points beyond Web Mercator limits. Require usable results and [consent](SPEC.md#access-and-privacy) before SDK setup or any provider request, including metadata. MapNoticeViewModel distinguishes session access from the explicit stored flag. Preserve `openfreemap_notice_v1`. Revoke both choices even after a read error. Block map access after a failed removal until retry succeeds.
 
-Keep `ACCESS_NETWORK_STATE` and remove `ACCESS_WIFI_STATE` in the debug manifest. Recheck the [provider terms](https://openfreemap.org/tos/) and [privacy policy](https://openfreemap.org/privacy/) against [the disclosure](../app/src/debug/res/values/map.xml) when either changes. The UI describes ordinary access logs without IPs or URLs, error retention of up to seven days and incident IP retention of up to 30 days.
+Keep `ACCESS_NETWORK_STATE` and remove `ACCESS_WIFI_STATE` in the main manifest. Recheck the [provider terms](https://openfreemap.org/tos/) and [privacy policy](https://openfreemap.org/privacy/) against [the disclosure](../app/src/main/res/values/map.xml) when either changes. The UI describes ordinary access logs without IPs or URLs, error retention of up to seven days and incident IP retention of up to 30 days.
 
 ### Storage and network isolation
 
 - MapPrivacyGuard serializes setup and checks SDK ownership. Verify storage before initialization. Keep MapLibrePrivacy’s scoped directory lookup, private `noBackupFilesDir/maplibre` and expected cache path. Reject legacy database conflicts, symlinks, inaccessible locations and offline regions without deleting files. Silence logging, disable the action journal and set the ambient cache limit to zero. Fail closed if controls cannot be applied.
 - MapRequests denies rendering traffic outside the active session. Cancel tracked calls on teardown. A stale view must never detach a newer session.
-- MapHttpClient uses debug OkHttp separately from Ktor. Limit asynchronous requests to four. Connect, read and call timeouts are 10, 15 and 30 seconds. Reject redirects, connection retries, unexpected headers, bodies, credentials, query strings and fragments. Rebuild allowed GETs with `PrezziCarburante-MapPreview`. Keep HTTP caching and logging off.
+- MapHttpClient uses OkHttp separately from Ktor. Limit asynchronous requests to four. Connect, read and call timeouts are 10, 15 and 30 seconds. Reject redirects, connection retries, unexpected headers, bodies, credentials, query strings and fragments. Rebuild allowed GETs with `PrezziCarburante-MapPreview`. Keep HTTP caching and logging off.
 - MapResourcePolicy accepts only HTTPS at `tiles.openfreemap.org` on port 443. Only the metadata loader can request `/planet`. MapPayload requires TileJSON 3.0.0 with absent or xyz scheme, one template and integer zoom bounds within 0–14. Validate the original template before normalization. The version pattern is eight digits, underscore, six digits and `_pt`. Never fetch a remote style.
 
 | Resource | Accepted paths and limits |
@@ -193,7 +193,7 @@ Before distribution, compare the selected SDK with available fixes. Verify AAR c
 
 ### Map notices
 
-Keep visible links for © OpenMapTiles and © OpenStreetMap. Include OpenFreeMap and the full ODbL attribution in [map credits](../app/src/debug/assets/map/NOTICE.txt). Preserve the Liberty, Dark and OpenFreeMap style notices alongside the eight library documents below. The [asset checker](../tools/check_map_assets.py) pins the exact set of 14 assets including both styles. Review changes against the upstream licences before updating hashes.
+Keep visible links for © OpenMapTiles and © OpenStreetMap. Include OpenFreeMap and the full ODbL attribution in [map credits](../app/src/main/assets/map/NOTICE.txt). Preserve the Liberty, Dark and OpenFreeMap style notices alongside the eight library documents below. The [asset checker](../tools/check_map_assets.py) pins the exact set of 14 assets including both styles. Review changes against the upstream licences before updating hashes.
 
 | Asset | Source and handling |
 | --- | --- |
@@ -208,7 +208,7 @@ Keep visible links for © OpenMapTiles and © OpenStreetMap. Include OpenFreeMap
 
 ### Station brand logos
 
-The result lists, shared station detail, debug map station card, chooser and selected price label resolve the optional MIMIT `brand` from live or restored rows using [StationBrandLogo.kt](../app/src/main/java/com/dado/prezzicarburante/feature/search/StationBrandLogo.kt). Match the entire trimmed value case-insensitively. Never infer a brand from the operator, name or address. Unmapped values use the local pump. No logo requests or new stored fields are needed.
+The result lists, shared station detail, map station card, chooser and selected price label resolve the optional MIMIT `brand` from live or restored rows using [StationBrandLogo.kt](../app/src/main/java/com/dado/prezzicarburante/feature/search/StationBrandLogo.kt). Match the entire trimmed value case-insensitively. Never infer a brand from the operator, name or address. Unmapped values use the local pump. No logo requests or new stored fields are needed.
 
 Except for Costantin, the linked description revisions classify the artwork as public domain based on simple shapes or lettering. The [bundled notices](../app/src/main/assets/station-logos.txt) record sources, credits and conversions. Trademark rights remain separate. Use the marks only to identify stations, without implying endorsement. The MIMIT data licence covers a different source.
 

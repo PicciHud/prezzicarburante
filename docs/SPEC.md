@@ -1,6 +1,6 @@
 # Using Prezzi Carburante
 
-Navigation starts on **Lista**. Debug builds add **Mappa** before **Impostazioni**. Opening a form, changing filters or switching tabs never submits a search.
+Navigation starts on **Lista**. **Mappa** appears before **Impostazioni**. Opening a form, changing filters or switching tabs never submits a search.
 
 ## Search
 
@@ -35,7 +35,7 @@ Tap a station to open its local offers. Only **Carica dettaglio completo** or **
 
 ### Access and privacy
 
-The debug tab uses the active list, including partial coverage. With no usable result it explains the reason and offers a return to **Lista**. During a search it waits. Entering the map never starts a location lookup.
+The map tab uses the active list, including partial coverage. With no usable result it explains the reason and offers a return to **Lista**. During a search it waits. Entering the map never starts a location lookup.
 
 Before loading the map, the notice explains that OpenFreeMap and Cloudflare see the IP address and can infer area and zoom, potentially revealing location. **Privacy di OpenFreeMap** opens an external browser on demand without granting consent. Back or **Torna alla lista** exits without loading.
 
@@ -63,4 +63,4 @@ Backgrounding can stop the native session. Returning during the same visit resto
 
 - **Aspetto** applies system, light or dark theme immediately. Device colours are independent and fall back to the green palette when unavailable.
 - **Preferenze di ricerca** controls fuel, service for the selected fuel group and nearby radius. Changing a saved search preference clears both forms, current results and offline history. Appearance, notice changes, unchanged values and failed writes preserve searches.
-- **Informazioni** provides offline search privacy, data source and logo credits, plus external licence and source links. Debug adds map information, attribution and twelve offline documents. Select one document at a time. Only explicit taps open external links.
+- **Informazioni** provides offline search privacy, data source and logo credits, plus external licence and source links. It also includes map information, attribution and twelve offline documents. Select one document at a time. Only explicit taps open external links.

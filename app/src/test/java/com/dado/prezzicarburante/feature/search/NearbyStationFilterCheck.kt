@@ -15,7 +15,7 @@ internal val areseMilanIds = setOf<Long>(
 )
 internal val areseVareseIds = setOf<Long>(30797, 39660, 44094, 47237, 60037)
 
-// Replay a single batch for the station and debug map checks.
+// Replay a single batch for the station and map checks.
 internal fun filterNearbyStations(
     stations: Iterable<OspzStation>,
     centre: StationCoordinates,

@@ -1,4 +1,4 @@
-Android libraries used by the debug map
+Android libraries used by the online map
 
 Apache License, Version 2.0 (see apache-2.0.txt)
 

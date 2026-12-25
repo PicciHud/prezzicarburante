@@ -2,9 +2,9 @@
 
 ## Current work and next steps
 
-- **Current state.** The online map is the first-release target. It remains debug-only and requires consent. Offline basemap trials are closed.
-- **Next step.** Wait for owner authorization to start phase 3C. Then create `feature/map-release` from updated `main` and review release integration without changing files.
-- **After the review.** Present the findings to the owner. Obtain separate approval before integrating the map into release builds.
+- **Current state.** Phase 3C.1 on `feature/map-release` shares the consent-gated online map and its network permission across both variants. Offline basemap trials are closed.
+- **Verification.** The owner reports a successful build. Debug and release packaging models agree on all 106 components, including the 13 listed in the Android map notice. Both APKs match the map asset checksums and declare the same permissions, including network state and excluding Wi-Fi state.
+- **Next step.** Await the owner's [device checks](#device-checks). Behaviour of the optimized release on a device remains unverified.
 - **Pending decisions.** Agree on the `versionCode` formula before first publication. Public distribution with MapLibre requires a fresh security review and explicit owner approval under the [release gates](#release-gates).
 
 ## Build configuration
@@ -14,12 +14,12 @@ Follow the [SDK setup](../README.md#run-locally). Run shell commands from the re
 - [Settings](../settings.gradle.kts) include only `:app`. The [application](../app/build.gradle.kts) uses namespace and application ID `com.dado.prezzicarburante`, minimum API 35, compile and target API 37 and Java 17.
 - Use the [Gradle 9.8.1 wrapper](../gradle/wrapper/gradle-wrapper.properties) with its distribution checksum, [daemon JDK 17](../gradle/gradle-daemon-jvm.properties) and [2 GiB heap](../gradle.properties). If discovery fails, verify that the local JDK includes `bin/javac`.
 - Keep AGP 9.5.3 and Compose BOM 2026.09.00. Defer wrapper, BOM and compile SDK upgrades. Check the [version catalog](../gradle/libs.versions.toml) and [verification metadata](../gradle/verification-metadata.xml) together. Investigate checksum mismatches against trusted upstream artifacts before changing pins.
-- Preserve the Lifecycle runtime constraint for lint compatibility. The KSP-only Guava constraint addresses CVE-2026-102554. Reassess when Room requests 33.7.2-jre or later. Review debug OkHttp separately from Ktor.
+- Preserve the Lifecycle runtime constraint for lint compatibility. The KSP-only Guava constraint addresses CVE-2026-102554. Reassess when Room requests 33.7.2-jre or later. Review map OkHttp separately from Ktor.
 - Build the optimized unsigned APK with `./gradlew --dependency-verification strict :app:assembleRelease`. R8 optimization applies only to release. Check `app/build/outputs/apk/release/app-release-unsigned.apk`. Both variants share the application ID. Use a separate test environment for differently signed builds to preserve installed data.
 
 ## Verification
 
-Run the following after application changes. Inspect lint reports under `app/build/reports/` and investigate new warnings. The standard test task excludes the standalone entry points. Only the municipal asset digest is explicitly attached to `:app:check` among these custom checks.
+Run the following after application changes. The standalone map checks run on the debug unit test classpath. Both variants compile the shared test sources. Inspect lint reports under `app/build/reports/` and investigate new warnings. The standard test task excludes the standalone entry points. Only the municipal asset digest is explicitly attached to `:app:check` among these custom checks.
 
 ```sh
 ./gradlew \
@@ -31,7 +31,8 @@ Run the following after application changes. Inspect lint reports under `app/bui
   :app:checkMapResourcePolicy :app:checkMapHttpClient :app:checkMapPrivacy \
   :app:checkMapSession :app:checkMapSearchResults &&
 python3 -B tools/check_municipality_boundaries.py --apk app/build/outputs/apk/debug/app-debug.apk &&
-python3 -B tools/check_map_assets.py --apk app/build/outputs/apk/debug/app-debug.apk
+python3 -B tools/check_map_assets.py --apk app/build/outputs/apk/debug/app-debug.apk &&
+python3 -B tools/check_map_assets.py --apk app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
 | Standalone group | Coverage |
@@ -79,7 +80,7 @@ Manually verify the [interface](SPEC.md) on the target device.
 2. Check nearby denial, approximate and precise access, cancellation, partial coverage and explicit retry. Compare price ties, service filters, distance order and unpriced rows.
 3. Switch LPG and general presets, try one-off filters and restart. Confirm search reset only for saved search changes. Check both themes, large text, narrow screens and rotation.
 4. Verify local details, explicit loading and retry, collapse, external directions and missing handlers.
-5. In debug, test rejection, session access, remembered consent and revocation. Check credits and offline notices. Use a public area suitable for disclosure. Test both entry paths, dense markers, scrolling, live resizing, gestures and recentring.
+5. Test rejection, session access, remembered consent and revocation. Check credits and offline notices. Use a public area suitable for disclosure. Test both entry paths, dense markers, scrolling, live resizing, gestures and recentring.
 6. Interrupt connectivity, pan to unloaded tiles and reconnect without panning again. Check automatic recovery, manual reload and background restoration with an open detail. Verify no automatic detail request.
 7. For an authorized privacy check on a clean debug installation, use `python3 -B tools/check_map_device.py before` before first map use and `python3 -B tools/check_map_device.py after` after use. These inspect storage and filter a log sample on-device. Share only fixed summaries. Stop on conflicts. An unavailable row check cannot establish an empty cache.
 
@@ -88,7 +89,7 @@ Manually verify the [interface](SPEC.md) on the target device.
 No GitHub Actions workflow, release signing configuration or explicit app version is tracked. The commands above produce local builds only.
 
 - Use `versionName` X.Y.Z, tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. Agree the increasing `versionCode` formula before first publication and keep it stable for Android and Obtainium updates.
-- Until release integration is approved, verify that `./gradlew --dependency-verification strict :app:dependencies --configuration releaseRuntimeClasspath` excludes MapLibre and OkHttp.
+- Verify that `./gradlew --dependency-verification strict :app:dependencies --configuration releaseRuntimeClasspath` resolves MapLibre OpenGL 13.8.1 and OkHttp Android 5.5.1. Compare resolved components with the map notices. Check both APK manifests for `ACCESS_NETWORK_STATE` and the absence of `ACCESS_WIFI_STATE`.
 - Before any public distribution containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), verify provider terms, privacy, notices, network and storage behaviour, test the signed optimized build and obtain explicit owner approval.
 - Protect main and release tags with repository rules. Require pull requests for main and disable force pushes. Verify enforcement on GitHub separately.
 

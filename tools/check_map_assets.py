@@ -1,4 +1,4 @@
-"""Verify the reviewed debug map assets on disk and optionally in a built APK."""
+"""Verify the reviewed map assets on disk and optionally in a built APK."""
 
 import argparse
 from hashlib import sha256
@@ -7,7 +7,7 @@ from zipfile import ZipFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / "app/src/debug/assets/map"
+ASSETS = ROOT / "app/src/main/assets/map"
 PREFIX = "assets/map/"
 
 # Update only after reviewing the upstream changes and notices in docs/DATA_SOURCES.md.
@@ -24,7 +24,7 @@ SHA256 = {
     "licenses/native-additional.txt": "ca13d9e161781d0070d0bea6723f5e9be12f5470816322383a94e31f8872d947",
     "licenses/gestures.txt": "e82169bcba4d61ddb2d838aa154d153517e227efb07a60668efbcc472b18773f",
     "licenses/maplibre-java.txt": "dadad2362fe4add0a1cad6d134dd76e9a1b393ca26b5ab7d2404fc9ee8bd6ce1",
-    "licenses/android-components.txt": "3ef56f537fac0225b6746e0835eced5b9ca37b29720957fdb36f091d38dfee0d",
+    "licenses/android-components.txt": "470bdb94adf1185370666bbe25b6a9153112cad8d3fee982a9d617258c011b73",
     "licenses/apache-2.0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
 }
 
@@ -40,7 +40,7 @@ def verify(label, names, read):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--apk", type=Path, help="debug APK to check after assembly")
+    parser.add_argument("--apk", type=Path, help="debug or release APK to check after assembly")
     args = parser.parse_args()
     files = [p.relative_to(ASSETS).as_posix() for p in ASSETS.rglob("*") if p.is_file()]
     verify("Source", files, lambda name: (ASSETS / name).read_bytes())
