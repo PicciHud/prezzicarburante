@@ -21,7 +21,7 @@ SHA256 = {
     "licenses/maplibre-android.txt": "db3cc41e2c79f394a1dddd890c55c263426175029a898d5167820498ddebf152",
     "licenses/freetype-credit.txt": "ab8e52039a0170a0ffcb935c6908414a06dd988facf75446ba1474201c60c8a6",
     "licenses/harfbuzz.txt": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
-    "licenses/native-additional.txt": "d6b7bbe1774ca81805a318852f36ffdd64b1955b5f5ec89fbc2c6597aa48d5a6",
+    "licenses/native-additional.txt": "ca13d9e161781d0070d0bea6723f5e9be12f5470816322383a94e31f8872d947",
     "licenses/gestures.txt": "e82169bcba4d61ddb2d838aa154d153517e227efb07a60668efbcc472b18773f",
     "licenses/maplibre-java.txt": "dadad2362fe4add0a1cad6d134dd76e9a1b393ca26b5ab7d2404fc9ee8bd6ce1",
     "licenses/android-components.txt": "3ef56f537fac0225b6746e0835eced5b9ca37b29720957fdb36f091d38dfee0d",

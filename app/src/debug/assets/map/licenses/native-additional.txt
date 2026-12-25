@@ -1,5 +1,5 @@
-MapLibre Native Base (Android 13.8.0)
-https://raw.githubusercontent.com/maplibre/maplibre-native/android-v13.8.0/vendor/maplibre-native-base/LICENSE
+MapLibre Native Base (Android 13.8.1)
+https://raw.githubusercontent.com/maplibre/maplibre-native/android-v13.8.1/vendor/maplibre-native-base/LICENSE
 
 Copyright (c) 2022 MapLibre contributors
 Copyright (c) MapBox

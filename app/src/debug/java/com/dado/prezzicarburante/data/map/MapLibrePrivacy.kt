@@ -71,7 +71,7 @@ private class MapLibrePrivacy(private val app: Context) : MapPrivacySteps {
     override suspend fun verifyStorage() {
         withContext(Dispatchers.IO) {
             storage.verify()
-            // 13.8.0 caches this first lookup. Never give the wrapper to the SDK singleton.
+            // MapLibre caches this first lookup. Never give the wrapper to the SDK singleton.
             val scoped = object : ContextWrapper(app) {
                 override fun getFilesDir(): File = storage.directory
             }

@@ -46,9 +46,11 @@
 
 The ADB check for returning from List to Map was inconclusive because Android had no active network. The owner restored mobile data, completed the manual checks and reported success. The existing debug lint report showed zero errors and eight known warnings. All 14 reviewed map assets matched in the source tree and debug APK. No code changes were made.
 
-**Phase 3B.4a, security decision at `840acac`.** After the [native security review](DATA_SOURCES.md#native-security-review), the owner chose option C and explicitly accepted the residual FreeType risk for the planned public release with the reviewed controls in place. The owner selected MapLibre Android OpenGL 13.8.1 for its TextureView redraw fix. The native advisory matches remain unchanged. The project still uses 13.8.0 in debug only. This documentation change does not enable the map in release or authorize publication.
+**Phase 3B.4a, security decision at `840acac`.** After the [native security review](DATA_SOURCES.md#native-security-review), the owner chose option C and explicitly accepted the residual FreeType risk for the planned public release with the reviewed controls in place. The owner selected MapLibre Android OpenGL 13.8.1 for its TextureView redraw fix. The native advisory matches remain unchanged. At that step the project still used 13.8.0 in debug only. The decision did not enable the map in release or authorize publication.
 
-**Next steps.** Wait for approval before 3B.4b. Check the 13.8.1 artifacts, transitive dependencies, notices and checksums before updating the debug dependency with strict verification. Follow with debug and device checks, including return from background (3B.4c), then a final dependency review and 3B closure (3B.4d).
+**Phase 3B.4b, debug SDK update.** The [version catalogue and verification metadata](DATA_SOURCES.md#debug-map-dependency) now select MapLibre Android OpenGL 13.8.1. Static checks covered the published artifacts, dependency declarations, cached transitive files, changed API signatures and licence notices. All 14 source assets passed verification after updating the Native Base heading, source link and expected digest. The reviewed native risks remain unchanged. The existing debug APK predates this update.
+
+**Next steps.** Wait for approval before 3B.4c. Run strict Gradle verification, build, tests, lint and the asset check against the rebuilt APK. Confirm the resolved debug graph including OkHttp 5.5.1 and the absence of MapLibre from release. On the phone check return from background with an idle map, both with and without a station sheet, consent and revocation, selection, reconnection and manual reload. A final dependency review and 3B closure follow in 3B.4d.
 
 **Agreed branch sequence.** Finish 3B on `docs/map-release-decision`. The owner handles the push and PR merge into `main`. After the merge, create `feature/map-release` from up-to-date `main` for 3C. Begin with a read-only review of release integration.
 
@@ -407,7 +409,7 @@ The subsequent desktop check reproduced HTTP 403 with Cloudflare error 1010 usin
 ./gradlew --dependency-verification strict --console=plain :app:dependencies --configuration debugRuntimeClasspath
 ```
 
-Expect `org.maplibre.gl:android-sdk-opengl:13.8.0` only in debug, no Vulkan SDK and no `org.maplibre.gl` components in release. Check both graphs for unresolved dependencies and unexpected version changes. If strict verification stops, verify each missing file against its repository before adding any pins. Keep the report private.
+Expect `org.maplibre.gl:android-sdk-opengl:13.8.1` only in debug, no Vulkan SDK and no `org.maplibre.gl` components in release. Check both graphs for unresolved dependencies and unexpected version changes. If strict verification stops, verify each missing file against its repository before adding any pins. Keep the report private.
 
 After a successful build, use [apkanalyzer](https://developer.android.com/tools/apkanalyzer) from the Android SDK command-line tools to check the packaged result.
 
