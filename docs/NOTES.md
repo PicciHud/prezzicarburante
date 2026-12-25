@@ -6,7 +6,8 @@
 - **Verification.** Debug and release packaging models agree on all 106 components, including the 13 listed in the Android map notice. Both APKs match the map asset checksums and declare the same permissions, including network state and excluding Wi-Fi state.
 - **Debug privacy.** The owner’s [device checks](#device-checks) detected no map directory or database before first use. After use, the private database contained no rows in `tiles`, `resources` or `regions`. Neither log sample contained the selected map markers.
 - **Release testing.** The owner reports passing A–H on a test installation without crashes or anomalies. Multiple signed test copies existed. The installed build was not independently matched to the local release. Keep test APKs private.
-- **Next step.** The [native review](DATA_SOURCES.md#native-security-review) covers the local unsigned release. Await approval to review provider terms, privacy disclosures and attribution. Before distribution, verify the exact signed candidate and repeat the [release checks](#release-gates).
+- **Map review.** The [provider disclosures](DATA_SOURCES.md#map-notice-preference) and [attribution](DATA_SOURCES.md#map-notices) match the reviewed online use. The local unsigned APK contains both styles and all twelve map documents with their expected checksums.
+- **Next step.** Await owner approval for the final branch review. Before distribution, verify the exact signed candidate and repeat the [release checks](#release-gates).
 - **Pending decisions.** Agree on the `versionCode` formula before first publication. Public distribution with MapLibre requires a fresh security review and explicit owner approval under the [release gates](#release-gates).
 
 ## Build configuration

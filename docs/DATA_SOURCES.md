@@ -139,7 +139,10 @@ cmp "$OUT/provinces.bin" app/src/main/assets/nearby/provinces.bin
 
 MapSearchResults uses only the active list. Skip missing positions, zero pairs and points beyond Web Mercator limits. Require usable results and [consent](SPEC.md#access-and-privacy) before SDK setup or any provider request, including metadata. MapNoticeViewModel distinguishes session access from the explicit stored flag. Preserve `openfreemap_notice_v1`. Revoke both choices even after a read error. Block map access after a failed removal until retry succeeds.
 
-Keep `ACCESS_NETWORK_STATE` and remove `ACCESS_WIFI_STATE` in the main manifest. Recheck the [provider terms](https://openfreemap.org/tos/) and [privacy policy](https://openfreemap.org/privacy/) against [the disclosure](../app/src/main/res/values/map.xml) when either changes. The UI describes ordinary access logs without IPs or URLs, error retention of up to seven days and incident IP retention of up to 30 days.
+Keep `ACCESS_NETWORK_STATE` and remove `ACCESS_WIFI_STATE` in the main manifest. Recheck the [provider terms](https://openfreemap.org/tos/) and [privacy policy](https://openfreemap.org/privacy/) against [the disclosure](../app/src/main/res/values/map.xml) when either changes.
+
+- The terms dated 19 December 2026 require an adult with authority to integrate the service. This restriction does not apply to map viewers. The app displays online maps only. It offers no offline area downloads or automated data collection. The public service has no availability guarantee.
+- The policy dated 17 December 2026 identifies OpenFreeMap as an independent controller and Cloudflare as its delivery processor. Tile requests reveal the viewed area and zoom. Ordinary access logs omit IP addresses and URLs. Error logs may contain both. Access and error logs are deleted after seven days. Incident IP logs may be kept for up to 30 days.
 
 ### Storage and network isolation
 
@@ -195,7 +198,7 @@ Before distribution, compare the selected SDK with available fixes. Verify AAR c
 
 ### Map notices
 
-Keep visible links for © OpenMapTiles and © OpenStreetMap. Include OpenFreeMap and the full ODbL attribution in [map credits](../app/src/main/assets/map/NOTICE.txt). Preserve the Liberty, Dark and OpenFreeMap style notices alongside the eight library documents below. The [asset checker](../tools/check_map_assets.py) pins the exact set of 14 assets including both styles. Review changes against the upstream licences before updating hashes.
+Keep visible links for [© OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap](https://www.openstreetmap.org/copyright). See the [schema licence](https://github.com/openmaptiles/openmaptiles/blob/master/LICENSE.md) and [compact attribution guidance](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines#Attribution_text). [OpenFreeMap](https://openfreemap.org/) makes its own on-map credit optional. Include OpenFreeMap and the full ODbL attribution in [map credits](../app/src/main/assets/map/NOTICE.txt). Preserve the Liberty, Dark and OpenFreeMap style notices alongside the eight library documents below. The [asset checker](../tools/check_map_assets.py) pins the exact set of 14 assets including both styles. Review changes against the upstream licences before updating hashes.
 
 | Asset | Source and handling |
 | --- | --- |
@@ -206,7 +209,7 @@ Keep visible links for © OpenMapTiles and © OpenStreetMap. Include OpenFreeMap
 | `gestures.txt` | Unchanged [Android Gestures 0.0.4 licence](https://github.com/maplibre/maplibre-gestures-android/blob/0.0.4/LICENSE.md), including the notices for derived code. |
 | `maplibre-java.txt` | Project explanation, links to both 6.0.1 POMs and the original [MIT notice](https://github.com/maplibre/maplibre-java/blob/6.0.1/LICENSE). The POMs identify Apache 2.0. Retain both texts without assuming dual licensing. |
 | `apache-2.0.txt` | Unchanged [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) shared by the listed components. |
-| `android-components.txt` | Selected Android dependencies from the existing debug lint model, plus the [OkHttp notice](https://github.com/square/okhttp/blob/parent-5.5.1/okhttp/src/jvmTest/resources/okhttp3/internal/publicsuffix/NOTICE) and [MPL 2.0](https://www.mozilla.org/media/MPL/2.0/index.815ca599c9df.txt) for the Public Suffix List. Trailing whitespace was removed. |
+| `android-components.txt` | Selected Android dependencies verified against both packaging models, plus the [OkHttp notice](https://github.com/square/okhttp/blob/parent-5.5.1/okhttp/src/jvmTest/resources/okhttp3/internal/publicsuffix/NOTICE) and [MPL 2.0](https://www.mozilla.org/media/MPL/2.0/index.815ca599c9df.txt) for the Public Suffix List. Trailing whitespace was removed. |
 
 ### Station brand logos
 
