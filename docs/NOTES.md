@@ -7,7 +7,7 @@
 - **Debug privacy.** The owner’s [device checks](#device-checks) detected no map directory or database before first use. After use, the private database contained no rows in `tiles`, `resources` or `regions`. Neither log sample contained the selected map markers.
 - **Release testing.** The owner reports passing A–H on a test installation without crashes or anomalies. Multiple signed test copies existed. The installed build was not independently matched to the local release. Keep test APKs private.
 - **Map review.** The [provider disclosures](DATA_SOURCES.md#map-notice-preference) and [attribution](DATA_SOURCES.md#map-notices) match the reviewed online use. The local unsigned APK contains both styles and all twelve map documents with their expected checksums.
-- **Next step.** Await the owner's build and device checks for the station sheet and licence dialog. Verify a single dismissal after background restoration and a stable licence dialog when opening a document and returning to the index.
+- **Next step.** The owner reports successful compilation with incremental compilation disabled. Repeat the normal build and `:app:checkMunicipalityFilter` after the test warning cleanup. On device, verify a single dismissal after background restoration and a stable licence dialog when opening a document and returning to the index.
 - **Pending decisions.** Agree on the `versionCode` formula before first publication. Public distribution with MapLibre requires a fresh security review and explicit owner approval under the [release gates](#release-gates).
 
 ## Build configuration
