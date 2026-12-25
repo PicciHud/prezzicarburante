@@ -4,6 +4,8 @@ This public repository contains a native Android fuel price comparison app for I
 
 ## Before editing
 
+Read [Current work and next steps](docs/NOTES.md#current-work-and-next-steps) first. Check which actions still require owner approval.
+
 1. Explain the step to the owner in concise technical Italian. Read the relevant [behaviour](docs/SPEC.md), [implementation contracts](docs/DATA_SOURCES.md) and [maintenance constraints](docs/NOTES.md). Verify details against code and configuration. Never invent endpoints, data or outcomes.
 2. Check branch, working tree and unrelated changes. Start from updated stable `main` on a dedicated `feature/`, `fix/` or `refactor/` branch. Preserve unrelated work.
 3. Work in small, independently testable steps. Stop and ask one focused question for material ambiguity, conflicting evidence, new risks or decisions. Wait for approval before starting another phase, changing decisions, package structure, architecture, artwork, permissions, security or signing configuration, or adding dependencies.
@@ -31,6 +33,7 @@ This public repository contains a native Android fuel price comparison app for I
 
 ## Verification and handoff
 
+- After every step, update [Current work and next steps](docs/NOTES.md#current-work-and-next-steps) in place. Keep only the current state, next agreed actions, open decisions and approval requirements. Replace superseded information and remove completed tasks. Never append a progress log.
 - Give the owner the [build and test commands](docs/NOTES.md#verification) for application changes. Include lint, relevant standalone checks and [device tests](docs/NOTES.md#device-checks). Keep dependency verification strict. For documentation, check links, paths, commands and the diff.
 - Update the relevant guide when behaviour, technical constraints or pending decisions change. Keep one current instruction per topic. Check the staged diff for scope, sensitive data and accidental assets.
 - Verify both Git author and committer use the public project alias and its GitHub noreply address without printing identity values. Stop on mismatch. Commit each focused change locally on the dedicated branch without separate commit approval.
