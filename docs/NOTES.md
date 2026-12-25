@@ -5,7 +5,8 @@
 - **Current state.** Both variants share the consent-gated online map. The owner reports a successful build, passing Settings and Room suites and all manual debug checks (A–F) without crashes or anomalies. Offline basemap trials are closed.
 - **Verification.** Debug and release packaging models agree on all 106 components, including the 13 listed in the Android map notice. Both APKs match the map asset checksums and declare the same permissions, including network state and excluding Wi-Fi state.
 - **Debug privacy.** The owner’s [device checks](#device-checks) detected no map directory or database before first use. After use, the private database contained no rows in `tiles`, `resources` or `regions`. Neither log sample contained the selected map markers.
-- **Next step.** The owner reports installation of the test APK. Phase 3C.4 awaits confirmation of the installed build and the owner's launch and functional checks on the optimized release. Keep this APK private and separate from production signing.
+- **Release testing.** The owner reports that the installed test APK passed manual checks A–H without crashes or anomalies. An earlier comparison found different APK contents.
+- **Next step.** Before closing phase 3C.4, compare the installed APK entries with the current unsigned release to identify the tested build. Keep the test APK private and separate from production signing.
 - **Pending decisions.** Agree on the `versionCode` formula before first publication. Public distribution with MapLibre requires a fresh security review and explicit owner approval under the [release gates](#release-gates).
 
 ## Build configuration
