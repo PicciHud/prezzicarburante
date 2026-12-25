@@ -76,9 +76,13 @@ internal fun MapScreen(
         } else if (!accepted) {
             MapNotice(decision, onAccept, onRemember, onReset, onExit)
         } else {
-            key(attempt, area) {
+            val visit = remember(session) { MapVisitState() }
+            DisposableEffect(visit) {
+                onDispose { visit.clear() }
+            }
+            key(attempt, area, visit) {
                 MapPanel(
-                    area, accepted, results, municipality, entryStationId, focusPending,
+                    area, accepted, visit, results, municipality, entryStationId, focusPending,
                     onTargetHandled = { focusPending = false },
                     onRetry = { attempt++ }, onExit = onExit, onDetails = onDetails, onSelection = onSelection,
                 )
@@ -193,6 +197,7 @@ private fun MapMessage(
 private fun ColumnScope.MapPanel(
     area: MapArea,
     accepted: Boolean,
+    visit: MapVisitState,
     results: MapSearchResults,
     municipality: String,
     entryStationId: Long?,
@@ -213,7 +218,7 @@ private fun ColumnScope.MapPanel(
     }
     val entry = requestedIndex?.let { markers[it] }
     val preview = remember(owner, context, area) {
-        MapPreview(context.applicationContext, scope, MapStyle.Liberty, accepted, area)
+        MapPreview(context.applicationContext, scope, MapStyle.Liberty, accepted, area, visit)
     }
     DisposableEffect(preview) {
         owner.lifecycle.addObserver(preview)

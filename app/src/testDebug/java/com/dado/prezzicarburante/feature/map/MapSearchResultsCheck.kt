@@ -39,6 +39,7 @@ object MapSearchResultsCheck {
         checkLayout()
         checkSelection()
         checkManualReload()
+        checkVisitCamera()
         checkVisibleLabels()
         checkCoveredTaps()
         checkAmbiguousTaps()
@@ -51,7 +52,7 @@ object MapSearchResultsCheck {
             check(mapWarningMessage(MapNetworkWarning.Unvalidated, incomplete) == R.string.map_network_unvalidated)
         }
         checkUnavailableMessages(town)
-        println("Offline map results passed for active lists, coverage, reference points, centred bounds, prices, colours, contrast, label placement, ambiguous taps, selection, station cards, both selection directions, unavailable messages and consent controls.")
+        println("Offline map results passed for active lists, coverage, reference points, centred bounds, camera restoration, prices, colours, contrast, label placement, ambiguous taps, selection, station cards, both selection directions, unavailable messages and consent controls.")
     }
 
     private fun checkUnavailableMessages(town: SearchForm) {
@@ -424,6 +425,43 @@ object MapSearchResultsCheck {
         layout.reset()
         check(layout.place(100f, 110f, 174f, 48f, 6f, 200f, 120f, anchorGap = 22f))
         check(layout.pointerX == 100f && layout.top == 40f)
+    }
+
+    private fun checkVisitCamera() {
+        val visit = MapVisitState()
+        val centre = StationCoordinates(45.0, 9.0)
+        var reads = 0
+        visit.capture(loading = false) {
+            reads++
+            null
+        }
+        check(reads == 0 && visit.camera == null)
+        val fit = visit.initialFit(centre, 16.0)
+        check(fit.centre == centre && fit.zoom == INITIAL_ZOOM_LIMIT)
+        visit.capture(loading = false) { MapVisitState.Camera(45.5, 9.5, 17.25, 275.0, 35.0) }
+        val saved = checkNotNull(visit.camera)
+        check(saved.latitude == 45.5 && saved.longitude == 9.5)
+        check(saved.zoom == 17.25 && saved.bearing == 275.0 && saved.tilt == 35.0)
+
+        // Stops during a retry and unavailable native state preserve the last valid view.
+        visit.capture(loading = true) {
+            reads++
+            null
+        }
+        visit.capture(loading = false) { null }
+        visit.capture(loading = false) { throw IllegalStateException() }
+        visit.capture(loading = false) { throw LinkageError() }
+        visit.capture(loading = false) { MapVisitState.Camera(45.0, 9.0, Double.NaN, 0.0, 0.0) }
+        check(reads == 0 && visit.camera === saved)
+        visit.capture(loading = false) { MapVisitState.Camera(46.0, 10.0, 9.5, 0.0, 0.0) }
+        check(visit.camera?.zoom == 9.5 && visit.camera?.bearing == 0.0)
+        check(visit.initialFit(StationCoordinates(46.0, 10.0), 9.5) === fit)
+        check(visit.fit?.centre == centre && visit.fit?.zoom == INITIAL_ZOOM_LIMIT)
+
+        visit.clear()
+        check(visit.camera == null && visit.fit == null)
+        check(visit.initialFit(centre, 8.0).zoom == 8.0)
+        check(visit.camera == null)
     }
 
     private fun checkManualReload() {

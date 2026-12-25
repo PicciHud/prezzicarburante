@@ -44,6 +44,7 @@ internal class MapPreview(
     private val style: MapStyle,
     private val accepted: Boolean,
     private val area: MapArea,
+    private val visit: MapVisitState,
 ) : DefaultLifecycleObserver {
     class Content(val session: MapHttpSession<MapLibreMapOptions>, val json: String)
 
@@ -71,7 +72,6 @@ internal class MapPreview(
     private var deadline: Job? = null
     private var view: MapView? = null
     private var prices: MapPriceOverlay? = null
-    private var fittedCentre: StationCoordinates? = null
     private var calls: MapRenderCalls? = null
     private var resumed = false
     private var startedView = false
@@ -115,7 +115,18 @@ internal class MapPreview(
         pauseView()
     }
 
-    override fun onStop(owner: LifecycleOwner) = close()
+    override fun onStop(owner: LifecycleOwner) {
+        try {
+            visit.capture(loading) {
+                val camera = prices?.cameraPosition() ?: savedCamera ?: return@capture null
+                val target = camera.target ?: return@capture null
+                MapVisitState.Camera(target.latitude, target.longitude, camera.zoom, camera.bearing, camera.tilt)
+            }
+        } finally {
+            close()
+        }
+    }
+
     override fun onDestroy(owner: LifecycleOwner) = close()
 
     fun updatePrices(
@@ -142,7 +153,7 @@ internal class MapPreview(
 
     fun recentre(results: MapSearchResults, entry: MapPriceMarker?) {
         if (loading || reloading) return
-        val point = results.recentrePoint(fittedCentre ?: return, entry) ?: return
+        val point = results.recentrePoint(visit.fit?.centre ?: return, entry) ?: return
         prices?.recentre(point)
     }
 
@@ -219,7 +230,16 @@ internal class MapPreview(
         try {
             val bounds = LatLngBounds.from(area.north, area.east, area.south, area.west)
             val requested = station?.let { LatLng(it.latitude, it.longitude) }
-            val camera = restore ?: CameraPosition.Builder().target(requested ?: bounds.center).zoom(INITIAL_ZOOM_LIMIT).build()
+            // Manual reload reuses its overlay. A foreground return has fresh panel measurements.
+            val returning = if (restore == null) visit.camera else null
+            val camera = restore ?: returning?.let {
+                CameraPosition.Builder()
+                    .target(LatLng(it.latitude, it.longitude))
+                    .zoom(it.zoom)
+                    .bearing(it.bearing)
+                    .tilt(it.tilt)
+                    .build()
+            } ?: CameraPosition.Builder().target(requested ?: bounds.center).zoom(INITIAL_ZOOM_LIMIT).build()
             val options = data.session.options.camera(camera).textureMode(true)
                 .attributionEnabled(false).logoEnabled(false)
             fun checkReady() {
@@ -274,24 +294,28 @@ internal class MapPreview(
                 map.doOnLayout {
                     if (view !== map || content !== data) return@doOnLayout
                     try {
-                        val position = restore ?: run {
+                        val measured = overlay.insets
+                        val position = restore ?: if (returning != null) {
+                            CameraPosition.Builder(camera)
+                                .padding(0.0, measured.top.toDouble(), 0.0, measured.bottom.toDouble())
+                                .build()
+                        } else {
                             // Fit once before the local style can request any tiles.
-                            val measured = overlay.insets
                             val fitPadding = measured.fitPadding(map.width, map.height)
                             val fit = if (area.singlePoint) camera else {
                                 checkNotNull(ready.getCameraForLatLngBounds(bounds, fitPadding))
                             }
                             // Capture the ordinary fit before a station opened from List overrides the target.
                             val centre = checkNotNull(fit.target)
-                            fittedCentre = StationCoordinates(centre.latitude, centre.longitude)
+                            val initial = visit.initialFit(StationCoordinates(centre.latitude, centre.longitude), fit.zoom)
                             CameraPosition.Builder(fit).apply {
                                 if (requested != null) target(requested)
-                                zoom(initialMapZoom(fit.zoom))
+                                zoom(initial.zoom)
                                 padding(0.0, measured.top.toDouble(), 0.0, measured.bottom.toDouble())
                             }.build()
                         }
                         ready.moveCamera(CameraUpdateFactory.newCameraPosition(position))
-                        overlay.attach(ready, if (restore == null) position.zoom else null)
+                        overlay.attach(ready, if (restore == null) checkNotNull(visit.fit).zoom else null)
                         tileObserver = MapTileObserver(map, ready, data.session.source) { incomplete ->
                             if (attempt === current) {
                                 current.incomplete = incomplete
@@ -370,6 +394,5 @@ internal class MapPreview(
         prices?.release()
         prices = null
         panels.map = null
-        fittedCentre = null
     }
 }
