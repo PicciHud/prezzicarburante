@@ -59,14 +59,23 @@ private val MapNoticeFile.titleRes: Int
 internal fun StyleNotices(onClose: () -> Unit) {
     var selected by rememberSaveable { mutableStateOf<MapNoticeFile?>(null) }
     val indexScroll = rememberScrollState()
-    val file = selected
+    val requested = selected
+    // Keep the index visible until the selected offline document is ready.
+    val blocks = if (requested == null) null else key(requested) { noticeBlocks(requested) }
+    val file = requested.takeIf { blocks != null }
     AlertDialog(
-        onDismissRequest = { if (file == null) onClose() else selected = null },
+        modifier = Modifier.heightIn(max = 600.dp).fillMaxHeight(),
+        onDismissRequest = { if (requested == null) onClose() else selected = null },
         icon = { Icon(painterResource(R.drawable.ic_about_license), contentDescription = null) },
         title = { Text(stringResource(file?.titleRes ?: R.string.map_notices_title)) },
         text = {
-            if (file == null) NoticeIndex(indexScroll) { selected = it }
-            else key(file) { NoticeDocument(file) }
+            Box(Modifier.fillMaxSize()) {
+                when {
+                    file == null || blocks == null -> NoticeIndex(indexScroll) { selected = it }
+                    blocks.isEmpty() -> Text(stringResource(R.string.map_notices_error))
+                    else -> key(file) { NoticeContent(file, blocks) }
+                }
+            }
         },
         dismissButton = {
             if (file != null) {
@@ -113,7 +122,7 @@ private fun NoticeIndex(scroll: ScrollState, onSelect: (MapNoticeFile) -> Unit) 
 }
 
 @Composable
-private fun NoticeDocument(file: MapNoticeFile) {
+private fun noticeBlocks(file: MapNoticeFile): List<NoticeBlock>? {
     val assets = LocalContext.current.assets
     val blocks by produceState<List<NoticeBlock>?>(null, assets, file) {
         value = withContext(Dispatchers.IO) {
@@ -124,12 +133,7 @@ private fun NoticeDocument(file: MapNoticeFile) {
             }
         }
     }
-    val content = blocks
-    when {
-        content == null -> CircularProgressIndicator()
-        content.isEmpty() -> Text(stringResource(R.string.map_notices_error))
-        else -> NoticeContent(file, content)
-    }
+    return blocks
 }
 
 @Composable

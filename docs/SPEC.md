@@ -63,4 +63,4 @@ Backgrounding can stop the native session. Returning during the same visit resto
 
 - **Aspetto** applies system, light or dark theme immediately. Device colours are independent and fall back to the green palette when unavailable.
 - **Preferenze di ricerca** controls fuel, service for the selected fuel group and nearby radius. Changing a saved search preference clears both forms, current results and offline history. Appearance, notice changes, unchanged values and failed writes preserve searches.
-- **Informazioni** provides offline search privacy, data source and logo credits, plus external licence and source links. It also includes map information, attribution and twelve offline documents. Select one document at a time. Only explicit taps open external links.
+- **Informazioni** provides offline search privacy, data source and logo credits, plus external licence and source links. It also includes map information, attribution and twelve offline documents. The index stays visible while a document loads. The same dialog then shows the document. **Indice** restores the previous scroll position. Only explicit taps open external links.
