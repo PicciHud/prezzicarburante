@@ -1,5 +1,6 @@
 package com.dado.prezzicarburante.feature.map
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -8,6 +9,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -369,10 +372,17 @@ private fun MapSummary(
                         MapNetworkWarning.Offline -> R.string.map_network_offline
                         MapNetworkWarning.Unvalidated -> R.string.map_network_unvalidated
                     }
+                    // Light error tones in dark or dynamic themes can wash out white text.
+                    val warningRed = remember(colors.error) {
+                        colors.error.takeIf { it.luminance() <= 0.18f } ?: lightColorScheme().error
+                    }
                     Text(
                         stringResource(message),
-                        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        color = colors.error, style = MaterialTheme.typography.bodyMedium,
+                        Modifier.fillMaxWidth()
+                            .background(warningRed, MaterialTheme.shapes.small)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                        color = Color.White, style = MaterialTheme.typography.bodyMedium,
                     )
                 }
                 ProvideTextStyle(MaterialTheme.typography.bodySmall) {
