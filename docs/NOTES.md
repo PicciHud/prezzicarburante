@@ -4,17 +4,11 @@
 
 **Map decision after 2D.6.** The owner wants the online debug map for the first release and closed the [offline trials](MAP_TRIALS.md). The size, perceived latency and missing detail outweighed offline access. No 2D.7 release experiment or further offline phone checks are planned. The prototypes and trial data stayed outside Git. At `f4997cf`, MapLibre and OkHttp are debug dependencies. The release map factory returns null. No release integration, permission change, signing or publication was performed.
 
-**Proposed next step [DA CONFERMARE].** Phase 3A is a read-only review of the pinned SDK and native FreeType and HarfBuzz revisions, current advisories, provider terms and privacy disclosures, resource restrictions, consent and revocation, caching, network loss and recovery. The prior risk acceptance covers debug only. Record remaining exposure and mitigation options for owner approval before changing dependencies, permissions or release scope.
+**Phase 3A reviewed on 25 December 2026, recorded in 3A.1.** The [read-only review](DATA_SOURCES.md#native-security-review) covered `7d8d5c4`. MapLibre Android 13.8.1 retains the same three FreeType and four HarfBuzz advisory matches as the pinned 13.8.0. The debug client already restricts font requests. Residual FreeType risk remains open for release. No dependency, permission or application change was made. No build, test suite, tile request or device check was performed during this review.
 
-Start the review with these read-only commands from the repository root.
+**Proposed next step [DA CONFERMARE].** In 3B.1, inventory the applicable MapLibre and third-party notices and complete the offline credits in debug. The four existing notices cover styles and map data. Check the native licences separately, including HarfBuzz and FreeType.
 
-```sh
-git --no-optional-locks status --short --branch
-git log -1 --oneline
-git grep -nEi 'maplibre|okhttp' -- gradle/libs.versions.toml app/build.gradle.kts
-git ls-files app/src/debug app/src/release app/src/testDebug
-git grep -nE 'ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE|usesCleartextTraffic' -- 'app/src/*/AndroidManifest.xml'
-```
+**Remaining proposals [DA CONFERMARE].** Review the [first-use disclosure](DATA_SOURCES.md#mapping) and direct privacy link (3B.2). Verify network loss and recovery after the first render (3B.3). Reassess native fixes and seek a separate owner decision before release integration (3B.4). The recommendation is to wait for an upstream fix before public distribution. Accepting residual risk for release or maintaining a custom native build would each require an explicit decision.
 
 **Later work [DA CONFERMARE].** Agree mitigations and release integration (3B), then validate the optimized APK (3C). The owner should run the [strict verification commands](#verification-commands) after implementation. Extend the debug asset and dependency checks to release as appropriate. On a device, test first use and refusal, revocation after restart, both search modes, marker selection and recentring, loss of connectivity, retry and return to List. Check permissions, credits, logging, storage and actual APK size. No device action is needed for this documentation change. Version code policy, release signing workflow and publication remain pending (4). Public distribution requires explicit approval after the native review.
 
