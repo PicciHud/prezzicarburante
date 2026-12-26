@@ -43,7 +43,8 @@ For each new report, describe how to reproduce it, the expected result and the o
 | ID | Bug | Reproduction and expected behaviour | Complexity | Priority | Status |
 | --- | --- | --- | --- | --- | --- |
 | B-025 | Missing Gradle metadata checksums | The tagged 1.0.0 build failed strict verification. The local and hosted 1.0.1 builds passed with five additional checksums. Awaiting owner approval to retire this item. | Low | TBD | In progress |
-| B-026 | Release tag lookup | The 1.0.1 release job returned HTTP 422 when looking up an annotated tag. Resolve the exact Git reference and verify its target commit before downloading the APK. Confirm on the next hosted release. | Low | TBD | In progress |
+| B-026 | Release tag lookup | The 1.0.1 release job returned HTTP 422 when looking up an annotated tag. Resolve the exact Git reference and verify its target commit before downloading the APK. The hosted 1.0.2 run passed this check. Awaiting owner approval to retire this item. | Low | TBD | In progress |
+| B-027 | Release signer verification | Build Tools 37 changed the certificate label. The 1.0.2 workflow failed after signing. Verify exactly one trusted certificate with either supported output format and confirm on the next hosted run. | Low | TBD | In progress |
 
 ## Maintenance and security
 
