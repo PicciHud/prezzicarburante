@@ -44,7 +44,8 @@ Run the [device checks](NOTES.md#device-checks) on the signed release. Keep unav
 - [x] Review the existing debug lint report. It lists zero errors, four update suggestions and four resource or UI warnings (VectorPath, IconMissingDensityFolder, ViewConstructor and UseKtx).
 - [ ] Confirm runtime network and storage behaviour for the current build under the [device check procedure](NOTES.md#device-checks). Earlier clean debug observations predate the application ID change.
 - [x] Verify effective GitHub rules on `main`. Pull requests are required with zero approvals, force pushes are blocked and deletion is restricted.
-- [ ] Verify the active `v*` tag ruleset. The public API returned no tag rulesets. Confirm empty bypass lists for both rulesets in repository settings.
+- [x] Verify the active `v*` tag ruleset. It allows creation, restricts updates and deletion, and blocks force pushes.
+- [ ] Confirm empty bypass lists for both rulesets in repository settings. The public API omits these lists.
 - [ ] Review outstanding conditional cases and complete the [release gates](NOTES.md#release-gates) with owner approval.
 - [ ] Recheck the final signed APK against the changelog checksum. If the file changed, repeat candidate verification and device checks.
 - [ ] At publication, replace the unreleased marker with the release date and use tag `v1.0.0`.
