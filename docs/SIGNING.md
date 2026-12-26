@@ -52,7 +52,7 @@ Continue only after successful signing and verification. Check that there is exa
 
 ## Future GitHub Actions signing
 
-The [two-VM workflow](NOTES.md#future-signing-and-publication-requirements) is approved for 1.0.0 and pending implementation. Only the owner provisions these secrets in the protected `release` environment. Keep all five out of repository-wide secrets.
+The [two-VM workflow](NOTES.md#future-signing-and-publication-requirements) is implemented in [release.yml](../.github/workflows/release.yml). Only the owner provisions these secrets in the protected `release` environment. Keep all five out of repository-wide secrets.
 
 | Environment secret | Source |
 | --- | --- |

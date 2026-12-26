@@ -14,7 +14,7 @@ Compare fuel prices across Italy using the Ministry of Enterprises and Made in I
 
 The first planned release is `1.0.0` with application ID `com.dado.prezzicarburante`. Debug uses `com.dado.prezzicarburante.debug` and version `1.0.0-debug` for side-by-side testing. See [application IDs and versioning](docs/NOTES.md#application-ids-and-versioning).
 
-The [approved release plan](docs/NOTES.md#future-signing-and-publication-requirements) uses one GitHub Actions VM for the build and a second for signing and publication after a single maintainer approval. The workflow is pending implementation.
+The [approved release plan](docs/NOTES.md#future-signing-and-publication-requirements) uses one GitHub Actions VM for the build and a second for signing and publication after a single maintainer approval. The [workflow](.github/workflows/release.yml) awaits validation.
 
 ## Verify the download
 
