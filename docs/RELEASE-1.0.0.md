@@ -1,17 +1,26 @@
-## Prezzi Carburante 1.0.0
+# Prezzi Carburante 1.0.0 release checklist
 
-Compare fuel prices across Italy using MIMIT Osservaprezzi data. Search by municipality or nearby, filter by fuel and service, and reopen your last complete search offline. The optional online map loads only with your consent.
+Use the [1.0.0 changelog entry](../CHANGELOG.md) for the GitHub release body. Keep this checklist internal to the release process.
 
-Download **PrezziCarburante-1.0.0.apk** for Android 15 (API 35) or later. The interface is in Italian.
+## Signed candidate
 
-### Verify the download
+- [x] Verify the signed APK and match its checksum to the installed package.
+- [x] Confirm launch, version 1.0.0, separate preferences and history, the first map consent prompt and isolation after a debug preference change.
 
-Run this command in the download directory and compare the result with the SHA-256 checksum below. If it differs, do not install the APK.
+## Functional checks
 
-```sh
-sha256sum PrezziCarburante-1.0.0.apk
-```
+Run the [device checks](NOTES.md#device-checks) on the signed release. Keep unavailable cases open and report only anonymized outcomes.
 
-```text
-6eca68031ae49aa95e173d4a6d57af9cf4a05f1165fad37c8df870d387cfa402
-```
+- [ ] Municipality search, paired municipality, offline restoration and failed refresh.
+- [ ] Empty results and geographic exclusions.
+- [ ] Nearby permission choices, cancellation, retry, partial coverage and sorting.
+- [ ] Search preferences, themes, large text and rotation.
+- [ ] Station details, retry and external directions.
+- [ ] Map consent persistence and revocation across both variants, map controls, selection and recovery.
+- [ ] Single detail sheet and licence navigation after [background restoration](NOTES.md#signed-candidate-checks).
+
+## Before publication
+
+- [ ] Complete the [release gates](NOTES.md#release-gates) and obtain owner approval.
+- [ ] Recheck the final signed APK against the changelog checksum. If the file changed, repeat candidate verification and device checks.
+- [ ] At publication, replace the unreleased marker with the release date and use tag `v1.0.0`.

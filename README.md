@@ -29,6 +29,7 @@ Open **Prezzi Carburante Debug** from the launcher. New searches require Interne
 
 ## Documentation
 
+- [Changelog](CHANGELOG.md)
 - [Search, station details, map and settings](docs/SPEC.md)
 - [Architecture, data contracts, asset generation and credits](docs/DATA_SOURCES.md)
 - [Builds, tests, troubleshooting and release requirements](docs/NOTES.md)
