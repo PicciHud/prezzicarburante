@@ -38,7 +38,7 @@ Compare the file checksum with the SHA-256 in the release notes for that version
 apksigner verify --verbose --print-certs PrezziCarburante-1.0.2.apk
 ```
 
-Check that verification succeeds and there is exactly one signer. Compare `Signer #1 certificate SHA-256 digest` with the certificate fingerprint above, ignoring case and colons. Do not install the APK if either check fails or a reference value is missing.
+Check that verification succeeds and there is exactly one signer. Compare the `certificate SHA-256 digest` for that signer (the prefix varies by Build Tools version) with the certificate fingerprint above, ignoring case and colons. Do not install the APK if either check fails or a reference value is missing.
 
 ## Run locally
 

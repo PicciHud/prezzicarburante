@@ -2,11 +2,10 @@
 
 ## Current work and next steps
 
-- **Release candidate.** [1.0.2](RELEASE-1.0.2.md) is prepared for the first publication. Keep the protected tags `v1.0.0` at `1434534` and `v1.0.1` at `53b5f7a` unchanged. Neither attempt published an APK.
-- **[B-026](../ROADMAP.md#bug-fixes).** The corrected tag lookup passed [offline checks and API replays](RELEASE-1.0.1.md#second-job-review). Hosted verification, signing and publication are pending.
-- **Local verification.** The owner reported passing the 1.0.2 build and checks on `8d664b2` with fresh caches. Only the native library stripping warning remains.
-- **Next step.** The owner pushes the branch and merges the PR. Wait for confirmation before checking the merged commit and remaining [release gates](RELEASE-1.0.2.md#before-tagging). Only the owner creates the tag and grants [deployment approval](SIGNING.md#maintainer-approval).
-- **After publication.** Review lint warnings and dependencies under [M-002 and M-003](../ROADMAP.md#maintenance-and-security). Keep Activity Compose 1.13.0 and Ktor 3.6.2 for 1.0.2.
+- **[B-027](../ROADMAP.md#bug-fixes).** The [1.0.2 run](RELEASE-1.0.2.md#github-actions-release) passed tag resolution and signing but stopped during verification. The signer check passed offline tests and replays with Build Tools 36 and 37. Hosted verification and publication remain pending.
+- **Next step.** Wait for owner approval before preparing 1.0.3. Keep the three existing release tags unchanged. Use GitHub Actions for the release build and automated checks. Only the owner may push, merge, create tags and [approve signing and publication](SIGNING.md#maintainer-approval).
+- **Review.** B-025 and B-026 passed hosted validation. Retire roadmap entries only with owner approval.
+- **After publication.** Review lint warnings and dependencies under [M-002 and M-003](../ROADMAP.md#maintenance-and-security). Keep Activity Compose 1.13.0 and Ktor 3.6.2 for the first publication.
 
 ## Build configuration
 
@@ -167,6 +166,10 @@ Use two fresh GitHub-hosted Linux VMs. Pin external actions to verified full com
 ### Release tag verification
 
 In the second job, read the [Git reference](https://docs.github.com/en/rest/git/refs#get-a-reference) for the exact tag. Accept a direct commit or resolve one [annotated tag object](https://docs.github.com/en/rest/git/tags#get-a-tag) with the expected name and object ID. Reject nested tags, other object types and commits differing from `GITHUB_SHA`. Read the changelog at that commit as data. Run `python3 -B tools/test_release_tag.py` locally with Bash and jq to exercise the workflow step offline. Never execute repository tests in the signing job.
+
+### Release signer verification
+
+Run `python3 -B tools/test_release_signer.py` to exercise the [certificate checks](SIGNING.md#future-github-actions-signing) offline with simulated tool output. The build VM runs both release regression suites. The signing VM runs only the inline verification step with the real Android tools and the trusted fingerprint.
 
 ### Release retries
 

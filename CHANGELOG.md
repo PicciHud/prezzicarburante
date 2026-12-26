@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- B-027 — Verify a single trusted APK signer with Android Build Tools 36 and 37 and distinguish verification failures in the release job.
+
 ## 1.0.2
 
 Prezzi Carburante compares fuel prices across Italy using MIMIT Osservaprezzi data. The interface is in Italian.

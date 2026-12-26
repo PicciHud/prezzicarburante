@@ -48,7 +48,7 @@ else
 fi
 ```
 
-Continue only after successful signing and verification. Check that there is exactly one signer and compare `Signer #1 certificate SHA-256 digest` with the saved fingerprint. Stop if the signer count or fingerprint differs. Keep the signed file unchanged. Run the [signed candidate checks](NOTES.md#signed-candidate-checks) on that exact APK and complete the [release gates](NOTES.md#release-gates) before publication.
+Continue only after successful signing and verification. Check that there is exactly one signer and compare the `certificate SHA-256 digest` for that signer (the prefix varies by Build Tools version) with the saved fingerprint. Stop if the signer count or fingerprint differs. Keep the signed file unchanged. Run the [signed candidate checks](NOTES.md#signed-candidate-checks) on that exact APK and complete the [release gates](NOTES.md#release-gates) before publication.
 
 ## Future GitHub Actions signing
 
@@ -64,10 +64,10 @@ The [two-VM workflow](NOTES.md#future-signing-and-publication-requirements) is i
 
 Treat the Base64 value as private key material. Never print secrets in a terminal or workflow log. Publish the independently verified public fingerprint in the [README](../README.md#verify-the-download) separately from provisioning the secret. Never export the secret into documentation.
 
-The second job must verify the signed APK with `apksigner verify --verbose --print-certs` and compare the single signer’s certificate SHA-256 with `SIGNING_CERT_SHA256`. Ignore case and colon separators. Reject missing, malformed or mismatched values. Verify alignment and calculate the file checksum before publication.
+The second job must verify the signed APK with `apksigner verify --verbose --print-certs` and compare the single signer’s certificate SHA-256 with `SIGNING_CERT_SHA256`. Provide 64 hexadecimal digits or 32 colon-separated byte pairs in either case. Accept exactly one certificate digest with the Build Tools 36 prefix `Signer #1` or the Build Tools 37 prefix `V2 Signer:` or `V3.0 Signer:`. Reject missing, ambiguous, malformed or mismatched values. Verify alignment and calculate the file checksum before publication.
 
 ## Maintainer approval
 
 Before approving, check the repository, original and rerun actors, new tag, reviewed commit, version and successful build checks. Use GitHub's [deployment review controls](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments) to approve `release` once for both signing and publication. Reject the deployment on any mismatch. Never paste passwords or signing material into workflow inputs or review comments. The same VM handles signing credentials and publication access. Publication follows successful automated checks without a manual test of the workflow APK.
 
-After publication, follow the [1.0.2 checklist](RELEASE-1.0.2.md#github-actions-release) to verify the public download.
+After publication, [verify the public download](../README.md#verify-the-download) and record its SHA-256.
