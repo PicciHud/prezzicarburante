@@ -3,9 +3,8 @@
 ## Current work and next steps
 
 - **Published version.** [1.0.3](RELEASE-1.0.3.md) is the first public release. Preserve the existing tags and universal APK. The owner reported a successful Obtainium update.
-- **Next step.** The owner can push both documentation commits with `git push -u origin feature/archive-release-fixes` and open a PR against `main`. No new tag is needed.
+- **Next step.** Wait for owner approval before reviewing the remaining Android lint warnings ([M-002](../ROADMAP.md#maintenance-and-security)). The dependency and build tool review (M-003) is also planned for the next version and requires separate approval.
 - **Distribution.** [D-028](../ROADMAP.md#documentation-and-distribution) proposes evaluating APKs per ABI. No distribution change is approved.
-- **Next maintenance review.** [M-002 and M-003](../ROADMAP.md#maintenance-and-security) cover lint and dependencies. Wait for owner approval before starting.
 
 ## Build configuration
 
