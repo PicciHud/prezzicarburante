@@ -3,8 +3,8 @@
 ## Current work and next steps
 
 - **Published version.** [1.0.3](RELEASE-1.0.3.md) is the first public release. Preserve the existing tags and universal APK. The owner reported a successful Obtainium update.
-- **Verification baseline.** The owner confirmed Ktor 3.6.3 on debug and release, successful builds, tests and manual checks, and zero lint errors with four warnings per variant. Keep `IconMissingDensityFolder` visible because it covers the entire resource directory.
-- **Next step.** For [M-003](../ROADMAP.md#maintenance-and-security), the owner will verify Activity Compose 1.13.1 on both variants with strict dependency verification and check startup, rotation, navigation and permission handling on debug. Wait for results and owner approval before the next upgrade.
+- **Verification baseline.** The owner confirmed Ktor 3.6.3 and Activity Compose 1.13.1 on debug and release, successful builds, tests and manual checks, and zero lint errors with three warnings per variant. Keep `IconMissingDensityFolder` visible because it covers the entire resource directory.
+- **Next step.** For [M-003](../ROADMAP.md#maintenance-and-security), the owner will verify KSP 2.3.16 on both variants with strict dependency verification, check that Room schemas remain unchanged and run the debug device suites. Keep Guava at 33.7.2-jre pending results and approval for the next upgrade.
 - **Distribution.** [D-028](../ROADMAP.md#documentation-and-distribution) proposes evaluating APKs per ABI. No distribution change is approved.
 
 ## Build configuration
