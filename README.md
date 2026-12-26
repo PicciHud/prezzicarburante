@@ -12,7 +12,7 @@ Compare fuel prices across Italy using the Ministry of Enterprises and Made in I
 
 ## Install
 
-[Download Prezzi Carburante 1.0.3](https://github.com/PicciHud/prezzicarburante/releases/tag/v1.0.3) for Android 15 (API 35) or later. Choose `PrezziCarburante-1.0.3.apk` (66.85 MB) and [verify it](#verify-the-download) before installing. This single APK supports arm64-v8a, armeabi-v7a, x86 and x86_64.
+For Android 15 (API 35) or later, download the APK from the [latest GitHub release](https://github.com/PicciHud/prezzicarburante/releases/latest) and [verify it](#verify-the-download) before installing. The universal APK supports arm64-v8a, armeabi-v7a, x86 and x86_64.
 
 The release uses `com.dado.prezzicarburante`. The [debug variant](docs/NOTES.md#application-ids-and-versioning) installs separately as `com.dado.prezzicarburante.debug`.
 
@@ -24,7 +24,7 @@ The release uses `com.dado.prezzicarburante`. The [debug variant](docs/NOTES.md#
 e1af4aeb4c80bbecfa5ab5346f00060390a0009575887238e2b32df35c7b1bff
 ```
 
-Download the APK from [GitHub Releases](https://github.com/PicciHud/prezzicarburante/releases). In the download directory, run the command for your system. These examples use version 1.0.3.
+In the download directory, run the command for your system. Replace `PrezziCarburante-1.0.3.apk` in the examples below with the name of the APK you downloaded.
 
 | System | Command |
 | --- | --- |
