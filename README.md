@@ -12,7 +12,14 @@ Compare fuel prices across Italy using the Ministry of Enterprises and Made in I
 
 ## Install
 
-For Android 15 (API 35) or later, download the APK from the [latest GitHub release](https://github.com/PicciHud/prezzicarburante/releases/latest) and [verify it](#verify-the-download) before installing. The universal APK supports arm64-v8a, armeabi-v7a, x86 and x86_64.
+<a href="https://github.com/PicciHud/prezzicarburante/releases/latest"><img src="https://raw.githubusercontent.com/vadret/android/master/assets/get-github.png" height="50" alt="Get Prezzi Carburante on GitHub"></a>
+<a href="https://apps.obtainium.imranr.dev/redirect.html?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FPicciHud%2Fprezzicarburante"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="50" alt="Add Prezzi Carburante to Obtainium"></a>
+<a href="https://tern.munzzyy.dev/add/#url=https://github.com/PicciHud/prezzicarburante"><img src="https://tern.munzzyy.dev/badge.png" height="50" alt="Add Prezzi Carburante to Tern"></a>
+
+Prezzi Carburante requires Android 15 (API 35) or later. The universal APK supports arm64-v8a, armeabi-v7a, x86 and x86_64.
+
+- **GitHub Releases** — Download the APK from the [latest release](https://github.com/PicciHud/prezzicarburante/releases/latest) and [verify it](#verify-the-download) before installing.
+- **Obtainium or Tern** — Tap the corresponding badge on your Android device to add Prezzi Carburante and check for updates. If the link does not open the app, paste `https://github.com/PicciHud/prezzicarburante` into **Add App**.
 
 The release uses `com.dado.prezzicarburante`. The [debug variant](docs/NOTES.md#application-ids-and-versioning) installs separately as `com.dado.prezzicarburante.debug`.
 
