@@ -13,11 +13,14 @@ Run the [device checks](NOTES.md#device-checks) on the signed release. Keep unav
 
 - [x] Municipality search, price display, service filters, paired municipality, offline restoration, failed refresh and retry.
 - [ ] Empty results and geographic exclusions.
-- [ ] Nearby search submission, permission denial, return to municipality search, approximate and precise access.
-- [ ] Nearby radius, service filters and switching between price and distance without refreshing.
-- [ ] Rotation during location lookup, interruption on backgrounding and explicit retry.
+- [x] Nearby search submission, permission denial, return to municipality search, approximate and precise access.
+- [x] Nearby radius, fuel and service filters and switching between price and distance without refreshing.
+- [x] Rotation during location lookup, interruption on backgrounding, offline failure and explicit retry.
 - [ ] Partial coverage, tied prices and unpriced rows when available.
-- [ ] Search preferences, themes, large text and rotation.
+- [ ] System, light and dark themes, device colours and search preservation after restart.
+- [ ] Search reset on changed preferences, preservation on unchanged values and one-off filters.
+- [ ] Separate LPG and general service presets, nearby radius and persistence across restarts.
+- [ ] Large text, narrow screens and rotation.
 - [ ] Station details, retry and external directions.
 - [ ] Map consent persistence and revocation across both variants, map controls, selection and recovery.
 - [ ] Single detail sheet and licence navigation after [background restoration](NOTES.md#signed-candidate-checks).
