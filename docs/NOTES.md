@@ -3,8 +3,8 @@
 ## Current work and next steps
 
 - **Published version.** [1.0.3](RELEASE-1.0.3.md) is the first public release. Preserve the existing tags and universal APK. The owner reported a successful Obtainium update.
-- **Next step.** The owner can push this documentation branch with `git push -u origin feature/docs-release-1.0.3` and open a PR against `main`. No new tag is needed.
-- **Pending decisions.** [DA CONFERMARE] Owner approval to retire [B-025, B-026 and B-027](../ROADMAP.md#bug-fixes) after successful hosted checks. [D-028](../ROADMAP.md#documentation-and-distribution) proposes evaluating APKs per ABI. No distribution change is approved.
+- **Next step.** The owner can push both documentation commits with `git push -u origin feature/archive-release-fixes` and open a PR against `main`. No new tag is needed.
+- **Distribution.** [D-028](../ROADMAP.md#documentation-and-distribution) proposes evaluating APKs per ABI. No distribution change is approved.
 - **Next maintenance review.** [M-002 and M-003](../ROADMAP.md#maintenance-and-security) cover lint and dependencies. Wait for owner approval before starting.
 
 ## Build configuration

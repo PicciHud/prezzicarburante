@@ -40,11 +40,7 @@ Each section lists items in order of increasing estimated complexity. Priority a
 
 For each new report, describe how to reproduce it, the expected result and the observed behaviour. Use anonymized examples.
 
-| ID | Bug | Reproduction and expected behaviour | Complexity | Priority | Status |
-| --- | --- | --- | --- | --- | --- |
-| B-025 | Missing Gradle metadata checksums | The tagged 1.0.0 build failed strict verification. The local and hosted 1.0.1 builds passed with five additional checksums. Awaiting owner approval to retire this item. | Low | TBD | In progress |
-| B-026 | Release tag lookup | The 1.0.1 release job returned HTTP 422 when looking up an annotated tag. Resolve the exact Git reference and verify its target commit before downloading the APK. The hosted 1.0.2 run passed this check. Awaiting owner approval to retire this item. | Low | TBD | In progress |
-| B-027 | Release signer verification | Build Tools 37 changed the certificate label. The 1.0.2 workflow failed after signing. The [1.0.3 run](docs/RELEASE-1.0.3.md#github-actions-release) verified the single trusted signer and published the APK. Awaiting owner approval to retire this item. | Low | TBD | In progress |
+No open bugs. See the [changelog](CHANGELOG.md) for resolved issues.
 
 ## Maintenance and security
 
