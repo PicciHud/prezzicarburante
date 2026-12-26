@@ -3,20 +3,10 @@
 ## Current work and next steps
 
 - **Verified.** [PR #27](https://github.com/PicciHud/prezzicarburante/pull/27) merged into `main` at `982cc7d`. The owner approved the [locally signed 1.0.0 candidate](RELEASE-1.0.0.md) after device checks. The first network interval included 52 unattributed outgoing bytes. Repeated notice openings and post-revocation checks showed no counter changes. Counts cannot identify destinations or payloads.
-- **Decision.** Use the [three-VM workflow with two manual approvals](#future-signing-and-publication-requirements) starting with 1.0.0. No workflow is tracked and `v1.0.0` has not been created. The local APK approval cannot replace either GitHub approval.
-- **[DA CONFERMARE]** Choose how to deliver the signed APK for testing before publication. [Workflow artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) in a public repository are accessible to signed-in readers. Confirm whether this is acceptable for both APKs or whether restricted delivery is required.
-- **[DA CONFERMARE]** Confirm the manual run's tag selection, certificate fingerprint trust source, protected environment settings, owner-only tag creation policy and publication date. Existing tag rules allow creation. Blocking unauthorized jobs alone cannot prevent an unauthorized tag from being created.
-- **Next step.** [PR #28](https://github.com/PicciHud/prezzicarburante/pull/28) merged the release workflow plan. Resolve the open decisions with the owner before implementing the workflow in a separate PR. Validate triggers, rejection paths, isolation and duplicate release prevention before tagging. The owner configures environments and secrets and runs the [approval procedure](SIGNING.md#maintainer-approvals).
+- **Decision.** The owner approved the [two-VM workflow](#future-signing-and-publication-requirements) with one approval for signing and publication. The workflow and GitHub configuration are pending. The local approval applies only to the tested APK.
+- **Next steps.** Wait for owner approval before each phase. First the owner configures the additional tag ruleset and protected `release` environment with its [five secrets](SIGNING.md#future-github-actions-signing). Implement the workflow in a separate PR, then validate triggers, rejection paths, isolation, reruns and duplicate prevention before tagging.
+- **Before release.** Publish the independently verified certificate fingerprint in the [README](../README.md#verify-the-download). Follow the [1.0.0 checklist](RELEASE-1.0.0.md#github-actions-release) and [owner approval procedure](SIGNING.md#maintainer-approval).
 - **Next version.** Review lint warnings and dependencies after publication under [M-002 and M-003](../ROADMAP.md#maintenance-and-security). Keep Activity Compose 1.13.0 and Ktor 3.6.2 for 1.0.0.
-
-The owner can push this documentation branch with the following commands and open a pull request into `main`.
-
-```sh
-git status --short --branch
-git push --set-upstream origin refactor/project-roadmap
-```
-
-Before the second approval, set `APK` to the signed workflow download and `BT` to the Android SDK Build Tools directory. Run `sha256sum "${APK:?}"` and the [signed candidate commands](#signed-candidate-checks). Follow the [release checklist](RELEASE-1.0.0.md) if the digest differs from the local candidate.
 
 ## Build configuration
 
@@ -147,7 +137,14 @@ No GitHub Actions workflow or release signing configuration is tracked. The comm
 - Check the APK, tag and asset against the [approved versioning rules](#application-ids-and-versioning) before publication. Keep the release ID stable for Android and Obtainium updates.
 - Verify that `./gradlew --dependency-verification strict :app:dependencies --configuration releaseRuntimeClasspath` resolves MapLibre OpenGL 13.8.1 and OkHttp Android 5.5.1. Compare resolved components with the map notices. Check both APK manifests for `ACCESS_NETWORK_STATE` and the absence of `ACCESS_WIFI_STATE`.
 - Before any public distribution containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), verify provider terms, privacy, notices, network and storage behaviour, test the signed optimized build and obtain explicit owner approval.
-- Use active GitHub rulesets with empty bypass lists. Require pull requests for `main` with zero required approvals, block force pushes and restrict deletion. For `v*` tags, allow creation and restrict updates and deletion. Verify enforcement on GitHub separately.
+- Keep the active `main` ruleset with no bypass. Require pull requests with zero required approvals, block force pushes and restrict deletion. Verify enforcement on GitHub separately.
+
+### Release tag protection
+
+Apply two independent active [tag rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets#about-rule-layering) to `v*`.
+
+- Keep the existing ruleset unchanged. Restrict updates and deletions and block force pushes with an empty bypass list.
+- Add `Release tag creation` with only **Restrict creations** enabled. Grant **Always allow** only to the repository administrator role in this ruleset. Verify that only the owner qualifies. Reassess access if repository ownership changes.
 
 ## Future signing and publication requirements
 
@@ -158,18 +155,14 @@ The owner controls the production keystore and independent backups. Only the own
 
 ### Approved workflow for 1.0.0 and later
 
-Allow owner-initiated `workflow_dispatch` and owner pushes creating a release tag matching `vX.Y.Z`. A local tag alone starts nothing. Check the original repository, `github.actor` and `github.triggering_actor`, including reruns. Reject untrusted refs, ordinary branch pushes, tag changes, deletions, pull requests and forks. Verify the tag against the reviewed main commit and Gradle version. Both triggers must share one release per version.
+Only the owner may push release tags. Trigger only on a push creating a new `vX.Y.Z` tag. Disable manual dispatch. Reject branch pushes, tag updates or deletions, pull requests and forks. Require `PicciHud/prezzicarburante` and check both `github.actor` and `github.triggering_actor` against `PicciHud`, including on job reruns. Validate the entire numeric tag, the reviewed commit on `main` and the [Gradle version](#application-ids-and-versioning). Allow only one active run per version and reject existing releases, including on retries. Never overwrite a release.
 
-Run each job on a fresh, separate GitHub-hosted Linux VM. A failed check or rejected approval must stop the release.
+Use two fresh GitHub-hosted Linux VMs. Pin external actions to verified full commit SHAs with version comments. Grant minimum permissions. Stop on any failed check or rejected approval.
 
-1. **Build.** Use read-only repository access without an environment or signing secrets. Check out the verified commit, run strict dependency verification, tests, lint and the optimized build. Pass only the unsigned APK to signing.
-2. **Sign.** Pause for the owner's first manual approval in `release`. Accept only the unsigned artifact from this run. Never check out project code or run Gradle or repository scripts here. Restore the keystore temporarily, sign with `apksigner`, verify the single expected certificate and compute the signed APK SHA-256. Remove temporary key material even on failure. Make the signed file and digest available for owner verification.
-3. **Publish.** Pause for the owner's second manual approval in `publish` after the [signed candidate checks](#signed-candidate-checks). Only this job receives `contents: write`. Give it no signing secrets. Verify the approved digest and certificate again. Publish the exact signed APK as the only uploaded release asset. Use the tagged [changelog](../CHANGELOG.md) entry and the actual APK checksum for the release notes.
+1. **Build.** Use `contents: read` without an environment or signing credentials. Check out the verified commit. Run strict dependency verification, tests, lint and the optimized release build. Upload only the unsigned APK as a [workflow artifact](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) with one-day retention. Signed-in readers of this public repository can download it.
+2. **Sign and publish.** Require the [owner's approval](SIGNING.md#maintainer-approval) in `release`. Only this job receives `contents: write` and access to signing secrets. Accept only the unsigned APK from this run. Never check out project code or run Gradle or repository scripts here. Sign with `apksigner`, verify the signature, single expected certificate and alignment, then compute the signed APK SHA-256. Remove temporary key material before publication and on failure. Never log credentials or upload the keystore.
+   Publish the exact verified APK as the only uploaded release asset. Use the tagged [changelog](../CHANGELOG.md) entry as data and include the actual signed APK checksum in the release notes. GitHub Release supplies the publication date. There is no intermediate signed artifact, second approval or mandatory manual retest of the workflow APK.
 
-Configure both environments with the owner as required reviewer and self-review permitted for this sole maintainer. Restrict deployment refs and check `github.ref` in the workflow. Review [environment protections](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) before enabling signing.
+### Protected release environment
 
-- Never expose Secrets to workflows triggered by pull requests or forks. Never use `pull_request_target` with untrusted code.
-- Apply minimum `permissions` at workflow and job level (`contents: read` by default).
-- Pin third-party Actions to a verified full SHA, with a comment indicating the version.
-- Never print credentials or keystore contents. Never upload the keystore as an artifact.
-- Run once per version. Never duplicate or overwrite a release.
+Configure one [protected environment](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments), `release`. Set `PicciHud` as the sole required reviewer. Allow self-review, disable administrator bypass and leave the wait timer off. Select only the tag pattern `v*.*.*` and allow no branches. This pattern requires additional strict version validation in the workflow. Use five environment secrets and no environment variables. Never expose signing credentials to pull requests or forks or use `pull_request_target` with untrusted code.

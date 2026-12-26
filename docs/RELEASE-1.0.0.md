@@ -57,7 +57,9 @@ The owner reported passing all 134 numbered [device checks](NOTES.md#device-chec
 
 ## GitHub Actions release
 
-- [ ] Resolve the [open decisions](NOTES.md#current-work-and-next-steps), merge and validate the workflow and verify both protected environments before creating `v1.0.0`.
-- [ ] Confirm the publication date and ensure the tag points to the reviewed commit on main. Verify the build results and approve signing in `release`.
-- [ ] Verify the signed workflow APK, including its certificate, alignment, assets and SHA-256. If its bytes differ from the local candidate, repeat the [signed device checks](NOTES.md#signed-candidate-checks) on that APK, including version, isolation, searches, map consent and recovery. Record the results against its checksum.
-- [ ] Review the release notes and actual APK checksum, then approve `publish` separately. Verify the published download matches the approved file.
+- [ ] Verify both [tag rulesets](NOTES.md#release-tag-protection) and the [protected environment](NOTES.md#protected-release-environment), including all five environment secrets.
+- [ ] Confirm the [public certificate fingerprint](../README.md#verify-the-download) matches the independently saved value. Check the version-only changelog heading.
+- [ ] Merge and validate the [workflow](NOTES.md#approved-workflow-for-100-and-later), including rejected triggers, job isolation, reruns and duplicate prevention.
+- [ ] As owner, push the new `v1.0.0` tag for the reviewed commit on `main`. Review the build and grant the [single approval](SIGNING.md#maintainer-approval) for signing and publication.
+- [ ] Confirm automated signature, certificate and alignment checks passed. Verify the release notes include the signed APK checksum and the only uploaded asset is `PrezziCarburante-1.0.0.apk`.
+- [ ] Download the published APK, compare its SHA-256 with the release notes and verify its signature and certificate against the trusted fingerprint. Record the published checksum separately from the local test results.
