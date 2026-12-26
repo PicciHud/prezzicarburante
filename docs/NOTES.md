@@ -3,8 +3,8 @@
 ## Current work and next steps
 
 - **Published version.** [1.0.3](RELEASE-1.0.3.md) is the first public release. Preserve the existing tags and universal APK. The owner reported a successful Obtainium update.
-- **Verification baseline.** The owner confirmed successful builds, tests and manual checks with Guava 33.8.0-jre limited to KSP, unchanged Room schemas and zero lint errors with three warnings per variant.
-- **Next step.** For [M-003](../ROADMAP.md#maintenance-and-security) phase A, retry Gradle 9.9.4 with the existing wrapper JAR and four verified Kotlin 2.4.21 checksums. The owner will run `help` and strict builds with normal and isolated caches. Full wrapper adoption requires separate approval.
+- **Verification baseline.** The owner confirmed Gradle 9.9.4 phase A with the previous wrapper JAR. Normal and isolated builds, tests and manual checks passed. Both variants reported zero lint errors and two warnings.
+- **Next step.** For [M-003](../ROADMAP.md#maintenance-and-security) phase B, the owner will repeat strict builds with normal and isolated caches using the 9.9.4 wrapper JAR, then run the debug device checks. Wait for results before closing the review.
 - **Distribution.** [D-028](../ROADMAP.md#documentation-and-distribution) proposes evaluating APKs per ABI. No distribution change is approved.
 
 ## Build configuration
@@ -12,7 +12,7 @@
 Follow the [SDK setup](../README.md#run-locally). Run shell commands from the repository root.
 
 - [Settings](../settings.gradle.kts) include only `:app`. The [application](../app/build.gradle.kts) uses namespace and base application ID `com.dado.prezzicarburante`, minimum API 35, compile and target API 37 and Java 17.
-- Use the [Gradle 9.8.1 wrapper](../gradle/wrapper/gradle-wrapper.properties) with its distribution checksum, [daemon JDK 17](../gradle/gradle-daemon-jvm.properties) and [2 GiB heap](../gradle.properties). If discovery fails, verify that the local JDK includes `bin/javac`.
+- Use the [Gradle 9.9.4 wrapper](../gradle/wrapper/gradle-wrapper.properties) with its distribution checksum, [daemon JDK 17](../gradle/gradle-daemon-jvm.properties) and [2 GiB heap](../gradle.properties). If discovery fails, verify that the local JDK includes `bin/javac`.
 - Keep AGP 9.5.3 and Compose BOM 2026.09.00. Defer BOM and compile SDK upgrades. Check the [version catalog](../gradle/libs.versions.toml) and [verification metadata](../gradle/verification-metadata.xml) together. Investigate checksum mismatches against trusted upstream artifacts before changing pins.
 - Preserve the Lifecycle runtime constraint for lint compatibility. The KSP-only Guava constraint addresses CVE-2026-102554 and CVE-2026-118042. Reassess when Room requests 33.8.0-jre or later. Review map OkHttp separately from Ktor.
 - Build the optimized unsigned APK with `./gradlew --dependency-verification strict :app:assembleRelease`. R8 optimization applies only to release. Check `app/build/outputs/apk/release/app-release-unsigned.apk`. Use a separate test environment for differently signed builds to preserve installed data.
