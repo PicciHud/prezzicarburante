@@ -10,11 +10,11 @@ Compare fuel prices across Italy using the Ministry of Enterprises and Made in I
 - Open **Mappa** to explore the current results. Map loading requires consent. OpenFreeMap and Cloudflare can infer the displayed area and zoom from requests.
 - Tap a station and choose **Dettagli** to replace the card with its details. Close once to return to the map. Find offline map licences under **Impostazioni → Informazioni → Attribuzioni della mappa → Licenze**.
 
-## First release plan
+## Install
 
-The first planned release is `1.0.3` with application ID `com.dado.prezzicarburante`. Debug uses `com.dado.prezzicarburante.debug` and version `1.0.3-debug` for side-by-side testing. See [application IDs and versioning](docs/NOTES.md#application-ids-and-versioning).
+[Download Prezzi Carburante 1.0.3](https://github.com/PicciHud/prezzicarburante/releases/tag/v1.0.3) for Android 15 (API 35) or later. Choose `PrezziCarburante-1.0.3.apk` (66.85 MB) and [verify it](#verify-the-download) before installing. This single APK supports arm64-v8a, armeabi-v7a, x86 and x86_64.
 
-The [approved release plan](docs/NOTES.md#future-signing-and-publication-requirements) uses one GitHub Actions VM for the build and a second for signing and publication after a single maintainer approval. The [workflow](.github/workflows/release.yml) publishes the verified APK and its checksum. The earlier tags `v1.0.0`, `v1.0.1` and `v1.0.2` have no published APKs.
+The release uses `com.dado.prezzicarburante`. The [debug variant](docs/NOTES.md#application-ids-and-versioning) installs separately as `com.dado.prezzicarburante.debug`.
 
 ## Verify the download
 
@@ -56,6 +56,7 @@ Open **Prezzi Carburante Debug** from the launcher. New searches require Interne
 ## Documentation
 
 - [Changelog](CHANGELOG.md)
+- [1.0.3 release verification](docs/RELEASE-1.0.3.md)
 - [Roadmap and open issues](ROADMAP.md)
 - [Search, station details, map and settings](docs/SPEC.md)
 - [Architecture, data contracts, asset generation and credits](docs/DATA_SOURCES.md)

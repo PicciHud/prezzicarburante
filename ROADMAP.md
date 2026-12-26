@@ -44,14 +44,14 @@ For each new report, describe how to reproduce it, the expected result and the o
 | --- | --- | --- | --- | --- | --- |
 | B-025 | Missing Gradle metadata checksums | The tagged 1.0.0 build failed strict verification. The local and hosted 1.0.1 builds passed with five additional checksums. Awaiting owner approval to retire this item. | Low | TBD | In progress |
 | B-026 | Release tag lookup | The 1.0.1 release job returned HTTP 422 when looking up an annotated tag. Resolve the exact Git reference and verify its target commit before downloading the APK. The hosted 1.0.2 run passed this check. Awaiting owner approval to retire this item. | Low | TBD | In progress |
-| B-027 | Release signer verification | Build Tools 37 changed the certificate label. The 1.0.2 workflow failed after signing. Verify exactly one trusted certificate with either supported output format and confirm on the next hosted run. | Low | TBD | In progress |
+| B-027 | Release signer verification | Build Tools 37 changed the certificate label. The 1.0.2 workflow failed after signing. The [1.0.3 run](docs/RELEASE-1.0.3.md#github-actions-release) verified the single trusted signer and published the APK. Awaiting owner approval to retire this item. | Low | TBD | In progress |
 
 ## Maintenance and security
 
 | ID | Task | Scope | Complexity | Priority | Status |
 | --- | --- | --- | --- | --- | --- |
 | M-002 | Android lint warnings | Review the remaining vector path, icon density, view constructor and Kotlin extension warnings. Preserve approved artwork and verify the resulting lint report. | Low | TBD | Planned |
-| M-003 | Dependency and build tool review | Review Activity Compose, Ktor, Compose BOM, Gradle and other dependencies after the first publication. Check compatibility, licences, advisories and verification metadata before approving upgrades. | Low | TBD | Planned |
+| M-003 | Dependency and build tool review | Review Activity Compose, Ktor, Compose BOM, Gradle and other dependencies for the next release. Check compatibility, licences, advisories and verification metadata before approving upgrades. | Low | TBD | Planned |
 | M-011 | Android 12 support | Assess lowering the minimum SDK from API 35 to API 31. Check platform APIs, dependencies, permissions and device behaviour across the expanded range. | Medium-high | TBD | Proposed |
 | M-013 | MapLibre vulnerability mitigation | Track upstream fixes for the [native security findings](docs/DATA_SOURCES.md#native-security-review), including FreeType and HarfBuzz. Reassess exposure and verify mitigations in the packaged libraries for every supported ABI. | Medium-high | TBD | Proposed |
 
@@ -61,3 +61,4 @@ For each new report, describe how to reproduce it, the expected result and the o
 | --- | --- | --- | --- | --- | --- |
 | D-001 | Obtainium and Tern badges | Add installation and update badges to the README following the [OpenStore example](https://github.com/PicciHud/openstore). Test both links against the published APK. | Very low | TBD | Proposed |
 | D-007 | Italian documentation | Provide Italian versions of the README and main user guides alongside the English originals. Keep navigation and release instructions in sync. | Medium | TBD | Proposed |
+| D-028 | APKs by CPU architecture | Compare the [universal 1.0.3 APK](docs/RELEASE-1.0.3.md#apk-size) with separate APKs per ABI. Measure download savings and assess device coverage, a universal fallback, Obtainium selection and upgrades from 1.0.3. Review signing, per-file checksums and release automation before deciding. | Medium | TBD | Proposed |
