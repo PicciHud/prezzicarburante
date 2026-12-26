@@ -6,7 +6,8 @@
 - **Debug device.** The owner reported passing Settings and Room suites and confirmed version `1.0.0-debug`.
 - **Signed candidate.** The owner signed `PrezziCarburante-1.0.0.apk` using the [local signing guide](SIGNING.md) and confirmed the saved certificate fingerprint. Local verification passed with one v3 signer matching the reported fingerprint, 16 KiB alignment, map assets and municipal data. All 190 original entries matched the unsigned APK byte for byte. Only three signature metadata entries were added.
 - **Installed candidate.** The installed release matches the [changelog checksum](../CHANGELOG.md). The owner confirmed launch, version 1.0.0, separate preferences and history, the first map consent prompt and isolation after a debug preference change.
-- **Pre-publication.** The owner reported all 134 numbered checks passed across six phases on the signed release. See the [1.0.0 checklist](RELEASE-1.0.0.md) for conditional cases and outstanding checks. GitHub reported unprotected `main` and no repository rulesets. Obtain approval for the [repository protections](#release-gates) and verify enforcement before release. Signing configuration changes and publication require separate approval.
+- **Pre-publication.** The owner reported all 134 numbered checks passed across six phases on the signed release. See the [1.0.0 checklist](RELEASE-1.0.0.md) for conditional cases and outstanding checks. The owner approved the [repository protections](#release-gates). Apply them on GitHub and verify enforcement. Signing configuration changes and publication require separate approval.
+- **Next review.** After repository protection, address the eight debug lint warnings and review dependency updates before publication. The release packaging model still contains Activity Compose 1.13.0 and Ktor 3.6.2. Lint suggests 1.13.1 and 3.6.3 respectively. Confirm any change to deferred upgrades separately. A changed APK requires a new signed candidate, checksum and verification.
 
 ## Build configuration
 
@@ -137,7 +138,7 @@ No GitHub Actions workflow or release signing configuration is tracked. The comm
 - Check the APK, tag and asset against the [approved versioning rules](#application-ids-and-versioning) before publication. Keep the release ID stable for Android and Obtainium updates.
 - Verify that `./gradlew --dependency-verification strict :app:dependencies --configuration releaseRuntimeClasspath` resolves MapLibre OpenGL 13.8.1 and OkHttp Android 5.5.1. Compare resolved components with the map notices. Check both APK manifests for `ACCESS_NETWORK_STATE` and the absence of `ACCESS_WIFI_STATE`.
 - Before any public distribution containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), verify provider terms, privacy, notices, network and storage behaviour, test the signed optimized build and obtain explicit owner approval.
-- Protect main and release tags with repository rules. Require pull requests for main and disable force pushes. Verify enforcement on GitHub separately.
+- Use active GitHub rulesets with empty bypass lists. Require pull requests for `main` with zero required approvals, block force pushes and restrict deletion. For `v*` tags, allow creation and restrict updates and deletion. Verify enforcement on GitHub separately.
 
 ## Future signing and publication requirements
 
