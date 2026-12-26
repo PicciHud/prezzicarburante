@@ -1,5 +1,6 @@
 package com.dado.prezzicarburante.feature.map
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -9,6 +10,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.util.TypedValue
 import android.view.View
+import androidx.core.graphics.withTranslation
 import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.feature.search.SearchFuel
@@ -21,6 +23,8 @@ import org.maplibre.android.maps.MapLibreMap
 import kotlin.math.roundToInt
 
 /** MapLibre handles gestures. This sibling draws prices and resolves confirmed taps on the last frame. */
+// MapPreview constructs this view in code with the current insets and callbacks.
+@SuppressLint("ViewConstructor")
 internal class MapPriceOverlay(
     context: Context,
     initialInsets: MapInsets,
@@ -301,10 +305,12 @@ internal class MapPriceOverlay(
         val y = top + (heightPx - logoSize) / 2
         fill.color = selectedLogoBackground
         canvas.drawRoundRect(x, y, x + logoSize, y + logoSize, 6 * dp, 6 * dp, fill)
-        canvas.save()
-        canvas.translate(x + (logoSize - logo.bounds.width()) / 2, y + (logoSize - logo.bounds.height()) / 2)
-        logo.draw(canvas)
-        canvas.restore()
+        canvas.withTranslation(
+            x + (logoSize - logo.bounds.width()) / 2,
+            y + (logoSize - logo.bounds.height()) / 2,
+        ) {
+            logo.draw(this)
+        }
     }
 
     private fun drawBadge(

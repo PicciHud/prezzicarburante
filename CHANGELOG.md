@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Maintenance
+
+- M-002 — Use `Canvas.withTranslation` to position station logos on the map. Limit lint suppressions to the programmatically constructed map overlay and one Tamoil vector path. Preserve the artwork and keep the resource directory density warning visible.
+
 ## 1.0.3
 
 Prezzi Carburante compares fuel prices across Italy using MIMIT Osservaprezzi data. The interface is in Italian.
