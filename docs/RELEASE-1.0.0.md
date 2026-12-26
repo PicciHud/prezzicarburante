@@ -11,9 +11,12 @@ Use the [1.0.0 changelog entry](../CHANGELOG.md) for the GitHub release body. Ke
 
 Run the [device checks](NOTES.md#device-checks) on the signed release. Keep unavailable cases open and report only anonymized outcomes.
 
-- [ ] Municipality search, paired municipality, offline restoration and failed refresh.
+- [x] Municipality search, price display, service filters, paired municipality, offline restoration, failed refresh and retry.
 - [ ] Empty results and geographic exclusions.
-- [ ] Nearby permission choices, cancellation, retry, partial coverage and sorting.
+- [ ] Nearby search submission, permission denial, return to municipality search, approximate and precise access.
+- [ ] Nearby radius, service filters and switching between price and distance without refreshing.
+- [ ] Rotation during location lookup, interruption on backgrounding and explicit retry.
+- [ ] Partial coverage, tied prices and unpriced rows when available.
 - [ ] Search preferences, themes, large text and rotation.
 - [ ] Station details, retry and external directions.
 - [ ] Map consent persistence and revocation across both variants, map controls, selection and recovery.

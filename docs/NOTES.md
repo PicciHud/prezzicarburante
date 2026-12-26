@@ -6,7 +6,7 @@
 - **Debug device.** The owner reported passing Settings and Room suites and confirmed version `1.0.0-debug`.
 - **Signed candidate.** The owner signed `PrezziCarburante-1.0.0.apk` using the [local signing guide](SIGNING.md) and confirmed the saved certificate fingerprint. Local verification passed with one v3 signer matching the reported fingerprint, 16 KiB alignment, map assets and municipal data. All 190 original entries matched the unsigned APK byte for byte. Only three signature metadata entries were added.
 - **Installed candidate.** The installed release matches the [changelog checksum](../CHANGELOG.md). The owner confirmed launch, version 1.0.0, separate preferences and history, the first map consent prompt and isolation after a debug preference change.
-- **Next step.** Continue the [1.0.0 functional checklist](RELEASE-1.0.0.md) with municipality search and offline restoration. Map consent isolation after revocation remains open. Signing configuration changes and publication require separate approval.
+- **Next step.** The owner reported all eight phase 1 checks passed on the signed release. Continue the [1.0.0 functional checklist](RELEASE-1.0.0.md) with nearby search. Empty municipal results, geographic exclusions and map consent isolation after revocation remain open. Signing configuration changes and publication require separate approval.
 
 ## Build configuration
 
