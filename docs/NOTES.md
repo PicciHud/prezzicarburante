@@ -4,8 +4,8 @@
 
 - **Verified APKs.** The owner reported a successful build without warnings. Local debug and unsigned release APKs match the [variant metadata](#variant-checks), including launcher labels. Both passed alignment, map asset and municipal boundary checks. Both request network state without Wi-Fi state. The debug and test APK signatures match. The test ID, runner and debug target match the device helper.
 - **Debug device.** The owner reported passing Settings and Room suites and confirmed version `1.0.0-debug`. Side-by-side data and map consent isolation remain unverified.
-- **Next step.** The owner confirmed verification of the production keystore and independent backups and saved the certificate SHA-256 fingerprint. Follow the [local signing guide](SIGNING.md) to sign `PrezziCarburante-1.0.0.apk` and verify its signer before installation.
-- **Release approval pending.** Run the [signed candidate checks](#signed-candidate-checks) on the exact signed APK and review [release gates](#release-gates) before distribution. Signing configuration changes and publication require separate approval.
+- **Signed candidate.** The owner signed `PrezziCarburante-1.0.0.apk` using the [local signing guide](SIGNING.md) and confirmed the saved certificate fingerprint. Local verification passed with one v3 signer matching the reported fingerprint, 16 KiB alignment, map assets and municipal data. All 190 original entries matched the unsigned APK byte for byte. Only three signature metadata entries were added.
+- **Next step.** Install and test the [exact signed candidate](#signed-candidate-checks) in a compatible test environment. Check isolation from debug and complete the [release gates](#release-gates) before distribution. Signing configuration changes and publication require separate approval.
 
 ## Build configuration
 
