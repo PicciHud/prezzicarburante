@@ -4,7 +4,7 @@
 
 - **Published version.** [1.0.3](RELEASE-1.0.3.md) is the first public release. Preserve the existing tags and universal APK. The owner reported a successful Obtainium update.
 - **Verification baseline.** For [M-003](../CHANGELOG.md#unreleased), the owner confirmed normal and isolated builds with the Gradle 9.9.4 wrapper, tests and manual checks. Debug and release lint each report zero errors and two warnings (Compose BOM and icon density). The updated build has yet to run in the [release workflow](../.github/workflows/release.yml).
-- **Next step.** For [D-001](../ROADMAP.md#documentation-and-distribution), check the three [installation badges](../README.md#install) in the rendered GitHub README. On Android, confirm that Obtainium and Tern open the correct repository and identify the published APK. Wait for owner confirmation before closing D-001.
+- **Next step.** The owner confirmed that all three [installation badges](../README.md#install) work and that Obtainium and Tern identify the published APK. Push the [D-001](../CHANGELOG.md#unreleased) closing commit before merging the PR into `main`. Wait for the owner's go-ahead before starting [F-004](../ROADMAP.md#features).
 - **Distribution.** [D-028](../ROADMAP.md#documentation-and-distribution) proposes evaluating APKs per ABI. No distribution change is approved.
 
 ## Build configuration

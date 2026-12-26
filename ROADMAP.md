@@ -53,7 +53,6 @@ No open bugs. See the [changelog](CHANGELOG.md) for resolved issues.
 
 | ID | Task | Scope | Complexity | Priority | Status |
 | --- | --- | --- | --- | --- | --- |
-| D-001 | Obtainium and Tern badges | Add installation and update badges to the README following the [OpenStore example](https://github.com/PicciHud/openstore). Test both links against the published APK. | Very low | TBD | In progress |
 | D-007 | Italian documentation | Provide Italian versions of the README and main user guides alongside the English originals. Keep navigation and release instructions in sync. | Medium | TBD | Proposed |
 | D-028 | APKs by CPU architecture | Compare the [universal 1.0.3 APK](docs/RELEASE-1.0.3.md#apk-size) with separate APKs per ABI. Measure download savings and assess device coverage, a universal fallback, Obtainium selection and upgrades from 1.0.3. Review signing, per-file checksums and release automation before deciding. | Medium | TBD | Proposed |
 | D-029 | F-Droid distribution | Assess [F-Droid inclusion](https://f-droid.org/en/docs/Inclusion_Policy/). Verify source builds, native libraries, asset licences, network disclosures and the absence of proprietary SDKs and tracking. Review signing and update compatibility before submission. | High | TBD | Proposed |

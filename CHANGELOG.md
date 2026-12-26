@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Documentation and distribution
+
+- D-001 — Add clickable GitHub, Obtainium and Tern badges to the README, with a repository URL for manual setup.
+
 ### Maintenance
 
 - M-002 — Use `Canvas.withTranslation` to position station logos on the map. Limit lint suppressions to the programmatically constructed map overlay and one Tamoil vector path. Preserve the artwork and keep the resource directory density warning visible.
