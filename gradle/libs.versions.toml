@@ -2,7 +2,7 @@
 agp = "9.5.3"
 kotlin = "2.5.0"
 composeBom = "2026.09.00"
-activity = "1.13.0"
+activity = "1.13.1"
 serialization = "1.13.0"
 ktor = "3.6.3"
 room = "2.8.5"

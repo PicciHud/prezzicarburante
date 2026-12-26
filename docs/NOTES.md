@@ -3,8 +3,8 @@
 ## Current work and next steps
 
 - **Published version.** [1.0.3](RELEASE-1.0.3.md) is the first public release. Preserve the existing tags and universal APK. The owner reported a successful Obtainium update.
-- **Lint results.** After [M-002](../CHANGELOG.md#unreleased), debug and release each report zero errors and five warnings. Four are update suggestions. Keep `IconMissingDensityFolder` visible because it covers the entire resource directory. The owner reported successful builds, tests and manual checks.
-- **Next step.** [M-003](../ROADMAP.md#maintenance-and-security) is in progress. The owner will verify Ktor 3.6.3 on debug and release with strict dependency verification and test MIMIT searches and station details on debug. Wait for the results and owner approval before changing another dependency.
+- **Verification baseline.** The owner confirmed Ktor 3.6.3 on debug and release, successful builds, tests and manual checks, and zero lint errors with four warnings per variant. Keep `IconMissingDensityFolder` visible because it covers the entire resource directory.
+- **Next step.** For [M-003](../ROADMAP.md#maintenance-and-security), the owner will verify Activity Compose 1.13.1 on both variants with strict dependency verification and check startup, rotation, navigation and permission handling on debug. Wait for results and owner approval before the next upgrade.
 - **Distribution.** [D-028](../ROADMAP.md#documentation-and-distribution) proposes evaluating APKs per ABI. No distribution change is approved.
 
 ## Build configuration
