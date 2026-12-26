@@ -30,7 +30,7 @@ Check for a `PrivateKeyEntry` and compare the certificate SHA-256 fingerprint wi
 
 ## Sign a local release candidate
 
-Complete the [build and tests](NOTES.md#verification) and [variant checks](NOTES.md#variant-checks) first. Use the optimized unsigned release APK. Set `RELEASE_DIR` to an existing private output directory outside the checkout. This example uses the [candidate release name](NOTES.md#application-ids-and-versioning). Keep local candidates separate from the [published APK](RELEASE-1.0.3.md#github-actions-release).
+Complete the [build and tests](NOTES.md#verification) and [variant checks](NOTES.md#variant-checks) first. Use the optimized unsigned release APK. Set `RELEASE_DIR` to an existing private output directory outside the checkout. This example uses the [configured release name](NOTES.md#application-ids-and-versioning). Keep local candidates separate from the [published APK](RELEASE-1.1.1.md#public-apk).
 
 ```sh
 UNSIGNED=app/build/outputs/apk/release/app-release-unsigned.apk

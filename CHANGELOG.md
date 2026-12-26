@@ -4,6 +4,8 @@
 
 ## 1.1.1
 
+[Published on 26 December 2026](https://github.com/PicciHud/prezzicarburante/releases/tag/v1.1.1) · [APK verification](docs/RELEASE-1.1.1.md#public-apk)
+
 ### Features
 
 - F-004 — Choose a default municipality in Settings. New forms preselect it, and **Usa predefinito** restores it in the filters while keeping the current fuel and service. Tap **Cerca prezzi** to start a search. The last complete search still opens first. Setting, changing or removing the default clears current and saved searches.
