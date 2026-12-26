@@ -3,8 +3,8 @@
 ## Current work and next steps
 
 - **Published version.** [1.0.3](RELEASE-1.0.3.md) is the first public release. Preserve the existing tags and universal APK. The owner reported a successful Obtainium update.
-- **Verification baseline.** The owner confirmed Gradle 9.9.4 phase A with the previous wrapper JAR. Normal and isolated builds, tests and manual checks passed. Both variants reported zero lint errors and two warnings.
-- **Next step.** For [M-003](../ROADMAP.md#maintenance-and-security) phase B, the owner will repeat strict builds with normal and isolated caches using the 9.9.4 wrapper JAR, then run the debug device checks. Wait for results before closing the review.
+- **Verification baseline.** For [M-003](../CHANGELOG.md#unreleased), the owner confirmed normal and isolated builds with the Gradle 9.9.4 wrapper, tests and manual checks. Debug and release lint each report zero errors and two warnings (Compose BOM and icon density). The updated build has yet to run in the [release workflow](../.github/workflows/release.yml).
+- **Next step.** The owner can push the Gradle branch and merge it through a PR against `main`. No release tag is needed. Wait for the owner's go-ahead before starting [D-001](../ROADMAP.md#documentation-and-distribution).
 - **Distribution.** [D-028](../ROADMAP.md#documentation-and-distribution) proposes evaluating APKs per ABI. No distribution change is approved.
 
 ## Build configuration

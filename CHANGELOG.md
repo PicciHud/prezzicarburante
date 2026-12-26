@@ -5,6 +5,7 @@
 ### Maintenance
 
 - M-002 — Use `Canvas.withTranslation` to position station logos on the map. Limit lint suppressions to the programmatically constructed map overlay and one Tamoil vector path. Preserve the artwork and keep the resource directory density warning visible.
+- M-003 — Update Ktor to 3.6.3, Activity Compose to 1.13.1, KSP to 2.3.16 and the Gradle wrapper to 9.9.4. Set the KSP-only Guava constraint to 33.8.0-jre and add the Kotlin 2.4.21 checksums required for strict build verification.
 
 ## 1.0.3
 
