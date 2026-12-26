@@ -14,7 +14,27 @@ Compare fuel prices across Italy using the Ministry of Enterprises and Made in I
 
 The first planned release is `1.0.0` with application ID `com.dado.prezzicarburante`. Debug uses `com.dado.prezzicarburante.debug` and version `1.0.0-debug` for side-by-side testing. See [application IDs and versioning](docs/NOTES.md#application-ids-and-versioning).
 
-The [approved release plan](docs/NOTES.md#future-signing-and-publication-requirements) uses separate GitHub Actions jobs for building, signing and publishing. The maintainer approves signing and publication separately. The workflow is pending implementation.
+The [approved release plan](docs/NOTES.md#future-signing-and-publication-requirements) uses one GitHub Actions VM for the build and a second for signing and publication after a single maintainer approval. The workflow is pending implementation.
+
+## Verify the download
+
+**Signing certificate SHA-256** — Pending independent verification and publication before the first release.
+
+Download the APK from [GitHub Releases](https://github.com/PicciHud/prezzicarburante/releases). In the download directory, run the command for your system. These examples use version 1.0.0.
+
+| System | Command |
+| --- | --- |
+| Linux | `sha256sum PrezziCarburante-1.0.0.apk` |
+| macOS | `shasum -a 256 PrezziCarburante-1.0.0.apk` |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\PrezziCarburante-1.0.0.apk` |
+
+Compare the file checksum with the SHA-256 in the release notes for that version. To verify the signer, add Android SDK Build Tools to your PATH and run the following command.
+
+```sh
+apksigner verify --verbose --print-certs PrezziCarburante-1.0.0.apk
+```
+
+Check that verification succeeds and there is exactly one signer. Compare `Signer #1 certificate SHA-256 digest` with the certificate fingerprint above, ignoring case and colons. Do not install the APK if either check fails or a reference value is missing.
 
 ## Run locally
 

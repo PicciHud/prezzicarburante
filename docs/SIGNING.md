@@ -28,7 +28,7 @@ keytool -list -v -storetype PKCS12 -keystore "${KS:?}" -alias "${KEY_ALIAS:?}"
 
 Check for a `PrivateKeyEntry` and compare the certificate SHA-256 fingerprint with the saved value. Ignore case and colon separators. **Stop on any mismatch.** Check the alias and the original backup before continuing. Never replace the trusted fingerprint with a value from an unverified file.
 
-## Sign the release APK
+## Sign a local release candidate
 
 Complete the [build and tests](NOTES.md#verification) and [variant checks](NOTES.md#variant-checks) first. Use the optimized unsigned release APK. Set `RELEASE_DIR` to an existing private output directory outside the checkout. This example uses the [first release name](NOTES.md#application-ids-and-versioning).
 
@@ -52,7 +52,7 @@ Continue only after successful signing and verification. Check that there is exa
 
 ## Future GitHub Actions signing
 
-The [two-approval workflow](NOTES.md#future-signing-and-publication-requirements) is approved for 1.0.0 and pending implementation. Only the owner provisions these secrets in the protected `release` environment. Keep them out of repository-wide secrets and the `publish` environment.
+The [two-VM workflow](NOTES.md#future-signing-and-publication-requirements) is approved for 1.0.0 and pending implementation. Only the owner provisions these secrets in the protected `release` environment. Keep all five out of repository-wide secrets.
 
 | Environment secret | Source |
 | --- | --- |
@@ -60,12 +60,14 @@ The [two-approval workflow](NOTES.md#future-signing-and-publication-requirements
 | `KEYSTORE_PASSWORD` | Keystore password |
 | `KEY_ALIAS` | Verified private key alias |
 | `KEY_PASSWORD` | Private key password, using the store password if shared |
+| `SIGNING_CERT_SHA256` | Trusted certificate SHA-256 from the maintainer’s password manager |
 
-Treat the Base64 value as private key material. Never print it in a terminal or workflow log. The signing job must verify the APK against an independently trusted certificate fingerprint before publication.
+Treat the Base64 value as private key material. Never print secrets in a terminal or workflow log. Publish the independently verified public fingerprint in the [README](../README.md#verify-the-download) separately from provisioning the secret. Never export the secret into documentation.
 
-## Maintainer approvals
+The second job must verify the signed APK with `apksigner verify --verbose --print-certs` and compare the single signer’s certificate SHA-256 with `SIGNING_CERT_SHA256`. Ignore case and colon separators. Reject missing, malformed or mismatched values. Verify alignment and calculate the file checksum before publication.
 
-1. **Before signing**, check the repository, initiating account, tag, reviewed commit, version and successful build checks. Approve only the `release` deployment. This allows the signing VM to use the existing production key.
-2. **Before publication**, obtain the signed APK from that run through the agreed delivery method. Compare its SHA-256 with the signing job output and verify the certificate against the independently saved fingerprint. Follow the [candidate checks](NOTES.md#signed-candidate-checks) and [1.0.0 checklist](RELEASE-1.0.0.md). Approve the separate `publish` deployment only for the verified file. Reject the deployment on any mismatch.
+## Maintainer approval
 
-Use GitHub's [deployment review controls](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments) for each approval. Never paste passwords or signing material into workflow inputs or review comments.
+Before approving, check the repository, original and rerun actors, new tag, reviewed commit, version and successful build checks. Use GitHub's [deployment review controls](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments) to approve `release` once for both signing and publication. Reject the deployment on any mismatch. Never paste passwords or signing material into workflow inputs or review comments. The same VM handles signing credentials and publication access. Publication follows successful automated checks without a manual test of the workflow APK.
+
+After publication, follow the [1.0.0 checklist](RELEASE-1.0.0.md#github-actions-release) to verify the public download.

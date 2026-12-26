@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (unreleased)
+## 1.0.0
 
 Prezzi Carburante compares fuel prices across Italy using MIMIT Osservaprezzi data. The interface is in Italian.
 
@@ -18,8 +18,4 @@ Download **PrezziCarburante-1.0.0.apk** for Android 15 (API 35) or later.
 
 ### Verify the download
 
-Run this command in the download directory and compare the result with the SHA-256 checksum in the GitHub release notes. If it differs, do not install the APK.
-
-```sh
-sha256sum PrezziCarburante-1.0.0.apk
-```
+Compare the APK checksum with the SHA-256 in the GitHub release notes. Follow the [verification instructions](https://github.com/PicciHud/prezzicarburante#verify-the-download) to check the file and signing certificate before installation.
