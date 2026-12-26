@@ -3,8 +3,8 @@
 ## Current work and next steps
 
 - **Published version.** [1.0.3](RELEASE-1.0.3.md) is the first public release. Preserve the existing tags and universal APK. The owner reported a successful Obtainium update.
-- **Verification baseline.** For [F-004](../CHANGELOG.md#unreleased), the owner confirmed builds and tests, the debug Settings and Room suites and manual checks. Debug and release lint each reported zero errors and two warnings. The previous warnings concerned the Compose BOM and icon density. The owner previously verified the Gradle 9.9.4 wrapper with both normal and isolated caches. The updated build has yet to run in the [release workflow](../.github/workflows/release.yml).
-- **Next step.** The owner handles the push and merge of `feature/default-municipality`. No further roadmap work is approved.
+- **Release candidate.** [1.1.1](../CHANGELOG.md#111) includes F-004, D-001, M-002 and M-003. The owner confirmed builds, Settings, Room and manual checks for F-004 before the version change. Both variants had zero lint errors and two warnings. Candidate verification is pending.
+- **Next step.** Run the [verification](#verification), [variant checks](#variant-checks) and [device checks](#device-checks). Complete the [release gates](#release-gates) and obtain owner approval before distribution. Leave the failed tag `v1.1.0` unchanged. Only the owner may tag the reviewed main commit after merge. Confirm that Gradle, the APK and the changelog all match `1.1.1` first.
 - **Distribution.** [D-028](../ROADMAP.md#documentation-and-distribution) proposes evaluating APKs per ABI. No distribution change is approved.
 
 ## Build configuration
@@ -19,15 +19,15 @@ Follow the [SDK setup](../README.md#run-locally). Run shell commands from the re
 
 ## Application IDs and versioning
 
-These values describe the first published version. Keep the namespace and Kotlin packages at `com.dado.prezzicarburante` for both variants.
+These values describe the 1.1.1 release candidate. Keep the namespace and Kotlin packages at `com.dado.prezzicarburante` for both variants.
 
 | Variant | Application ID | Version name | Version code |
 | --- | --- | --- | --- |
-| Release | `com.dado.prezzicarburante` | `1.0.3` | `1000003` |
-| Debug | `com.dado.prezzicarburante.debug` | `1.0.3-debug` | `1000003` |
+| Release | `com.dado.prezzicarburante` | `1.1.1` | `1001001` |
+| Debug | `com.dado.prezzicarburante.debug` | `1.1.1-debug` | `1001001` |
 
 - Define major, minor and patch once. Derive `versionName` as `X.Y.Z` and calculate `versionCode = X * 1_000_000 + Y * 1_000 + Z` automatically. Keep minor and patch in 0–999. Check the result using wide integer arithmetic before converting to a positive Android integer. Each published release must exceed the previous code.
-- For example, `1.0.3` yields `1000003`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The first published pair is `v1.0.3` and `PrezziCarburante-1.0.3.apk`.
+- For example, `1.0.3` yields `1000003`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The candidate pair is `v1.1.1` and `PrezziCarburante-1.1.1.apk`.
 - Apply `applicationIdSuffix` of `.debug` and `versionNameSuffix` of `-debug` only to debug. The new debug installation will have independent data, permissions and map consent. An existing debug installation with the original ID will retain that ID and may block installation of a differently signed release.
 - Update the [instrumentation target](../app/src/androidTest/AndroidManifest.xml) and [device helper](../tools/check_map_device.py) together. Resolve the debug app and test APK IDs separately from the unchanged runner class name. Check the process filter and storage target. Preserve Room schema paths.
 

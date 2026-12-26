@@ -30,11 +30,11 @@ Check for a `PrivateKeyEntry` and compare the certificate SHA-256 fingerprint wi
 
 ## Sign a local release candidate
 
-Complete the [build and tests](NOTES.md#verification) and [variant checks](NOTES.md#variant-checks) first. Use the optimized unsigned release APK. Set `RELEASE_DIR` to an existing private output directory outside the checkout. This example uses the [first release name](NOTES.md#application-ids-and-versioning). Keep local candidates separate from the [published APK](RELEASE-1.0.3.md#github-actions-release).
+Complete the [build and tests](NOTES.md#verification) and [variant checks](NOTES.md#variant-checks) first. Use the optimized unsigned release APK. Set `RELEASE_DIR` to an existing private output directory outside the checkout. This example uses the [candidate release name](NOTES.md#application-ids-and-versioning). Keep local candidates separate from the [published APK](RELEASE-1.0.3.md#github-actions-release).
 
 ```sh
 UNSIGNED=app/build/outputs/apk/release/app-release-unsigned.apk
-APK="${RELEASE_DIR:?}/PrezziCarburante-1.0.3.apk"
+APK="${RELEASE_DIR:?}/PrezziCarburante-1.1.1.apk"
 
 if [ -e "$APK" ] || [ -L "$APK" ]; then
     echo "Stop. Output path already exists." >&2
