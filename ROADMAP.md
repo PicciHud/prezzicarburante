@@ -46,7 +46,6 @@ No open bugs. See the [changelog](CHANGELOG.md) for resolved issues.
 
 | ID | Task | Scope | Complexity | Priority | Status |
 | --- | --- | --- | --- | --- | --- |
-| M-002 | Android lint warnings | Review the remaining vector path, icon density, view constructor and Kotlin extension warnings. Preserve approved artwork and verify the resulting lint report. | Low | TBD | In progress |
 | M-003 | Dependency and build tool review | Review Activity Compose, Ktor, Compose BOM, Gradle and other dependencies for the next release. Check compatibility, licences, advisories and verification metadata before approving upgrades. | Low | TBD | Planned |
 | M-011 | Android 12 support | Assess lowering the minimum SDK from API 35 to API 31. Check platform APIs, dependencies, permissions and device behaviour across the expanded range. | Medium-high | TBD | Proposed |
 | M-013 | MapLibre vulnerability mitigation | Track upstream fixes for the [native security findings](docs/DATA_SOURCES.md#native-security-review), including FreeType and HarfBuzz. Reassess exposure and verify mitigations in the packaged libraries for every supported ABI. | Medium-high | TBD | Proposed |

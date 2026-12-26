@@ -3,7 +3,8 @@
 ## Current work and next steps
 
 - **Published version.** [1.0.3](RELEASE-1.0.3.md) is the first public release. Preserve the existing tags and universal APK. The owner reported a successful Obtainium update.
-- **Next step.** The owner will verify [M-002](../ROADMAP.md#maintenance-and-security) with debug and release lint, builds and the debug device checks. Check logo positioning on the map. Keep `IconMissingDensityFolder` visible because lint reports the entire resource directory. Expect this warning and four update suggestions per variant pending the M-003 review.
+- **Lint results.** After [M-002](../CHANGELOG.md#unreleased), debug and release each report zero errors and five warnings. Four are update suggestions. Keep `IconMissingDensityFolder` visible because it covers the entire resource directory. The owner reported successful builds, tests and manual checks.
+- **Next step.** Wait for the owner's go-ahead to start the [M-003 dependency and build tool review](../ROADMAP.md#maintenance-and-security). Upgrades require separate approval.
 - **Distribution.** [D-028](../ROADMAP.md#documentation-and-distribution) proposes evaluating APKs per ABI. No distribution change is approved.
 
 ## Build configuration
