@@ -52,13 +52,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val app = applicationContext
         val cache = LastSearchRepository(LastSearchDatabase.open(app).lastSearchDao())
+        // Both models access the same immutable index from their IO dispatchers.
+        val catalogue = lazy { MunicipalityCatalogue.load(app.assets) }
         // The map tab is created before either search model. Release keeps no map references.
         var map: MapTab? = null
         val factory = viewModelFactory {
             addMapModel(app)
             initializer {
                 MunicipalitySearchViewModel(
-                    cache, { MunicipalityCatalogue.load(app.assets) },
+                    cache, { catalogue.value },
                     loadBoundary = { MunicipalityBoundaryReader.load(app.assets, it) },
                     centreForMap = map?.municipalityCentre,
                 )
@@ -69,7 +71,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             initializer {
-                SettingsViewModel(SettingsRepository(SettingsDataStore.open(app)))
+                SettingsViewModel(SettingsRepository(SettingsDataStore.open(app))) { catalogue.value }
             }
         }
         val models = ViewModelProvider(this, factory)

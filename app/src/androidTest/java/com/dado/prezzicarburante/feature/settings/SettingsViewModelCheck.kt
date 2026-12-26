@@ -34,10 +34,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 /** Exercise the real repository with controlled I/O failures and a suspended first write. */
-internal suspend fun verifySettingsViewModel() = withContext(Dispatchers.Main) {
+internal suspend fun verifySettingsViewModel(loadCatalogue: () -> MunicipalityCatalogue) = withContext(Dispatchers.Main) {
     val store = ControlledSettingsStore()
     val repository = SettingsRepository(store)
-    val model = SettingsViewModel(repository)
+    var failCatalogue = true
+    val model = SettingsViewModel(repository) {
+        if (failCatalogue) throw IOException("Simulated catalogue failure")
+        loadCatalogue()
+    }
     try {
         withTimeout(15_000) {
             check(model.state.value == SettingsState())
@@ -168,6 +172,51 @@ internal suspend fun verifySettingsViewModel() = withContext(Dispatchers.Main) {
             check(!model.state.first { it.settings == system }.resetPending)
             model.changeDeviceColors(false)
             check(!model.state.first { it.settings == system.copy(useDeviceColors = false) }.resetPending)
+
+            check(repository.setDefaultMunicipality("999999") == SettingsWrite.Saved)
+            completeReset()
+            val beforeLookup = store.writes
+            model.prepareMunicipalities()
+            check(model.state.value.municipality.status == CatalogueStatus.Unavailable)
+            failCatalogue = false
+            model.prepareMunicipalities()
+            val picker = model.state.value.municipality
+            check(picker.status == CatalogueStatus.Ready && picker.selected == null)
+            check(model.state.value.settings?.defaultMunicipalityIstatCode == "999999")
+            check(picker.options == listOf<String?>(null))
+            model.changeMunicipalityQuery("Arese")
+            check("015009" in model.state.value.municipality.options)
+            model.changeMunicipalityQuery("zzzzzzzz")
+            check(model.state.value.municipality.options.isEmpty())
+            model.changeDefaultMunicipality("015009")
+            model.changeMunicipalityQuery("")
+            check(store.writes == beforeLookup && model.state.value.municipality == picker)
+
+            model.changeDefaultMunicipality(null)
+            completeReset()
+            check(model.state.value.settings?.defaultMunicipalityIstatCode == null)
+            model.changeMunicipalityQuery("Arese")
+            model.changeDefaultMunicipality("015009")
+            completeReset()
+            val arese = model.state.value.municipality
+            check(arese.selected?.istatCode == "015009" && arese.query.isEmpty())
+            model.changeDefaultMunicipality("015009")
+            model.changeTheme(ThemePreference.Dark)
+            check(!model.state.first { it.settings?.theme == ThemePreference.Dark }.resetPending)
+
+            store.failNextWrite = true
+            model.changeMunicipalityQuery("Milano")
+            model.changeDefaultMunicipality("015146")
+            val error = model.state.first { SettingsField.Municipality in it.writeErrors }
+            check(error.municipality == arese && !error.resetPending)
+            model.changeMunicipalityQuery("Milano")
+            model.changeDefaultMunicipality("015146")
+            completeReset()
+            check(model.state.value.municipality.selected?.istatCode == "015146")
+            check(model.state.value.writeErrors.isEmpty())
+            model.changeDefaultMunicipality(null)
+            completeReset()
+            check(model.state.value.municipality == picker)
         }
     } finally {
         model.viewModelScope.cancel()
@@ -197,11 +246,15 @@ private suspend fun verifyRetry(dao: LastSearchDao, catalogue: MunicipalityCatal
         check(repository.setFuel(PreferredFuel.Diesel) == SettingsWrite.Saved)
         check(repository.setMode(PreferredServiceMode.Served) == SettingsWrite.Saved)
         check(repository.setRadiusKm(20) == SettingsWrite.Saved)
-        if (scenario != RecoveryCase.InterruptedReset) repository.acknowledgeSearchReset()
+        repository.acknowledgeSearchReset()
+        if (scenario == RecoveryCase.InterruptedReset) {
+            // Only the default municipality change should leave a reset pending.
+            check(repository.setDefaultMunicipality("015146") == SettingsWrite.Saved)
+        }
         val saved = checkNotNull(store.values.value)
         val writes = store.writes
         store.values.value = null
-        val model = SettingsViewModel(repository)
+        val model = SettingsViewModel(repository) { catalogue }
         val cache = LastSearchRepository(dao)
         val town = MunicipalitySearchViewModel(cache, { catalogue }, { error("Unexpected boundary lookup") })
         val nearby = NearbySearchViewModel(cache, { error("Unexpected location lookup") }) {

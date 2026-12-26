@@ -102,7 +102,7 @@ Replace the snapshot transactionally only for a complete search, including genui
 
 Missing, unknown or incorrectly typed values use the corresponding default in memory. Other fields are preserved. Reads never write defaults back. The radius setter rejects unsupported input before writing. A read I/O failure, including a corrupt file, emits `SettingsRead.ReadError` and ends that collection. Collect again to retry. A write I/O failure returns `SettingsWrite.WriteError`. Neither path resets the file. Coroutine cancellation propagates.
 
-The default municipality setter checks the code format before writing. Passing `null` removes the key. Resolve catalogue membership separately from storage. A well-formed code may no longer be present in a newer catalogue.
+The default municipality setter checks the code format before writing. Passing `null` removes the key. The search and Settings models share a lazy offline catalogue loaded on the IO dispatcher. Settings resolves the confirmed code against this catalogue and accepts new codes only from the current suggestions. The query stays in memory. An unavailable catalogue or a missing entry leaves the saved code intact and allows explicit removal.
 
 ### Search reset
 

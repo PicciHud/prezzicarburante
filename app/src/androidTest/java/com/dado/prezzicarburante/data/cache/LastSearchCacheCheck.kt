@@ -39,7 +39,7 @@ class LastSearchCacheCheck : Instrumentation() {
                         // Check the shared external destination without launching a browser.
                         check(targetContext.getString(R.string.map_policy_url) == "https://openfreemap.org/privacy/")
                         SettingsRepositoryCheck.run(targetContext.cacheDir)
-                        verifySettingsViewModel()
+                        verifySettingsViewModel { MunicipalityCatalogue.load(targetContext.assets) }
                         "Settings repository check passed.\nSettings ViewModel check passed."
                     }
                     else -> error("Unknown suite. Use room or settings.")

@@ -27,6 +27,7 @@ internal fun <T> SelectionSheet(
     label: @Composable (T) -> String,
     onDismiss: () -> Unit,
     onSelect: (T) -> Unit,
+    beforeOptions: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     ModalBottomSheet(
@@ -51,6 +52,7 @@ internal fun <T> SelectionSheet(
                     )
                 }
             }
+            beforeOptions?.invoke()
             Column(
                 Modifier.fillMaxWidth().selectableGroup().padding(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
