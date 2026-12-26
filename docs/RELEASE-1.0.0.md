@@ -26,7 +26,7 @@ Run the [device checks](NOTES.md#device-checks) on the signed release. Keep unav
 - [x] External directions and return to the app.
 - [ ] When available, check cancellation during loading, missing coordinates and missing map handlers.
 - [x] Map notice, policy link, refusal, session access, remembered consent and revocation.
-- [x] Consent isolation after revocation in debug with release consent remembered.
+- [ ] Verify consent isolation after revocation in debug with release consent remembered. The initial functional tests covered map use only in the signed release.
 - [x] Direct and station entry, gestures, recentring, selection, single detail sheet and return to List.
 - [ ] Dense marker chooser and live resizing when available.
 - [x] Map credits, symbol guide and offline licence navigation.
@@ -42,7 +42,9 @@ Run the [device checks](NOTES.md#device-checks) on the signed release. Keep unav
 - [x] Repeat the [native review](DATA_SOURCES.md#native-security-review). The signed APK matches the pinned AAR on all four ABIs. OSV returned the same seven native findings and no matches for the 106 Maven coordinates or RapidJSON. The accepted residual FreeType risk remains.
 - [x] Compare the map disclosure and credits against [provider terms](https://openfreemap.org/tos/), [privacy policy](https://openfreemap.org/privacy/) and [attribution requirements](https://openfreemap.org/). Review consent, transport and cache controls in source.
 - [x] Review the existing debug lint report. It lists zero errors, four update suggestions and four resource or UI warnings (VectorPath, IconMissingDensityFolder, ViewConstructor and UseKtx).
-- [ ] Confirm runtime network and storage behaviour for the current build under the [device check procedure](NOTES.md#device-checks). Earlier clean debug observations predate the application ID change.
+- [x] Before first map use on the matching debug APK, verify absence of the map directory and database and check the filtered sample for selected markers.
+- [x] After first map use in debug, the [device check](NOTES.md#device-checks) found empty tiles, resources and regions tables and no selected markers in the filtered sample.
+- [ ] Review runtime network behaviour separately. Filtered samples are not a traffic capture.
 - [x] Verify effective GitHub rules on `main`. Pull requests are required with zero approvals, force pushes are blocked and deletion is restricted.
 - [x] Verify the active `v*` tag ruleset. It allows creation, restricts updates and deletion, and blocks force pushes.
 - [x] The owner confirmed empty bypass lists for both rulesets in repository settings.
