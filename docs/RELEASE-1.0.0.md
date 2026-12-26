@@ -25,12 +25,16 @@ Run the [device checks](NOTES.md#device-checks) on the signed release. Keep unav
 - [x] Full detail, validity dates, scrolling, offline collapse and expansion, dismissal and reopening.
 - [x] External directions and return to the app.
 - [ ] When available, check cancellation during loading, missing coordinates and missing map handlers.
-- [ ] Map notice, policy link, refusal, session access, remembered consent and revocation.
-- [ ] Consent isolation after revocation in debug with release consent remembered.
-- [ ] Direct and station entry, gestures, recentring, selection, single detail sheet and return to List.
+- [x] Map notice, policy link, refusal, session access, remembered consent and revocation.
+- [x] Consent isolation after revocation in debug with release consent remembered.
+- [x] Direct and station entry, gestures, recentring, selection, single detail sheet and return to List.
 - [ ] Dense marker chooser and live resizing when available.
-- [ ] Map credits, symbol guide and offline licence navigation.
-- [ ] Network recovery and [background restoration with an open detail](NOTES.md#signed-candidate-checks).
+- [x] Map credits, symbol guide and offline licence navigation.
+- [ ] Offline map startup, return to List and startup retry.
+- [ ] Network warning and automatic recovery of unloaded areas without further gestures.
+- [ ] Manual reload with preserved camera, selection and original target if tiles remain incomplete.
+- [ ] Restore camera, selection and [one open detail sheet](NOTES.md#signed-candidate-checks) during the same visit.
+- [ ] If interrupted during loading, verify that the full detail request stays cancelled on return.
 
 ## Before publication
 
