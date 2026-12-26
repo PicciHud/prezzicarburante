@@ -4,7 +4,7 @@
 
 - **Published version.** [1.0.3](RELEASE-1.0.3.md) is the first public release. Preserve the existing tags and universal APK. The owner reported a successful Obtainium update.
 - **Verification baseline.** The owner confirmed successful builds, tests and manual checks with Guava 33.8.0-jre limited to KSP, unchanged Room schemas and zero lint errors with three warnings per variant.
-- **Next step.** After the maintenance PR merges, test Gradle 9.9.4 on a separate branch for [M-003](../ROADMAP.md#maintenance-and-security). Change only the distribution URL and checksum. Verify strict builds with both normal and isolated caches. Full wrapper adoption requires separate approval.
+- **Next step.** For [M-003](../ROADMAP.md#maintenance-and-security) phase A, retry Gradle 9.9.4 with the existing wrapper JAR and four verified Kotlin 2.4.21 checksums. The owner will run `help` and strict builds with normal and isolated caches. Full wrapper adoption requires separate approval.
 - **Distribution.** [D-028](../ROADMAP.md#documentation-and-distribution) proposes evaluating APKs per ABI. No distribution change is approved.
 
 ## Build configuration
