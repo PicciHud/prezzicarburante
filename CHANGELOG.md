@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0
+## 1.0.1
 
 Prezzi Carburante compares fuel prices across Italy using MIMIT Osservaprezzi data. The interface is in Italian.
 
@@ -12,10 +12,18 @@ Prezzi Carburante compares fuel prices across Italy using MIMIT Osservaprezzi da
 - Explore results on the optional online map after giving consent.
 - Reopen the last complete search offline with its original time and prices.
 
+### Build fixes
+
+- B-025 — Added the missing Gradle checksums for build and Android lint metadata so strict dependency verification can run with a fresh cache.
+
 ### Installation
 
-Download **PrezziCarburante-1.0.0.apk** for Android 15 (API 35) or later.
+Download **PrezziCarburante-1.0.1.apk** for Android 15 (API 35) or later.
 
 ### Verify the download
 
 Compare the APK checksum with the SHA-256 in the GitHub release notes. Follow the [verification instructions](https://github.com/PicciHud/prezzicarburante#verify-the-download) to check the file and signing certificate before installation.
+
+## 1.0.0
+
+The tagged build stopped during dependency verification. No APK was published.

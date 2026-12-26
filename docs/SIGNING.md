@@ -34,7 +34,7 @@ Complete the [build and tests](NOTES.md#verification) and [variant checks](NOTES
 
 ```sh
 UNSIGNED=app/build/outputs/apk/release/app-release-unsigned.apk
-APK="${RELEASE_DIR:?}/PrezziCarburante-1.0.0.apk"
+APK="${RELEASE_DIR:?}/PrezziCarburante-1.0.1.apk"
 
 if [ -e "$APK" ] || [ -L "$APK" ]; then
     echo "Stop. Output path already exists." >&2
@@ -70,4 +70,4 @@ The second job must verify the signed APK with `apksigner verify --verbose --pri
 
 Before approving, check the repository, original and rerun actors, new tag, reviewed commit, version and successful build checks. Use GitHub's [deployment review controls](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments) to approve `release` once for both signing and publication. Reject the deployment on any mismatch. Never paste passwords or signing material into workflow inputs or review comments. The same VM handles signing credentials and publication access. Publication follows successful automated checks without a manual test of the workflow APK.
 
-After publication, follow the [1.0.0 checklist](RELEASE-1.0.0.md#github-actions-release) to verify the public download.
+After publication, follow the [1.0.1 checklist](RELEASE-1.0.1.md#github-actions-release) to verify the public download.

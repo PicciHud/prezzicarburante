@@ -2,11 +2,10 @@
 
 ## Current work and next steps
 
-- **Verified.** [PR #27](https://github.com/PicciHud/prezzicarburante/pull/27) merged into `main` at `982cc7d`. The owner approved the [locally signed 1.0.0 candidate](RELEASE-1.0.0.md) after device checks. The first network interval included 52 unattributed outgoing bytes. Repeated notice openings and post-revocation checks showed no counter changes. Counts cannot identify destinations or payloads.
-- **Release blocked by [B-025](../ROADMAP.md#bug-fixes).** The [first run](https://github.com/PicciHud/prezzicarburante/actions/runs/51970160852) for `v1.0.0` at `1434534` failed strict classpath verification before APK creation. Signing and publication were skipped. Keep the protected tag unchanged.
-- **Verification pending.** The owner's clean-cache build passed classpath verification but stopped at `:app:androidLintTool`. The Groovy BOM 4.0.29 POM from the report matched Maven Central. Its SHA-256 is now pinned alongside the four classpath fixes. Repeat the [verification suite](#verification) with strict verification before preparing 1.0.1.
-- **Next step.** Wait for owner confirmation before preparing 1.0.1. The owner chose a new tag `v1.0.1` for the next attempt. The app and changelog still identify 1.0.0. Update versioning, release documentation and checks separately before tagging. The owner handles push, merge, tagging and [deployment approval](SIGNING.md#maintainer-approval).
-- **Next version.** Review lint warnings and dependencies after publication under [M-002 and M-003](../ROADMAP.md#maintenance-and-security). Keep Activity Compose 1.13.0 and Ktor 3.6.2 for 1.0.0.
+- **Release candidate.** Prepare [1.0.1](RELEASE-1.0.1.md) for the first publication. Keep the protected `v1.0.0` tag at `1434534`. Its [workflow run](https://github.com/PicciHud/prezzicarburante/actions/runs/51970160852) stopped before signing. The [local 1.0.0 checks](RELEASE-1.0.0.md) apply only to that candidate.
+- **[B-025](../ROADMAP.md#bug-fixes).** The owner reported a successful local 1.0.0 release build after adding five metadata checksums. The three native libraries in the unsigned APK matched the merged inputs on all four ABIs and lacked static symbol tables and debug sections despite the strip warning.
+- **Next step.** Wait for the owner's [build](#verification), [variant](#variant-checks) and [device](#device-checks) results for 1.0.1 and approval to proceed. The owner handles push, merge, creation of `v1.0.1` and [deployment approval](SIGNING.md#maintainer-approval).
+- **After publication.** Review lint warnings and dependencies under [M-002 and M-003](../ROADMAP.md#maintenance-and-security). Keep Activity Compose 1.13.0 and Ktor 3.6.2 for 1.0.1.
 
 ## Build configuration
 
@@ -24,11 +23,11 @@ The following values are the approved targets for the first release. Keep the na
 
 | Variant | Application ID | Version name | Version code |
 | --- | --- | --- | --- |
-| Release | `com.dado.prezzicarburante` | `1.0.0` | `1000000` |
-| Debug | `com.dado.prezzicarburante.debug` | `1.0.0-debug` | `1000000` |
+| Release | `com.dado.prezzicarburante` | `1.0.1` | `1000001` |
+| Debug | `com.dado.prezzicarburante.debug` | `1.0.1-debug` | `1000001` |
 
 - Define major, minor and patch once. Derive `versionName` as `X.Y.Z` and calculate `versionCode = X * 1_000_000 + Y * 1_000 + Z` automatically. Keep minor and patch in 0–999. Check the result using wide integer arithmetic before converting to a positive Android integer. Each published release must exceed the previous code.
-- For example, `1.0.1` yields `1000001`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The first pair is `v1.0.0` and `PrezziCarburante-1.0.0.apk`.
+- For example, `1.0.1` yields `1000001`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The planned pair is `v1.0.1` and `PrezziCarburante-1.0.1.apk`.
 - Apply `applicationIdSuffix` of `.debug` and `versionNameSuffix` of `-debug` only to debug. The new debug installation will have independent data, permissions and map consent. An existing debug installation with the original ID will retain that ID and may block installation of a differently signed release.
 - Update the [instrumentation target](../app/src/androidTest/AndroidManifest.xml) and [device helper](../tools/check_map_device.py) together. Resolve the debug app and test APK IDs separately from the unchanged runner class name. Check the process filter and storage target. Preserve Room schema paths.
 
@@ -47,6 +46,7 @@ Run the following after application changes. The standalone map checks run on th
   :app:checkMapSession :app:checkMapSearchResults &&
 python3 -B tools/check_municipality_boundaries.py --apk app/build/outputs/apk/debug/app-debug.apk &&
 python3 -B tools/check_map_assets.py --apk app/build/outputs/apk/debug/app-debug.apk &&
+python3 -B tools/check_municipality_boundaries.py --apk app/build/outputs/apk/release/app-release-unsigned.apk &&
 python3 -B tools/check_map_assets.py --apk app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 

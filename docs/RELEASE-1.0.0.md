@@ -1,6 +1,6 @@
 # Prezzi Carburante 1.0.0 release checklist
 
-Use the [1.0.0 changelog entry](../CHANGELOG.md) for the GitHub release body. Keep this checklist internal to the release process.
+Historical record. The [1.0.0 workflow](https://github.com/PicciHud/prezzicarburante/actions/runs/51970160852) failed before signing. Keep the tag unchanged. Use the [1.0.1 checklist](RELEASE-1.0.1.md) for the next attempt.
 
 ## Locally signed candidate
 
@@ -63,10 +63,10 @@ A temporary harness ran 44 Bash cases with synthetic data and simulated tools, i
 
 ## GitHub Actions release
 
-- [ ] Verify both [tag rulesets](NOTES.md#release-tag-protection) and the [protected environment](NOTES.md#protected-release-environment), including all five environment secrets.
+The attempt ended at build time. The remaining publication steps are closed for this tag.
+
+- [x] Verify both [tag rulesets](NOTES.md#release-tag-protection) and the [protected environment](NOTES.md#protected-release-environment), including all five environment secrets.
 - [x] Confirm the [public certificate fingerprint](../README.md#verify-the-download) matches the independently saved value. Check the version-only changelog heading.
 - [x] Review the [workflow](NOTES.md#approved-workflow-for-100-and-later) locally, including rejected triggers, job isolation, reruns and duplicate prevention.
-- [ ] Merge the reviewed workflow and confirm the tagged commit will contain it.
-- [ ] As owner, push the new `v1.0.0` tag for the reviewed commit on `main`. Review the build and grant the [single approval](SIGNING.md#maintainer-approval) for signing and publication.
-- [ ] Confirm automated signature, certificate and alignment checks passed. Verify the release notes include the signed APK checksum and the only uploaded asset is `PrezziCarburante-1.0.0.apk`.
-- [ ] Download the published APK, compare its SHA-256 with the release notes and verify its signature and certificate against the trusted fingerprint. Record the published checksum separately from the local test results.
+- [x] Merge the reviewed workflow and confirm the tagged commit contains it.
+- [x] The owner pushed `v1.0.0` at `1434534`. Strict dependency verification stopped the build. No approval was requested or APK published.

@@ -42,14 +42,14 @@ For each new report, describe how to reproduce it, the expected result and the o
 
 | ID | Bug | Reproduction and expected behaviour | Complexity | Priority | Status |
 | --- | --- | --- | --- | --- | --- |
-| B-025 | Missing Gradle metadata checksums | A clean release build stops during strict verification of classpath and Android lint metadata. The [release checks](docs/NOTES.md#verification) should pass with an empty Gradle cache. | Low | TBD | In progress |
+| B-025 | Missing Gradle metadata checksums | The tagged 1.0.0 build failed strict verification. The local release build passed with five additional checksums. Confirm the [release checks](docs/NOTES.md#verification) on 1.0.1 with a fresh cache. | Low | TBD | In progress |
 
 ## Maintenance and security
 
 | ID | Task | Scope | Complexity | Priority | Status |
 | --- | --- | --- | --- | --- | --- |
 | M-002 | Android lint warnings | Review the remaining vector path, icon density, view constructor and Kotlin extension warnings. Preserve approved artwork and verify the resulting lint report. | Low | TBD | Planned |
-| M-003 | Dependency and build tool review | Review Activity Compose, Ktor, Compose BOM, Gradle and other dependencies after 1.0.0. Check compatibility, licences, advisories and verification metadata before approving upgrades. | Low | TBD | Planned |
+| M-003 | Dependency and build tool review | Review Activity Compose, Ktor, Compose BOM, Gradle and other dependencies after the first publication. Check compatibility, licences, advisories and verification metadata before approving upgrades. | Low | TBD | Planned |
 | M-011 | Android 12 support | Assess lowering the minimum SDK from API 35 to API 31. Check platform APIs, dependencies, permissions and device behaviour across the expanded range. | Medium-high | TBD | Proposed |
 | M-013 | MapLibre vulnerability mitigation | Track upstream fixes for the [native security findings](docs/DATA_SOURCES.md#native-security-review), including FreeType and HarfBuzz. Reassess exposure and verify mitigations in the packaged libraries for every supported ABI. | Medium-high | TBD | Proposed |
 
