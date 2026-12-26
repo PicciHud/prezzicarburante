@@ -12,8 +12,8 @@ ksp {
 }
 
 val versionMajor = 1
-val versionMinor = 0
-val versionPatch = 3
+val versionMinor = 1
+val versionPatch = 1
 require(versionMajor >= 0 && versionMinor in 0..999 && versionPatch in 0..999)
 val releaseCode = versionMajor * 1_000_000L + versionMinor * 1_000L + versionPatch
 require(releaseCode in 1L..Int.MAX_VALUE.toLong())

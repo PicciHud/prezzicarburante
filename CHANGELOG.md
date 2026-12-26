@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.1.1
+
 ### Features
 
 - F-004 — Choose a default municipality in Settings. New forms preselect it, and **Usa predefinito** restores it in the filters while keeping the current fuel and service. Tap **Cerca prezzi** to start a search. The last complete search still opens first. Setting, changing or removing the default clears current and saved searches.
@@ -14,6 +16,10 @@
 
 - M-002 — Use `Canvas.withTranslation` to position station logos on the map. Limit lint suppressions to the programmatically constructed map overlay and one Tamoil vector path. Preserve the artwork and keep the resource directory density warning visible.
 - M-003 — Update Ktor to 3.6.3, Activity Compose to 1.13.1, KSP to 2.3.16 and the Gradle wrapper to 9.9.4. Set the KSP-only Guava constraint to 33.8.0-jre and add the Kotlin 2.4.21 checksums required for strict build verification.
+
+### Installation
+
+Download **PrezziCarburante-1.1.1.apk** for Android 15 (API 35) or later. [Verify the download](https://github.com/PicciHud/prezzicarburante#verify-the-download) against the SHA-256 in the GitHub release notes before installing.
 
 ## 1.0.3
 
