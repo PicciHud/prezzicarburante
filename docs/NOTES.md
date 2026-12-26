@@ -4,7 +4,8 @@
 
 - **Release candidate.** [1.0.2](RELEASE-1.0.2.md) is prepared for the first publication. Keep the protected tags `v1.0.0` at `1434534` and `v1.0.1` at `53b5f7a` unchanged. Neither attempt published an APK.
 - **[B-026](../ROADMAP.md#bug-fixes).** The corrected tag lookup passed [offline checks and API replays](RELEASE-1.0.1.md#second-job-review). Hosted verification, signing and publication are pending.
-- **Next step.** Wait for owner approval before the 1.0.2 [build](#verification), [variant checks](#variant-checks) and [device checks](#device-checks). Only the owner pushes, merges, creates the new tag and grants [deployment approval](SIGNING.md#maintainer-approval).
+- **Local verification.** The owner reported passing the 1.0.2 build and checks on `8d664b2` with fresh caches. Only the native library stripping warning remains.
+- **Next step.** The owner pushes the branch and merges the PR. Wait for confirmation before checking the merged commit and remaining [release gates](RELEASE-1.0.2.md#before-tagging). Only the owner creates the tag and grants [deployment approval](SIGNING.md#maintainer-approval).
 - **After publication.** Review lint warnings and dependencies under [M-002 and M-003](../ROADMAP.md#maintenance-and-security). Keep Activity Compose 1.13.0 and Ktor 3.6.2 for 1.0.2.
 
 ## Build configuration
