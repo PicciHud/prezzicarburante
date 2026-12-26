@@ -3,8 +3,9 @@
 ## Current work and next steps
 
 - **Verified APKs.** The owner reported a successful build without warnings. Local debug and unsigned release APKs match the [variant metadata](#variant-checks), including launcher labels. Both passed alignment, map asset and municipal boundary checks. Both request network state without Wi-Fi state. The debug and test APK signatures match. The test ID, runner and debug target match the device helper.
-- **Next step.** The owner can install the verified debug and test APKs and run the [debug device suites](#device-checks). Previous device and map storage results predate the split. Confirm isolation when a signed release is available.
-- **Release approval pending.** The previously installed APK was never matched to a signed candidate. Repeat the [signed candidate checks](#signed-candidate-checks) and review [release gates](#release-gates) before distribution. Signing changes and publication require separate approval.
+- **Debug device.** The owner reported passing Settings and Room suites and confirmed version `1.0.0-debug`. Side-by-side data and map consent isolation remain unverified.
+- **Next step.** Prepare the first signed candidate. Confirm whether the owner already has a production signing key before proceeding. The local release is unsigned. Only the owner handles the key and backups.
+- **Release approval pending.** Run the [signed candidate checks](#signed-candidate-checks) on the exact signed APK and review [release gates](#release-gates) before distribution. Signing configuration changes and publication require separate approval.
 
 ## Build configuration
 
