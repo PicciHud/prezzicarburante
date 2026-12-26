@@ -2,7 +2,7 @@
 
 This roadmap tracks future work. See [current work and next steps](docs/NOTES.md#current-work-and-next-steps) for the active release and the [changelog](CHANGELOG.md) for completed changes.
 
-Each section lists items in order of increasing estimated complexity. Priority and delivery order are independent of complexity. The owner has scheduled the maintenance review for the next version. Other proposals have no assigned release.
+Each section lists items in order of increasing estimated complexity. Priority and delivery order are independent of complexity. The remaining proposals have no assigned release.
 
 - **Complexity** — Very low, Low, Medium, Medium-high, High.
 - **Priority** — TBD, Low, Medium, High, Critical. TBD means the owner has yet to assign a priority.
@@ -46,7 +46,6 @@ No open bugs. See the [changelog](CHANGELOG.md) for resolved issues.
 
 | ID | Task | Scope | Complexity | Priority | Status |
 | --- | --- | --- | --- | --- | --- |
-| M-003 | Dependency and build tool review | Review Activity Compose, Ktor, Compose BOM, Gradle and other dependencies for the next release. Check compatibility, licences, advisories and verification metadata before approving upgrades. | Low | TBD | In progress |
 | M-011 | Android 12 support | Assess lowering the minimum SDK from API 35 to API 31. Check platform APIs, dependencies, permissions and device behaviour across the expanded range. | Medium-high | TBD | Proposed |
 | M-013 | MapLibre vulnerability mitigation | Track upstream fixes for the [native security findings](docs/DATA_SOURCES.md#native-security-review), including FreeType and HarfBuzz. Reassess exposure and verify mitigations in the packaged libraries for every supported ABI. | Medium-high | TBD | Proposed |
 
