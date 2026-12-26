@@ -1,6 +1,6 @@
 # Prezzi Carburante 1.0.1 release checklist
 
-Historical record for the [1.0.1 attempt](../CHANGELOG.md#101). Keep the [1.0.0 test record](RELEASE-1.0.0.md) separate. No signed 1.0.1 APK has been verified yet.
+Historical record for the [1.0.1 attempt](../CHANGELOG.md#101). Keep the [1.0.0 test record](RELEASE-1.0.0.md) separate. The workflow stopped before signing.
 
 ## Before tagging
 

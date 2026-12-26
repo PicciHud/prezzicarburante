@@ -2,10 +2,10 @@
 
 ## Current work and next steps
 
-- **Release status.** Preserve `v1.0.0` at `1434534` and `v1.0.1` at `53b5f7a`. The [1.0.1 run](https://github.com/PicciHud/prezzicarburante/actions/runs/51975406236) passed the hosted build with the five [B-025](../ROADMAP.md#bug-fixes) checksums. After approval, the tag lookup returned HTTP 422 before artifact download. Signing and publication were skipped.
-- **[B-026](../ROADMAP.md#bug-fixes).** The corrected tag check passed offline tests and replays of GitHub responses for both tags. See the [second job review](RELEASE-1.0.1.md#second-job-review) for coverage and remaining limits. Rerunning the old tag would use the original workflow.
-- **Next step.** Wait for owner approval before preparing 1.0.2. The app and changelog still target 1.0.1. Preserve the existing tags and obtain a new deployment approval for any future release run.
-- **After publication.** Review lint warnings and dependencies under [M-002 and M-003](../ROADMAP.md#maintenance-and-security). Keep Activity Compose 1.13.0 and Ktor 3.6.2 for 1.0.1.
+- **Release candidate.** [1.0.2](RELEASE-1.0.2.md) is prepared for the first publication. Keep the protected tags `v1.0.0` at `1434534` and `v1.0.1` at `53b5f7a` unchanged. Neither attempt published an APK.
+- **[B-026](../ROADMAP.md#bug-fixes).** The corrected tag lookup passed [offline checks and API replays](RELEASE-1.0.1.md#second-job-review). Hosted verification, signing and publication are pending.
+- **Next step.** Wait for owner approval before the 1.0.2 [build](#verification), [variant checks](#variant-checks) and [device checks](#device-checks). Only the owner pushes, merges, creates the new tag and grants [deployment approval](SIGNING.md#maintainer-approval).
+- **After publication.** Review lint warnings and dependencies under [M-002 and M-003](../ROADMAP.md#maintenance-and-security). Keep Activity Compose 1.13.0 and Ktor 3.6.2 for 1.0.2.
 
 ## Build configuration
 
@@ -23,11 +23,11 @@ The following values are the approved targets for the first release. Keep the na
 
 | Variant | Application ID | Version name | Version code |
 | --- | --- | --- | --- |
-| Release | `com.dado.prezzicarburante` | `1.0.1` | `1000001` |
-| Debug | `com.dado.prezzicarburante.debug` | `1.0.1-debug` | `1000001` |
+| Release | `com.dado.prezzicarburante` | `1.0.2` | `1000002` |
+| Debug | `com.dado.prezzicarburante.debug` | `1.0.2-debug` | `1000002` |
 
 - Define major, minor and patch once. Derive `versionName` as `X.Y.Z` and calculate `versionCode = X * 1_000_000 + Y * 1_000 + Z` automatically. Keep minor and patch in 0–999. Check the result using wide integer arithmetic before converting to a positive Android integer. Each published release must exceed the previous code.
-- For example, `1.0.1` yields `1000001`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The planned pair is `v1.0.1` and `PrezziCarburante-1.0.1.apk`.
+- For example, `1.0.2` yields `1000002`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The planned pair is `v1.0.2` and `PrezziCarburante-1.0.2.apk`.
 - Apply `applicationIdSuffix` of `.debug` and `versionNameSuffix` of `-debug` only to debug. The new debug installation will have independent data, permissions and map consent. An existing debug installation with the original ID will retain that ID and may block installation of a differently signed release.
 - Update the [instrumentation target](../app/src/androidTest/AndroidManifest.xml) and [device helper](../tools/check_map_device.py) together. Resolve the debug app and test APK IDs separately from the unchanged runner class name. Check the process filter and storage target. Preserve Room schema paths.
 
