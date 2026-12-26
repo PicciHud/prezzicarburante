@@ -43,7 +43,8 @@ Run the [device checks](NOTES.md#device-checks) on the signed release. Keep unav
 - [x] Compare the map disclosure and credits against [provider terms](https://openfreemap.org/tos/), [privacy policy](https://openfreemap.org/privacy/) and [attribution requirements](https://openfreemap.org/). Review consent, transport and cache controls in source.
 - [x] Review the existing debug lint report. It lists zero errors, four update suggestions and four resource or UI warnings (VectorPath, IconMissingDensityFolder, ViewConstructor and UseKtx).
 - [ ] Confirm runtime network and storage behaviour for the current build under the [device check procedure](NOTES.md#device-checks). Earlier clean debug observations predate the application ID change.
-- [ ] Verify GitHub protection for main and release tags. The public API reported an unprotected main branch and no repository rulesets at review time.
+- [x] Verify effective GitHub rules on `main`. Pull requests are required with zero approvals, force pushes are blocked and deletion is restricted.
+- [ ] Verify the active `v*` tag ruleset. The public API returned no tag rulesets. Confirm empty bypass lists for both rulesets in repository settings.
 - [ ] Review outstanding conditional cases and complete the [release gates](NOTES.md#release-gates) with owner approval.
 - [ ] Recheck the final signed APK against the changelog checksum. If the file changed, repeat candidate verification and device checks.
 - [ ] At publication, replace the unreleased marker with the release date and use tag `v1.0.0`.
