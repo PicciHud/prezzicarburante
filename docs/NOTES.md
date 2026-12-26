@@ -3,8 +3,8 @@
 ## Current work and next steps
 
 - **Published version.** [1.0.3](RELEASE-1.0.3.md) is the first public release. Preserve the existing tags and universal APK. The owner reported a successful Obtainium update.
-- **Verification baseline.** For [M-003](../CHANGELOG.md#unreleased), the owner confirmed normal and isolated builds with the Gradle 9.9.4 wrapper, tests and manual checks. Debug and release lint each report zero errors and two warnings (Compose BOM and icon density). The updated build has yet to run in the [release workflow](../.github/workflows/release.yml).
-- **[F-004](../ROADMAP.md#features).** The owner confirmed phase B builds, tests, Settings, Room and manual checks with zero lint errors and two warnings per variant. Phase C adds [municipality preselection and the filter shortcut](SPEC.md#comune). Verify both variants, run the debug suites and check restoration and resets on device. Wait for owner results and approval before closing F-004.
+- **Verification baseline.** For [F-004](../CHANGELOG.md#unreleased), the owner confirmed builds and tests, the debug Settings and Room suites and manual checks. Debug and release lint each reported zero errors and two warnings. The previous warnings concerned the Compose BOM and icon density. The owner previously verified the Gradle 9.9.4 wrapper with both normal and isolated caches. The updated build has yet to run in the [release workflow](../.github/workflows/release.yml).
+- **Next step.** The owner handles the push and merge of `feature/default-municipality`. No further roadmap work is approved.
 - **Distribution.** [D-028](../ROADMAP.md#documentation-and-distribution) proposes evaluating APKs per ABI. No distribution change is approved.
 
 ## Build configuration
