@@ -247,10 +247,9 @@ private suspend fun verifyRetry(dao: LastSearchDao, catalogue: MunicipalityCatal
         check(repository.setMode(PreferredServiceMode.Served) == SettingsWrite.Saved)
         check(repository.setRadiusKm(20) == SettingsWrite.Saved)
         repository.acknowledgeSearchReset()
-        if (scenario == RecoveryCase.InterruptedReset) {
-            // Only the default municipality change should leave a reset pending.
-            check(repository.setDefaultMunicipality("015146") == SettingsWrite.Saved)
-        }
+        // Only the default municipality change should leave a reset pending.
+        check(repository.setDefaultMunicipality("015146") == SettingsWrite.Saved)
+        if (scenario != RecoveryCase.InterruptedReset) repository.acknowledgeSearchReset()
         val saved = checkNotNull(store.values.value)
         val writes = store.writes
         store.values.value = null
@@ -304,9 +303,32 @@ private suspend fun verifyRetry(dao: LastSearchDao, catalogue: MunicipalityCatal
             val expectedTown = when (scenario) {
                 RecoveryCase.FuelOnly -> townDraft.copy(mode = ServiceMode.Served)
                 RecoveryCase.MunicipalityDraft -> townDraft
-                RecoveryCase.NearbyDraft, RecoveryCase.InterruptedReset -> defaults
+                RecoveryCase.NearbyDraft -> defaults
+                RecoveryCase.InterruptedReset -> defaults.copy(
+                    town = "Milano", selected = checkNotNull(catalogue.findByIstatCode("015146")),
+                )
             }
             check(town.state.value == expectedTown)
+            check(town.defaultMunicipality.value?.istatCode == "015146")
+            if (scenario == RecoveryCase.InterruptedReset) {
+                val fresh = MunicipalitySearchViewModel(cache, { catalogue }, { error("Unexpected boundary lookup") })
+                try {
+                    applySearchSettings(model, fresh, nearby)
+                    check(fresh.state.first { it.status != SearchStatus.Restoring } == expectedTown)
+                    fresh.changeTown("")
+                    applySearchSettings(model, fresh, nearby)
+                    check(!fresh.state.value.canSearch && fresh.state.value.town.isEmpty())
+                    fresh.useDefaultMunicipality()
+                    check(fresh.state.value == expectedTown && dao.read() == null)
+                    check(repository.setDefaultMunicipality(null) == SettingsWrite.Saved)
+                    model.state.first { it.status == SettingsStatus.Resetting }
+                    applySearchSettings(model, fresh, nearby)
+                    model.state.first { it.status == SettingsStatus.Ready }
+                    check(fresh.defaultMunicipality.value == null && fresh.state.value == defaults)
+                } finally {
+                    fresh.viewModelScope.cancel()
+                }
+            }
             if (scenario == RecoveryCase.NearbyDraft) {
                 check(nearby.state.value == nearbyDraft)
                 // Appearance edits must preserve both the current draft and the previous Room search.

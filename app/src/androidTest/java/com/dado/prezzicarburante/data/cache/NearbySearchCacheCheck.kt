@@ -313,12 +313,16 @@ private suspend fun verifyNearbyRestore(
         check(lookups == 0 && areaRequests == 0 && detailRequests == 0)
     }
     town.setHistoryAvailable(true, nearby)
-    val early = AppSettings(fuel = PreferredFuel.Lpg, mode = PreferredServiceMode.Served, radiusKm = 20).searchDefaults()
+    val early = AppSettings(
+        fuel = PreferredFuel.Lpg, mode = PreferredServiceMode.Served, radiusKm = 20,
+        defaultMunicipalityIstatCode = "015146",
+    ).searchDefaults()
     town.updateDefaults(early)
     nearby.updateDefaults(early)
     val form = town.state.first { it.status != SearchStatus.Restoring }
     check(form.status == SearchStatus.Idle && form.savedAt == null && form.stations == null)
     check(form.fuel == SearchFuel.Lpg && form.mode == ServiceMode.Served)
+    check(form.selected?.istatCode == "015146" && form.canSearch)
     val restored = expected.copy(status = NearbyStatus.Restored, sort = NearbySort.Price, origin = null)
     nearby.onListHidden()
     check(nearby.state.value == restored)

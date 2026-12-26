@@ -30,6 +30,7 @@
     <string name="search_where">Dove vuoi cercare?</string>
     <string name="search_by_town">Comune</string>
     <string name="search_town">Scrivi un comune</string>
+    <string name="search_use_default">Usa predefinito · %1$s (%2$s)</string>
     <string name="search_town_hint">Per una frazione, inserisci il comune di appartenenza.</string>
     <string name="search_area">%1$s · %2$s</string>
     <string name="search_saved_area">Ricerca salvata per %1$s. Seleziona un comune per cercare di nuovo.</string>

@@ -59,6 +59,7 @@ internal fun MunicipalitySearchScreen(
     mapAction: @Composable (Long, Modifier) -> Unit,
 ) {
     val form by viewModel.state.collectAsState()
+    val defaultMunicipality by viewModel.defaultMunicipality.collectAsState()
     val focus = LocalFocusManager.current
     var view by rememberSaveable { mutableStateOf(MunicipalityView.Results) }
     val submit = {
@@ -170,6 +171,18 @@ internal fun MunicipalitySearchScreen(
                     municipalityHint(form),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                defaultMunicipality?.takeIf { it.istatCode != form.selected?.istatCode }?.let { place ->
+                    TextButton(
+                        enabled = form.status != SearchStatus.Loading,
+                        onClick = {
+                            focus.clearFocus()
+                            view = MunicipalityView.Edit
+                            viewModel.useDefaultMunicipality()
+                        },
+                    ) {
+                        Text(stringResource(R.string.search_use_default, place.officialName, place.displayProvince))
+                    }
+                }
             }
         }
         form.suggestions?.let { matches ->

@@ -6,7 +6,9 @@ Navigation starts on **Lista**. **Mappa** appears before **Impostazioni**. Openi
 
 ### Comune
 
-Type a municipality and select a suggestion. The offline catalogue checks Italian and alternate names, prioritizes exact matches and shows up to ten distinct choices. Use the displayed province to resolve homonyms. Select fuel and service, then tap **Cerca prezzi**. No radius or location permission applies.
+New forms preselect the [default municipality](#settings) when available. The last complete search still opens first, including nearby searches and empty results. In municipal filters, **Usa predefinito** appears below the field when the current selection differs. It restores the default municipality and keeps the current fuel and service. Tap **Cerca prezzi** to submit.
+
+To choose another municipality, type its name and select a suggestion. The offline catalogue checks Italian and alternate names, prioritizes exact matches and shows up to ten distinct choices. Use the displayed province to resolve homonyms. Select fuel and service, then tap **Cerca prezzi**. No radius or location permission applies.
 
 Only returned stations inside or exactly on the ISTAT boundary qualify. A wrong reported position can exclude a valid address. The search cannot recover stations assigned elsewhere. Missing or invalid positions are counted in List and on the unavailable map screen. The live map omits this count. Outside counts stay internal.
 

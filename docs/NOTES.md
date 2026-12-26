@@ -4,8 +4,7 @@
 
 - **Published version.** [1.0.3](RELEASE-1.0.3.md) is the first public release. Preserve the existing tags and universal APK. The owner reported a successful Obtainium update.
 - **Verification baseline.** For [M-003](../CHANGELOG.md#unreleased), the owner confirmed normal and isolated builds with the Gradle 9.9.4 wrapper, tests and manual checks. Debug and release lint each report zero errors and two warnings (Compose BOM and icon density). The updated build has yet to run in the [release workflow](../.github/workflows/release.yml).
-- **[F-004](../ROADMAP.md#features).** The owner confirmed phase A builds, tests, Settings, Room and manual checks with zero lint errors and two warnings per variant. Phase B adds the shared offline catalogue and [Settings picker](SPEC.md#settings). The owner will verify both variants and run the debug device checks. Wait for results and approval before adding form preselection and the filter shortcut in phase C.
-- **Approved behaviour.** Restore the last complete search on startup. Preselect the default in new forms and offer a shortcut in the filters without submitting a search. Setting, changing or removing the default in Settings resets current and saved searches. Selecting the same default or editing the municipality in the search form does not trigger a reset.
+- **[F-004](../ROADMAP.md#features).** The owner confirmed phase B builds, tests, Settings, Room and manual checks with zero lint errors and two warnings per variant. Phase C adds [municipality preselection and the filter shortcut](SPEC.md#comune). Verify both variants, run the debug suites and check restoration and resets on device. Wait for owner results and approval before closing F-004.
 - **Distribution.** [D-028](../ROADMAP.md#documentation-and-distribution) proposes evaluating APKs per ABI. No distribution change is approved.
 
 ## Build configuration
@@ -109,7 +108,7 @@ Manually verify the [interface](SPEC.md) on the target device.
 
 1. Update over saved data. Launch offline and verify the original time, offers, filters and absence of location prompts. Exercise a paired municipality, empty results, exclusion and failed refresh.
 2. Check nearby denial, approximate and precise access, cancellation, partial coverage and explicit retry. Compare price ties, service filters, distance order and unpriced rows.
-3. Switch LPG and general presets, try one-off filters and restart. Try the offline municipality picker. Dismiss it or reselect the saved value to preserve history. Set, change and remove the default with **Nessuno**, checking the reset after each change. Check both themes, large text, narrow screens and rotation.
+3. Switch LPG and general presets, try one-off filters and restart. Try the offline municipality picker. Dismiss it or reselect the saved value to preserve history. Set, change and remove the default with **Nessuno**, checking the reset after each change. Restore a different saved municipality and a nearby search offline. In municipal filters, use **Usa predefinito** and verify that fuel and service remain unchanged until explicit edits. Check both themes, large text, narrow screens and rotation.
 4. Verify local details, explicit loading and retry, collapse, external directions and missing handlers.
 5. Test rejection, session access, remembered consent and revocation. Check credits and offline notices. Use a public area suitable for disclosure. Test both entry paths, dense markers, scrolling, live resizing, gestures and recentring.
 6. Interrupt connectivity, pan to unloaded tiles and reconnect without panning again. Check automatic recovery, manual reload and background restoration with an open detail. Verify no automatic detail request.

@@ -10,6 +10,7 @@ internal data class SearchDefaults(
     val mode: ServiceMode,
     val radiusKm: Int,
     val lpgMode: ServiceMode,
+    val defaultMunicipalityIstatCode: String?,
 ) {
     val initialMode: ServiceMode get() = modeFor(fuel)
 
@@ -27,6 +28,7 @@ internal fun AppSettings.searchDefaults() = SearchDefaults(
     fuel = SearchFuel.entries.single { it.portalId == fuel.portalId },
     mode = ServiceMode.entries.single { it.code == mode.code },
     radiusKm = radiusKm,
+    defaultMunicipalityIstatCode = defaultMunicipalityIstatCode,
     lpgMode = ServiceMode.entries.single { it.code == lpgMode.code },
 )
 

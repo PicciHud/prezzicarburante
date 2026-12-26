@@ -104,6 +104,8 @@ Missing, unknown or incorrectly typed values use the corresponding default in me
 
 The default municipality setter checks the code format before writing. Passing `null` removes the key. The search and Settings models share a lazy offline catalogue loaded on the IO dispatcher. Settings resolves the confirmed code against this catalogue and accepts new codes only from the current suggestions. The query stays in memory. An unavailable catalogue or a missing entry leaves the saved code intact and allows explicit removal.
 
+The municipality search model resolves the default ISTAT code after loading the catalogue and whenever confirmed defaults change. Preselect it only on a fresh form or reset. A restored municipality, including an unresolved legacy entry, takes precedence. A restored nearby search stays visible with the fresh municipal form behind it. The shortcut uses the normal edit path, preserves fuel and service and never submits a request or writes to storage. Missing codes leave manual selection available when the catalogue loads.
+
 ### Search reset
 
 [Startup coordination](../app/src/main/java/com/dado/prezzicarburante/MainActivity.kt) waits for the initial settings read. Only `Ready` enables [history access](../app/src/main/java/com/dado/prezzicarburante/feature/search/MunicipalitySearchViewModel.kt). On an initial read error the offline catalogue remains usable. Neither form restores a snapshot, the map has no previous rows and a failed municipality request cannot fall back to Room. The error itself leaves the saved search intact. New explicit searches follow the normal saving rules.
