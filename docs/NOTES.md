@@ -4,7 +4,7 @@
 
 - **Verified APKs.** The owner reported a successful build without warnings. Local debug and unsigned release APKs match the [variant metadata](#variant-checks), including launcher labels. Both passed alignment, map asset and municipal boundary checks. Both request network state without Wi-Fi state. The debug and test APK signatures match. The test ID, runner and debug target match the device helper.
 - **Debug device.** The owner reported passing Settings and Room suites and confirmed version `1.0.0-debug`. Side-by-side data and map consent isolation remain unverified.
-- **Next step.** The owner reported generating a dedicated production key. The owner still needs to verify the keystore locally, record the certificate SHA-256 fingerprint and verify independent backups before signing the release.
+- **Next step.** The owner confirmed local verification of the production keystore and saved the certificate SHA-256 fingerprint. The owner still needs to create and verify independent backups before signing the release.
 - **Release approval pending.** Run the [signed candidate checks](#signed-candidate-checks) on the exact signed APK and review [release gates](#release-gates) before distribution. Signing configuration changes and publication require separate approval.
 
 ## Build configuration
