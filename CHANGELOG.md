@@ -1,10 +1,6 @@
 # Changelog
 
-## Unreleased
-
-- B-027 — Verify a single trusted APK signer with Android Build Tools 36 and 37 and distinguish verification failures in the release job.
-
-## 1.0.2
+## 1.0.3
 
 Prezzi Carburante compares fuel prices across Italy using MIMIT Osservaprezzi data. The interface is in Italian.
 
@@ -18,15 +14,23 @@ Prezzi Carburante compares fuel prices across Italy using MIMIT Osservaprezzi da
 
 ### Release workflow
 
-- B-026 — Resolve annotated and lightweight tags and check the target commit before signing.
+- B-027 — Verify a single trusted APK signer with Android Build Tools 36 and 37 and distinguish verification failures in the release job.
 
 ### Installation
 
-Download **PrezziCarburante-1.0.2.apk** for Android 15 (API 35) or later.
+Download **PrezziCarburante-1.0.3.apk** for Android 15 (API 35) or later.
 
 ### Verify the download
 
 Compare the APK checksum with the SHA-256 in the GitHub release notes. Follow the [verification instructions](https://github.com/PicciHud/prezzicarburante#verify-the-download) to check the file and signing certificate before installation.
+
+## 1.0.2
+
+The build and signing steps succeeded. The release job stopped during signed APK verification. No APK was published.
+
+### Release workflow
+
+- B-026 — Resolve annotated and lightweight tags and check the target commit before signing.
 
 ## 1.0.1
 

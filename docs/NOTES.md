@@ -3,7 +3,8 @@
 ## Current work and next steps
 
 - **[B-027](../ROADMAP.md#bug-fixes).** The [1.0.2 run](RELEASE-1.0.2.md#github-actions-release) passed tag resolution and signing but stopped during verification. The signer check passed offline tests and replays with Build Tools 36 and 37. Hosted verification and publication remain pending.
-- **Next step.** Wait for owner approval before preparing 1.0.3. Keep the three existing release tags unchanged. Use GitHub Actions for the release build and automated checks. Only the owner may push, merge, create tags and [approve signing and publication](SIGNING.md#maintainer-approval).
+- **Release candidate.** [1.0.3](RELEASE-1.0.3.md) changes only the patch number in the app module. The owner chose GitHub Actions for the build and automated checks. No local 1.0.3 build or device tests were run.
+- **Next step.** Wait for owner approval before the branch push and PR merge. Then review the merged commit and protections before tagging. Keep `v1.0.0`, `v1.0.1` and `v1.0.2` unchanged. Only the owner may push, merge, create tags and [approve signing and publication](SIGNING.md#maintainer-approval).
 - **Review.** B-025 and B-026 passed hosted validation. Retire roadmap entries only with owner approval.
 - **After publication.** Review lint warnings and dependencies under [M-002 and M-003](../ROADMAP.md#maintenance-and-security). Keep Activity Compose 1.13.0 and Ktor 3.6.2 for the first publication.
 
@@ -23,11 +24,11 @@ The following values are the approved targets for the first release. Keep the na
 
 | Variant | Application ID | Version name | Version code |
 | --- | --- | --- | --- |
-| Release | `com.dado.prezzicarburante` | `1.0.2` | `1000002` |
-| Debug | `com.dado.prezzicarburante.debug` | `1.0.2-debug` | `1000002` |
+| Release | `com.dado.prezzicarburante` | `1.0.3` | `1000003` |
+| Debug | `com.dado.prezzicarburante.debug` | `1.0.3-debug` | `1000003` |
 
 - Define major, minor and patch once. Derive `versionName` as `X.Y.Z` and calculate `versionCode = X * 1_000_000 + Y * 1_000 + Z` automatically. Keep minor and patch in 0–999. Check the result using wide integer arithmetic before converting to a positive Android integer. Each published release must exceed the previous code.
-- For example, `1.0.2` yields `1000002`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The planned pair is `v1.0.2` and `PrezziCarburante-1.0.2.apk`.
+- For example, `1.0.3` yields `1000003`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The planned pair is `v1.0.3` and `PrezziCarburante-1.0.3.apk`.
 - Apply `applicationIdSuffix` of `.debug` and `versionNameSuffix` of `-debug` only to debug. The new debug installation will have independent data, permissions and map consent. An existing debug installation with the original ID will retain that ID and may block installation of a differently signed release.
 - Update the [instrumentation target](../app/src/androidTest/AndroidManifest.xml) and [device helper](../tools/check_map_device.py) together. Resolve the debug app and test APK IDs separately from the unchanged runner class name. Check the process filter and storage target. Preserve Room schema paths.
 
