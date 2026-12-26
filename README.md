@@ -14,6 +14,8 @@ Compare fuel prices across Italy using the Ministry of Enterprises and Made in I
 
 The first planned release is `1.0.0` with application ID `com.dado.prezzicarburante`. Debug uses `com.dado.prezzicarburante.debug` and version `1.0.0-debug` for side-by-side testing. See [application IDs and versioning](docs/NOTES.md#application-ids-and-versioning).
 
+The [approved release plan](docs/NOTES.md#future-signing-and-publication-requirements) uses separate GitHub Actions jobs for building, signing and publishing. The maintainer approves signing and publication separately. The workflow is pending implementation.
+
 ## Run locally
 
 Use a full JDK 17, Android SDK Platform 37 and a device or emulator running Android 15 (API 35) or later. Set `ANDROID_HOME` to the SDK directory or put its absolute path in `sdk.dir` in the untracked root `local.properties`. Run from the repository root with Android Platform Tools on PATH.

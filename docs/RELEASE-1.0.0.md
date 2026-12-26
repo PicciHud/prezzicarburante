@@ -2,7 +2,9 @@
 
 Use the [1.0.0 changelog entry](../CHANGELOG.md) for the GitHub release body. Keep this checklist internal to the release process.
 
-## Signed candidate
+## Locally signed candidate
+
+The completed checks below apply to the locally signed APK. Its SHA-256 is `6eca68031ae49aa95e173d4a6d57af9cf4a05f1165fad37c8df870d387cfa402`. Use it only to identify the tested file. Generate the published checksum from the signed workflow output.
 
 - [x] Verify the signed APK and match its checksum to the installed package.
 - [x] Confirm launch, version 1.0.0, separate preferences and history, the first map consent prompt and isolation after a debug preference change.
@@ -38,7 +40,7 @@ The owner reported passing all 134 numbered [device checks](NOTES.md#device-chec
 
 ## Before publication
 
-- [x] Verify signature, alignment, manifest permissions, all 20 source assets and the [changelog checksum](../CHANGELOG.md). The release runtime dependency report passed offline with strict verification. MapLibre OpenGL 13.8.1 and OkHttp Android 5.5.1 match the map notices.
+- [x] Verify signature, alignment, manifest permissions, all 20 source assets and the local candidate checksum. The release runtime dependency report passed offline with strict verification. MapLibre OpenGL 13.8.1 and OkHttp Android 5.5.1 match the map notices.
 - [x] Repeat the [native review](DATA_SOURCES.md#native-security-review). The signed APK matches the pinned AAR on all four ABIs. OSV returned the same seven native findings and no matches for the 106 Maven coordinates or RapidJSON. The accepted residual FreeType risk remains.
 - [x] Compare the map disclosure and credits against [provider terms](https://openfreemap.org/tos/), [privacy policy](https://openfreemap.org/privacy/) and [attribution requirements](https://openfreemap.org/). Review consent, transport and cache controls in source.
 - [x] Review the existing debug lint report. It lists zero errors, four update suggestions and four resource or UI warnings (VectorPath, IconMissingDensityFolder, ViewConstructor and UseKtx).
@@ -51,6 +53,11 @@ The owner reported passing all 134 numbered [device checks](NOTES.md#device-chec
 - [x] Verify the active `v*` tag ruleset. It allows creation, restricts updates and deletion, and blocks force pushes.
 - [x] The owner confirmed empty bypass lists for both rulesets in repository settings.
 - [x] The owner approved distribution of the verified 1.0.0 APK after reviewing the [release gates](NOTES.md#release-gates) and the limits of the network observations.
-- [x] Recheck the signed candidate against the changelog checksum, signature and alignment. Verify the exact upload file again at publication. If it changes, repeat candidate verification and device checks.
-- [x] Set the changelog date to the planned publication date of 26 December 2026.
-- [ ] Confirm the publication date, tag the merged commit on `main` as `v1.0.0` and publish the verified APK.
+- [x] Recheck the local candidate checksum, signature and alignment.
+
+## GitHub Actions release
+
+- [ ] Resolve the [open decisions](NOTES.md#current-work-and-next-steps), merge and validate the workflow and verify both protected environments before creating `v1.0.0`.
+- [ ] Confirm the publication date and ensure the tag points to the reviewed commit on main. Verify the build results and approve signing in `release`.
+- [ ] Verify the signed workflow APK, including its certificate, alignment, assets and SHA-256. If its bytes differ from the local candidate, repeat the [signed device checks](NOTES.md#signed-candidate-checks) on that APK, including version, isolation, searches, map consent and recovery. Record the results against its checksum.
+- [ ] Review the release notes and actual APK checksum, then approve `publish` separately. Verify the published download matches the approved file.
