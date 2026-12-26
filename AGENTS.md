@@ -32,6 +32,13 @@ Read [Current work and next steps](docs/NOTES.md#current-work-and-next-steps) fi
 - Minimize data collection. No accounts, analytics, proprietary backend, background location, storage or transmission of device coordinates. Require HTTPS, normal TLS validation, bounded responses and explicit handling of malformed or partial results.
 - Anonymize all outputs, examples and fixtures. Use public reference points. Omit private locations and distances, personal addresses, local paths, device identifiers, distinctive configurations and raw logs. Never collect screenshots or device logs. Keep credentials, signing files, local mockups and external map experiments out of Git.
 
+## Roadmap maintenance
+
+- Consult [ROADMAP.md](ROADMAP.md) before planning work. Update affected entries when the owner adds an idea, reports a bug or changes a decision. A roadmap entry alone does not authorize implementation.
+- Keep each item in one category. Use F for features, E for enhancements, B for bugs, M for maintenance and security, and D for documentation and distribution. Append a hyphen and the next unused three-digit number across all categories. Keep IDs stable when sorting by complexity and never reuse retired IDs.
+- Follow the roadmap's status and priority definitions. Start new ideas as Proposed with priority TBD unless the owner specifies otherwise. Record dependencies by ID and keep open decisions for active work in [NOTES.md](docs/NOTES.md#current-work-and-next-steps).
+- Once a change is verified, summarize it with its ID in [CHANGELOG.md](CHANGELOG.md) and retire its roadmap entry with owner approval. Preserve the ID in the changelog.
+
 ## Verification and handoff
 
 - After every step, update [Current work and next steps](docs/NOTES.md#current-work-and-next-steps) in place. Keep only the current state, next agreed actions, open decisions and approval requirements. Replace superseded information and remove completed tasks. Never append a progress log.

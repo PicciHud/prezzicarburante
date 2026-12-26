@@ -6,14 +6,14 @@
 - **Decision.** Use the [three-VM workflow with two manual approvals](#future-signing-and-publication-requirements) starting with 1.0.0. No workflow is tracked and `v1.0.0` has not been created. The local APK approval cannot replace either GitHub approval.
 - **[DA CONFERMARE]** Choose how to deliver the signed APK for testing before publication. [Workflow artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) in a public repository are accessible to signed-in readers. Confirm whether this is acceptable for both APKs or whether restricted delivery is required.
 - **[DA CONFERMARE]** Confirm the manual run's tag selection, certificate fingerprint trust source, protected environment settings, owner-only tag creation policy and publication date. Existing tag rules allow creation. Blocking unauthorized jobs alone cannot prevent an unauthorized tag from being created.
-- **Next step.** After the documentation PR merges, resolve the open decisions with the owner. Implement and review the workflow in a separate PR. Validate triggers, rejection paths, isolation and duplicate release prevention before tagging. The owner configures environments and secrets and runs the [approval procedure](SIGNING.md#maintainer-approvals).
-- **Next version.** Review dependency updates and remaining lint warnings after publication. Keep Activity Compose 1.13.0 and Ktor 3.6.2 for 1.0.0.
+- **Next step.** [PR #28](https://github.com/PicciHud/prezzicarburante/pull/28) merged the release workflow plan. Resolve the open decisions with the owner before implementing the workflow in a separate PR. Validate triggers, rejection paths, isolation and duplicate release prevention before tagging. The owner configures environments and secrets and runs the [approval procedure](SIGNING.md#maintainer-approvals).
+- **Next version.** Review lint warnings and dependencies after publication under [M-002 and M-003](../ROADMAP.md#maintenance-and-security). Keep Activity Compose 1.13.0 and Ktor 3.6.2 for 1.0.0.
 
 The owner can push this documentation branch with the following commands and open a pull request into `main`.
 
 ```sh
 git status --short --branch
-git push --set-upstream origin refactor/release-workflow-docs
+git push --set-upstream origin refactor/project-roadmap
 ```
 
 Before the second approval, set `APK` to the signed workflow download and `BT` to the Android SDK Build Tools directory. Run `sha256sum "${APK:?}"` and the [signed candidate commands](#signed-candidate-checks). Follow the [release checklist](RELEASE-1.0.0.md) if the digest differs from the local candidate.
