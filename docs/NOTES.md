@@ -4,7 +4,8 @@
 
 - **Verified.** [PR #27](https://github.com/PicciHud/prezzicarburante/pull/27) merged into `main` at `982cc7d`. The owner approved the [locally signed 1.0.0 candidate](RELEASE-1.0.0.md) after device checks. The first network interval included 52 unattributed outgoing bytes. Repeated notice openings and post-revocation checks showed no counter changes. Counts cannot identify destinations or payloads.
 - **Configuration.** The owner reports all three rulesets active and the protected `release` environment configured with [five secrets](SIGNING.md#future-github-actions-signing). The [two-job workflow](../.github/workflows/release.yml) is implemented. No release run has been verified.
-- **Next steps.** Wait for owner approval for phase 4. Review the workflow and validate triggers, rejection paths, isolation, reruns and duplicate prevention before tagging. The owner handles push and merge. Approval of the local APK does not authorize a workflow deployment.
+- **Workflow review.** [Local checks](RELEASE-1.0.0.md#workflow-review) passed for `e46e14f`. Hosted execution and effective deployment protection remain unverified. The local APK approval does not authorize a workflow deployment.
+- **Next steps.** Wait for owner approval before phase 5. The owner handles push and merge. Confirm the reviewed workflow is on `main` and check the effective GitHub protections before creating a tag.
 - **Before release.** Publish the independently verified certificate fingerprint in the [README](../README.md#verify-the-download). Follow the [1.0.0 checklist](RELEASE-1.0.0.md#github-actions-release) and [owner approval procedure](SIGNING.md#maintainer-approval).
 - **Next version.** Review lint warnings and dependencies after publication under [M-002 and M-003](../ROADMAP.md#maintenance-and-security). Keep Activity Compose 1.13.0 and Ktor 3.6.2 for 1.0.0.
 
