@@ -42,7 +42,8 @@ For each new report, describe how to reproduce it, the expected result and the o
 
 | ID | Bug | Reproduction and expected behaviour | Complexity | Priority | Status |
 | --- | --- | --- | --- | --- | --- |
-| B-025 | Missing Gradle metadata checksums | The tagged 1.0.0 build failed strict verification. The owner confirmed the fresh-cache 1.0.1 build passed with five additional checksums. Confirm strict verification on the hosted runner. | Low | TBD | In progress |
+| B-025 | Missing Gradle metadata checksums | The tagged 1.0.0 build failed strict verification. The local and hosted 1.0.1 builds passed with five additional checksums. Awaiting owner approval to retire this item. | Low | TBD | In progress |
+| B-026 | Release tag lookup | The 1.0.1 release job returned HTTP 422 when looking up an annotated tag. Resolve the exact Git reference and verify its target commit before downloading the APK. Confirm on the next hosted release. | Low | TBD | In progress |
 
 ## Maintenance and security
 

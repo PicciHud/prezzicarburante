@@ -2,10 +2,11 @@
 
 ## Current work and next steps
 
-- **Release candidate.** Prepare [1.0.1](RELEASE-1.0.1.md) for the first publication. Keep the protected `v1.0.0` tag at `1434534`. Its [workflow run](https://github.com/PicciHud/prezzicarburante/actions/runs/51970160852) stopped before signing. The [local 1.0.0 checks](RELEASE-1.0.0.md) apply only to that candidate.
-- **[B-025](../ROADMAP.md#bug-fixes).** The owner reported passing the fresh-cache 1.0.1 build, lint, asset and variant checks and debug device suites. Despite the strip warning, all 12 native libraries in the unsigned 1.0.1 APK matched the merged inputs and lacked static symbol tables and debug sections. Hosted verification is pending.
-- **Next step.** The owner pushes the branch and merges the PR. Wait for confirmation before checking the merged commit and remaining [release gates](RELEASE-1.0.1.md#before-tagging). Only the owner creates `v1.0.1` and grants [deployment approval](SIGNING.md#maintainer-approval).
-- **After publication.** Review lint warnings and dependencies under [M-002 and M-003](../ROADMAP.md#maintenance-and-security). Keep Activity Compose 1.13.0 and Ktor 3.6.2 for 1.0.1.
+- **Release candidate.** [1.0.2](RELEASE-1.0.2.md) is prepared for the first publication. Keep the protected tags `v1.0.0` at `1434534` and `v1.0.1` at `53b5f7a` unchanged. Neither attempt published an APK.
+- **[B-026](../ROADMAP.md#bug-fixes).** The corrected tag lookup passed [offline checks and API replays](RELEASE-1.0.1.md#second-job-review). Hosted verification, signing and publication are pending.
+- **Local verification.** The owner reported passing the 1.0.2 build and checks on `8d664b2` with fresh caches. Only the native library stripping warning remains.
+- **Next step.** The owner pushes the branch and merges the PR. Wait for confirmation before checking the merged commit and remaining [release gates](RELEASE-1.0.2.md#before-tagging). Only the owner creates the tag and grants [deployment approval](SIGNING.md#maintainer-approval).
+- **After publication.** Review lint warnings and dependencies under [M-002 and M-003](../ROADMAP.md#maintenance-and-security). Keep Activity Compose 1.13.0 and Ktor 3.6.2 for 1.0.2.
 
 ## Build configuration
 
@@ -23,11 +24,11 @@ The following values are the approved targets for the first release. Keep the na
 
 | Variant | Application ID | Version name | Version code |
 | --- | --- | --- | --- |
-| Release | `com.dado.prezzicarburante` | `1.0.1` | `1000001` |
-| Debug | `com.dado.prezzicarburante.debug` | `1.0.1-debug` | `1000001` |
+| Release | `com.dado.prezzicarburante` | `1.0.2` | `1000002` |
+| Debug | `com.dado.prezzicarburante.debug` | `1.0.2-debug` | `1000002` |
 
 - Define major, minor and patch once. Derive `versionName` as `X.Y.Z` and calculate `versionCode = X * 1_000_000 + Y * 1_000 + Z` automatically. Keep minor and patch in 0–999. Check the result using wide integer arithmetic before converting to a positive Android integer. Each published release must exceed the previous code.
-- For example, `1.0.1` yields `1000001`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The planned pair is `v1.0.1` and `PrezziCarburante-1.0.1.apk`.
+- For example, `1.0.2` yields `1000002`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The planned pair is `v1.0.2` and `PrezziCarburante-1.0.2.apk`.
 - Apply `applicationIdSuffix` of `.debug` and `versionNameSuffix` of `-debug` only to debug. The new debug installation will have independent data, permissions and map consent. An existing debug installation with the original ID will retain that ID and may block installation of a differently signed release.
 - Update the [instrumentation target](../app/src/androidTest/AndroidManifest.xml) and [device helper](../tools/check_map_device.py) together. Resolve the debug app and test APK IDs separately from the unchanged runner class name. Check the process filter and storage target. Preserve Room schema paths.
 
@@ -161,7 +162,11 @@ Use two fresh GitHub-hosted Linux VMs. Pin external actions to verified full com
 
 1. **Build.** Use `contents: read` without an environment or signing credentials. Check out the verified commit. Run strict dependency verification, tests, lint and the optimized release build. Upload only the unsigned APK as a [workflow artifact](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) with one-day retention. Signed-in readers of this public repository can download it.
 2. **Sign and publish.** Require the [owner's approval](SIGNING.md#maintainer-approval) in `release`. Only this job receives `contents: write` and access to signing secrets. Accept only the unsigned APK from this run. Never check out project code or run Gradle or repository scripts here. Sign with `apksigner`, verify the signature, single expected certificate and alignment, then compute the signed APK SHA-256. Remove temporary key material before publication and on failure. Never log credentials or upload the keystore.
-   Publish the exact verified APK as the only uploaded release asset. Use the tagged [changelog](../CHANGELOG.md) entry as data and include the actual signed APK checksum in the release notes. GitHub Release supplies the publication date. There is no intermediate signed artifact, second approval or mandatory manual retest of the workflow APK.
+   Recheck the signed APK checksum immediately before uploading it as the only release asset. Use the tagged [changelog](../CHANGELOG.md) entry as data and include the actual signed APK checksum in the release notes. GitHub Release supplies the publication date. There is no intermediate signed artifact, second approval or mandatory manual retest of the workflow APK.
+
+### Release tag verification
+
+In the second job, read the [Git reference](https://docs.github.com/en/rest/git/refs#get-a-reference) for the exact tag. Accept a direct commit or resolve one [annotated tag object](https://docs.github.com/en/rest/git/tags#get-a-tag) with the expected name and object ID. Reject nested tags, other object types and commits differing from `GITHUB_SHA`. Read the changelog at that commit as data. Run `python3 -B tools/test_release_tag.py` locally with Bash and jq to exercise the workflow step offline. Never execute repository tests in the signing job.
 
 ### Release retries
 

@@ -1,6 +1,6 @@
 # Prezzi Carburante 1.0.0 release checklist
 
-Historical record. The [1.0.0 workflow](https://github.com/PicciHud/prezzicarburante/actions/runs/51970160852) failed before signing. Keep the tag unchanged. Use the [1.0.1 checklist](RELEASE-1.0.1.md) for the next attempt.
+Historical record. The [1.0.0 workflow](https://github.com/PicciHud/prezzicarburante/actions/runs/51970160852) failed before signing. Keep the tag unchanged. See the [1.0.1 record](RELEASE-1.0.1.md) for the subsequent attempt.
 
 ## Locally signed candidate
 

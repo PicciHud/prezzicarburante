@@ -106,15 +106,34 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Verify the tag and read the changelog as data
+      - name: Resolve the release tag to the triggering commit
+        id: verify_tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.build.outputs.artifact }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          tag="$GITHUB_REF_NAME"
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]]
+          [[ "$GITHUB_REF" == "refs/tags/$tag" ]]
+          # A lightweight ref points to the commit. An annotated ref points to a tag object.
+          target=$(gh api "$repo/git/ref/tags/$tag" |
+            jq -ce --arg ref "$GITHUB_REF" 'select(.ref == $ref) | .object')
+          if [[ $(jq -r '.type' <<< "$target") == tag ]]; then
+            oid=$(jq -er '.sha | select(test("^[0-9a-f]{40}([0-9a-f]{24})?$"))' <<< "$target")
+            target=$(gh api "$repo/git/tags/$oid" |
+              jq -ce --arg oid "$oid" --arg tag "$tag" 'select(.sha == $oid and .tag == $tag) | .object')
+          fi
+          jq -e --arg sha "$GITHUB_SHA" '.type == "commit" and .sha == $sha' <<< "$target" >/dev/null ||
+            { echo "::error::Release tag must point directly to the triggering commit"; exit 1; }
+
+      - name: Check for existing releases and read the tagged changelog as data
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           repo="repos/$GITHUB_REPOSITORY"
           tag="$GITHUB_REF_NAME"
-          [[ "$GITHUB_REF" == "refs/tags/$tag" ]]
-          commit=$(gh api "$repo/commits/tags/$tag" --jq .sha)
-          [[ "$GITHUB_SHA" == "$commit" ]]
           tags=$(gh api --paginate "$repo/releases?per_page=100" --jq '.[].tag_name')
           if grep -Fxq "$tag" <<< "$tags"; then
             echo "::error::Release or draft already exists"
@@ -164,6 +183,7 @@ jobs:
             --v4-signing-enabled false --out "$ASSET" "$UNSIGNED"
 
       - name: Verify the single signer, alignment and signed file checksum
+        id: verify_apk
         env:
           EXPECTED: ${{ secrets.SIGNING_CERT_SHA256 }}
         run: |
@@ -175,12 +195,16 @@ jobs:
           [[ "$expected" =~ ^[a-fA-F0-9]{64}$ && "${actual,,}" == "${expected,,}" ]]
           "$tools/zipalign" -c -P 16 4 "$ASSET"
           digest=$(sha256sum "$ASSET")
+          echo "checksum=${digest%% *}" >> "$GITHUB_OUTPUT"
           printf '\n### APK SHA-256\n\n```\n%s\n```\n' "$digest" >> notes.md
           echo "$digest" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish only the verified APK
         env:
           GH_TOKEN: ${{ github.token }}
+          CHECKSUM: ${{ steps.verify_apk.outputs.checksum }}
         run: |
+          [[ "$CHECKSUM" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  %s\n' "$CHECKSUM" "$ASSET" | sha256sum --check --status
           gh release create "$GITHUB_REF_NAME" "$ASSET" --repo "$GITHUB_REPOSITORY" \
             --verify-tag --title "Prezzi Carburante ${GITHUB_REF_NAME#v}" --notes-file notes.md
