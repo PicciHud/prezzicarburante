@@ -3,9 +3,10 @@
 ## Current work and next steps
 
 - **Verified.** [PR #27](https://github.com/PicciHud/prezzicarburante/pull/27) merged into `main` at `982cc7d`. The owner approved the [locally signed 1.0.0 candidate](RELEASE-1.0.0.md) after device checks. The first network interval included 52 unattributed outgoing bytes. Repeated notice openings and post-revocation checks showed no counter changes. Counts cannot identify destinations or payloads.
-- **Decision.** The owner approved the [two-VM workflow](#future-signing-and-publication-requirements) with one approval for signing and publication. The workflow and GitHub configuration are pending. The local approval applies only to the tested APK.
-- **Next steps.** Wait for owner approval before each phase. First the owner configures the additional tag ruleset and protected `release` environment with its [five secrets](SIGNING.md#future-github-actions-signing). Implement the workflow in a separate PR, then validate triggers, rejection paths, isolation, reruns and duplicate prevention before tagging.
-- **Before release.** Publish the independently verified certificate fingerprint in the [README](../README.md#verify-the-download). Follow the [1.0.0 checklist](RELEASE-1.0.0.md#github-actions-release) and [owner approval procedure](SIGNING.md#maintainer-approval).
+- **Configuration.** The owner reports all three rulesets active and the protected `release` environment configured with [five secrets](SIGNING.md#future-github-actions-signing). The [two-job workflow](../.github/workflows/release.yml) is implemented. No release run has been verified.
+- **Workflow review.** [Local checks](RELEASE-1.0.0.md#workflow-review) passed for `e46e14f`. Hosted execution and effective deployment protection remain unverified. The local APK approval does not authorize a workflow deployment.
+- **Next steps.** Wait for owner approval before phase 5. The owner handles push and merge. Confirm the reviewed workflow is on `main` and check the effective GitHub protections before creating a tag.
+- **Before release.** The [README](../README.md#verify-the-download) contains the public certificate fingerprint verified by the owner. Follow the [1.0.0 checklist](RELEASE-1.0.0.md#github-actions-release) and [owner approval procedure](SIGNING.md#maintainer-approval).
 - **Next version.** Review lint warnings and dependencies after publication under [M-002 and M-003](../ROADMAP.md#maintenance-and-security). Keep Activity Compose 1.13.0 and Ktor 3.6.2 for 1.0.0.
 
 ## Build configuration
@@ -132,7 +133,7 @@ Compare the signer certificate fingerprint locally with the expected fingerprint
 
 ## Release gates
 
-No GitHub Actions workflow or release signing configuration is tracked. The commands above produce local builds only.
+The commands above produce local builds only. The [release workflow](../.github/workflows/release.yml) uses the hosted Ubuntu 24.04 image, JDK 17 and Android Build Tools 37.0.0. Gradle release builds remain unsigned.
 
 - Check the APK, tag and asset against the [approved versioning rules](#application-ids-and-versioning) before publication. Keep the release ID stable for Android and Obtainium updates.
 - Verify that `./gradlew --dependency-verification strict :app:dependencies --configuration releaseRuntimeClasspath` resolves MapLibre OpenGL 13.8.1 and OkHttp Android 5.5.1. Compare resolved components with the map notices. Check both APK manifests for `ACCESS_NETWORK_STATE` and the absence of `ACCESS_WIFI_STATE`.
@@ -162,6 +163,12 @@ Use two fresh GitHub-hosted Linux VMs. Pin external actions to verified full com
 1. **Build.** Use `contents: read` without an environment or signing credentials. Check out the verified commit. Run strict dependency verification, tests, lint and the optimized release build. Upload only the unsigned APK as a [workflow artifact](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) with one-day retention. Signed-in readers of this public repository can download it.
 2. **Sign and publish.** Require the [owner's approval](SIGNING.md#maintainer-approval) in `release`. Only this job receives `contents: write` and access to signing secrets. Accept only the unsigned APK from this run. Never check out project code or run Gradle or repository scripts here. Sign with `apksigner`, verify the signature, single expected certificate and alignment, then compute the signed APK SHA-256. Remove temporary key material before publication and on failure. Never log credentials or upload the keystore.
    Publish the exact verified APK as the only uploaded release asset. Use the tagged [changelog](../CHANGELOG.md) entry as data and include the actual signed APK checksum in the release notes. GitHub Release supplies the publication date. There is no intermediate signed artifact, second approval or mandatory manual retest of the workflow APK.
+
+### Release retries
+
+The build checks that the tag points to the current tip of `main`. Review the commit and unsigned APK checksum in the build summary before approval. A retry of the second job uses the original artifact ID and checks the APK digest again. If the artifact has expired, rerun all jobs while the tag still matches `main`. Each new build attempt uploads a distinct artifact.
+
+[GitHub CLI](https://cli.github.com/manual/gh_release_create) uploads the APK to a draft before publishing. An interrupted upload can leave a draft. The release job stops if a draft or published release already exists for the tag. Have the owner inspect any draft before considering recovery. Never overwrite or automatically delete it.
 
 ### Protected release environment
 

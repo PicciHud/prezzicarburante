@@ -55,11 +55,18 @@ The owner reported passing all 134 numbered [device checks](NOTES.md#device-chec
 - [x] The owner approved distribution of the verified 1.0.0 APK after reviewing the [release gates](NOTES.md#release-gates) and the limits of the network observations.
 - [x] Recheck the local candidate checksum, signature and alignment.
 
+## Workflow review
+
+The local review of `e46e14f` passed actionlint 1.7.12 and Bash syntax checks. The pinned action manifests support the configured inputs. Static checks covered permissions, job separation, concurrency and artifact handling. A local model checked the owner, rerun actor, repository and event conditions.
+
+A temporary harness ran 44 Bash cases with synthetic data and simulated tools, including invalid versions, mismatched commits, existing releases, missing or altered artifacts, signing and cleanup failures, certificate mismatches and changelog extraction. The offline Python suites passed 14 tests and the source asset checks passed. These checks did not exercise hosted runners, real credentials, Gradle builds, Android signing or publication.
+
 ## GitHub Actions release
 
 - [ ] Verify both [tag rulesets](NOTES.md#release-tag-protection) and the [protected environment](NOTES.md#protected-release-environment), including all five environment secrets.
-- [ ] Confirm the [public certificate fingerprint](../README.md#verify-the-download) matches the independently saved value. Check the version-only changelog heading.
-- [ ] Merge and validate the [workflow](NOTES.md#approved-workflow-for-100-and-later), including rejected triggers, job isolation, reruns and duplicate prevention.
+- [x] Confirm the [public certificate fingerprint](../README.md#verify-the-download) matches the independently saved value. Check the version-only changelog heading.
+- [x] Review the [workflow](NOTES.md#approved-workflow-for-100-and-later) locally, including rejected triggers, job isolation, reruns and duplicate prevention.
+- [ ] Merge the reviewed workflow and confirm the tagged commit will contain it.
 - [ ] As owner, push the new `v1.0.0` tag for the reviewed commit on `main`. Review the build and grant the [single approval](SIGNING.md#maintainer-approval) for signing and publication.
 - [ ] Confirm automated signature, certificate and alignment checks passed. Verify the release notes include the signed APK checksum and the only uploaded asset is `PrezziCarburante-1.0.0.apk`.
 - [ ] Download the published APK, compare its SHA-256 with the release notes and verify its signature and certificate against the trusted fingerprint. Record the published checksum separately from the local test results.
