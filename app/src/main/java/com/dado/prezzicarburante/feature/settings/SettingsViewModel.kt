@@ -2,6 +2,8 @@ package com.dado.prezzicarburante.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dado.prezzicarburante.data.municipality.Municipality
+import com.dado.prezzicarburante.data.municipality.MunicipalityCatalogue
 import com.dado.prezzicarburante.data.nearby.nearbyRadiiKm
 import com.dado.prezzicarburante.data.settings.AppSettings
 import com.dado.prezzicarburante.data.settings.PreferredFuel
@@ -11,6 +13,7 @@ import com.dado.prezzicarburante.data.settings.SettingsRepository
 import com.dado.prezzicarburante.data.settings.SettingsWrite
 import com.dado.prezzicarburante.data.settings.ThemePreference
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -18,10 +21,30 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 internal enum class SettingsStatus { Loading, Ready, ReadError, Resetting, ResetError }
 
-internal enum class SettingsField { Theme, DeviceColors, Fuel, Radius, Mode, LpgMode }
+internal enum class SettingsField { Theme, DeviceColors, Fuel, Radius, Mode, LpgMode, Municipality }
+
+internal enum class CatalogueStatus { Loading, Ready, Unavailable }
+
+internal data class MunicipalityPickerState(
+    val status: CatalogueStatus = CatalogueStatus.Loading,
+    val selected: Municipality? = null,
+    val query: String = "",
+    val matches: List<Municipality> = emptyList(),
+) {
+    val options: List<String?>
+        get() = when {
+            status == CatalogueStatus.Loading -> emptyList()
+            query.isBlank() -> listOf<String?>(null) + listOfNotNull(selected?.istatCode)
+            else -> matches.map { it.istatCode }
+        }
+
+    fun municipalityFor(code: String?): Municipality? =
+        selected?.takeIf { it.istatCode == code } ?: matches.firstOrNull { it.istatCode == code }
+}
 
 internal data class SettingsState(
     val status: SettingsStatus = SettingsStatus.Loading,
@@ -29,12 +52,17 @@ internal data class SettingsState(
     val writeErrors: Set<SettingsField> = emptySet(),
     // Keep a known reset across a failed read and its retry until DataStore confirms completion.
     val resetPending: Boolean = false,
+    val municipality: MunicipalityPickerState = MunicipalityPickerState(),
 )
 
-internal class SettingsViewModel(private val repository: SettingsRepository) : ViewModel() {
+internal class SettingsViewModel(
+    private val repository: SettingsRepository,
+    private val loadCatalogue: () -> MunicipalityCatalogue,
+) : ViewModel() {
     private val current = MutableStateFlow(SettingsState())
     val state = current.asStateFlow()
     private val writes = Mutex()
+    private var catalogue: MunicipalityCatalogue? = null
 
     init {
         observeSettings()
@@ -58,13 +86,48 @@ internal class SettingsViewModel(private val repository: SettingsRepository) : V
                                 else -> SettingsStatus.Resetting
                             },
                             settings = result.settings,
+                            municipality = previous.municipality.copy(selected = resolveMunicipality(result.settings)),
                             resetPending = result.resetPending,
                         )
-                        SettingsRead.ReadError -> previous.copy(status = SettingsStatus.ReadError)
+                        SettingsRead.ReadError -> previous.copy(
+                            status = SettingsStatus.ReadError,
+                            municipality = previous.municipality.copy(query = "", matches = emptyList()),
+                        )
                     }
                 }
             }
         }
+    }
+
+    private fun resolveMunicipality(settings: AppSettings?): Municipality? =
+        settings?.defaultMunicipalityIstatCode?.let { catalogue?.findByIstatCode(it) }
+
+    suspend fun prepareMunicipalities() {
+        if (catalogue != null) return
+        catalogue = try {
+            withContext(Dispatchers.IO) { loadCatalogue() }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+        current.update {
+            it.copy(municipality = MunicipalityPickerState(
+                status = if (catalogue == null) CatalogueStatus.Unavailable else CatalogueStatus.Ready,
+                selected = resolveMunicipality(it.settings),
+            ))
+        }
+    }
+
+    fun changeMunicipalityQuery(query: String) {
+        val matches = if (query.isBlank()) emptyList() else catalogue?.suggestions(query).orEmpty()
+        current.update { it.copy(municipality = it.municipality.copy(query = query, matches = matches)) }
+    }
+
+    fun changeDefaultMunicipality(code: String?) {
+        if (code !in current.value.municipality.options) return
+        changeMunicipalityQuery("")
+        save(SettingsField.Municipality) { repository.setDefaultMunicipality(code) }
     }
 
     suspend fun finishSearchReset(clear: suspend (AppSettings) -> Unit) {

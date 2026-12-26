@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Features
+
+- F-004 — Choose a default municipality in Settings. New forms preselect it, and **Usa predefinito** restores it in the filters while keeping the current fuel and service. Tap **Cerca prezzi** to start a search. The last complete search still opens first. Setting, changing or removing the default clears current and saved searches.
+
 ### Documentation and distribution
 
 - D-001 — Add clickable GitHub, Obtainium and Tern badges to the README, with a repository URL for manual setup.

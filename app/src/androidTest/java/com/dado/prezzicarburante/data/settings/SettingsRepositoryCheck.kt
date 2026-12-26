@@ -94,11 +94,7 @@ internal object SettingsRepositoryCheck {
                 check(store.data.first()[originalMapKey] == null)
                 val invalid = runCatching { repository.setRadiusKm(0) }.exceptionOrNull()
                 check(invalid is IllegalArgumentException)
-                val failing = object : DataStore<Preferences> by store {
-                    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
-                        throw IOException("Simulated write failure")
-                    }
-                }
+                val failing = failingWrites(store)
                 withContext(Dispatchers.Main) {
                     val vm = MapNoticeViewModel(MapNoticeRepository(failing))
                     check(vm.state.first { !it.busy } == MapDecision.Ask)
@@ -184,6 +180,8 @@ internal object SettingsRepositoryCheck {
                 repository.expect(pending)
             }
 
+            checkDefaultMunicipality(file, dynamic.copy(radiusKm = 20))
+
             // An invalid protobuf tag must surface a read error without resetting the file.
             val malformed = byteArrayOf(0)
             file.writeBytes(malformed)
@@ -198,6 +196,62 @@ internal object SettingsRepositoryCheck {
         } finally {
             file.delete()
             directory.delete()
+        }
+    }
+
+    private fun failingWrites(store: DataStore<Preferences>) = object : DataStore<Preferences> by store {
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+            throw IOException("Simulated write failure")
+        }
+    }
+
+    private suspend fun checkDefaultMunicipality(file: File, original: AppSettings) {
+        val key = stringPreferencesKey("default_municipality_istat_code")
+        val arese = original.copy(defaultMunicipalityIstatCode = "015009")
+        val milan = original.copy(defaultMunicipalityIstatCode = "015146")
+        withStore(file) { store ->
+            val repository = SettingsRepository(store)
+            repository.expect(original)
+            check(repository.setDefaultMunicipality(null) == SettingsWrite.Saved)
+            repository.expect(original)
+            check(repository.setDefaultMunicipality("015009") == SettingsWrite.Saved)
+            repository.expect(arese, pending = true)
+            check(store.data.first()[key] == "015009")
+        }
+        withStore(file) { store ->
+            val repository = SettingsRepository(store)
+            repository.expect(arese, pending = true)
+            check(repository.setDefaultMunicipality("015009") == SettingsWrite.Saved)
+            repository.expect(arese, pending = true)
+            repository.acknowledgeSearchReset()
+            check(repository.setDefaultMunicipality("015009") == SettingsWrite.Saved)
+            repository.expect(arese)
+            for (invalid in listOf("", "15009", "0150090", "01500A", " 15009", "０１５００９")) {
+                val error = runCatching { repository.setDefaultMunicipality(invalid) }.exceptionOrNull()
+                check(error is IllegalArgumentException)
+            }
+            repository.expect(arese)
+            check(repository.setDefaultMunicipality("015146") == SettingsWrite.Saved)
+            repository.expect(milan, pending = true)
+            repository.acknowledgeSearchReset()
+            val failing = SettingsRepository(failingWrites(store))
+            check(failing.setDefaultMunicipality("015009") == SettingsWrite.WriteError)
+            check(failing.setDefaultMunicipality(null) == SettingsWrite.WriteError)
+            repository.expect(milan)
+            check(repository.setDefaultMunicipality(null) == SettingsWrite.Saved)
+            check(key !in store.data.first().asMap())
+            repository.expect(original, pending = true)
+        }
+        withStore(file) { store ->
+            val repository = SettingsRepository(store)
+            repository.expect(original, pending = true)
+            repository.acknowledgeSearchReset()
+            store.edit { it[key] = "invalid" }
+            repository.expect(original)
+            check(store.data.first()[key] == "invalid")
+            store.edit { it[intPreferencesKey(key.name)] = 15009 }
+            repository.expect(original)
+            check(store.data.first().asMap()[key] == 15009)
         }
     }
 

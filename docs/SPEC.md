@@ -6,7 +6,9 @@ Navigation starts on **Lista**. **Mappa** appears before **Impostazioni**. Openi
 
 ### Comune
 
-Type a municipality and select a suggestion. The offline catalogue checks Italian and alternate names, prioritizes exact matches and shows up to ten distinct choices. Use the displayed province to resolve homonyms. Select fuel and service, then tap **Cerca prezzi**. No radius or location permission applies.
+New forms preselect the [default municipality](#settings) when available. The last complete search still opens first, including nearby searches and empty results. In municipal filters, **Usa predefinito** appears below the field when the current selection differs. It restores the default municipality and keeps the current fuel and service. Tap **Cerca prezzi** to submit.
+
+To choose another municipality, type its name and select a suggestion. The offline catalogue checks Italian and alternate names, prioritizes exact matches and shows up to ten distinct choices. Use the displayed province to resolve homonyms. Select fuel and service, then tap **Cerca prezzi**. No radius or location permission applies.
 
 Only returned stations inside or exactly on the ISTAT boundary qualify. A wrong reported position can exclude a valid address. The search cannot recover stations assigned elsewhere. Missing or invalid positions are counted in List and on the unavailable map screen. The live map omits this count. Outside counts stay internal.
 
@@ -62,6 +64,7 @@ Backgrounding can stop the native session. Returning during the same visit resto
 ## Settings
 
 - **Aspetto** applies system, light or dark theme immediately. Device colours are independent and fall back to the green palette when unavailable.
-- **Preferenze di ricerca** controls fuel, service for the selected fuel group and nearby radius. Changing a saved search preference clears both forms, current results and offline history. Appearance, notice changes, unchanged values and failed writes preserve searches.
+- **Preferenze di ricerca** controls the default municipality, fuel, service for the selected fuel group and nearby radius. Changing a saved search preference clears both forms, current results and offline history. Appearance, notice changes, unchanged values and failed writes preserve searches.
+- **Comune predefinito** offers offline suggestions with province and region. Selecting a municipality saves it immediately. With the input empty, choose **Nessuno** to clear it. Typing and dismissing the picker leave the preference unchanged. A missing municipality remains removable. No selection starts a search.
 - **Informazioni → Versione app** displays the installed version name or **In sviluppo** when unavailable. See the [configured variant values](NOTES.md#application-ids-and-versioning).
 - **Informazioni** provides offline search privacy, data source and logo credits, plus external licence and source links. It also includes map information, attribution and twelve offline documents. Open **Attribuzioni della mappa → Licenze**. The index stays visible while a document loads. The same dialog then shows the document. **Indice** or Back returns to the previous index position. **Chiudi** closes the dialog. Only explicit taps open external links.

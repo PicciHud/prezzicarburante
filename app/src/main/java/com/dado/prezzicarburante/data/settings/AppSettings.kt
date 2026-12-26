@@ -19,4 +19,5 @@ internal data class AppSettings(
     val mode: PreferredServiceMode = PreferredServiceMode.Both,
     val lpgMode: PreferredServiceMode = PreferredServiceMode.Served,
     val useDeviceColors: Boolean = false,
+    val defaultMunicipalityIstatCode: String? = null,
 )

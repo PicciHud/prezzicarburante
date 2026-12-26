@@ -26,7 +26,9 @@ private val fuelKey = longPreferencesKey("fuel_id")
 private val radiusKey = intPreferencesKey("radius_km")
 private val modeKey = stringPreferencesKey("service_mode")
 private val lpgModeKey = stringPreferencesKey("lpg_service_mode")
-private val searchKeys = setOf<Preferences.Key<*>>(fuelKey, radiusKey, modeKey, lpgModeKey)
+private val municipalityKey = stringPreferencesKey("default_municipality_istat_code")
+private val istatCodePattern = Regex("[0-9]{6}")
+private val searchKeys = setOf<Preferences.Key<*>>(fuelKey, radiusKey, modeKey, lpgModeKey, municipalityKey)
 private val resetKey = booleanPreferencesKey("search_reset_pending")
 private val defaults = AppSettings()
 
@@ -44,6 +46,7 @@ private fun Preferences.decode(): AppSettings {
         radiusKm = (values[radiusKey] as? Int)?.takeIf { it in nearbyRadiiKm } ?: defaults.radiusKm,
         mode = PreferredServiceMode.entries.firstOrNull { it.code == modeCode } ?: defaults.mode,
         lpgMode = PreferredServiceMode.entries.firstOrNull { it.code == lpgModeCode } ?: defaults.lpgMode,
+        defaultMunicipalityIstatCode = (values[municipalityKey] as? String)?.takeIf(istatCodePattern::matches),
     )
 }
 
@@ -72,14 +75,19 @@ internal class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setLpgMode(mode: PreferredServiceMode) = save(lpgModeKey, mode.code)
 
+    suspend fun setDefaultMunicipality(istatCode: String?): SettingsWrite {
+        require(istatCode == null || istatCodePattern.matches(istatCode))
+        return save(municipalityKey, istatCode)
+    }
+
     suspend fun acknowledgeSearchReset() {
         store.edit { it.remove(resetKey) }
     }
 
-    private suspend fun <T> save(key: Preferences.Key<T>, value: T): SettingsWrite = try {
+    private suspend fun <T : Any> save(key: Preferences.Key<T>, value: T?): SettingsWrite = try {
         store.edit { values ->
             val previous = values.decode()
-            values[key] = value
+            if (value == null) values.remove(key) else values[key] = value
             // Commit the reset request with the preference so an interrupted Room clear can resume.
             if (key in searchKeys && previous != values.decode()) values[resetKey] = true
         }

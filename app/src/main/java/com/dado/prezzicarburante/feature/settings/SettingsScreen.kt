@@ -91,12 +91,12 @@ internal fun SettingsScreen(
                         stringResource(R.string.settings_search), Modifier.padding(bottom = 6.dp).semantics { heading() },
                         style = MaterialTheme.typography.titleLarge,
                     )
+                    MunicipalityPreference(state, viewModel)
                     PreferenceRow(
                         R.string.settings_nearby_radius, R.drawable.ic_search_target,
                         settings.radiusKm, nearbyRadiiKm.toList(),
                         SettingsField.Radius in state.writeErrors,
                         { stringResource(R.string.nearby_radius_km, it) }, viewModel::changeRadius,
-                        first = true,
                     )
                     PreferenceRow(
                         R.string.settings_fuel, R.drawable.ic_search_fuel, settings.fuel, PreferredFuel.entries,
@@ -363,6 +363,50 @@ private fun SettingsIcon(icon: Int) {
 }
 
 @Composable
+private fun MunicipalityPreference(state: SettingsState, viewModel: SettingsViewModel) {
+    LaunchedEffect(viewModel) { viewModel.prepareMunicipalities() }
+    val picker = state.municipality
+    PreferenceRow<String?>(
+        title = R.string.settings_default_municipality,
+        icon = R.drawable.ic_search_town,
+        selected = state.settings?.defaultMunicipalityIstatCode,
+        options = picker.options,
+        writeError = SettingsField.Municipality in state.writeErrors,
+        label = { code ->
+            val place = picker.municipalityFor(code)
+            when {
+                code == null -> stringResource(R.string.settings_no_municipality)
+                picker.status == CatalogueStatus.Loading -> stringResource(R.string.settings_loading_municipality)
+                place == null -> stringResource(R.string.settings_unknown_municipality)
+                else -> stringResource(
+                    R.string.settings_municipality_label, place.officialName, place.displayProvince, place.displayRegion,
+                )
+            }
+        },
+        onSelect = viewModel::changeDefaultMunicipality,
+        first = true,
+        onDismiss = { viewModel.changeMunicipalityQuery("") },
+        beforeOptions = {
+            when (picker.status) {
+                CatalogueStatus.Loading -> CircularProgressIndicator()
+                CatalogueStatus.Unavailable -> SettingsError(R.string.search_catalogue_unavailable)
+                CatalogueStatus.Ready -> {
+                    OutlinedTextField(
+                        value = picker.query, onValueChange = viewModel::changeMunicipalityQuery,
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text(stringResource(R.string.search_town)) },
+                    )
+                    if (picker.query.isNotBlank() && picker.matches.isEmpty()) {
+                        Text(stringResource(R.string.search_town_no_match))
+                    }
+                }
+            }
+            Text(stringResource(R.string.settings_municipality_reset), style = MaterialTheme.typography.bodySmall)
+        },
+    )
+}
+
+@Composable
 private fun <T> PreferenceRow(
     title: Int,
     icon: Int,
@@ -373,6 +417,8 @@ private fun <T> PreferenceRow(
     onSelect: (T) -> Unit,
     first: Boolean = false,
     last: Boolean = false,
+    onDismiss: () -> Unit = {},
+    beforeOptions: (@Composable () -> Unit)? = null,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -400,7 +446,11 @@ private fun <T> PreferenceRow(
     if (expanded) {
         SelectionSheet(
             title, selected, options, label,
-            onDismiss = { expanded = false },
+            onDismiss = {
+                expanded = false
+                onDismiss()
+            },
+            beforeOptions = beforeOptions,
             onSelect = { option ->
                 expanded = false
                 onSelect(option)

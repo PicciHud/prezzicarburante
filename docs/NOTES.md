@@ -3,8 +3,8 @@
 ## Current work and next steps
 
 - **Published version.** [1.0.3](RELEASE-1.0.3.md) is the first public release. Preserve the existing tags and universal APK. The owner reported a successful Obtainium update.
-- **Verification baseline.** For [M-003](../CHANGELOG.md#unreleased), the owner confirmed normal and isolated builds with the Gradle 9.9.4 wrapper, tests and manual checks. Debug and release lint each report zero errors and two warnings (Compose BOM and icon density). The updated build has yet to run in the [release workflow](../.github/workflows/release.yml).
-- **Next step.** The owner confirmed that all three [installation badges](../README.md#install) work and that Obtainium and Tern identify the published APK. Push the [D-001](../CHANGELOG.md#unreleased) closing commit before merging the PR into `main`. Wait for the owner's go-ahead before starting [F-004](../ROADMAP.md#features).
+- **Verification baseline.** For [F-004](../CHANGELOG.md#unreleased), the owner confirmed builds and tests, the debug Settings and Room suites and manual checks. Debug and release lint each reported zero errors and two warnings. The previous warnings concerned the Compose BOM and icon density. The owner previously verified the Gradle 9.9.4 wrapper with both normal and isolated caches. The updated build has yet to run in the [release workflow](../.github/workflows/release.yml).
+- **Next step.** The owner handles the push and merge of `feature/default-municipality`. No further roadmap work is approved.
 - **Distribution.** [D-028](../ROADMAP.md#documentation-and-distribution) proposes evaluating APKs per ABI. No distribution change is approved.
 
 ## Build configuration
@@ -108,7 +108,7 @@ Manually verify the [interface](SPEC.md) on the target device.
 
 1. Update over saved data. Launch offline and verify the original time, offers, filters and absence of location prompts. Exercise a paired municipality, empty results, exclusion and failed refresh.
 2. Check nearby denial, approximate and precise access, cancellation, partial coverage and explicit retry. Compare price ties, service filters, distance order and unpriced rows.
-3. Switch LPG and general presets, try one-off filters and restart. Confirm search reset only for saved search changes. Check both themes, large text, narrow screens and rotation.
+3. Switch LPG and general presets, try one-off filters and restart. Try the offline municipality picker. Dismiss it or reselect the saved value to preserve history. Set, change and remove the default with **Nessuno**, checking the reset after each change. Restore a different saved municipality and a nearby search offline. In municipal filters, use **Usa predefinito** and verify that fuel and service remain unchanged until explicit edits. Check both themes, large text, narrow screens and rotation.
 4. Verify local details, explicit loading and retry, collapse, external directions and missing handlers.
 5. Test rejection, session access, remembered consent and revocation. Check credits and offline notices. Use a public area suitable for disclosure. Test both entry paths, dense markers, scrolling, live resizing, gestures and recentring.
 6. Interrupt connectivity, pan to unloaded tiles and reconnect without panning again. Check automatic recovery, manual reload and background restoration with an open detail. Verify no automatic detail request.

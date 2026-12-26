@@ -12,11 +12,17 @@
     <string name="settings_theme_light">Chiaro</string>
     <string name="settings_theme_dark">Scuro</string>
     <string name="settings_search">Preferenze di ricerca</string>
+    <string name="settings_default_municipality">Comune predefinito</string>
+    <string name="settings_no_municipality">Nessuno</string>
+    <string name="settings_loading_municipality">Caricamento comune…</string>
+    <string name="settings_unknown_municipality">Comune salvato non disponibile</string>
+    <string name="settings_municipality_label">%1$s (%2$s) · %3$s</string>
+    <string name="settings_municipality_reset">Impostare, cambiare o rimuovere il comune predefinito cancella la ricerca in corso e quella salvata.</string>
     <string name="settings_fuel">Carburante preferito</string>
     <string name="settings_nearby_radius">Raggio di ricerca vicino a me</string>
     <string name="settings_radius">Raggio di ricerca</string>
     <string name="settings_mode">Servizio</string>
-    <string name="settings_autosave">Le modifiche si salvano automaticamente. Cambiare carburante, modalità o raggio cancella la ricerca in corso e quella salvata. Il GPL ha una modalità separata, inizialmente «Servito».</string>
+    <string name="settings_autosave">Le modifiche si salvano automaticamente. Cambiare comune predefinito, carburante, modalità o raggio cancella la ricerca in corso e quella salvata. Il GPL ha una modalità separata, inizialmente «Servito».</string>
     <string name="settings_reset_error">Preferenze salvate. Impossibile completare la cancellazione della ricerca. Riprova per continuare.</string>
     <string name="settings_read_error">Impossibile leggere le impostazioni.</string>
     <string name="settings_write_error">Modifica non salvata. Seleziona di nuovo il valore per riprovare.</string>
@@ -24,6 +30,7 @@
     <string name="search_where">Dove vuoi cercare?</string>
     <string name="search_by_town">Comune</string>
     <string name="search_town">Scrivi un comune</string>
+    <string name="search_use_default">Usa predefinito · %1$s (%2$s)</string>
     <string name="search_town_hint">Per una frazione, inserisci il comune di appartenenza.</string>
     <string name="search_area">%1$s · %2$s</string>
     <string name="search_saved_area">Ricerca salvata per %1$s. Seleziona un comune per cercare di nuovo.</string>

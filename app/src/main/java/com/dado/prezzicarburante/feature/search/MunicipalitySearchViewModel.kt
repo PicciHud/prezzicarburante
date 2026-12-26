@@ -90,6 +90,18 @@ internal class MunicipalitySearchViewModel(
     private var historyAvailable: Boolean? = null
     private var lastSaved: SearchForm? = null
     private var defaults = AppSettings().searchDefaults()
+    private val preferredTown = MutableStateFlow<Municipality?>(null)
+    val defaultMunicipality = preferredTown.asStateFlow()
+
+    private fun resolveDefaultMunicipality() {
+        preferredTown.value = defaults.defaultMunicipalityIstatCode?.let { catalogue?.findByIstatCode(it) }
+    }
+
+    private fun SearchForm.withInitialDefaults(): SearchForm {
+        val initial = withDefaults(defaults)
+        val place = preferredTown.value ?: return initial
+        return initial.copy(town = place.officialName, selected = place)
+    }
 
     private val detailState = MutableStateFlow<StationDetailState?>(null)
     val detail = detailState.asStateFlow()
@@ -139,10 +151,11 @@ internal class MunicipalitySearchViewModel(
                     null
                 }
             }
+            resolveDefaultMunicipality()
             val restored = restoreSearch(nearby)
             // An empty saved list is still a result.
             val initial = if (restored.selected == null && restored.legacyTown == null) {
-                restored.withDefaults(defaults)
+                restored.withInitialDefaults()
             } else restored
             form.value = initial.copy(catalogueUnavailable = catalogue == null)
         }
@@ -176,14 +189,16 @@ internal class MunicipalitySearchViewModel(
         request?.cancelAndJoin()
         nearby.reset(value)
         defaults = value
+        resolveDefaultMunicipality()
         lastSaved = null
-        form.value = SearchForm(catalogueUnavailable = catalogue == null).withDefaults(value)
+        form.value = SearchForm(catalogueUnavailable = catalogue == null).withInitialDefaults()
         cache.clear()
     }
 
     fun updateDefaults(value: SearchDefaults, preserveDraft: Boolean = false) {
         val previous = defaults
         defaults = value
+        resolveDefaultMunicipality()
         val current = form.value
         val editable = current.status == SearchStatus.Idle || current.status == SearchStatus.CacheReadError
         if (!editable || current.stations != null || previous == value) return
@@ -275,6 +290,14 @@ internal class MunicipalitySearchViewModel(
         val selected = catalogue?.findByIstatCode(code) ?: return
         if (form.value.suggestions?.any { it.istatCode == code } != true) return
         edit(form.value.copy(town = selected.officialName, selected = selected, suggestions = null, legacyTown = null))
+    }
+
+    fun useDefaultMunicipality() {
+        val place = preferredTown.value ?: return
+        val current = form.value
+        if (current.status == SearchStatus.Restoring || current.status == SearchStatus.Loading ||
+            current.selected?.istatCode == place.istatCode) return
+        edit(current.copy(town = place.officialName, selected = place, suggestions = null, legacyTown = null))
     }
 
     fun changeFuel(value: SearchFuel) {
