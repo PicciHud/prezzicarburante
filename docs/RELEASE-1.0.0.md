@@ -9,14 +9,14 @@ Use the [1.0.0 changelog entry](../CHANGELOG.md) for the GitHub release body. Ke
 
 ## Functional checks
 
-Run the [device checks](NOTES.md#device-checks) on the signed release. Keep unavailable cases open and report only anonymized outcomes.
+The owner reported passing all 134 numbered [device checks](NOTES.md#device-checks) across six phases and confirmed the additional conditional cases. Consent isolation was verified separately with both variants installed.
 
 - [x] Municipality search, price display, service filters, paired municipality, offline restoration, failed refresh and retry.
-- [ ] Empty results and geographic exclusions.
+- [x] Empty results and geographic exclusions.
 - [x] Nearby search submission, permission denial, return to municipality search, approximate and precise access.
 - [x] Nearby radius, fuel and service filters and switching between price and distance without refreshing.
 - [x] Rotation during location lookup, interruption on backgrounding, offline failure and explicit retry.
-- [ ] Partial coverage, tied prices and unpriced rows when available.
+- [x] Partial coverage, tied prices and unpriced rows when available.
 - [x] System, light and dark themes, device colours and search preservation after restart.
 - [x] Search reset on changed preferences, preservation on unchanged values and one-off filters.
 - [x] Separate LPG and general service presets, nearby radius and persistence across restarts.
@@ -24,17 +24,17 @@ Run the [device checks](NOTES.md#device-checks) on the signed release. Keep unav
 - [x] Local station offers, request disclosure, offline failure and explicit retry.
 - [x] Full detail, validity dates, scrolling, offline collapse and expansion, dismissal and reopening.
 - [x] External directions and return to the app.
-- [ ] When available, check cancellation during loading, missing coordinates and missing map handlers.
+- [x] When available, check cancellation during loading, missing coordinates and missing map handlers.
 - [x] Map notice, policy link, refusal, session access, remembered consent and revocation.
-- [ ] Verify consent isolation after revocation in debug with release consent remembered. The initial functional tests covered map use only in the signed release.
+- [x] Verify consent isolation after revocation in debug with release consent remembered.
 - [x] Direct and station entry, gestures, recentring, selection, single detail sheet and return to List.
-- [ ] Dense marker chooser and live resizing when available.
+- [x] Dense marker chooser and live resizing when available.
 - [x] Map credits, symbol guide and offline licence navigation.
 - [x] Offline map startup, return to List and startup retry.
 - [x] Network warning and automatic recovery of unloaded areas without further gestures.
-- [ ] Manual reload with preserved camera, selection and original target if tiles remain incomplete.
+- [x] Manual reload with preserved camera, selection and original target if tiles remain incomplete.
 - [x] Restore camera, selection and [one open detail sheet](NOTES.md#signed-candidate-checks) during the same visit.
-- [ ] If interrupted during loading, verify that the full detail request stays cancelled on return.
+- [x] If interrupted during loading, verify that the full detail request stays cancelled on return.
 
 ## Before publication
 
@@ -44,10 +44,12 @@ Run the [device checks](NOTES.md#device-checks) on the signed release. Keep unav
 - [x] Review the existing debug lint report. It lists zero errors, four update suggestions and four resource or UI warnings (VectorPath, IconMissingDensityFolder, ViewConstructor and UseKtx).
 - [x] Before first map use on the matching debug APK, verify absence of the map directory and database and check the filtered sample for selected markers.
 - [x] After first map use in debug, the [device check](NOTES.md#device-checks) found empty tiles, resources and regions tables and no selected markers in the filtered sample.
-- [ ] Review runtime network behaviour separately. Filtered samples are not a traffic capture.
+- [x] Compare aggregate Android network counters for the signed release. The first interval after a municipal search included 52 outgoing bytes and no incoming bytes. After settling, two further notice openings showed no change. Both counters increased with the map active and remained stable across two checks after revocation. These counters identify neither destinations nor payloads. The initial bytes remain unattributed.
+- [x] Verify all three installed APKs against local files. Repeat Settings and Room on debug with the signed release installed. Both passed.
+- [x] Run seven offline JVM checks against precompiled release classes using debug test drivers. Map HTTP, resource policy, session, search results, nearby search, nearby station filtering and municipality filtering passed.
 - [x] Verify effective GitHub rules on `main`. Pull requests are required with zero approvals, force pushes are blocked and deletion is restricted.
 - [x] Verify the active `v*` tag ruleset. It allows creation, restricts updates and deletion, and blocks force pushes.
 - [x] The owner confirmed empty bypass lists for both rulesets in repository settings.
-- [ ] Review outstanding conditional cases and complete the [release gates](NOTES.md#release-gates) with owner approval.
-- [ ] Recheck the final signed APK against the changelog checksum. If the file changed, repeat candidate verification and device checks.
+- [ ] Obtain explicit owner approval for distribution after reviewing the [release gates](NOTES.md#release-gates) and the limits of the network observations.
+- [x] Recheck the signed candidate against the changelog checksum, signature and alignment. Verify the exact upload file again at publication. If it changes, repeat candidate verification and device checks.
 - [ ] At publication, replace the unreleased marker with the release date and use tag `v1.0.0`.
