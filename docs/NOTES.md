@@ -2,8 +2,8 @@
 
 ## Current work and next steps
 
-- **Configured.** [Versioning and application IDs](#application-ids-and-versioning) are set in Gradle. The launcher shows **Prezzi Carburante Debug** for debug. Instrumentation and the device helper target debug. Offline Python checks passed.
-- **Next step.** The owner needs to run [builds and tests](#verification), inspect [variant metadata](#variant-checks) and run the [debug device suites](#device-checks). Previous build, device and map storage results predate the split. Confirm isolation when a signed release is available.
+- **Verified APKs.** The owner reported a successful build without warnings. Local debug and unsigned release APKs match the [variant metadata](#variant-checks), including launcher labels. Both passed alignment, map asset and municipal boundary checks. Both request network state without Wi-Fi state. The debug and test APK signatures match. The test ID, runner and debug target match the device helper.
+- **Next step.** The owner can install the verified debug and test APKs and run the [debug device suites](#device-checks). Previous device and map storage results predate the split. Confirm isolation when a signed release is available.
 - **Release approval pending.** The previously installed APK was never matched to a signed candidate. Repeat the [signed candidate checks](#signed-candidate-checks) and review [release gates](#release-gates) before distribution. Signing changes and publication require separate approval.
 
 ## Build configuration
