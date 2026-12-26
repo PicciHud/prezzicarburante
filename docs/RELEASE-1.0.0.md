@@ -21,12 +21,16 @@ Run the [device checks](NOTES.md#device-checks) on the signed release. Keep unav
 - [x] Search reset on changed preferences, preservation on unchanged values and one-off filters.
 - [x] Separate LPG and general service presets, nearby radius and persistence across restarts.
 - [x] Large text, narrow screens and rotation.
-- [ ] Local station offers, request disclosure, offline failure and explicit retry.
-- [ ] Full detail, validity dates, scrolling, offline collapse and expansion, dismissal and reopening.
-- [ ] External directions and return to the app.
+- [x] Local station offers, request disclosure, offline failure and explicit retry.
+- [x] Full detail, validity dates, scrolling, offline collapse and expansion, dismissal and reopening.
+- [x] External directions and return to the app.
 - [ ] When available, check cancellation during loading, missing coordinates and missing map handlers.
-- [ ] Map consent persistence and revocation across both variants, map controls, selection and recovery.
-- [ ] Single detail sheet and licence navigation after [background restoration](NOTES.md#signed-candidate-checks).
+- [ ] Map notice, policy link, refusal, session access, remembered consent and revocation.
+- [ ] Consent isolation after revocation in debug with release consent remembered.
+- [ ] Direct and station entry, gestures, recentring, selection, single detail sheet and return to List.
+- [ ] Dense marker chooser and live resizing when available.
+- [ ] Map credits, symbol guide and offline licence navigation.
+- [ ] Network recovery and [background restoration with an open detail](NOTES.md#signed-candidate-checks).
 
 ## Before publication
 
