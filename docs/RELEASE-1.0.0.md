@@ -64,7 +64,7 @@ A temporary harness ran 44 Bash cases with synthetic data and simulated tools, i
 ## GitHub Actions release
 
 - [ ] Verify both [tag rulesets](NOTES.md#release-tag-protection) and the [protected environment](NOTES.md#protected-release-environment), including all five environment secrets.
-- [ ] Confirm the [public certificate fingerprint](../README.md#verify-the-download) matches the independently saved value. Check the version-only changelog heading.
+- [x] Confirm the [public certificate fingerprint](../README.md#verify-the-download) matches the independently saved value. Check the version-only changelog heading.
 - [x] Review the [workflow](NOTES.md#approved-workflow-for-100-and-later) locally, including rejected triggers, job isolation, reruns and duplicate prevention.
 - [ ] Merge the reviewed workflow and confirm the tagged commit will contain it.
 - [ ] As owner, push the new `v1.0.0` tag for the reviewed commit on `main`. Review the build and grant the [single approval](SIGNING.md#maintainer-approval) for signing and publication.

@@ -6,7 +6,7 @@
 - **Configuration.** The owner reports all three rulesets active and the protected `release` environment configured with [five secrets](SIGNING.md#future-github-actions-signing). The [two-job workflow](../.github/workflows/release.yml) is implemented. No release run has been verified.
 - **Workflow review.** [Local checks](RELEASE-1.0.0.md#workflow-review) passed for `e46e14f`. Hosted execution and effective deployment protection remain unverified. The local APK approval does not authorize a workflow deployment.
 - **Next steps.** Wait for owner approval before phase 5. The owner handles push and merge. Confirm the reviewed workflow is on `main` and check the effective GitHub protections before creating a tag.
-- **Before release.** Publish the independently verified certificate fingerprint in the [README](../README.md#verify-the-download). Follow the [1.0.0 checklist](RELEASE-1.0.0.md#github-actions-release) and [owner approval procedure](SIGNING.md#maintainer-approval).
+- **Before release.** The [README](../README.md#verify-the-download) contains the public certificate fingerprint verified by the owner. Follow the [1.0.0 checklist](RELEASE-1.0.0.md#github-actions-release) and [owner approval procedure](SIGNING.md#maintainer-approval).
 - **Next version.** Review lint warnings and dependencies after publication under [M-002 and M-003](../ROADMAP.md#maintenance-and-security). Keep Activity Compose 1.13.0 and Ktor 3.6.2 for 1.0.0.
 
 ## Build configuration

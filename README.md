@@ -18,7 +18,11 @@ The [approved release plan](docs/NOTES.md#future-signing-and-publication-require
 
 ## Verify the download
 
-**Signing certificate SHA-256** — Pending independent verification and publication before the first release.
+**Signing certificate SHA-256**
+
+```text
+e1af4aeb4c80bbecfa5ab5346f00060390a0009575887238e2b32df35c7b1bff
+```
 
 Download the APK from [GitHub Releases](https://github.com/PicciHud/prezzicarburante/releases). In the download directory, run the command for your system. These examples use version 1.0.0.
 
