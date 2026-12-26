@@ -4,8 +4,10 @@ import argparse
 import shlex
 import subprocess
 
-PACKAGE = "com.dado.prezzicarburante"
-RUNNER = f"{PACKAGE}.test/{PACKAGE}.data.cache.LastSearchCacheCheck"
+NAMESPACE = "com.dado.prezzicarburante"
+DEBUG_ID = f"{NAMESPACE}.debug"
+TEST_ID = f"{DEBUG_ID}.test"
+RUNNER = f"{TEST_ID}/{NAMESPACE}.data.cache.LastSearchCacheCheck"
 
 # Inspect only map artifacts. Do not copy databases, list unrelated files or follow links.
 STORAGE = r"""
@@ -57,9 +59,9 @@ esac
 """
 
 # Filter the current process on the phone. No raw log lines are sent to the host.
-LOGS = r"""
+LOGS = rf"""
 set -o pipefail || exit 1
-pid=$(pidof com.dado.prezzicarburante) || exit 1
+pid=$(pidof {DEBUG_ID}) || exit 1
 case "$pid" in ''|*[!0-9]*) exit 1 ;; esac
 logcat -b main -d --pid="$pid" -v raw | (
     status=unknown
@@ -76,7 +78,7 @@ logcat -b main -d --pid="$pid" -v raw | (
 
 
 def device(script, *, sandbox=False, timeout=20):
-    prefix = f"run-as {PACKAGE} " if sandbox else ""
+    prefix = f"run-as {DEBUG_ID} " if sandbox else ""
     command = prefix + "sh -c " + shlex.quote(script) + " 2>/dev/null"
     try:
         result = subprocess.run(

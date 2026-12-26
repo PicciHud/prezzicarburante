@@ -11,17 +11,30 @@ ksp {
     arg("room.schemaLocation", layout.projectDirectory.dir("schemas").asFile.path)
 }
 
+val versionMajor = 1
+val versionMinor = 0
+val versionPatch = 0
+require(versionMajor >= 0 && versionMinor in 0..999 && versionPatch in 0..999)
+val releaseCode = versionMajor * 1_000_000L + versionMinor * 1_000L + versionPatch
+require(releaseCode in 1L..Int.MAX_VALUE.toLong())
+
 android {
     namespace = "com.dado.prezzicarburante"
     compileSdk = 37
 
     defaultConfig {
         applicationId = "com.dado.prezzicarburante"
+        versionName = "$versionMajor.$versionMinor.$versionPatch"
+        versionCode = releaseCode.toInt()
         minSdk = 35
         targetSdk = 37
     }
 
     buildTypes {
+        getByName("debug") {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         getByName("release") {
             optimization {
                 enable = true
