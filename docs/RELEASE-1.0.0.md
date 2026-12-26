@@ -30,14 +30,20 @@ Run the [device checks](NOTES.md#device-checks) on the signed release. Keep unav
 - [x] Direct and station entry, gestures, recentring, selection, single detail sheet and return to List.
 - [ ] Dense marker chooser and live resizing when available.
 - [x] Map credits, symbol guide and offline licence navigation.
-- [ ] Offline map startup, return to List and startup retry.
-- [ ] Network warning and automatic recovery of unloaded areas without further gestures.
+- [x] Offline map startup, return to List and startup retry.
+- [x] Network warning and automatic recovery of unloaded areas without further gestures.
 - [ ] Manual reload with preserved camera, selection and original target if tiles remain incomplete.
-- [ ] Restore camera, selection and [one open detail sheet](NOTES.md#signed-candidate-checks) during the same visit.
+- [x] Restore camera, selection and [one open detail sheet](NOTES.md#signed-candidate-checks) during the same visit.
 - [ ] If interrupted during loading, verify that the full detail request stays cancelled on return.
 
 ## Before publication
 
-- [ ] Complete the [release gates](NOTES.md#release-gates) and obtain owner approval.
+- [x] Verify signature, alignment, manifest permissions, all 20 source assets and the [changelog checksum](../CHANGELOG.md). The release runtime dependency report passed offline with strict verification. MapLibre OpenGL 13.8.1 and OkHttp Android 5.5.1 match the map notices.
+- [x] Repeat the [native review](DATA_SOURCES.md#native-security-review). The signed APK matches the pinned AAR on all four ABIs. OSV returned the same seven native findings and no matches for the 106 Maven coordinates or RapidJSON. The accepted residual FreeType risk remains.
+- [x] Compare the map disclosure and credits against [provider terms](https://openfreemap.org/tos/), [privacy policy](https://openfreemap.org/privacy/) and [attribution requirements](https://openfreemap.org/). Review consent, transport and cache controls in source.
+- [x] Review the existing debug lint report. It lists zero errors, four update suggestions and four resource or UI warnings (VectorPath, IconMissingDensityFolder, ViewConstructor and UseKtx).
+- [ ] Confirm runtime network and storage behaviour for the current build under the [device check procedure](NOTES.md#device-checks). Earlier clean debug observations predate the application ID change.
+- [ ] Verify GitHub protection for main and release tags. The public API reported an unprotected main branch and no repository rulesets at review time.
+- [ ] Review outstanding conditional cases and complete the [release gates](NOTES.md#release-gates) with owner approval.
 - [ ] Recheck the final signed APK against the changelog checksum. If the file changed, repeat candidate verification and device checks.
 - [ ] At publication, replace the unreleased marker with the release date and use tag `v1.0.0`.
