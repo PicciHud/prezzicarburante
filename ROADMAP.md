@@ -12,7 +12,7 @@ Each section lists items in order of increasing estimated complexity. Priority a
 
 | ID | Feature | Scope | Complexity | Priority | Status |
 | --- | --- | --- | --- | --- | --- |
-| F-004 | Default municipality | Save a municipality in Settings and preselect it in a new search form. Wait for the user to start the search. | Low | TBD | Proposed |
+| F-004 | Default municipality | Preselect the saved municipality in new forms and offer a shortcut in the filters. Preserve normal history restoration. Changing or clearing the default in Settings resets searches. Wait for explicit submission. | Low | TBD | In progress |
 | F-005 | Fill-up cost | Let users set the number of litres in Settings and compare estimated totals and savings by station. Handle fuels priced per kilogram separately. | Low | TBD | Proposed |
 | F-018 | Favourite stations | Let users save and remove stations locally and find them quickly in search results. | Low | TBD | Proposed |
 | F-008 | Guided first launch | Walk users through search options, initial preferences and privacy. Explain permissions in context and request location only when the user starts a nearby search. Keep map consent separate. | Medium | TBD | Proposed |

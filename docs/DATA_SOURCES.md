@@ -96,10 +96,13 @@ Replace the snapshot transactionally only for a complete search, including genui
 | `radius_km` | Int | 5, 10, 15, 20, 50 | 10 |
 | `service_mode` | String | Petrol, diesel and methane. Both `x`, self-service `1`, attended `0` | `x` |
 | `lpg_service_mode` | String | LPG only. Both `x`, self-service `1`, attended `0` | `0` |
+| `default_municipality_istat_code` | String | Six ASCII digits, including leading zeros | Absent |
 | `search_reset_pending` | Boolean | True until the [search reset](#search-reset) completes | Absent |
 | `openfreemap_notice_v1` | Boolean | Explicit [remembered map choice](#map-notice-preference) | Absent |
 
 Missing, unknown or incorrectly typed values use the corresponding default in memory. Other fields are preserved. Reads never write defaults back. The radius setter rejects unsupported input before writing. A read I/O failure, including a corrupt file, emits `SettingsRead.ReadError` and ends that collection. Collect again to retry. A write I/O failure returns `SettingsWrite.WriteError`. Neither path resets the file. Coroutine cancellation propagates.
+
+The default municipality setter checks the code format before writing. Passing `null` removes the key. Resolve catalogue membership separately from storage. A well-formed code may no longer be present in a newer catalogue.
 
 ### Search reset
 
@@ -109,7 +112,7 @@ A successful settings retry without a pending reset can restore the snapshot onc
 
 Both search models remember the recovered defaults. When history becomes available again, the municipality draft uses its independent fuel and service edit flags. An unedited service field follows the resulting fuel's general or LPG preference. The nearby model keeps an open form intact and uses the recovered defaults for the next form. Recovering a draft leaves Room and DataStore unchanged.
 
-1. `SettingsRepository` compares the decoded preferences before and after the edit. A change to fuel, either service mode or radius sets `search_reset_pending`. Theme, device colors, map notice and same-value edits preserve the search and any pending reset. A failed preference write commits neither change.
+1. `SettingsRepository` compares the decoded preferences before and after the edit. A change to fuel, either service mode or radius sets `search_reset_pending`. Setting, replacing or removing the default municipality also sets this flag in the same edit. Theme, device colors, map notice and same-value edits preserve the search and any pending reset. A failed preference write commits neither change.
 2. Once observed, the flag keeps navigation in Settings through subsequent read errors and retries until DataStore confirms it is clear. `SettingsViewModel` serializes the reset with queued writes and reads the latest confirmed preferences. The search models wait for initial restoration, close station details and cancel and join active searches before clearing both forms, the nearby origin and the in-memory snapshot.
 3. `LastSearchRepository.clear()` deletes the single Room v3 parent row. Foreign keys cascade to stations and offers. The repository clears its saved criteria. No schema migration is required.
 4. Only then does DataStore remove the flag. The two stores have separate transactions. Repeating the deletion is safe if the app stops between them. A failure during clearing or acknowledgement offers “Riprova”.

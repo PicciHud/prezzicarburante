@@ -4,7 +4,8 @@
 
 - **Published version.** [1.0.3](RELEASE-1.0.3.md) is the first public release. Preserve the existing tags and universal APK. The owner reported a successful Obtainium update.
 - **Verification baseline.** For [M-003](../CHANGELOG.md#unreleased), the owner confirmed normal and isolated builds with the Gradle 9.9.4 wrapper, tests and manual checks. Debug and release lint each report zero errors and two warnings (Compose BOM and icon density). The updated build has yet to run in the [release workflow](../.github/workflows/release.yml).
-- **Next step.** The owner confirmed that all three [installation badges](../README.md#install) work and that Obtainium and Tern identify the published APK. Push the [D-001](../CHANGELOG.md#unreleased) closing commit before merging the PR into `main`. Wait for the owner's go-ahead before starting [F-004](../ROADMAP.md#features).
+- **Next step.** For [F-004](../ROADMAP.md#features) phase A, the owner will verify [DataStore persistence and reset requests](DATA_SOURCES.md#settings-storage) with the debug device suites. Wait for results and approval before adding the shared catalogue and Settings picker in phase B.
+- **Approved behaviour.** Restore the last complete search on startup. Preselect the default in new forms and offer a shortcut in the filters without submitting a search. Setting, changing or removing the default in Settings resets current and saved searches. Selecting the same default or editing the municipality in the search form does not trigger a reset.
 - **Distribution.** [D-028](../ROADMAP.md#documentation-and-distribution) proposes evaluating APKs per ABI. No distribution change is approved.
 
 ## Build configuration
