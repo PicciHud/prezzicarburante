@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <instrumentation
         android:name="com.dado.prezzicarburante.data.cache.LastSearchCacheCheck"
-        android:targetPackage="com.dado.prezzicarburante" />
+        android:targetPackage="com.dado.prezzicarburante.debug" />
 </manifest>

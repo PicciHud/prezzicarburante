@@ -12,7 +12,7 @@ Compare fuel prices across Italy using the Ministry of Enterprises and Made in I
 
 ## First release plan
 
-The first planned release is `1.0.0` with application ID `com.dado.prezzicarburante`. A separate `.debug` ID is approved for side-by-side testing. The [versioning plan](docs/NOTES.md#application-ids-and-versioning) is documented. Current builds still share the release ID and have no explicit version.
+The first planned release is `1.0.0` with application ID `com.dado.prezzicarburante`. Debug uses `com.dado.prezzicarburante.debug` and version `1.0.0-debug` for side-by-side testing. See [application IDs and versioning](docs/NOTES.md#application-ids-and-versioning).
 
 ## Run locally
 
@@ -25,7 +25,7 @@ adb install -r -t app/build/outputs/apk/debug/app-debug.apk
 
 If a differently signed build with the same ID is already installed, use another test device or emulator to preserve its data.
 
-Open **Prezzi Carburante** from the launcher. New searches require Internet access.
+Open **Prezzi Carburante Debug** from the launcher. New searches require Internet access.
 
 ## Documentation
 

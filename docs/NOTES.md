@@ -2,12 +2,9 @@
 
 ## Current work and next steps
 
-- **Merged.** The map, UI fixes and [approved versioning plan](#application-ids-and-versioning) are on `main`. The owner reported a successful build without Kotlin warnings and passing debug checks for Settings, Room, station details and licence navigation.
-- **Verified scope.** Both local APKs matched the 14 map asset checksums. On clean debug, the owner reported no map database before first use and empty tile, resource and region tables afterward. Neither filtered sample showed the selected map markers.
-- **Pending implementation.** Gradle and the inspected APKs still use one application ID for debug and release, with no explicit version. The instrumentation manifest and device helper still target that shared ID.
-- **[DA CONFERMARE] Open decision.** Should the debug launcher label be `Prezzi Carburante Debug`?
-- **Next step.** Await owner approval to implement versioning, debug separation and test targeting together. Then run the [build and test commands](#verification), [variant checks](#variant-checks) and [device suites](#device-checks).
-- **[DA CONFERMARE] Release testing.** The earlier device checks predate the UI fixes. The installed test APK was not independently matched to the local release. Repeat the [signed candidate checks](#signed-candidate-checks) before distribution. Signing changes and publication require separate approval.
+- **Configured.** [Versioning and application IDs](#application-ids-and-versioning) are set in Gradle. The launcher shows **Prezzi Carburante Debug** for debug. Instrumentation and the device helper target debug. Offline Python checks passed.
+- **Next step.** The owner needs to run [builds and tests](#verification), inspect [variant metadata](#variant-checks) and run the [debug device suites](#device-checks). Previous build, device and map storage results predate the split. Confirm isolation when a signed release is available.
+- **Release approval pending.** The previously installed APK was never matched to a signed candidate. Repeat the [signed candidate checks](#signed-candidate-checks) and review [release gates](#release-gates) before distribution. Signing changes and publication require separate approval.
 
 ## Build configuration
 
@@ -17,7 +14,7 @@ Follow the [SDK setup](../README.md#run-locally). Run shell commands from the re
 - Use the [Gradle 9.8.1 wrapper](../gradle/wrapper/gradle-wrapper.properties) with its distribution checksum, [daemon JDK 17](../gradle/gradle-daemon-jvm.properties) and [2 GiB heap](../gradle.properties). If discovery fails, verify that the local JDK includes `bin/javac`.
 - Keep AGP 9.5.3 and Compose BOM 2026.09.00. Defer wrapper, BOM and compile SDK upgrades. Check the [version catalog](../gradle/libs.versions.toml) and [verification metadata](../gradle/verification-metadata.xml) together. Investigate checksum mismatches against trusted upstream artifacts before changing pins.
 - Preserve the Lifecycle runtime constraint for lint compatibility. The KSP-only Guava constraint addresses CVE-2026-102554. Reassess when Room requests 33.7.2-jre or later. Review map OkHttp separately from Ktor.
-- Build the optimized unsigned APK with `./gradlew --dependency-verification strict :app:assembleRelease`. R8 optimization applies only to release. Check `app/build/outputs/apk/release/app-release-unsigned.apk`. Both variants currently share the application ID. Use a separate test environment for differently signed builds to preserve installed data.
+- Build the optimized unsigned APK with `./gradlew --dependency-verification strict :app:assembleRelease`. R8 optimization applies only to release. Check `app/build/outputs/apk/release/app-release-unsigned.apk`. Use a separate test environment for differently signed builds to preserve installed data.
 
 ## Application IDs and versioning
 
@@ -76,16 +73,16 @@ Only for an intentional live request, run `./gradlew --dependency-verification s
 
 ## Variant checks
 
-After implementing the split and building both variants, set `BT` to the Android SDK Build Tools directory. Inspect the built APKs before installing them.
+After building both variants, set `BT` to the Android SDK Build Tools directory. Inspect the built APKs before installing them.
 
 ```sh
-"${BT:?}/aapt2" dump badging app/build/outputs/apk/debug/app-debug.apk | grep '^package:'
-"$BT/aapt2" dump badging app/build/outputs/apk/release/app-release-unsigned.apk | grep '^package:'
+"${BT:?}/aapt2" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -E '^(package:|application-label:)'
+"$BT/aapt2" dump badging app/build/outputs/apk/release/app-release-unsigned.apk | grep -E '^(package:|application-label:)'
 "$BT/aapt2" dump badging app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk | grep '^package:'
 "$BT/aapt2" dump xmltree app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk --file AndroidManifest.xml | grep -E 'targetPackage|LastSearchCacheCheck'
 ```
 
-Compare the two app IDs, version names and codes with the [approved targets](#application-ids-and-versioning). The instrumentation target must match the debug app ID. Compare the test APK ID and runner class with the device helper before running the suites.
+Compare the two app IDs, version names and codes with the [approved targets](#application-ids-and-versioning). Expect **Prezzi Carburante Debug** for debug and **Prezzi Carburante** for release. The instrumentation target must match the debug app ID. The test APK ID is `com.dado.prezzicarburante.debug.test`. Compare the test APK ID and runner class with the device helper before running the suites.
 
 With debug and a signed release installed together, check **Impostazioni → Informazioni → Versione app** in each. Change a preference and revoke map consent in debug. Verify that release retains its own settings and consent. Run the debug suites with both apps installed.
 

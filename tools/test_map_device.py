@@ -10,6 +10,15 @@ import check_map_device as check
 
 
 class SuiteTests(unittest.TestCase):
+    def test_targets_debug_without_renaming_runner_class(self):
+        debug_id = "com.dado.prezzicarburante.debug"
+        runner = f"{debug_id}.test/com.dado.prezzicarburante.data.cache.LastSearchCacheCheck"
+        self.assertIn(f" suite room {runner} ", check.suite_script("room", []))
+        self.assertIn(f"pidof {debug_id})", check.LOGS)
+        with patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0, b"")) as run:
+            check.device(check.STORAGE, sandbox=True)
+            self.assertTrue(run.call_args.args[0][2].startswith(f"run-as {debug_id} sh "))
+
     def classify(self, output, status=0):
         stub = 'am() { printf "%s\\n" "$REPLY_TEXT"; return "$REPLY_STATUS"; }\n'
         script = check.suite_script("room", ["Last search cache check passed."])
