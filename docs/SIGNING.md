@@ -30,7 +30,7 @@ Check for a `PrivateKeyEntry` and compare the certificate SHA-256 fingerprint wi
 
 ## Sign a local release candidate
 
-Complete the [build and tests](NOTES.md#verification) and [variant checks](NOTES.md#variant-checks) first. Use the optimized unsigned release APK. Set `RELEASE_DIR` to an existing private output directory outside the checkout. This example uses the [first release name](NOTES.md#application-ids-and-versioning).
+Complete the [build and tests](NOTES.md#verification) and [variant checks](NOTES.md#variant-checks) first. Use the optimized unsigned release APK. Set `RELEASE_DIR` to an existing private output directory outside the checkout. This example uses the [first release name](NOTES.md#application-ids-and-versioning). Keep local candidates separate from the [published APK](RELEASE-1.0.3.md#github-actions-release).
 
 ```sh
 UNSIGNED=app/build/outputs/apk/release/app-release-unsigned.apk
@@ -50,9 +50,9 @@ fi
 
 Continue only after successful signing and verification. Check that there is exactly one signer and compare the `certificate SHA-256 digest` for that signer (the prefix varies by Build Tools version) with the saved fingerprint. Stop if the signer count or fingerprint differs. Keep the signed file unchanged. Run the [signed candidate checks](NOTES.md#signed-candidate-checks) on that exact APK and complete the [release gates](NOTES.md#release-gates) before publication.
 
-## Future GitHub Actions signing
+## GitHub Actions signing
 
-The [two-VM workflow](NOTES.md#future-signing-and-publication-requirements) is implemented in [release.yml](../.github/workflows/release.yml). Only the owner provisions these secrets in the protected `release` environment. Keep all five out of repository-wide secrets.
+The [two-VM workflow](NOTES.md#signing-and-publication-requirements) is implemented in [release.yml](../.github/workflows/release.yml). Only the owner provisions these secrets in the protected `release` environment. Keep all five out of repository-wide secrets.
 
 | Environment secret | Source |
 | --- | --- |
@@ -70,4 +70,4 @@ The second job must verify the signed APK with `apksigner verify --verbose --pri
 
 Before approving, check the repository, original and rerun actors, new tag, reviewed commit, version and successful build checks. Use GitHub's [deployment review controls](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments) to approve `release` once for both signing and publication. Reject the deployment on any mismatch. Never paste passwords or signing material into workflow inputs or review comments. The same VM handles signing credentials and publication access. Publication follows successful automated checks without a manual test of the workflow APK.
 
-After publication, [verify the public download](../README.md#verify-the-download) and record its SHA-256.
+After publication, [verify the public download](../README.md#verify-the-download) and record its SHA-256 separately from the unsigned artifact and any local candidate.
