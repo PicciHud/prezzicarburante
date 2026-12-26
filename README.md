@@ -32,6 +32,7 @@ Open **Prezzi Carburante Debug** from the launcher. New searches require Interne
 - [Search, station details, map and settings](docs/SPEC.md)
 - [Architecture, data contracts, asset generation and credits](docs/DATA_SOURCES.md)
 - [Builds, tests, troubleshooting and release requirements](docs/NOTES.md)
+- [Release signing for maintainers](docs/SIGNING.md)
 - [Repository instructions for agents](AGENTS.md)
 
 Application code is licensed under [GPL-3.0-or-later](LICENSE). Data, brand artwork and map resources have separate [attribution requirements](docs/DATA_SOURCES.md#credits).
