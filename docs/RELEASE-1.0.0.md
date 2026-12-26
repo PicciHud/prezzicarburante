@@ -52,4 +52,5 @@ The owner reported passing all 134 numbered [device checks](NOTES.md#device-chec
 - [x] The owner confirmed empty bypass lists for both rulesets in repository settings.
 - [x] The owner approved distribution of the verified 1.0.0 APK after reviewing the [release gates](NOTES.md#release-gates) and the limits of the network observations.
 - [x] Recheck the signed candidate against the changelog checksum, signature and alignment. Verify the exact upload file again at publication. If it changes, repeat candidate verification and device checks.
-- [ ] At publication, replace the unreleased marker with the release date and use tag `v1.0.0`.
+- [x] Set the changelog date to the planned publication date of 26 December 2026.
+- [ ] Confirm the publication date, tag the merged commit on `main` as `v1.0.0` and publish the verified APK.

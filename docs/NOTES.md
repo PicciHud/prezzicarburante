@@ -4,7 +4,7 @@
 
 - **Signed candidate.** The installed release matches the signed `PrezziCarburante-1.0.0.apk` and the [changelog checksum](../CHANGELOG.md). Signature, alignment, assets and native libraries passed verification. The owner confirmed the signer fingerprint, all six functional phases, conditional cases and consent isolation. Both debug suites passed alongside release.
 - **Privacy review.** The [1.0.0 checklist](RELEASE-1.0.0.md) records debug storage checks, offline tests and signed release traffic observations. No counter changes were seen on repeated notice openings or after revocation. The first interval included 52 outgoing bytes of unknown origin. Aggregate counts cannot establish destinations or payloads.
-- **Next step.** The owner approved distribution of the verified 1.0.0 APK. The owner will push `feature/versioning-debug-id` and open a pull request into `main`. Finalize the changelog with the publication date before tagging the merged commit. The owner handles merge, tagging and publication. Recheck the exact upload file against the [release checklist](RELEASE-1.0.0.md).
+- **Next step.** The owner approved distribution of the verified 1.0.0 APK and selected 26 December 2026 for publication. Push the dated changelog to [PR #27](https://github.com/PicciHud/prezzicarburante/pull/27) and verify the updated head before merging into `main`. The owner handles push, merge, tagging and publication. Recheck the exact upload file against the [release checklist](RELEASE-1.0.0.md).
 - **Next version.** Review dependency updates and remaining lint warnings after publication. Keep the approved 1.0.0 APK unchanged. It includes Activity Compose 1.13.0 and Ktor 3.6.2.
 
 ## Build configuration
