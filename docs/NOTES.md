@@ -3,8 +3,8 @@
 ## Current work and next steps
 
 - **Release candidate.** Prepare [1.0.1](RELEASE-1.0.1.md) for the first publication. Keep the protected `v1.0.0` tag at `1434534`. Its [workflow run](https://github.com/PicciHud/prezzicarburante/actions/runs/51970160852) stopped before signing. The [local 1.0.0 checks](RELEASE-1.0.0.md) apply only to that candidate.
-- **[B-025](../ROADMAP.md#bug-fixes).** The owner reported a successful local 1.0.0 release build after adding five metadata checksums. The three native libraries in the unsigned APK matched the merged inputs on all four ABIs and lacked static symbol tables and debug sections despite the strip warning.
-- **Next step.** Wait for the owner's [build](#verification), [variant](#variant-checks) and [device](#device-checks) results for 1.0.1 and approval to proceed. The owner handles push, merge, creation of `v1.0.1` and [deployment approval](SIGNING.md#maintainer-approval).
+- **[B-025](../ROADMAP.md#bug-fixes).** The owner reported passing the fresh-cache 1.0.1 build, lint, asset and variant checks and debug device suites. Despite the strip warning, all 12 native libraries in the unsigned 1.0.1 APK matched the merged inputs and lacked static symbol tables and debug sections. Hosted verification is pending.
+- **Next step.** The owner pushes the branch and merges the PR. Wait for confirmation before checking the merged commit and remaining [release gates](RELEASE-1.0.1.md#before-tagging). Only the owner creates `v1.0.1` and grants [deployment approval](SIGNING.md#maintainer-approval).
 - **After publication.** Review lint warnings and dependencies under [M-002 and M-003](../ROADMAP.md#maintenance-and-security). Keep Activity Compose 1.13.0 and Ktor 3.6.2 for 1.0.1.
 
 ## Build configuration

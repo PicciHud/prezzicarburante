@@ -4,8 +4,10 @@ Use the [1.0.1 changelog entry](../CHANGELOG.md#101) for the first publication. 
 
 ## Before tagging
 
-- [ ] Run the [verification suite](NOTES.md#verification) with fresh Gradle caches and strict dependency verification. Check lint and packaged assets.
-- [ ] Check the [variants](NOTES.md#variant-checks) before [device testing](NOTES.md#device-checks). Expect release 1.0.1 and debug 1.0.1-debug, both with code 1000001.
+The owner reported passing the local checks below on `772feaf`, including the debug Settings and Room suites. The native strip warning persisted on the unsigned release.
+
+- [x] Run the [verification suite](NOTES.md#verification) with fresh Gradle caches and strict dependency verification. Check lint and packaged assets.
+- [x] Check the [variants](NOTES.md#variant-checks) before [device testing](NOTES.md#device-checks). Expect release 1.0.1 and debug 1.0.1-debug, both with code 1000001.
 - [ ] Review the [release gates](NOTES.md#release-gates), including native libraries, provider terms, privacy and notices. Record the SHA-256 and results for any [locally signed candidate](SIGNING.md#sign-a-local-release-candidate).
 - [ ] Verify the [tag rulesets](NOTES.md#release-tag-protection) and [protected environment](NOTES.md#protected-release-environment). Confirm the public certificate fingerprint against the owner's trusted copy.
 

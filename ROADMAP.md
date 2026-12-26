@@ -42,7 +42,7 @@ For each new report, describe how to reproduce it, the expected result and the o
 
 | ID | Bug | Reproduction and expected behaviour | Complexity | Priority | Status |
 | --- | --- | --- | --- | --- | --- |
-| B-025 | Missing Gradle metadata checksums | The tagged 1.0.0 build failed strict verification. The local release build passed with five additional checksums. Confirm the [release checks](docs/NOTES.md#verification) on 1.0.1 with a fresh cache. | Low | TBD | In progress |
+| B-025 | Missing Gradle metadata checksums | The tagged 1.0.0 build failed strict verification. The owner confirmed the fresh-cache 1.0.1 build passed with five additional checksums. Confirm strict verification on the hosted runner. | Low | TBD | In progress |
 
 ## Maintenance and security
 
