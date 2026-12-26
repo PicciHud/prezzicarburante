@@ -38,10 +38,11 @@ Each section lists items in order of increasing estimated complexity. Priority a
 
 ## Bug fixes
 
-No open bugs are recorded here yet. For each new report, describe how to reproduce it, the expected result and the observed behaviour. Use anonymized examples.
+For each new report, describe how to reproduce it, the expected result and the observed behaviour. Use anonymized examples.
 
 | ID | Bug | Reproduction and expected behaviour | Complexity | Priority | Status |
 | --- | --- | --- | --- | --- | --- |
+| B-025 | Missing Gradle classpath checksums | A clean release build of `v1.0.0` stops during strict verification of four Maven metadata files. The [release checks](docs/NOTES.md#verification) should pass with an empty Gradle cache. | Low | TBD | In progress |
 
 ## Maintenance and security
 
