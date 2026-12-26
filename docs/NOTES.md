@@ -2,10 +2,21 @@
 
 ## Current work and next steps
 
-- **Signed candidate.** The installed release matches the signed `PrezziCarburante-1.0.0.apk` and the [changelog checksum](../CHANGELOG.md). Signature, alignment, assets and native libraries passed verification. The owner confirmed the signer fingerprint, all six functional phases, conditional cases and consent isolation. Both debug suites passed alongside release.
-- **Privacy review.** The [1.0.0 checklist](RELEASE-1.0.0.md) records debug storage checks, offline tests and signed release traffic observations. No counter changes were seen on repeated notice openings or after revocation. The first interval included 52 outgoing bytes of unknown origin. Aggregate counts cannot establish destinations or payloads.
-- **Next step.** The owner approved distribution of the verified 1.0.0 APK and selected 26 December 2026 for publication. Push the dated changelog to [PR #27](https://github.com/PicciHud/prezzicarburante/pull/27) and verify the updated head before merging into `main`. The owner handles push, merge, tagging and publication. Recheck the exact upload file against the [release checklist](RELEASE-1.0.0.md).
-- **Next version.** Review dependency updates and remaining lint warnings after publication. Keep the approved 1.0.0 APK unchanged. It includes Activity Compose 1.13.0 and Ktor 3.6.2.
+- **Verified.** [PR #27](https://github.com/PicciHud/prezzicarburante/pull/27) merged into `main` at `982cc7d`. The owner approved the [locally signed 1.0.0 candidate](RELEASE-1.0.0.md) after device checks. The first network interval included 52 unattributed outgoing bytes. Repeated notice openings and post-revocation checks showed no counter changes. Counts cannot identify destinations or payloads.
+- **Decision.** Use the [three-VM workflow with two manual approvals](#future-signing-and-publication-requirements) starting with 1.0.0. No workflow is tracked and `v1.0.0` has not been created. The local APK approval cannot replace either GitHub approval.
+- **[DA CONFERMARE]** Choose how to deliver the signed APK for testing before publication. [Workflow artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) in a public repository are accessible to signed-in readers. Confirm whether this is acceptable for both APKs or whether restricted delivery is required.
+- **[DA CONFERMARE]** Confirm the manual run's tag selection, certificate fingerprint trust source, protected environment settings, owner-only tag creation policy and publication date. Existing tag rules allow creation. Blocking unauthorized jobs alone cannot prevent an unauthorized tag from being created.
+- **Next step.** After the documentation PR merges, resolve the open decisions with the owner. Implement and review the workflow in a separate PR. Validate triggers, rejection paths, isolation and duplicate release prevention before tagging. The owner configures environments and secrets and runs the [approval procedure](SIGNING.md#maintainer-approvals).
+- **Next version.** Review dependency updates and remaining lint warnings after publication. Keep Activity Compose 1.13.0 and Ktor 3.6.2 for 1.0.0.
+
+The owner can push this documentation branch with the following commands and open a pull request into `main`.
+
+```sh
+git status --short --branch
+git push --set-upstream origin refactor/release-workflow-docs
+```
+
+Before the second approval, set `APK` to the signed workflow download and `BT` to the Android SDK Build Tools directory. Run `sha256sum "${APK:?}"` and the [signed candidate commands](#signed-candidate-checks). Follow the [release checklist](RELEASE-1.0.0.md) if the digest differs from the local candidate.
 
 ## Build configuration
 
@@ -140,22 +151,23 @@ No GitHub Actions workflow or release signing configuration is tracked. The comm
 
 ## Future signing and publication requirements
 
-The keystore is generated and stored exclusively by the user, with independent backups. The agent must never search for, read, copy, or modify it.
+The owner controls the production keystore and independent backups. Only the owner may provision the [signing secrets](SIGNING.md#future-github-actions-signing). The agent must never search for, read, copy or modify the keystore.
 
 - Never store it in the repository, Git, shared folders, build artifacts, or debug APKs. Passwords must never appear in code or logs.
 - The same key is required for every published version. Losing or replacing it prevents future updates.
-- Reserve these Secrets for the `release` environment — `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Base64 provides no confidentiality. Protect the Secrets and Environment. Do not modify the signing configuration without approval.
 
-Use a manual `workflow_dispatch` workflow with three isolated jobs.
+### Approved workflow for 1.0.0 and later
 
-1. Run **build** without Secrets or an Environment. Run tests and upload only the unsigned APK.
-2. Run **sign** after build with maintainer approval in the `release` Environment. Download only the artifact. Never check out code or run Gradle or repository scripts here. Reconstruct the keystore in temporary runner storage, sign with `apksigner`, verify the signature and match the expected certificate. Delete the temporary keystore even on failure.
-3. Run **publish** after sign with `contents: write` and no signing Secrets. Create the GitHub Release with the signed APK only after all checks pass.
+Allow owner-initiated `workflow_dispatch` and owner pushes creating a release tag matching `vX.Y.Z`. A local tag alone starts nothing. Check the original repository, `github.actor` and `github.triggering_actor`, including reruns. Reject untrusted refs, ordinary branch pushes, tag changes, deletions, pull requests and forks. Verify the tag against the reviewed main commit and Gradle version. Both triggers must share one release per version.
 
-Apply these safeguards.
+Run each job on a fresh, separate GitHub-hosted Linux VM. A failed check or rejected approval must stop the release.
 
-- Require one approval on the `sign` job. A sole maintainer must be able to approve their own run. Check the Environment’s “Prevent self-review” setting.
-- Restrict the Git reference. Configure the Environment to allow only deployment branches/tags, and add an explicit `github.ref` check in the workflow. `workflow_dispatch` alone does not provide protection.
+1. **Build.** Use read-only repository access without an environment or signing secrets. Check out the verified commit, run strict dependency verification, tests, lint and the optimized build. Pass only the unsigned APK to signing.
+2. **Sign.** Pause for the owner's first manual approval in `release`. Accept only the unsigned artifact from this run. Never check out project code or run Gradle or repository scripts here. Restore the keystore temporarily, sign with `apksigner`, verify the single expected certificate and compute the signed APK SHA-256. Remove temporary key material even on failure. Make the signed file and digest available for owner verification.
+3. **Publish.** Pause for the owner's second manual approval in `publish` after the [signed candidate checks](#signed-candidate-checks). Only this job receives `contents: write`. Give it no signing secrets. Verify the approved digest and certificate again. Publish the exact signed APK as the only uploaded release asset. Use the tagged [changelog](../CHANGELOG.md) entry and the actual APK checksum for the release notes.
+
+Configure both environments with the owner as required reviewer and self-review permitted for this sole maintainer. Restrict deployment refs and check `github.ref` in the workflow. Review [environment protections](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) before enabling signing.
+
 - Never expose Secrets to workflows triggered by pull requests or forks. Never use `pull_request_target` with untrusted code.
 - Apply minimum `permissions` at workflow and job level (`contents: read` by default).
 - Pin third-party Actions to a verified full SHA, with a comment indicating the version.

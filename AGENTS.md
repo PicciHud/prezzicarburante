@@ -10,6 +10,7 @@ Read [Current work and next steps](docs/NOTES.md#current-work-and-next-steps) fi
 2. Check branch, working tree and unrelated changes. Start from updated stable `main` on a dedicated `feature/`, `fix/` or `refactor/` branch. Preserve unrelated work.
 3. Work in small, independently testable steps. Stop and ask one focused question for material ambiguity, conflicting evidence, new risks or decisions. Wait for approval before starting another phase, changing decisions, package structure, architecture, artwork, permissions, security or signing configuration, or adding dependencies.
 4. Ask for explicit confirmation before any deletion. Leave file deletion and local builds to the owner. Give the owner exact commands and await results. Ask before destructive Git operations or credential access. Never access the signing key or Secrets, force-push, rewrite main history or publish a release. The owner handles pushes and merges.
+5. Follow the [approved release workflow](docs/NOTES.md#future-signing-and-publication-requirements). Keep build, signing and publication on separate VMs. The owner alone initiates runs, creates tags and approves signing and publication separately. Never approve a deployment or treat approval of a local APK as approval of a workflow run. Record which signed APK was tested by its SHA-256.
 
 ## Repository layout
 

@@ -2,7 +2,7 @@
 
 The production key for `com.dado.prezzicarburante` already exists. Use the same key for every release. If the working copy is lost, restore the original PKCS12 file from a verified encrypted backup. Generating a replacement would break the update path for existing installations.
 
-The maintainer signs locally. The trusted SHA-256 fingerprint of the **signing certificate** is in the maintainer's password manager. An APK checksum identifies a particular file and cannot identify the signing key.
+The maintainer signed the first local 1.0.0 candidate using the procedure below. The trusted SHA-256 fingerprint of the **signing certificate** is in the maintainer's password manager. An APK checksum identifies a particular file and cannot identify the signing key.
 
 ## Original setup (reference only)
 
@@ -52,7 +52,7 @@ Continue only after successful signing and verification. Check that there is exa
 
 ## Future GitHub Actions signing
 
-No release workflow is tracked. Local signing requires no GitHub secrets. If automation is approved, follow the [isolated build, sign and publish requirements](NOTES.md#future-signing-and-publication-requirements). Scope the following secrets to the protected `release` environment.
+The [two-approval workflow](NOTES.md#future-signing-and-publication-requirements) is approved for 1.0.0 and pending implementation. Only the owner provisions these secrets in the protected `release` environment. Keep them out of repository-wide secrets and the `publish` environment.
 
 | Environment secret | Source |
 | --- | --- |
@@ -62,3 +62,10 @@ No release workflow is tracked. Local signing requires no GitHub secrets. If aut
 | `KEY_PASSWORD` | Private key password, using the store password if shared |
 
 Treat the Base64 value as private key material. Never print it in a terminal or workflow log. The signing job must verify the APK against an independently trusted certificate fingerprint before publication.
+
+## Maintainer approvals
+
+1. **Before signing**, check the repository, initiating account, tag, reviewed commit, version and successful build checks. Approve only the `release` deployment. This allows the signing VM to use the existing production key.
+2. **Before publication**, obtain the signed APK from that run through the agreed delivery method. Compare its SHA-256 with the signing job output and verify the certificate against the independently saved fingerprint. Follow the [candidate checks](NOTES.md#signed-candidate-checks) and [1.0.0 checklist](RELEASE-1.0.0.md). Approve the separate `publish` deployment only for the verified file. Reject the deployment on any mismatch.
+
+Use GitHub's [deployment review controls](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments) for each approval. Never paste passwords or signing material into workflow inputs or review comments.
