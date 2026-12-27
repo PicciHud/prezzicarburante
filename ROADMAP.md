@@ -45,7 +45,7 @@ No open bugs. See the [changelog](CHANGELOG.md) for resolved issues.
 | ID | Task | Scope | Complexity | Priority | Status |
 | --- | --- | --- | --- | --- | --- |
 | M-011 | Android 12 support | Assess lowering the minimum SDK from API 35 to API 31. Check platform APIs, dependencies, permissions and device behaviour across the expanded range. | Medium-high | TBD | Proposed |
-| M-013 | MapLibre vulnerability mitigation | Track upstream fixes for the [native security findings](docs/DATA_SOURCES.md#native-security-review), including FreeType and HarfBuzz. Reassess exposure and verify mitigations in the packaged libraries for every supported ABI. | Medium-high | TBD | Proposed |
+| M-013 | MapLibre vulnerability mitigation | Track upstream fixes for the [native security findings](docs/DATA_SOURCES.md#native-security-review), including FreeType and HarfBuzz. Await an upstream fix under the standing risk decision. Verify fixes in the packaged libraries for every supported ABI. | Medium-high | TBD | In progress |
 
 ## Documentation and distribution
 

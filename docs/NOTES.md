@@ -2,9 +2,8 @@
 
 ## Current work and next steps
 
-- **Published version.** [1.1.1](RELEASE-1.1.1.md) passed the hosted release workflow. The owner confirmed the [device checks](RELEASE-1.1.1.md#device-installation) after installation through Obtainium.
-- **Release candidate.** [1.1.2](../CHANGELOG.md#112) includes F-005. The owner reported successful checks with Build Tools 36.0.0, including both variants and their permissions. Device tests covered debug only. Local debug and release lint reports each show zero errors and two warnings (`GradleDependency` and `IconMissingDensityFolder`). The [native review](DATA_SOURCES.md#native-security-review) covers the local unsigned APK. OpenFreeMap terms and privacy disclosures still match the [recorded review](DATA_SOURCES.md#map-notice-preference).
-- **Next step.** The owner accepted the residual FreeType risk for 1.1.2. After merging the preparation branch, verify the [signed optimized candidate](#signed-candidate-checks), including map network and storage behaviour, and complete the [release gates](#release-gates) before tagging. Only the owner may push the tag after merge and approve signing and publication in the workflow.
+- **Published version.** [1.1.2](RELEASE-1.1.2.md) includes F-005. The public APK passed [independent verification](RELEASE-1.1.2.md#public-apk). The owner reported successful installation through Obtainium.
+- **MapLibre.** Apply the [standing M-013 decision](DATA_SOURCES.md#native-security-review) during each release review. No new release or feature work is approved.
 
 ## Build configuration
 
@@ -18,7 +17,7 @@ Follow the [SDK setup](../README.md#run-locally). Run shell commands from the re
 
 ## Application IDs and versioning
 
-These values describe the 1.1.2 release candidate. Keep the namespace and Kotlin packages at `com.dado.prezzicarburante` for both variants.
+These values describe the 1.1.2 release. Keep the namespace and Kotlin packages at `com.dado.prezzicarburante` for both variants.
 
 | Variant | Application ID | Version name | Version code |
 | --- | --- | --- | --- |
@@ -26,7 +25,7 @@ These values describe the 1.1.2 release candidate. Keep the namespace and Kotlin
 | Debug | `com.dado.prezzicarburante.debug` | `1.1.2-debug` | `1001002` |
 
 - Define major, minor and patch once. Derive `versionName` as `X.Y.Z` and calculate `versionCode = X * 1_000_000 + Y * 1_000 + Z` automatically. Keep minor and patch in 0–999. Check the result using wide integer arithmetic before converting to a positive Android integer. Each published release must exceed the previous code.
-- For example, `1.0.3` yields `1000003`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The candidate pair is `v1.1.2` and `PrezziCarburante-1.1.2.apk`.
+- For example, `1.0.3` yields `1000003`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The published pair is `v1.1.2` and `PrezziCarburante-1.1.2.apk`.
 - Apply `applicationIdSuffix` of `.debug` and `versionNameSuffix` of `-debug` only to debug. The new debug installation will have independent data, permissions and map consent. An existing debug installation with the original ID will retain that ID and may block installation of a differently signed release.
 - Update the [instrumentation target](../app/src/androidTest/AndroidManifest.xml) and [device helper](../tools/check_map_device.py) together. Resolve the debug app and test APK IDs separately from the unchanged runner class name. Check the process filter and storage target. Preserve Room schema paths.
 
@@ -243,7 +242,7 @@ The commands above produce local builds only. The [release workflow](../.github/
 
 - Check the APK, tag and asset against the [approved versioning rules](#application-ids-and-versioning) before publication. Keep the release ID stable for Android and Obtainium updates.
 - Confirm [release dependencies](#release-dependencies) and [APK permissions](#apk-permissions) for the candidate.
-- Before any public distribution containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), verify provider terms, privacy, notices, network and storage behaviour, test the signed optimized build and obtain explicit owner approval.
+- Before any public distribution containing MapLibre, repeat the [native security review and apply the standing M-013 decision](DATA_SOURCES.md#native-security-review). Verify provider terms, privacy, notices, network and storage behaviour, test the signed optimized build and obtain explicit owner approval.
 - Keep the active `main` ruleset with no bypass. Require pull requests with zero required approvals, block force pushes and restrict deletion. Verify enforcement on GitHub separately.
 
 ### Release tag protection
