@@ -35,6 +35,17 @@ internal data class MapSearchResults(
     // Used only by the camera. The overlay and legend receive nearby references only.
     val municipalityCentre: StationCoordinates? = null,
 ) {
+    // A duplicate ID stays ambiguous, even if a third record has the same ID.
+    private val stationsById by lazy {
+        buildMap<Long, OspzStation?>(stations.size) {
+            for (station in stations) {
+                put(station.id, if (containsKey(station.id)) null else station)
+            }
+        }
+    }
+
+    fun uniqueStation(id: Long): OspzStation? = stationsById[id]
+
     val markers by lazy { priceMarkers() }
     val priceScale by lazy { MarkerPriceScale(markers) }
 }
