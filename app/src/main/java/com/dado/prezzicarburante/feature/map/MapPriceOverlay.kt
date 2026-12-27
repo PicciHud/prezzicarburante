@@ -400,8 +400,8 @@ internal class MapPriceOverlay(
             layout.reservePoint(refX, refY, 15 * dp)
             selection.reference(refX, refY, 15 * dp)
         }
-        for (rank in labels.indices) {
-            val i = selection.indexAt(rank)
+        for (rank in 0 until selection.drawnCount) {
+            val i = selection.labelCandidate(rank)
             val x = pixels[2 * i].toFloat()
             val y = pixels[2 * i + 1].toFloat()
             val label = labels[i]

@@ -25,7 +25,7 @@ private fun MapSearchResults.matchingOffers(station: OspzStation) =
 
 // Marker order can differ from list order, especially for distance-sorted nearby results.
 internal fun MapSearchResults.stationFor(marker: MapPriceMarker): OspzStation? {
-    val station = stations.singleOrNull { it.id == marker.id } ?: return null
+    val station = uniqueStation(marker.id) ?: return null
     if (station.location != marker.point) return null
     val offers = matchingOffers(station).sortedWith(
         compareBy(nullsLast()) { offer: OspzFuelPrice -> offer.price?.value },

@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -68,6 +69,7 @@ internal fun NearbySearchScreen(
     }
     if (stations != null && (!editing || selectedIndex != null)) {
         if (selectedIndex != null) LaunchedEffect(selection) { editing = false }
+        val estimates = remember(form.stationsByPrice, fillUpTenths) { fillUpTenths?.let { FillUpEstimates(it) } }
         SearchResultsList(selection, selectedIndex, stations.size) {
             item {
                 SearchResultsHeader(
@@ -105,7 +107,7 @@ internal fun NearbySearchScreen(
             itemsIndexed(stations, key = { _, row -> row.station.id }) { index, row ->
                 val label = if (index == selectedIndex) selection?.label else null
                 StationCard(
-                    row.station, form.fuel, form.mode, minimum, fillUpTenths,
+                    row.station, form.fuel, form.mode, minimum, estimates,
                     first = index == 0, last = index == stations.lastIndex,
                     distanceKm = row.distanceKm, selectionLabel = label,
                 ) { openStation(row.station) }

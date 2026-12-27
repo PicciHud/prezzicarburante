@@ -119,6 +119,7 @@ internal fun MunicipalitySearchScreen(
     }
     if (stations != null && showingResults) {
         if (selectedIndex != null) LaunchedEffect(selection) { view = MunicipalityView.Results }
+        val estimates = remember(stations, fillUpTenths) { fillUpTenths?.let { FillUpEstimates(it) } }
         SearchResultsList(selection, selectedIndex, stations.size) {
             item {
                 SearchResultsHeader(form.town, municipalityHint(form), stations.size, form.fuel, form.mode) {
@@ -141,7 +142,7 @@ internal fun MunicipalitySearchScreen(
                 itemsIndexed(stations) { index, station ->
                     val label = if (index == selectedIndex) selection?.label else null
                     StationCard(
-                        station, form.fuel, form.mode, minimum, fillUpTenths,
+                        station, form.fuel, form.mode, minimum, estimates,
                         first = index == 0, last = index == stations.lastIndex, selectionLabel = label,
                     ) { openStation(station) }
                 }

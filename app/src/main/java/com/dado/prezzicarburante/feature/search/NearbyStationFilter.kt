@@ -12,6 +12,11 @@ import kotlin.math.sqrt
 
 internal data class NearbyStation(val station: OspzStation, val distanceKm: Double)
 
+// Build once on the search or restore dispatcher. Both lists share the same rows.
+internal data class NearbyStationOrders(val byPrice: List<NearbyStation>) {
+    val byDistance = NearbySort.Distance.order(byPrice)
+}
+
 internal enum class NearbySort(val label: Int) {
     Price(R.string.nearby_sort_price),
     Distance(R.string.nearby_sort_distance);
