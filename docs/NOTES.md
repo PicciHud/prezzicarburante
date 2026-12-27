@@ -3,7 +3,7 @@
 ## Current work and next steps
 
 - **Published version.** [1.1.2](RELEASE-1.1.2.md) includes F-005. The public APK passed [independent verification](RELEASE-1.1.2.md#public-apk). The owner reported successful installation through Obtainium.
-- **Current work.** [Audit](AUDIT-BACKLOG.md) 01, 09 and 10 await owner testing. Check short and interrupted handle drags, dismissal and content scrolling. Hosted release checks remain unverified.
+- **Current work.** The 1.1.3 candidate includes [audit items 01–10](AUDIT-BACKLOG.md). Run build, lint, variant, permission and debug device checks before merging. Before tagging the reviewed merge, complete the [release gates](#release-gates) and signed candidate checks. Hosted release order checks remain unverified.
 - **MapLibre.** Apply the [standing M-013 decision](DATA_SOURCES.md#native-security-review) during each release review. Publication requires explicit owner approval.
 
 ## Build configuration
@@ -18,12 +18,12 @@ Follow the [SDK setup](../README.md#run-locally). Run shell commands from the re
 
 ## Application IDs and versioning
 
-These values describe the 1.1.2 release. Keep the namespace and Kotlin packages at `com.dado.prezzicarburante` for both variants.
+These values describe the 1.1.3 candidate. Keep the namespace and Kotlin packages at `com.dado.prezzicarburante` for both variants.
 
 | Variant | Application ID | Version name | Version code |
 | --- | --- | --- | --- |
-| Release | `com.dado.prezzicarburante` | `1.1.2` | `1001002` |
-| Debug | `com.dado.prezzicarburante.debug` | `1.1.2-debug` | `1001002` |
+| Release | `com.dado.prezzicarburante` | `1.1.3` | `1001003` |
+| Debug | `com.dado.prezzicarburante.debug` | `1.1.3-debug` | `1001003` |
 
 - Define major, minor and patch once. Derive `versionName` as `X.Y.Z` and calculate `versionCode = X * 1_000_000 + Y * 1_000 + Z` automatically. Keep minor and patch in 0–999. Check the result using wide integer arithmetic before converting to a positive Android integer. Each published release must exceed the previous code.
 - For example, `1.0.3` yields `1000003`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The published pair is `v1.1.2` and `PrezziCarburante-1.1.2.apk`.
@@ -217,7 +217,7 @@ Manually verify the [interface](SPEC.md) on the target device.
 2. Check nearby denial, approximate and precise access, cancellation, partial coverage and explicit retry. Compare price ties, service filters, distance order and unpriced rows.
 3. Switch LPG and general presets, try one-off filters and restart. Try the offline municipality picker. Dismiss it or reselect the saved value to preserve history. Set, change and remove the default with **Nessuno**, checking the reset after each change. Restore a different saved municipality and a nearby search offline. In municipal filters, use **Usa predefinito** and verify that fuel and service remain unchanged until explicit edits. Check both themes, large text, narrow screens and rotation.
 4. With a saved search, set **Litri per il pieno** to 45, change to 45.5 and remove it. Check the original results and time offline after restart. Compare self and served estimates, ties and methane exclusion. Simulate a different amount from List and Map, cancel or end the simulation and reopen the detail to confirm the saved setting is intact. Verify local details, explicit loading and retry, collapse, external directions and missing handlers.
-5. Test rejection, session access, remembered consent and revocation. Check credits and offline notices. Use a public area suitable for disclosure. Test both entry paths, dense markers, scrolling, live resizing, gestures and recentring.
+5. Test rejection, session access, remembered consent and revocation. Check credits and offline notices. Use a public area suitable for disclosure. Test both entry paths, dense markers, scrolling, live resizing, gestures and recentring. Interrupt a short sheet return, dismiss with a longer drag and scroll the content separately.
 6. Interrupt connectivity, pan to unloaded tiles and reconnect without panning again. Check automatic recovery, manual reload and background restoration with an open detail. Verify no automatic detail request.
 7. For an authorized privacy check on a clean debug installation, use `python3 -B tools/check_map_device.py before` before first map use and `python3 -B tools/check_map_device.py after` after use. These inspect storage and filter a log sample on-device. Share only fixed summaries. Stop on conflicts. An unavailable row check cannot establish an empty cache.
 
