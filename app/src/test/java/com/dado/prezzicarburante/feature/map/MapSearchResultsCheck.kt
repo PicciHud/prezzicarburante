@@ -10,6 +10,7 @@ import com.dado.prezzicarburante.data.municipality.MunicipalityPosition
 import com.dado.prezzicarburante.feature.search.MunicipalityExclusions
 import com.dado.prezzicarburante.feature.search.NearbyForm
 import com.dado.prezzicarburante.feature.search.NearbySort
+import com.dado.prezzicarburante.feature.search.NearbyStationOrders
 import com.dado.prezzicarburante.feature.search.NearbyStatus
 import com.dado.prezzicarburante.feature.search.SearchForm
 import com.dado.prezzicarburante.feature.search.SearchFuel
@@ -839,12 +840,14 @@ object MapSearchResultsCheck {
             filterNearbyStations(sample, centre, 5, SearchFuel.Petrol, ServiceMode.Both)
 
         val complete = nearbyRows(candidates)
-        val restored = NearbyForm(radiusKm = 5, status = NearbyStatus.Restored, stationsByPrice = complete)
+        val restored = NearbyForm(radiusKm = 5, status = NearbyStatus.Restored, orders = NearbyStationOrders(complete))
         check(mapSearchPending(town, NearbyForm(status = NearbyStatus.Searching)))
         check(!mapSearchPending(town.copy(status = SearchStatus.Restoring), restored))
         val byPrice = checkNotNull(mapSearchResults(town.copy(status = SearchStatus.Restoring), restored))
         check(mapSearchResults(town.copy(exclusions = MunicipalityExclusions(1, 2)), restored) == byPrice)
-        val one = restored.copy(status = NearbyStatus.Results, origin = SearchOrigin(centre), stationsByPrice = complete.take(1))
+        val one = restored.copy(
+            status = NearbyStatus.Results, origin = SearchOrigin(centre), orders = NearbyStationOrders(complete.take(1)),
+        )
         val active = checkNotNull(mapSearchResults(town.copy(municipalityCentre = centre), one))
         check(active.municipalityCentre == null && active.reference == MapReference(centre, ReferenceKind.Search))
         val otherCentre = checkNotNull(complete.first { it.station.location != centre }.station.location)
@@ -852,7 +855,7 @@ object MapSearchResultsCheck {
         check(byPrice.recentrePoint(otherCentre, null) == null && byPrice.recentreLabel(null) == null)
         checkCamera(active, centre)
         checkCamera(checkNotNull(mapSearchResults(town, one.copy(
-            approximateAgeSeconds = 0, stationsByPrice = complete,
+            approximateAgeSeconds = 0, orders = NearbyStationOrders(complete),
         ))), centre)
         check(byPrice.cameraArea() == byPrice.mapArea())
         check(active.priceMarkers().size == 1)
@@ -875,6 +878,10 @@ object MapSearchResultsCheck {
         check(byPrice.mode == ServiceMode.Both && byPrice.fuel == SearchFuel.Petrol && byPrice.radiusKm == 5)
         check(byPrice.missingLocationCount == 0 && byPrice.coverageWarning == null)
         val sorted = restored.copy(sort = NearbySort.Distance)
+        check(sorted.copy(sort = NearbySort.Price).stations === complete)
+        check(sorted.copy(sort = NearbySort.Price).copy(sort = NearbySort.Distance).stations === sorted.stations)
+        val tied = complete.map { it.copy(distanceKm = 1.0) }
+        check(NearbyStationOrders(tied).byDistance == tied)
         val byDistance = checkNotNull(mapSearchResults(town, sorted))
         check(byDistance.stations == complete.sortedBy { it.distanceKm }.map { it.station })
         check(byDistance.stations != byPrice.stations)
@@ -912,17 +919,17 @@ object MapSearchResultsCheck {
 
         val first = complete.first()
         val missing = first.copy(station = first.station.copy(location = null))
-        val mixed = restored.copy(stationsByPrice = listOf(missing, complete.last()))
+        val mixed = restored.copy(orders = NearbyStationOrders(listOf(missing, complete.last())))
         val mapped = checkNotNull(mapSearchResults(town, mixed))
         check(mapped.stations == listOf(complete.last().station) && mapped.missingLocationCount == 1)
         val origin = first.copy(station = first.station.copy(location = StationCoordinates(0.0, 0.0)))
-        check(!canShowOnMap(town, restored.copy(stationsByPrice = listOf(origin)), origin.station.id))
-        val zero = checkNotNull(mapSearchResults(town, restored.copy(stationsByPrice = listOf(origin))))
+        check(!canShowOnMap(town, restored.copy(orders = NearbyStationOrders(listOf(origin))), origin.station.id))
+        val zero = checkNotNull(mapSearchResults(town, restored.copy(orders = NearbyStationOrders(listOf(origin)))))
         check(zero.mapArea() == null && zero.missingLocationCount == 1)
 
         val partial = sorted.copy(
             status = NearbyStatus.Results,
-            stationsByPrice = nearbyRows(withoutVarese),
+            orders = NearbyStationOrders(nearbyRows(withoutVarese)),
             coverageWarning = R.string.nearby_partial_coverage,
         )
         val limited = checkNotNull(mapSearchResults(town, partial))
@@ -936,7 +943,7 @@ object MapSearchResultsCheck {
         check(limited.stations[partialIndex].id == partialPick.stationId)
         check(markers.count { limited.stationFor(it) != null } == 34)
         check(limited.mapArea() == bounds.copy(north = location(35748).latitude))
-        val empty = partial.copy(stationsByPrice = emptyList())
+        val empty = partial.copy(orders = NearbyStationOrders(emptyList()))
         for (warning in listOf(null, R.string.nearby_partial_coverage, R.string.nearby_sardinia_unavailable)) {
             val result = checkNotNull(mapSearchResults(town, empty.copy(coverageWarning = warning)))
             check(result.stations.isEmpty() && result.missingLocationCount == 0 && result.coverageWarning == warning)

@@ -32,16 +32,32 @@ internal data class NearbyForm(
     val fuel: SearchFuel = SearchFuel.Petrol,
     val mode: ServiceMode = ServiceMode.Both,
     val status: NearbyStatus = NearbyStatus.Hidden,
-    val stationsByPrice: List<NearbyStation>? = null,
+    val orders: NearbyStationOrders? = null,
     val coverageWarning: Int? = null,
     val approximateAgeSeconds: Long? = null,
     val savedAt: Instant? = null,
     val sort: NearbySort = NearbySort.Price,
     val origin: SearchOrigin? = null,
 ) {
-    val stations by lazy { stationsByPrice?.let(sort::order) }
+    val stationsByPrice get() = orders?.byPrice
+    val stations get() = when (sort) {
+        NearbySort.Price -> stationsByPrice
+        NearbySort.Distance -> orders?.byDistance
+    }
     val busy: Boolean get() = status == NearbyStatus.AwaitingPermission || status == NearbyStatus.ConfirmApproximate ||
         status == NearbyStatus.Locating || status == NearbyStatus.Searching
+}
+
+internal fun SavedSearch.toNearbyForm(): NearbyForm {
+    val rows = stations.map { NearbyStation(it, distancesKm.getValue(it.id)) }
+    return NearbyForm(
+        radiusKm = requireNotNull(criteria.radiusKm),
+        fuel = SearchFuel.entries.single { it.portalId == criteria.fuelId },
+        mode = ServiceMode.entries.single { it.code == criteria.modeCode },
+        status = NearbyStatus.Restored,
+        orders = NearbyStationOrders(rows),
+        savedAt = Instant.ofEpochMilli(criteria.fetchedAt),
+    )
 }
 
 internal class NearbySearchViewModel(
@@ -86,16 +102,8 @@ internal class NearbySearchViewModel(
             mode = defaults.initialMode, sort = sort,
         )
 
-    fun restore(saved: SavedSearch) {
-        val criteria = saved.criteria
-        form.value = NearbyForm(
-            radiusKm = requireNotNull(criteria.radiusKm),
-            fuel = SearchFuel.entries.single { it.portalId == criteria.fuelId },
-            mode = ServiceMode.entries.single { it.code == criteria.modeCode },
-            status = NearbyStatus.Restored,
-            stationsByPrice = saved.stations.map { NearbyStation(it, saved.distancesKm.getValue(it.id)) },
-            savedAt = Instant.ofEpochMilli(criteria.fetchedAt),
-        )
+    fun restore(restored: NearbyForm) {
+        form.value = restored
     }
 
     // Opening the form never initiates a permission request or a lookup.
@@ -174,7 +182,7 @@ internal class NearbySearchViewModel(
             val results = searching.copy(
                 origin = if (retainOrigin && result.stations.isNotEmpty()) SearchOrigin(location.point) else null,
                 status = if (result.outcome == NearbySearchOutcome.Failed) NearbyStatus.Failed else NearbyStatus.Results,
-                stationsByPrice = result.stations, coverageWarning = result.coverageWarning,
+                orders = result.orders, coverageWarning = result.coverageWarning,
             )
             if (!result.canSave) {
                 form.value = results

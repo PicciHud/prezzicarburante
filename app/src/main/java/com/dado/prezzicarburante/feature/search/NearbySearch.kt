@@ -20,6 +20,8 @@ internal data class NearbySearchResult(
     val unavailableAreas: Set<SearchArea>,
     val successfulAreaCount: Int,
 ) {
+    val orders = NearbyStationOrders(stations)
+
     // A valid empty response counts even when no stations survive local filtering.
     val outcome = when {
         successfulAreaCount == 0 -> NearbySearchOutcome.Failed

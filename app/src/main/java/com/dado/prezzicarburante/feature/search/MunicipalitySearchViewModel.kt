@@ -165,13 +165,15 @@ internal class MunicipalitySearchViewModel(
         if (historyAvailable != true) return SearchForm(status = SearchStatus.HistoryUnavailable)
         return try {
             val saved = withContext(Dispatchers.IO) { cache.read() } ?: return SearchForm()
-            val town = if (saved.criteria.radiusKm == null) withContext(Dispatchers.IO) { saved.toForm() } else null
-            // Settings may have changed while reading Room or checking municipal boundaries.
-            if (historyAvailable != true) return SearchForm(status = SearchStatus.HistoryUnavailable)
-            if (town == null) {
-                nearby?.restore(saved)
+            // Check history access again after preparing either result off the main thread.
+            if (saved.criteria.radiusKm != null) {
+                val restored = withContext(Dispatchers.Default) { saved.toNearbyForm() }
+                if (historyAvailable != true) return SearchForm(status = SearchStatus.HistoryUnavailable)
+                nearby?.restore(restored)
                 SearchForm()
             } else {
+                val town = withContext(Dispatchers.IO) { saved.toForm() }
+                if (historyAvailable != true) return SearchForm(status = SearchStatus.HistoryUnavailable)
                 if (town.savedAt != null) lastSaved = town
                 town
             }
