@@ -3,8 +3,8 @@
 ## Current work and next steps
 
 - **Published version.** [1.1.1](RELEASE-1.1.1.md) passed the hosted release workflow. The owner confirmed the [device checks](RELEASE-1.1.1.md#device-installation) after installation through Obtainium.
-- **Release candidate.** [1.1.2](../CHANGELOG.md#112) includes F-005, merged in PR #44. The owner reported successful builds, tests and device checks before the version change. Variant inspection stopped before `aapt2` ran because `BT` and `ANDROID_HOME` were unset. Resume at [Build Tools setup](#build-tools-setup) if the candidate build and preceding checks passed.
-- **Next step.** Run [verification](#verification), [variant checks](#variant-checks) and [device checks](#device-checks). Complete the [release gates](#release-gates), including [signed candidate checks](#signed-candidate-checks), and obtain owner approval before distribution. Only the owner may push the tag after merge and confirmation that the reviewed `main` commit, APK and changelog match 1.1.2.
+- **Release candidate.** [1.1.2](../CHANGELOG.md#112) includes F-005. The owner reported successful checks with Build Tools 36.0.0, including variants, permissions and device tests. Local debug and release lint reports each show zero errors and two warnings (`GradleDependency` and `IconMissingDensityFolder`). The [native review](DATA_SOURCES.md#native-security-review) covers the local unsigned APK. OpenFreeMap terms and privacy disclosures still match the [recorded review](DATA_SOURCES.md#map-notice-preference).
+- **Next step.** Confirm the [signed optimized candidate](#signed-candidate-checks), including map network and storage behaviour, and obtain the owner's decision on the residual FreeType risk for 1.1.2. Complete the [release gates](#release-gates) before distribution. Only the owner may push the tag after merge and approve signing and publication in the workflow.
 
 ## Build configuration
 
