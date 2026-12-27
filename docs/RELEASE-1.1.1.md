@@ -24,4 +24,9 @@ The universal APK is 66,906,897 bytes. The four MapLibre native libraries accoun
 
 ## Device installation
 
-The owner reported a successful installation through Obtainium. The installed file's SHA-256 has yet to be confirmed independently.
+The owner reported a successful installation through Obtainium and confirmed the following checks on the installed release.
+
+- **Impostazioni → Informazioni → Versione app** displayed `1.1.1`.
+- The default municipality (F-004) worked as expected.
+- The app restored the last complete search offline.
+- The installed APK's SHA-256 matched the [public APK digest](#public-apk).
