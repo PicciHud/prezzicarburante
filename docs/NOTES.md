@@ -3,8 +3,8 @@
 ## Current work and next steps
 
 - **Published version.** [1.1.1](RELEASE-1.1.1.md) passed the hosted release workflow. The owner confirmed the [device checks](RELEASE-1.1.1.md#device-installation) after installation through Obtainium.
-- **[F-005](../CHANGELOG.md#unreleased) ready for merge.** The owner reported successful builds, tests and device checks for the initial implementation (`f097a8e`) and revised interface (`f9d2705`). These checks do not establish a match to a signed 1.1.2 APK.
-- **Next step.** The owner will push `feature/fill-up-cost`, merge the pull request into `main` and remove the merged branch. After the owner confirms the merge, prepare 1.1.2 from updated `main` on `refactor/prepare-release-1.1.2`. The [release gates](#release-gates) still apply. No tag or publication is approved.
+- **Release candidate.** [1.1.2](../CHANGELOG.md#112) includes F-005. The owner reported successful checks with Build Tools 36.0.0, including both variants and their permissions. Device tests covered debug only. Local debug and release lint reports each show zero errors and two warnings (`GradleDependency` and `IconMissingDensityFolder`). The [native review](DATA_SOURCES.md#native-security-review) covers the local unsigned APK. OpenFreeMap terms and privacy disclosures still match the [recorded review](DATA_SOURCES.md#map-notice-preference).
+- **Next step.** The owner accepted the residual FreeType risk for 1.1.2. After merging the preparation branch, verify the [signed optimized candidate](#signed-candidate-checks), including map network and storage behaviour, and complete the [release gates](#release-gates) before tagging. Only the owner may push the tag after merge and approve signing and publication in the workflow.
 
 ## Build configuration
 
@@ -18,19 +18,30 @@ Follow the [SDK setup](../README.md#run-locally). Run shell commands from the re
 
 ## Application IDs and versioning
 
-These values describe the 1.1.1 release. Keep the namespace and Kotlin packages at `com.dado.prezzicarburante` for both variants.
+These values describe the 1.1.2 release candidate. Keep the namespace and Kotlin packages at `com.dado.prezzicarburante` for both variants.
 
 | Variant | Application ID | Version name | Version code |
 | --- | --- | --- | --- |
-| Release | `com.dado.prezzicarburante` | `1.1.1` | `1001001` |
-| Debug | `com.dado.prezzicarburante.debug` | `1.1.1-debug` | `1001001` |
+| Release | `com.dado.prezzicarburante` | `1.1.2` | `1001002` |
+| Debug | `com.dado.prezzicarburante.debug` | `1.1.2-debug` | `1001002` |
 
 - Define major, minor and patch once. Derive `versionName` as `X.Y.Z` and calculate `versionCode = X * 1_000_000 + Y * 1_000 + Z` automatically. Keep minor and patch in 0–999. Check the result using wide integer arithmetic before converting to a positive Android integer. Each published release must exceed the previous code.
-- For example, `1.0.3` yields `1000003`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The published pair is `v1.1.1` and `PrezziCarburante-1.1.1.apk`.
+- For example, `1.0.3` yields `1000003`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The candidate pair is `v1.1.2` and `PrezziCarburante-1.1.2.apk`.
 - Apply `applicationIdSuffix` of `.debug` and `versionNameSuffix` of `-debug` only to debug. The new debug installation will have independent data, permissions and map consent. An existing debug installation with the original ID will retain that ID and may block installation of a differently signed release.
 - Update the [instrumentation target](../app/src/androidTest/AndroidManifest.xml) and [device helper](../tools/check_map_device.py) together. Resolve the debug app and test APK IDs separately from the unchanged runner class name. Check the process filter and storage target. Preserve Room schema paths.
 
 ## Verification
+
+Run the following sections in order from the repository root in one Bash terminal. Stop on any failure. A new terminal needs [Build Tools setup](#build-tools-setup) again. If the current APKs are already built, a missing tool alone does not require rebuilding them.
+
+1. [Build, lint and offline tests](#build-lint-and-offline-tests)
+2. [Release dependencies](#release-dependencies)
+3. [Build Tools setup](#build-tools-setup)
+4. [Variant checks](#variant-checks) and [APK permissions](#apk-permissions)
+5. [Device checks](#device-checks) on debug
+6. For distribution, complete the [release gates](#release-gates) and [signed candidate checks](#signed-candidate-checks).
+
+### Build, lint and offline tests
 
 Run the following after application changes. The standalone map checks run on the debug unit test classpath. Both variants compile the shared test sources. Inspect lint reports under `app/build/reports/` and investigate new warnings. The standard test task excludes the standalone entry points. Only the municipal asset digest is explicitly attached to `:app:check` among these custom checks.
 
@@ -64,6 +75,15 @@ python3 -B tools/check_municipality_boundaries.py &&
 python3 -B tools/check_map_assets.py
 ```
 
+For a release, also exercise the workflow offline with Bash, jq and simulated inputs.
+
+```bash
+python3 -B tools/test_release_tag.py &&
+python3 -B tools/test_release_signer.py
+```
+
+### Optional MIMIT checks
+
 For offline MIMIT parser replay, set `AREA` and `STATION` to the external Arese area and station 15350 sample files. The raw pair is outside Git.
 
 ```sh
@@ -72,18 +92,106 @@ For offline MIMIT parser replay, set `AREA` and `STATION` to the external Arese 
 
 Only for an intentional live request, run `./gradlew --dependency-verification strict :app:checkOspzHttps`. This sends one Arese search to MIMIT. Do not assert a fixed station count.
 
+### Release dependencies
+
+```bash
+(
+  set -eo pipefail
+  ./gradlew --dependency-verification strict --console=plain \
+    :app:dependencies --configuration releaseRuntimeClasspath |
+    grep -E 'android-sdk-opengl|okhttp-android|FAILED'
+)
+```
+
+Check the resolved versions after any arrows. Expect MapLibre OpenGL `13.8.1` and OkHttp Android `5.5.1`. Stop on any `FAILED` entry or unexpected version. Compare the components with the [map notices](DATA_SOURCES.md#map-notices).
+
+### Build Tools setup
+
+If Bash reports `/aapt2: No such file or directory`, `BT` is empty. Gradle can use `sdk.dir` even when `ANDROID_HOME` is unset. Run this entire block in Bash on Linux. It reads a plain absolute SDK path from the untracked `local.properties` without executing the file. It also checks environment variables, the default Linux SDK directory and PATH. It prefers Build Tools 37.0.0, then the newest installed stable version in the same SDK.
+
+```bash
+select_android_build_tools() {
+  local sdk configured="" candidate executable
+  if [[ -r local.properties ]]; then
+    configured=$(sed -n 's/^[[:space:]]*sdk\.dir[[:space:]]*=[[:space:]]*//p' local.properties | tail -n 1)
+    configured=${configured%$'\r'}
+  fi
+  if [[ -n ${BT:-} && -x "$BT/aapt2" ]]; then
+    export BT
+    return 0
+  fi
+  unset BT
+  for sdk in "$configured" "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" "$HOME/Android/Sdk"; do
+    [[ "$sdk" == /* && -d "$sdk/build-tools" ]] || continue
+    while IFS= read -r candidate; do
+      if [[ -x "$candidate/aapt2" ]]; then
+        export BT="$candidate"
+        return 0
+      fi
+    done < <(
+      printf '%s\n' "$sdk/build-tools/37.0.0"
+      printf '%s\n' "$sdk"/build-tools/* | grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | sort -Vr
+    )
+  done
+  if executable=$(type -P aapt2); then
+    export BT="$(dirname "$executable")"
+    return 0
+  fi
+  echo 'No executable aapt2 found. Check the SDK location and installed Build Tools.' >&2
+  return 1
+}
+select_android_build_tools && "$BT/aapt2" version
+```
+
+If detection fails, check the installed Android SDK Build Tools in SDK Manager. Use the actual version directory containing `aapt2`, including for escaped paths in `local.properties`. Enter the absolute directory without quotes at the prompt. No shell profile changes are needed.
+
+```bash
+read -r -p 'Build Tools version directory: ' BT
+export BT
+"${BT:?Missing Build Tools directory}/aapt2" version
+```
+
+Continue only if the version command succeeds. Before signing, also check that the selected directory contains executable `apksigner` and `zipalign`.
+
 ## Variant checks
 
-After building both variants, set `BT` to the Android SDK Build Tools directory. Inspect the built APKs before installing them.
+Inspect all three APKs in the same terminal before installing anything. If the APKs are missing, complete the [build](#build-lint-and-offline-tests) first.
 
-```sh
-"${BT:?}/aapt2" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -E '^(package:|application-label:)'
-"$BT/aapt2" dump badging app/build/outputs/apk/release/app-release-unsigned.apk | grep -E '^(package:|application-label:)'
-"$BT/aapt2" dump badging app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk | grep '^package:'
-"$BT/aapt2" dump xmltree app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk --file AndroidManifest.xml | grep -E 'targetPackage|LastSearchCacheCheck'
+```bash
+(
+  set -eo pipefail
+  aapt="${BT:?Run Build Tools setup first}/aapt2"
+  debug=app/build/outputs/apk/debug/app-debug.apk
+  release=app/build/outputs/apk/release/app-release-unsigned.apk
+  tests=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+  "$aapt" dump badging "$debug" | grep -E '^(package:|application-label:)'
+  "$aapt" dump badging "$release" | grep -E '^(package:|application-label:)'
+  "$aapt" dump badging "$tests" | grep '^package:'
+  "$aapt" dump xmltree "$tests" --file AndroidManifest.xml | grep -E 'targetPackage|LastSearchCacheCheck'
+)
 ```
 
 Compare the two app IDs, version names and codes with the [approved targets](#application-ids-and-versioning). Expect **Prezzi Carburante Debug** for debug and **Prezzi Carburante** for release. The instrumentation target must match the debug app ID. The test APK ID is `com.dado.prezzicarburante.debug.test`. Compare the test APK ID and runner class with the device helper before running the suites.
+
+### APK permissions
+
+Check both packaged manifests. Each APK must request `ACCESS_NETWORK_STATE` and omit `ACCESS_WIFI_STATE`. Expect one success line per APK.
+
+```bash
+(
+  set -e
+  for apk in app/build/outputs/apk/debug/app-debug.apk \
+             app/build/outputs/apk/release/app-release-unsigned.apk; do
+    permissions=$("${BT:?Run Build Tools setup first}/aapt2" dump permissions "$apk")
+    if [[ "$permissions" != *android.permission.ACCESS_NETWORK_STATE* ||
+          "$permissions" == *android.permission.ACCESS_WIFI_STATE* ]]; then
+      echo "Unexpected network permissions in ${apk##*/}" >&2
+      exit 1
+    fi
+    echo "${apk##*/} network permissions OK"
+  done
+)
+```
 
 With debug and a signed release installed together, check **Impostazioni → Informazioni → Versione app** in each. Change a preference and revoke map consent in debug. Verify that release retains its own settings and consent. Run the debug suites with both apps installed.
 
@@ -134,7 +242,7 @@ Compare the signer certificate fingerprint locally with the expected fingerprint
 The commands above produce local builds only. The [release workflow](../.github/workflows/release.yml) uses the hosted Ubuntu 24.04 image, JDK 17 and Android Build Tools 37.0.0. Gradle release builds remain unsigned.
 
 - Check the APK, tag and asset against the [approved versioning rules](#application-ids-and-versioning) before publication. Keep the release ID stable for Android and Obtainium updates.
-- Verify that `./gradlew --dependency-verification strict :app:dependencies --configuration releaseRuntimeClasspath` resolves MapLibre OpenGL 13.8.1 and OkHttp Android 5.5.1. Compare resolved components with the map notices. Check both APK manifests for `ACCESS_NETWORK_STATE` and the absence of `ACCESS_WIFI_STATE`.
+- Confirm [release dependencies](#release-dependencies) and [APK permissions](#apk-permissions) for the candidate.
 - Before any public distribution containing MapLibre, repeat the [native security review](DATA_SOURCES.md#native-security-review), verify provider terms, privacy, notices, network and storage behaviour, test the signed optimized build and obtain explicit owner approval.
 - Keep the active `main` ruleset with no bypass. Require pull requests with zero required approvals, block force pushes and restrict deletion. Verify enforcement on GitHub separately.
 
@@ -164,11 +272,11 @@ Use two fresh GitHub-hosted Linux VMs. Pin external actions to verified full com
 
 ### Release tag verification
 
-In the second job, read the [Git reference](https://docs.github.com/en/rest/git/refs#get-a-reference) for the exact tag. Accept a direct commit or resolve one [annotated tag object](https://docs.github.com/en/rest/git/tags#get-a-tag) with the expected name and object ID. Reject nested tags, other object types and commits differing from `GITHUB_SHA`. Read the changelog at that commit as data. Run `python3 -B tools/test_release_tag.py` locally with Bash and jq to exercise the workflow step offline. Never execute repository tests in the signing job.
+In the second job, read the [Git reference](https://docs.github.com/en/rest/git/refs#get-a-reference) for the exact tag. Accept a direct commit or resolve one [annotated tag object](https://docs.github.com/en/rest/git/tags#get-a-tag) with the expected name and object ID. Reject nested tags, other object types and commits differing from `GITHUB_SHA`. Read the changelog at that commit as data. Run the [offline tag test](#build-lint-and-offline-tests) locally with Bash and jq to exercise the workflow step offline. Never execute repository tests in the signing job.
 
 ### Release signer verification
 
-Run `python3 -B tools/test_release_signer.py` to exercise the [certificate checks](SIGNING.md#github-actions-signing) offline with simulated tool output. The build VM runs both release regression suites. The signing VM runs only the inline verification step with the real Android tools and the trusted fingerprint.
+Run the [offline signer test](#build-lint-and-offline-tests) to exercise the [certificate checks](SIGNING.md#github-actions-signing) offline with simulated tool output. The build VM runs both release regression suites. The signing VM runs only the inline verification step with the real Android tools and the trusted fingerprint.
 
 ### Release retries
 
