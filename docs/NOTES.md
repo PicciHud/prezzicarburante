@@ -2,15 +2,8 @@
 
 ## Current work and next steps
 
-- **Published version.** [1.1.1](RELEASE-1.1.1.md) passed the hosted release workflow. The public APK digest, signer, version and alignment were verified. The owner reported a successful installation through Obtainium.
-- **Device follow-up [DA CONFERMARE].** Check **Impostazioni → Informazioni → Versione app** for `1.1.1` and confirm the default municipality and offline restoration on the installed release. To compare the installed APK with the [public checksum](RELEASE-1.1.1.md#public-apk), run the following Bash commands with one test device connected. Compare only the digest locally. No new release or feature work is approved.
-
-```bash
-installed_apk=$(adb shell pm path com.dado.prezzicarburante | tr -d '\r' | sed -n 's/^package://p')
-adb shell sha256sum "${installed_apk:?}" | cut -d ' ' -f1
-```
-
-- **Distribution.** [D-028](../ROADMAP.md#documentation-and-distribution) proposes evaluating APKs per ABI. No distribution change is approved.
+- **Published version.** [1.1.1](RELEASE-1.1.1.md) passed the hosted release workflow. The owner confirmed the [device checks](RELEASE-1.1.1.md#device-installation) after installation through Obtainium.
+- **Next decision.** The owner has yet to select the next [roadmap](../ROADMAP.md) item. [D-028 and D-029](../ROADMAP.md#documentation-and-distribution) remain proposals. No new feature, distribution change or release is approved.
 
 ## Build configuration
 
