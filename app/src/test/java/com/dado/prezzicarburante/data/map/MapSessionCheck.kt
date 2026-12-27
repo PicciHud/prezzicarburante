@@ -118,6 +118,21 @@ object MapSessionCheck {
     }
 
     private suspend fun checkConnectivity() = coroutineScope {
+        // The fallback must check the network again on every tap, including during handover.
+        val unavailable = MapConnectivity<Int>(
+            this, onNetworkChange = { error("Retired callback") }, show = { error("Unexpected banner") },
+        )
+        check(!unavailable.register { throw IllegalStateException("Registration unavailable") })
+        unavailable.available(1)
+        unavailable.capabilities(1, internet = true, validated = true)
+        var active: Int? = null
+        check(readMapNetwork({ active }) { error("No network") } == MapNetworkWarning.Offline)
+        active = 1
+        check(readMapNetwork({ active }) { throw SecurityException() } == MapNetworkWarning.Unvalidated)
+        check(readMapNetwork({ active }) { false } == MapNetworkWarning.Unvalidated)
+        check(readMapNetwork({ active }) { active = 2; true } == MapNetworkWarning.Unvalidated)
+        check(readMapNetwork({ active }) { it == 2 } == null)
+
         // Release each grace period explicitly without relying on wall-clock timing.
         val timers = Channel<CompletableDeferred<Unit>>(Channel.UNLIMITED)
         val events = Channel<MapNetworkWarning?>(Channel.UNLIMITED)

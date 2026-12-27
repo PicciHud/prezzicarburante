@@ -137,8 +137,9 @@ internal object SettingsRepositoryCheck {
             }
 
             withStore(file) { store ->
-                checkSessionResetAfterReadError(store, failFirstReset = false)
-                checkSessionResetAfterReadError(store, failFirstReset = true)
+                checkResetAfterReadError(store, failFirstReset = false)
+                checkResetAfterReadError(store, failFirstReset = true)
+                checkResetAfterReadError(store, failFirstReset = true, failRemember = true)
             }
 
             // Older installations have only the general mode. Saving an LPG override must not change it.
@@ -268,29 +269,37 @@ internal object SettingsRepositoryCheck {
         }
     }
 
-    private suspend fun checkSessionResetAfterReadError(
+    private suspend fun checkResetAfterReadError(
         store: DataStore<Preferences>,
         failFirstReset: Boolean,
+        failRemember: Boolean = false,
     ) = withContext(Dispatchers.Main) {
         val original = store.data.first()
         val notice = MapNoticeRepository(store)
         notice.remember(true)
         val unreliable = object : DataStore<Preferences> by store {
             override val data = flow<Preferences> { throw IOException("Simulated notice read failure") }
-            var failNextWrite = failFirstReset
+            var failNextWrite = failRemember
 
             override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
                 if (failNextWrite) {
                     failNextWrite = false
-                    throw IOException("Simulated notice reset failure")
+                    throw IOException("Simulated notice write failure")
                 }
                 return store.updateData(transform)
             }
         }
         val vm = MapNoticeViewModel(MapNoticeRepository(unreliable))
         check(vm.state.first { !it.busy } == MapDecision.ReadError)
-        vm.acceptSession()
-        check(vm.state.value == MapDecision.Session && notice.remembered())
+        if (failRemember) {
+            vm.remember()
+            check(vm.state.first { !it.busy } == MapDecision.WriteError)
+            check(!vm.state.value.accepted && notice.remembered())
+        } else {
+            vm.acceptSession()
+            check(vm.state.value == MapDecision.Session && notice.remembered())
+        }
+        unreliable.failNextWrite = failFirstReset
         vm.reset()
         if (failFirstReset) {
             check(vm.state.first { !it.busy } == MapDecision.ResetError && notice.remembered())

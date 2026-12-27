@@ -33,7 +33,7 @@ internal fun MapDecision.settingsLabels(): MapConsentLabels = when (this) {
     MapDecision.Saving -> MapConsentLabels(status = R.string.map_choice_saving)
     // A read failure can hide an earlier acceptance on disk. Keep removal available.
     MapDecision.ReadError -> MapConsentLabels(error = R.string.map_read_error, reset = R.string.map_reset)
-    MapDecision.WriteError -> MapConsentLabels(error = R.string.map_choice_write_error)
+    MapDecision.WriteError -> MapConsentLabels(error = R.string.map_choice_write_error, reset = R.string.map_reset)
     MapDecision.ResetError -> MapConsentLabels(error = R.string.map_reset_error, reset = R.string.search_retry)
 }
 

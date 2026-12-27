@@ -14,5 +14,5 @@ internal class MapRenderAttempt {
     }
 }
 
-internal fun canReloadMap(loading: Boolean, incomplete: Boolean, validated: Boolean, reloading: Boolean) =
-    !loading && incomplete && validated && !reloading
+internal fun canReloadMap(loading: Boolean, incomplete: Boolean, validated: Boolean?, reloading: Boolean) =
+    !loading && incomplete && validated != false && !reloading

@@ -36,11 +36,32 @@ jobs:
           [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]]
           main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           [[ "$GITHUB_SHA" == "$main" ]]
-          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
-          if grep -Fxq "$GITHUB_REF_NAME" <<< "$tags"; then
-            echo "::error::Release already exists"
-            exit 1
-          fi
+
+      - &release_order
+        name: Require a version code above all published releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -se --arg tag "$GITHUB_REF_NAME" '
+              def version_code:
+                if type != "string" or
+                   (test("^v(0|[1-9][0-9]{0,3})[.](0|[1-9][0-9]{0,2})[.](0|[1-9][0-9]{0,2})\\z") | not)
+                then error("Invalid release version") else . end
+                | ltrimstr("v") | split(".") | map(tonumber)
+                | .[0] * 1000000 + .[1] * 1000 + .[2]
+                | if . >= 1 and . <= 2147483647 then . else error("Invalid version code") end;
+
+              ($tag | version_code) as $candidate
+              | if length == 0 or any(.[]; type != "array") then error("Invalid release history") else . end
+              | [ .[][] | if (.draft | type) == "boolean" and (.tag_name | type) == "string"
+                          then . else error("Invalid release record") end ] as $releases
+              | if any($releases[]; .tag_name == $tag) then error("Release or draft already exists") else . end
+              | [ $releases[] | select(.draft == false) | .tag_name | version_code ] | max
+              | if . == null then error("Missing published release history")
+                elif $candidate <= . then error("Version code must increase")
+                else true end
+            ' >/dev/null
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -105,6 +126,10 @@ jobs:
       needs.build.outputs.artifact != '' && needs.build.outputs.checksum != ''
     runs-on: ubuntu-24.04
     environment: release
+    # Serialize the second check and publication across different version tags.
+    concurrency:
+      group: android-release-publication
+      queue: max
     permissions:
       contents: write
     steps:
@@ -130,17 +155,14 @@ jobs:
           jq -e --arg sha "$GITHUB_SHA" '.type == "commit" and .sha == $sha' <<< "$target" >/dev/null ||
             { echo "::error::Release tag must point directly to the triggering commit"; exit 1; }
 
-      - name: Check for existing releases and read the tagged changelog as data
+      - *release_order
+
+      - name: Read the tagged changelog as data
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           repo="repos/$GITHUB_REPOSITORY"
           tag="$GITHUB_REF_NAME"
-          tags=$(gh api --paginate "$repo/releases?per_page=100" --jq '.[].tag_name')
-          if grep -Fxq "$tag" <<< "$tags"; then
-            echo "::error::Release or draft already exists"
-            exit 1
-          fi
           version=${tag#v}
           echo "ASSET=PrezziCarburante-$version.apk" >> "$GITHUB_ENV"
           echo "UNSIGNED=$RUNNER_TEMP/input/app-release-unsigned.apk" >> "$GITHUB_ENV"

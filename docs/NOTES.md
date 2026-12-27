@@ -3,7 +3,7 @@
 ## Current work and next steps
 
 - **Published version.** [1.1.2](RELEASE-1.1.2.md) includes F-005. The public APK passed [independent verification](RELEASE-1.1.2.md#public-apk). The owner reported successful installation through Obtainium.
-- **Next step.** The first [backlog group](AUDIT-BACKLOG.md) (03, 04, 05, 08) awaits owner build, lint and device checks. Compare price and distance sorting after offline restoration, fill-up totals and simulations, dense map gestures, label priority and taps. Start 02, 06 and 07 after the first group is merged and pushed.
+- **Current work.** [Audit items](AUDIT-BACKLOG.md) 02, 06 and 07 are approved. Items 02 and 06 await owner build, lint and debug device checks. Item 07 passed offline tag and release order checks. Hosted execution remains unverified.
 - **MapLibre.** Apply the [standing M-013 decision](DATA_SOURCES.md#native-security-review) during each release review. No new release or feature work is approved.
 
 ## Build configuration
@@ -271,6 +271,8 @@ Use two fresh GitHub-hosted Linux VMs. Pin external actions to verified full com
    Recheck the signed APK checksum immediately before uploading it as the only release asset. Use the tagged [changelog](../CHANGELOG.md) entry as data and include the actual signed APK checksum in the release notes. GitHub Release supplies the publication date. There is no intermediate signed artifact, second approval or mandatory manual retest of the workflow APK.
 
 ### Release tag verification
+
+Before building and again before signing, fetch every page of GitHub releases. Derive codes from the canonical version tags using the [Gradle formula](#application-ids-and-versioning). Require the candidate to exceed every published code, including prereleases. Drafts block their own tag only. Stop if the published history is missing, malformed or unavailable. Queue the second jobs across versions so the final check and publication cannot overlap another publication from this workflow.
 
 In the second job, read the [Git reference](https://docs.github.com/en/rest/git/refs#get-a-reference) for the exact tag. Accept a direct commit or resolve one [annotated tag object](https://docs.github.com/en/rest/git/tags#get-a-tag) with the expected name and object ID. Reject nested tags, other object types and commits differing from `GITHUB_SHA`. Read the changelog at that commit as data. Run the [offline tag test](#build-lint-and-offline-tests) locally with Bash and jq to exercise the workflow step offline. Never execute repository tests in the signing job.
 

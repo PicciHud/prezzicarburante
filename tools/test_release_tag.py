@@ -1,4 +1,4 @@
-"""Run the workflow's tag check offline with Bash, jq and a strict GitHub API stub."""
+"""Exercise the tag and release order checks offline with Bash, jq and GitHub API stubs."""
 
 import json
 from pathlib import Path
@@ -77,6 +77,62 @@ class ReleaseTagTest(unittest.TestCase):
         self.check_tag({"type": "tag", "sha": "invalid"})
         self.check_tag({"type": "tag", "sha": "c" * 64})
         self.check_tag(None)
+
+
+class ReleaseOrderTest(unittest.TestCase):
+    def check_order(self, tag, *pages, accepted=False, api_status=0):
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        build, release = workflow.split("\n  release:\n", 1)
+        self.assertLess(build.index("- &release_order"), build.index("actions/checkout@"))
+        self.assertLess(release.index("- *release_order"), release.index("actions/download-artifact@"))
+        step = build.split("- &release_order\n", 1)[1]
+        script = step.split("        run: |\n", 1)[1].split("\n      - ", 1)[0]
+        stub = r"""
+gh() {
+  [[ "$*" == "api --paginate repos/example/project/releases?per_page=100" ]] || return 22
+  printf '%s\n' "$PAGES"
+  return "$API_STATUS"
+}
+"""
+        env = {
+            "PATH": "/usr/bin:/bin", "GITHUB_REPOSITORY": "example/project",
+            "GITHUB_REF_NAME": tag, "API_STATUS": str(api_status),
+            "PAGES": "\n".join(json.dumps(page) for page in pages),
+        }
+        result = subprocess.run(
+            ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c",
+             stub + textwrap.dedent(script)],
+            env=env, capture_output=True, text=True, timeout=5,
+        )
+        self.assertEqual(result.returncode == 0, accepted, result.stderr)
+
+    def test_numeric_order_across_pages(self):
+        first = [{"tag_name": "v1.2.9", "draft": False}]
+        second = [{"tag_name": "v1.10.0", "draft": False, "prerelease": True}]
+        self.check_order("v1.2.10", first, accepted=True)
+        self.check_order("v1.9.999", first, second)
+        self.check_order("v1.10.0", second, first)
+        self.check_order("v1.10.1", first, second, accepted=True)
+        self.check_order("v2.0.0", second, first, accepted=True)
+
+    def test_drafts_only_block_the_same_tag(self):
+        page = [{"tag_name": "v1.0.0", "draft": False}, {"tag_name": "v2.0.0", "draft": True}]
+        self.check_order("v2.0.0", page)
+        self.check_order("v1.1.0", page, accepted=True)
+
+    def test_invalid_or_unavailable_history(self):
+        self.check_order(TAG)
+        self.check_order(TAG, [])
+        self.check_order(TAG, [{"tag_name": "v1.0.0", "draft": False}], api_status=22)
+        for record in ({"tag_name": "v1.0.0"}, {"draft": False},
+                       {"tag_name": "v1.01.0", "draft": False}):
+            self.check_order(TAG, [record])
+
+    def test_version_code_limits(self):
+        page = [{"tag_name": "v0.0.1", "draft": False}]
+        self.check_order("v2147.483.647", page, accepted=True)
+        for tag in ("v2147.483.648", "v99999.0.0", "v1.1000.0", "v1.0.01", "v1.0.0\n"):
+            self.check_order(tag, page)
 
 
 if __name__ == "__main__":
