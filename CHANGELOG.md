@@ -4,6 +4,8 @@
 
 ## 1.1.3
 
+[Published on 27 December 2026](https://github.com/PicciHud/prezzicarburante/releases/tag/v1.1.3) · [APK verification](docs/RELEASE-1.1.3.md#public-apk)
+
 ### Fixes
 
 - Audit 01 — Include nearby provinces at the edge of the search radius using the same distance model as station filtering.
