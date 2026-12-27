@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 1.1.3
+
+### Fixes
+
+- Audit 01 — Include nearby provinces at the edge of the search radius using the same distance model as station filtering.
+- Audit 02, 06 — Keep map consent removal available after storage failures and allow a manual reload when network monitoring is unavailable.
+- Audit 09 — Show the existing directions error if Android blocks the external maps app.
+- Audit 10 — Let map sheets slide back after short drags and allow a new drag during the return.
+
 ### Performance
 
 - Audit 03, 04, 05, 08 — Prepare nearby sort orders off the main thread, index map stations, reuse fill-up estimates and limit price label placement to visible markers.
@@ -9,6 +18,10 @@
 ### Release workflow
 
 - Audit 07 — Check release order before building and signing. Queue publication across tags to prevent concurrent version checks from admitting a downgrade.
+
+### Installation
+
+Download **PrezziCarburante-1.1.3.apk** for Android 15 (API 35) or later. [Verify the download](https://github.com/PicciHud/prezzicarburante#verify-the-download) against the SHA-256 in the GitHub release notes before installing.
 
 ## 1.1.2
 

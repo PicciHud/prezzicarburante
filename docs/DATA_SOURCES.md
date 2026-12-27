@@ -74,7 +74,7 @@ ISTAT documents the five renamings and the five mergers or incorporations in its
 ## Nearby search
 
 - Request coarse and fine permissions together only on submission. ApproximateLocation accepts precise GPS, fused or network fixes measured since lookup start within 30 seconds. With approximate permission use fused or network fixes up to ten minutes old, waiting up to six seconds if needed. Stop listeners on selection, cancellation or timeout. Keep the origin in RAM.
-- NearbyAreaSelector intersects the local search disk with packaged province geometry. NearbySearch queries selected areas sequentially. Use one regional request for Sardinia (region 10) whenever touched. Send neither radius nor device coordinates.
+- NearbyAreaSelector intersects the local search disk with packaged province geometry. Project onto the tangent plane of the same sphere used for station distances and allow one metre for boundary rounding. NearbySearch queries selected areas sequentially. Use one regional request for Sardinia (region 10) whenever touched. Send neither radius nor device coordinates.
 - NearbyStationFilter applies the inclusive radius per decoded response using haversine distance and a 6,371 km Earth radius. Keep the first distance per station. Merge across successful areas using the predecessor merge rule before offer filtering and final sorting.
 - Prepare stable price and distance orders off the main thread for live and restored results. Store only price order in Room. A valid empty response counts as success. All selected areas must succeed for complete coverage. With mixed success keep available results and warnings in memory. Zero successful areas means failure.
 

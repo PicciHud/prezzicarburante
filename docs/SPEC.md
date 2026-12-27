@@ -37,7 +37,7 @@ From List or Map, the detail compares the estimate with the cheapest matching of
 
 Tap a station to open its local offers. Only **Carica dettaglio completo** or **Riprova** sends the station ID to MIMIT. Keep the disclosure beside the request. The expanded sheet keeps its header and close control visible while scrolling through returned fuels and validity dates. **Riduci** and **Mostra tutti i carburanti** reuse the response until dismissal.
 
-**Indicazioni** opens an external maps app with the station destination. Prefer usable detail coordinates, then the same station’s search coordinates. Reject an exact zero pair. Hide the action without a destination and show an error if no handler is available.
+**Indicazioni** opens an external maps app with the station destination. Prefer usable detail coordinates, then the same station’s search coordinates. Reject an exact zero pair. Hide the action without a destination and show an error if no handler is available or Android denies the launch.
 
 ## Map
 
@@ -59,6 +59,7 @@ The Liberty basemap stays light in both themes. Keep compact credits visible. Di
 - From List detail, **Mappa** opens the uniquely matching mappable station after consent. Centre it once above the measured sheet. This entry station remains the target even after selection changes.
 - Every station has a dot. Labels show the lowest matching offer. Larger green dots and starred labels mark tied minima. Other known prices progress from light green through yellow to orange. Missing prices are grey. The scale covers all mapped results, independent of viewport and sort order.
 - Tap a visible price or isolated dot for a card without moving the camera. The selected label gains an outline and, when space permits, a known logo. Tap again or tap empty space to clear. Multiple exposed dots within 24 dp open a price-ordered chooser. Moving the map dismisses the chooser.
+- Drag the map sheet handle down by at least 48 dp to dismiss. Shorter drags animate back and can be interrupted. Scroll the content independently.
 - The card shows the matching offers and supports **Dettagli** and **Indicazioni**. **Dettagli** replaces the card with a single sheet and uses marker colours for search offers only. Dismissing it clears the selection and returns directly to the map. Returning to **Lista** with one selection highlights and scrolls to its row once. Without one selection, preserve scroll position.
 
 ### Recovery

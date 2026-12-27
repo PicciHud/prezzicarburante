@@ -34,7 +34,7 @@ Complete the [build and tests](NOTES.md#verification) and [variant checks](NOTES
 
 ```sh
 UNSIGNED=app/build/outputs/apk/release/app-release-unsigned.apk
-APK="${RELEASE_DIR:?}/PrezziCarburante-1.1.2.apk"
+APK="${RELEASE_DIR:?}/PrezziCarburante-1.1.3.apk"
 
 if [ -e "$APK" ] || [ -L "$APK" ]; then
     echo "Stop. Output path already exists." >&2

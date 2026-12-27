@@ -4,11 +4,14 @@ import java.io.File
 import java.io.FilterInputStream
 import java.nio.ByteBuffer
 import java.security.MessageDigest
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.sin
 
 fun main(args: Array<String>) {
     val asset = File(args.single())
-    verifyGeometry(asset)
     val selector = asset.inputStream().use { NearbyAreaSelector.read(it) }
+    verifyGeometry(asset, selector)
     // Split the header and variable-length coordinates across reads, even with no size hint.
     val fragmented = object : FilterInputStream(asset.inputStream()) {
         private var chunk = 1
@@ -42,7 +45,7 @@ fun main(args: Array<String>) {
     println("Offline area selection passed for Arese, Piacenza, Punta Pezzo, Elmas and an outside point.")
 }
 
-private fun verifyGeometry(asset: File) {
+private fun verifyGeometry(asset: File, selector: NearbyAreaSelector) {
     // PCB1 reference: big-endian ring lengths followed by all ordered microdegree pairs.
     val digest = MessageDigest.getInstance("SHA-256")
     val buffer = ByteBuffer.allocate(8192)
@@ -54,6 +57,18 @@ private fun verifyGeometry(asset: File) {
         buffer.putInt(value)
     }
     val provinces = asset.inputStream().use { NearbyAreaSelector.readProvinces(it) }
+    val milan = provinces.single { it.area.province == "MI" }
+    // Place the centre due east so the easternmost vertex is five metres inside the radius.
+    val ring = milan.rings.first { points -> (points.indices step 2).any { points[it] / 1e6 == milan.east } }
+    val east = (ring.indices step 2).first { ring[it] / 1e6 == milan.east }
+    val latitude = ring[east + 1] / 1e6
+    for (radius in nearbyRadiiKm) {
+        val angle = (radius - 0.005) / NEARBY_EARTH_RADIUS_KM
+        val delta = 2 * asin(sin(angle / 2) / cos(Math.toRadians(latitude)))
+        check(milan.area in selector.select(latitude, milan.east + Math.toDegrees(delta), radius)) {
+            "Missing in-range province at $radius km"
+        }
+    }
     for (province in provinces) {
         for (ring in province.rings) {
             append(ring.size / 2)

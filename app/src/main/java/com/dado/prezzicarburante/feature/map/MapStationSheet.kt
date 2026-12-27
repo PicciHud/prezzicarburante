@@ -2,6 +2,7 @@ package com.dado.prezzicarburante.feature.map
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
@@ -43,6 +44,8 @@ import com.dado.prezzicarburante.feature.search.modeLabel
 import com.dado.prezzicarburante.feature.search.priceText
 import com.dado.prezzicarburante.feature.search.stationCommunication
 import com.dado.prezzicarburante.feature.search.stationTitle
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 // Keep the sheet inside the map viewport. The map stays interactive below the credit links.
 @Composable
@@ -203,6 +206,8 @@ private fun MapBottomSheet(
     val visible = remember { MutableTransitionState(false).apply { targetState = true } }
     val threshold = with(LocalDensity.current) { 48.dp.toPx() }
     var drag by remember { mutableFloatStateOf(0f) }
+    val scope = rememberCoroutineScope()
+    var rebound by remember { mutableStateOf<Job?>(null) }
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.BottomCenter) {
         val limit = maxHeight * 0.62f
         AnimatedVisibility(
@@ -230,9 +235,18 @@ private fun MapBottomSheet(
                         Modifier.fillMaxWidth().height(handleHeight).draggable(
                             state = rememberDraggableState { drag = (drag + it).coerceAtLeast(0f) },
                             orientation = Orientation.Vertical,
+                            onDragStarted = { rebound?.cancel() },
                             onDragStopped = {
-                                if (drag >= threshold) onClose()
-                                drag = 0f
+                                if (drag >= threshold) {
+                                    onClose()
+                                    drag = 0f
+                                } else if (drag > 0f) {
+                                    rebound = scope.launch {
+                                        animate(drag, 0f, animationSpec = tween(150)) { value, _ ->
+                                            drag = value
+                                        }
+                                    }
+                                }
                             },
                         ),
                         contentAlignment = Alignment.Center,

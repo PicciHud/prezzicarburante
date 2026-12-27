@@ -16,6 +16,7 @@ import com.dado.prezzicarburante.feature.search.SearchStatus
 import com.dado.prezzicarburante.feature.search.ServiceMode
 import com.dado.prezzicarburante.feature.search.StationDetailState
 import com.dado.prezzicarburante.feature.search.directionsLocation
+import com.dado.prezzicarburante.feature.search.tryLaunchDirections
 import com.dado.prezzicarburante.feature.search.searchDefaults
 import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
@@ -217,6 +218,9 @@ internal suspend fun verifySearchCache(
         offline.loadStationDetail(reopened)
         check(offline.detail.value == null && detailRequests == 3)
 
+        check(tryLaunchDirections {})
+        check(!tryLaunchDirections { throw android.content.ActivityNotFoundException() })
+        check(!tryLaunchDirections { throw SecurityException() })
         val zeroLocation = selection.copy(location = StationCoordinates(0.0, 0.0))
         check(zeroLocation.directionsLocation == null)
         detailResponse = {

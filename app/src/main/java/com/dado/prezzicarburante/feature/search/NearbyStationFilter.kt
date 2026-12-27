@@ -4,6 +4,7 @@ import com.dado.prezzicarburante.R
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
 import com.dado.prezzicarburante.data.mimit.mergeStationsById
+import com.dado.prezzicarburante.data.nearby.NEARBY_EARTH_RADIUS_KM
 import com.dado.prezzicarburante.data.nearby.nearbyRadiiKm
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -53,12 +54,10 @@ internal class NearbyStationFilter(private val centre: StationCoordinates, priva
         }
 }
 
-private const val EARTH_RADIUS_KM = 6371.0
-
 private fun StationCoordinates.distanceKmTo(other: StationCoordinates): Double {
     val halfLat = sin(Math.toRadians(other.latitude - latitude) / 2)
     val halfLon = sin(Math.toRadians(other.longitude - longitude) / 2)
     val a = (halfLat * halfLat + cos(Math.toRadians(latitude)) * cos(Math.toRadians(other.latitude)) *
         halfLon * halfLon).coerceIn(0.0, 1.0)
-    return 2 * EARTH_RADIUS_KM * atan2(sqrt(a), sqrt(1.0 - a))
+    return 2 * NEARBY_EARTH_RADIUS_KM * atan2(sqrt(a), sqrt(1.0 - a))
 }

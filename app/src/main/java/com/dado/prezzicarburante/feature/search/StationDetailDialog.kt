@@ -400,9 +400,16 @@ internal fun StationActions(
 internal fun openDirections(context: Context, location: StationCoordinates) {
     val point = "${location.latitude},${location.longitude}"
     val intent = Intent(Intent.ACTION_VIEW, "geo:$point?q=$point".toUri())
-    try {
-        context.startActivity(intent)
-    } catch (_: ActivityNotFoundException) {
+    if (!tryLaunchDirections { context.startActivity(intent) }) {
         Toast.makeText(context, R.string.detail_maps_unavailable, Toast.LENGTH_LONG).show()
     }
+}
+
+internal fun tryLaunchDirections(launch: () -> Unit): Boolean = try {
+    launch()
+    true
+} catch (_: ActivityNotFoundException) {
+    false
+} catch (_: SecurityException) {
+    false
 }
