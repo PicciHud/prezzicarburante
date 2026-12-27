@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -148,6 +149,7 @@ private fun SearchOffers(
 ) {
     val colors = MaterialTheme.colorScheme
     val content = if (priceChip == null) colors.onPrimaryContainer else colors.onSurface
+    val estimates = remember(amount, minimum) { amount?.let { FillUpEstimates(it, minimum) } }
     val source = stringResource(R.string.detail_search_offers)
     Surface(
         modifier = Modifier.fillMaxWidth().semantics { paneTitle = source },
@@ -165,7 +167,7 @@ private fun SearchOffers(
                 ) {
                     Text(offerLabel(offer), style = MaterialTheme.typography.titleMedium)
                     SearchPrice(offer, priceChip?.invoke(offer.price?.value))
-                    if (amount != null) FillUpEstimate(offer, amount, minimum)
+                    if (estimates != null) FillUpEstimate(offer, estimates)
                 }
             }
             val communication = station.insertDate?.let {
@@ -177,15 +179,15 @@ private fun SearchOffers(
 }
 
 @Composable
-internal fun FillUpEstimate(offer: OspzFuelPrice, tenths: Int, minimum: Long? = null) {
-    val estimate = offer.fillUpCost(tenths, minimum) ?: return
+internal fun FillUpEstimate(offer: OspzFuelPrice, estimates: FillUpEstimates) {
+    val estimate = estimates.forOffer(offer) ?: return
     val ink = LocalContentColor.current
     FlowRow(
         Modifier.padding(vertical = 4.dp).semantics(mergeDescendants = true) { },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(R.string.fill_up_total, litresText(tenths)), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.fill_up_total, estimates.litres), style = MaterialTheme.typography.bodyMedium)
         Surface(shape = MaterialTheme.shapes.small, color = ink.copy(alpha = 0.09f), contentColor = ink) {
             Text(
                 stringResource(R.string.fill_up_amount, estimate.total),

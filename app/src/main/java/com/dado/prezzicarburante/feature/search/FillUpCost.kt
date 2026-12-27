@@ -36,6 +36,18 @@ internal fun OspzFuelPrice.fillUpCost(tenths: Int?, minimum: Long? = null): Fill
     return FillUpCost(cost.amountText(), extra?.amountText(), unit == minimum)
 }
 
+// Scoped to one list or detail. Eligible fuels use the same per-litre calculation.
+internal class FillUpEstimates(private val tenths: Int, private val minimum: Long? = null) {
+    val litres = litresText(tenths)
+    private val costs = HashMap<Long, FillUpCost>()
+
+    fun forOffer(offer: OspzFuelPrice): FillUpCost? {
+        if (!offer.supportsFillUp) return null
+        val unit = offer.price?.value ?: return null
+        return costs[unit] ?: offer.fillUpCost(tenths, minimum)?.also { costs[unit] = it }
+    }
+}
+
 internal fun activeMinimum(town: SearchForm, nearby: NearbyForm): Long? =
     if (nearby.status == NearbyStatus.Hidden) minimumOfferPrice(town.stations.orEmpty().asSequence())
     else minimumOfferPrice(nearby.stations.orEmpty().asSequence().map { it.station })

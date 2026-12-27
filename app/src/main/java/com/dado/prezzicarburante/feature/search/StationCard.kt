@@ -53,7 +53,7 @@ internal fun StationCard(
     selectedFuel: SearchFuel,
     mode: ServiceMode,
     minimum: Long?,
-    fillUpTenths: Int?,
+    estimates: FillUpEstimates?,
     first: Boolean,
     last: Boolean,
     distanceKm: Double? = null,
@@ -75,7 +75,7 @@ internal fun StationCard(
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 12.dp)) {
             val priceWidth = maxWidth * 0.36f
-            val showCosts = fillUpTenths != null && offers.any { it.supportsFillUp }
+            val showCosts = estimates != null && offers.any { it.supportsFillUp }
             val stacked = showCosts || maxWidth < 300.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (selectionLabel != null) {
@@ -115,7 +115,7 @@ internal fun StationCard(
                             ServiceLabel(offer)
                             CardPrice(offer, selectedFuel, minimum, inlineUnit = true)
                         }
-                        if (fillUpTenths != null) FillUpEstimate(offer, fillUpTenths)
+                        if (estimates != null) FillUpEstimate(offer, estimates)
                     }
                 }
             }
