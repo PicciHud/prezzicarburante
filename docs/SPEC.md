@@ -29,9 +29,9 @@ Open the nearby form to choose fuel, service and radius. Manual municipality fue
 
 ### Fill-up estimates
 
-Set **Litri per il pieno** to see a cost estimate for each priced petrol, diesel or LPG offer in either list and in the search offers of the station detail. Estimates also work offline. Methane is priced per kilogram and is excluded. Map markers still show unit prices.
+Set **Litri per il pieno** to see a cost estimate for each priced petrol, diesel or LPG offer in either list and in the search offers of the station detail. Estimates also work offline. Methane is priced per kilogram and is excluded. A rounded background highlights each estimated total in bold. Map markers still show unit prices.
 
-From List or Map, the detail compares the estimate with the cheapest matching offer in the entire current list, including stations without a marker. **Simula un rifornimento** works even without a saved quantity. **Modifica simulazione** lets you change or end it. Closing the detail discards the simulation. The list and saved quantity stay unchanged.
+From List or Map, the detail compares the estimate with the cheapest matching offer in the entire current list, including stations without a marker. A bold plus-prefixed amount shows any extra cost. **Simula un rifornimento** sits below the search offers and above the full detail action. It works even without a saved quantity. Both the saved quantity and the simulation use a bottom sheet. Dismissing the simulation editor returns to the detail without applying edits. **Modifica simulazione** lets you change or end it. Closing the detail discards the simulation. The list and saved quantity stay unchanged.
 
 ## Station detail
 

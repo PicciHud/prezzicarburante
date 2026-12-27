@@ -12,7 +12,7 @@ Each section lists items in order of increasing estimated complexity. Priority a
 
 | ID | Feature | Scope | Complexity | Priority | Status |
 | --- | --- | --- | --- | --- | --- |
-| F-005 | Fill-up cost | Set optional litres without clearing searches. Show estimates in both lists and compare with the search minimum in station details, including temporary simulations. Exclude methane. | Low | TBD | In progress |
+| F-005 | Fill-up cost | Set optional litres without clearing searches. Highlight estimates in both lists and station details. Use bottom sheets for saved litres and temporary simulations. Show the difference from the search minimum in details. Exclude methane. | Low | TBD | In progress |
 | F-018 | Favourite stations | Let users save and remove stations locally and find them quickly in search results. | Low | TBD | Proposed |
 | F-008 | Guided first launch | Walk users through search options, initial preferences and privacy. Explain permissions in context and request location only when the user starts a nearby search. Keep map consent separate. | Medium | TBD | Proposed |
 | F-010 | Friuli Venezia Giulia fuel card | Show the reported price, estimated discounted price and savings for eligible cardholders. Verify current regional rules and eligibility criteria before implementation. | Medium | TBD | Proposed |

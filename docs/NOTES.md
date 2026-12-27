@@ -3,7 +3,7 @@
 ## Current work and next steps
 
 - **Published version.** [1.1.1](RELEASE-1.1.1.md) passed the hosted release workflow. The owner confirmed the [device checks](RELEASE-1.1.1.md#device-installation) after installation through Obtainium.
-- **[F-005](../ROADMAP.md#features) verification pending.** The owner approved optional litres, list estimates, detail comparisons and temporary simulations. Run [verification](#verification), including `:app:checkNearbyStations` for amounts, then the [debug device checks](#device-checks). Confirm persistence, offline history and both detail entry paths. Await owner results before closing F-005 or preparing the proposed 1.1.2 release. No publication is approved.
+- **[F-005](../ROADMAP.md#features) interface verification pending.** The owner reported successful builds, tests and device checks for the initial implementation (`f097a8e`). Repeat [verification](#verification) and [debug device checks](#device-checks) for the revised UI. Check the shared bottom sheet with the keyboard open, dismissal back to the detail, the separate simulation button, highlighted totals and signed differences in List and Map details. Await owner results before closing F-005 or preparing 1.1.2. No publication is approved.
 
 ## Build configuration
 

@@ -37,9 +37,11 @@
     <string name="fill_up_temporary">La quantità vale solo per questo distributore fino alla chiusura del dettaglio. Le impostazioni restano invariate.</string>
     <string name="fill_up_reset">Termina simulazione</string>
     <string name="fill_up_apply">Simula</string>
-    <string name="fill_up_total">Stima per %1$s l · %2$s €</string>
+    <string name="fill_up_total">Stima per %1$s l</string>
+    <string name="fill_up_amount">%1$s\u00A0€</string>
     <string name="fill_up_minimum">Prezzo minimo della ricerca</string>
-    <string name="fill_up_extra">%1$s € in più rispetto al minimo della ricerca</string>
+    <string name="fill_up_extra">+%1$s\u00A0€</string>
+    <string name="fill_up_comparison">rispetto al minimo della ricerca</string>
     <string name="settings_autosave">Cambiare comune predefinito, carburante, modalità o raggio cancella la ricerca in corso e quella salvata. Il GPL ha una modalità separata, inizialmente «Servito».</string>
     <string name="settings_reset_error">Preferenze salvate. Impossibile completare la cancellazione della ricerca. Riprova per continuare.</string>
     <string name="settings_read_error">Impossibile leggere le impostazioni.</string>
