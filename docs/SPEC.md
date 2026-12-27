@@ -37,7 +37,7 @@ From List or Map, the detail compares the estimate with the cheapest matching of
 
 Tap a station to open its local offers. Only **Carica dettaglio completo** or **Riprova** sends the station ID to MIMIT. Keep the disclosure beside the request. The expanded sheet keeps its header and close control visible while scrolling through returned fuels and validity dates. **Riduci** and **Mostra tutti i carburanti** reuse the response until dismissal.
 
-**Indicazioni** opens an external maps app with the station destination. Prefer usable detail coordinates, then the same station’s search coordinates. Reject an exact zero pair. Hide the action without a destination and show an error if no handler is available.
+**Indicazioni** opens an external maps app with the station destination. Prefer usable detail coordinates, then the same station’s search coordinates. Reject an exact zero pair. Hide the action without a destination and show an error if no handler is available or Android denies the launch.
 
 ## Map
 
