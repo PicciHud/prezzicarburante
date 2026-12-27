@@ -6,6 +6,10 @@
 
 - Audit 03, 04, 05, 08 — Prepare nearby sort orders off the main thread, index map stations, reuse fill-up estimates and limit price label placement to visible markers.
 
+### Release workflow
+
+- Audit 07 — Check release order before building and signing. Queue publication across tags to prevent concurrent version checks from admitting a downgrade.
+
 ## 1.1.2
 
 [Published on 27 December 2026](https://github.com/PicciHud/prezzicarburante/releases/tag/v1.1.2) · [APK verification](docs/RELEASE-1.1.2.md#public-apk)
