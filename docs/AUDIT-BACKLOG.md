@@ -15,4 +15,4 @@ The 27 December 2026 audit covered revision `1106b46`. IDs 01–10 are local to 
 | 09 | P3 | [Directions](../app/src/main/java/com/dado/prezzicarburante/feature/search/StationDetailDialog.kt#L398) handle a missing app but may fail if Android denies the launch. Not reproduced. | Handle SecurityException and verify that a denied launch displays the existing fallback message. |
 | 10 | P3 | The [map sheet](../app/src/main/java/com/dado/prezzicarburante/feature/map/MapStationSheet.kt#L197) snaps back after a short drag. | Animate the return. Check interrupted drags, dismissal above the threshold and independent content scrolling. |
 
-First group — **03, 04, 05, 08**. Compare both result lists and dense maps. After the first group is merged and pushed, proceed with **02, 06, 07**. Items **01, 09, 10** remain unselected.
+**03, 04, 05, 08** merged in PR #47. The owner reported passing builds and tests and smoother scrolling. **02, 06, 07** are in progress. **01, 09, 10** remain unselected.
