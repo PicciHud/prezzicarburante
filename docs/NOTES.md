@@ -3,7 +3,8 @@
 ## Current work and next steps
 
 - **Published version.** [1.1.1](RELEASE-1.1.1.md) passed the hosted release workflow. The owner confirmed the [device checks](RELEASE-1.1.1.md#device-installation) after installation through Obtainium.
-- **[F-005](../ROADMAP.md#features) interface verification pending.** The owner reported successful builds, tests and device checks for the initial implementation (`f097a8e`). Repeat [verification](#verification) and [debug device checks](#device-checks) for the revised UI. Check the shared bottom sheet with the keyboard open, dismissal back to the detail, the separate simulation button, highlighted totals and signed differences in List and Map details. Await owner results before closing F-005 or preparing 1.1.2. No publication is approved.
+- **[F-005](../CHANGELOG.md#unreleased) ready for merge.** The owner reported successful builds, tests and device checks for the initial implementation (`f097a8e`) and revised interface (`f9d2705`). These checks do not establish a match to a signed 1.1.2 APK.
+- **Next step.** The owner will push `feature/fill-up-cost`, merge the pull request into `main` and remove the merged branch. After the owner confirms the merge, prepare 1.1.2 from updated `main` on `refactor/prepare-release-1.1.2`. The [release gates](#release-gates) still apply. No tag or publication is approved.
 
 ## Build configuration
 
