@@ -3,8 +3,8 @@
 ## Current work and next steps
 
 - **Published version.** [1.1.1](RELEASE-1.1.1.md) passed the hosted release workflow. The owner confirmed the [device checks](RELEASE-1.1.1.md#device-installation) after installation through Obtainium.
-- **[F-005](../CHANGELOG.md#unreleased) ready for merge.** The owner reported successful builds, tests and device checks for the initial implementation (`f097a8e`) and revised interface (`f9d2705`). These checks do not establish a match to a signed 1.1.2 APK.
-- **Next step.** The owner will push `feature/fill-up-cost`, merge the pull request into `main` and remove the merged branch. After the owner confirms the merge, prepare 1.1.2 from updated `main` on `refactor/prepare-release-1.1.2`. The [release gates](#release-gates) still apply. No tag or publication is approved.
+- **Release candidate.** [1.1.2](../CHANGELOG.md#112) includes F-005, merged in PR #44. The owner reported successful builds, tests and device checks before the version change. Candidate verification is pending.
+- **Next step.** Run [verification](#verification), [variant checks](#variant-checks) and [device checks](#device-checks). Complete the [release gates](#release-gates), including [signed candidate checks](#signed-candidate-checks), and obtain owner approval before distribution. Only the owner may push the tag after merge and confirmation that the reviewed `main` commit, APK and changelog match 1.1.2.
 
 ## Build configuration
 
@@ -18,15 +18,15 @@ Follow the [SDK setup](../README.md#run-locally). Run shell commands from the re
 
 ## Application IDs and versioning
 
-These values describe the 1.1.1 release. Keep the namespace and Kotlin packages at `com.dado.prezzicarburante` for both variants.
+These values describe the 1.1.2 release candidate. Keep the namespace and Kotlin packages at `com.dado.prezzicarburante` for both variants.
 
 | Variant | Application ID | Version name | Version code |
 | --- | --- | --- | --- |
-| Release | `com.dado.prezzicarburante` | `1.1.1` | `1001001` |
-| Debug | `com.dado.prezzicarburante.debug` | `1.1.1-debug` | `1001001` |
+| Release | `com.dado.prezzicarburante` | `1.1.2` | `1001002` |
+| Debug | `com.dado.prezzicarburante.debug` | `1.1.2-debug` | `1001002` |
 
 - Define major, minor and patch once. Derive `versionName` as `X.Y.Z` and calculate `versionCode = X * 1_000_000 + Y * 1_000 + Z` automatically. Keep minor and patch in 0–999. Check the result using wide integer arithmetic before converting to a positive Android integer. Each published release must exceed the previous code.
-- For example, `1.0.3` yields `1000003`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The published pair is `v1.1.1` and `PrezziCarburante-1.1.1.apk`.
+- For example, `1.0.3` yields `1000003`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The candidate pair is `v1.1.2` and `PrezziCarburante-1.1.2.apk`.
 - Apply `applicationIdSuffix` of `.debug` and `versionNameSuffix` of `-debug` only to debug. The new debug installation will have independent data, permissions and map consent. An existing debug installation with the original ID will retain that ID and may block installation of a differently signed release.
 - Update the [instrumentation target](../app/src/androidTest/AndroidManifest.xml) and [device helper](../tools/check_map_device.py) together. Resolve the debug app and test APK IDs separately from the unchanged runner class name. Check the process filter and storage target. Preserve Room schema paths.
 
