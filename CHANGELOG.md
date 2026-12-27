@@ -4,6 +4,8 @@
 
 ## 1.1.2
 
+[Published on 27 December 2026](https://github.com/PicciHud/prezzicarburante/releases/tag/v1.1.2) · [APK verification](docs/RELEASE-1.1.2.md#public-apk)
+
 ### Features
 
 - F-005 — Set **Litri per il pieno** in Settings to see estimated costs for petrol, diesel and LPG in both result lists, including offline results. Changing or removing the quantity preserves the current and saved searches. Open station details from List or Map to compare costs with the cheapest matching offer and simulate a different quantity without changing Settings. Methane is excluded because it is priced per kilogram.
