@@ -97,6 +97,7 @@ Replace the snapshot transactionally only for a complete search, including genui
 | `service_mode` | String | Petrol, diesel and methane. Both `x`, self-service `1`, attended `0` | `x` |
 | `lpg_service_mode` | String | LPG only. Both `x`, self-service `1`, attended `0` | `0` |
 | `default_municipality_istat_code` | String | Six ASCII digits, including leading zeros | Absent |
+| `fill_up_tenths` | Int | Tenths of a litre, 1–9999 | Absent |
 | `search_reset_pending` | Boolean | True until the [search reset](#search-reset) completes | Absent |
 | `openfreemap_notice_v1` | Boolean | Explicit [remembered map choice](#map-notice-preference) | Absent |
 
@@ -105,6 +106,10 @@ Missing, unknown or incorrectly typed values use the corresponding default in me
 The default municipality setter checks the code format before writing. Passing `null` removes the key. The search and Settings models share a lazy offline catalogue loaded on the IO dispatcher. Settings resolves the confirmed code against this catalogue and accepts new codes only from the current suggestions. The query stays in memory. An unavailable catalogue or a missing entry leaves the saved code intact and allows explicit removal.
 
 The municipality search model resolves the default ISTAT code after loading the catalogue and whenever confirmed defaults change. Preselect it only on a fresh form or reset. A restored municipality, including an unresolved legacy entry, takes precedence. A restored nearby search stays visible with the fresh municipal form behind it. The shortcut uses the normal edit path, preserves fuel and service and never submits a request or writes to storage. Missing codes leave manual selection available when the catalogue loads.
+
+### Fill-up costs
+
+Keep the optional quantity outside search defaults, reset keys, Room and network requests. Compute totals from matching search offers only. Multiply the exact thousandths of a euro per litre by the quantity in tenths of a litre and round once to cents with HALF_UP. Compare the displayed totals using the same quantity and the active list minimum, regardless of map eligibility or distance ordering. Show a positive difference only when the rounded totals differ. Identify tied minima by unit price. Skip missing prices, methane and unknown fuels. Keep simulation overrides local to the open detail.
 
 ### Search reset
 

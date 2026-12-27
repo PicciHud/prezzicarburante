@@ -10,7 +10,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -44,6 +48,8 @@ internal fun StationDetailDialog(
     onClose: () -> Unit,
     onLoad: (StationDetailState) -> Unit,
     onToggle: (StationDetailState.Ready) -> Unit,
+    fillUpTenths: Int?,
+    minimum: Long?,
     mapAction: @Composable (Long, Modifier) -> Unit,
     priceChip: ((Long?) -> DetailPriceChip)? = null,
 ) {
@@ -93,7 +99,7 @@ internal fun StationDetailDialog(
                 address?.takeIf { it.isNotBlank() }?.let {
                     Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
                 }
-                SearchOffers(searchStation, priceChip)
+                SearchOffers(searchStation, priceChip, fillUpTenths, minimum)
                 if (state is StationDetailState.Ready) {
                     FullOffers(state) {
                         onToggle(state)
@@ -109,7 +115,22 @@ internal fun StationDetailDialog(
 }
 
 @Composable
-private fun SearchOffers(station: OspzStation, priceChip: ((Long?) -> DetailPriceChip)?) {
+private fun SearchOffers(
+    station: OspzStation,
+    priceChip: ((Long?) -> DetailPriceChip)?,
+    fillUpTenths: Int?,
+    minimum: Long?,
+) {
+    var simulation by rememberSaveable(station.id) { mutableStateOf<Int?>(null) }
+    var editing by rememberSaveable(station.id) { mutableStateOf(false) }
+    val amount = simulation ?: fillUpTenths
+    if (editing) {
+        FillUpDialog(
+            amount, temporary = true, onDismiss = { editing = false },
+            onConfirm = { simulation = it; editing = false },
+            onRemove = if (simulation == null) null else ({ simulation = null; editing = false }),
+        )
+    }
     val colors = MaterialTheme.colorScheme
     val content = if (priceChip == null) colors.onPrimaryContainer else colors.onSurface
     val source = stringResource(R.string.detail_search_offers)
@@ -129,6 +150,12 @@ private fun SearchOffers(station: OspzStation, priceChip: ((Long?) -> DetailPric
                 ) {
                     Text(offerLabel(offer), style = MaterialTheme.typography.titleMedium)
                     SearchPrice(offer, priceChip?.invoke(offer.price?.value))
+                    if (amount != null) FillUpEstimate(offer, amount, minimum)
+                }
+            }
+            if (station.fuels.any { it.supportsFillUp }) {
+                TextButton(onClick = { editing = true }) {
+                    Text(stringResource(if (simulation == null) R.string.fill_up_simulate else R.string.fill_up_edit))
                 }
             }
             val communication = station.insertDate?.let {
@@ -136,6 +163,21 @@ private fun SearchOffers(station: OspzStation, priceChip: ((Long?) -> DetailPric
             } ?: stringResource(R.string.station_communication_missing)
             Text(communication, style = MaterialTheme.typography.bodySmall)
         }
+    }
+}
+
+@Composable
+internal fun FillUpEstimate(offer: OspzFuelPrice, tenths: Int, minimum: Long? = null) {
+    val estimate = offer.fillUpCost(tenths, minimum) ?: return
+    Text(
+        stringResource(R.string.fill_up_total, litresText(tenths), estimate.total),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    when {
+        estimate.isMinimum -> Text(stringResource(R.string.fill_up_minimum), style = MaterialTheme.typography.bodySmall)
+        estimate.extra != null -> Text(
+            stringResource(R.string.fill_up_extra, estimate.extra), style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

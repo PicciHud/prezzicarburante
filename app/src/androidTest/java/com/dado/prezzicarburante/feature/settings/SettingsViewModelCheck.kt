@@ -331,6 +331,14 @@ private suspend fun verifyRetry(dao: LastSearchDao, catalogue: MunicipalityCatal
             }
             if (scenario == RecoveryCase.NearbyDraft) {
                 check(nearby.state.value == nearbyDraft)
+                for (amount in listOf(450, 455, null)) {
+                    model.changeFillUp(amount)
+                    val updated = model.state.first { it.settings?.fillUpTenths == amount }
+                    check(updated.status == SettingsStatus.Ready && !updated.resetPending)
+                    applySearchSettings(model, town, nearby)
+                    check(town.state.value == expectedTown && nearby.state.value == nearbyDraft)
+                    check(dao.read() == snapshot)
+                }
                 // Appearance edits must preserve both the current draft and the previous Room search.
                 model.changeDeviceColors(true)
                 model.changeTheme(ThemePreference.Dark)

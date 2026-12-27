@@ -12,6 +12,8 @@ internal enum class PreferredServiceMode(val code: String) {
     Both("x"), Self("1"), Served("0"),
 }
 
+internal val fillUpTenthsRange = 1..9999
+
 internal data class AppSettings(
     val theme: ThemePreference = ThemePreference.System,
     val fuel: PreferredFuel = PreferredFuel.Petrol,
@@ -20,4 +22,5 @@ internal data class AppSettings(
     val lpgMode: PreferredServiceMode = PreferredServiceMode.Served,
     val useDeviceColors: Boolean = false,
     val defaultMunicipalityIstatCode: String? = null,
+    val fillUpTenths: Int? = null,
 )

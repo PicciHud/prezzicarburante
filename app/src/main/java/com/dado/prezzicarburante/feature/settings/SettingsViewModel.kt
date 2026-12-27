@@ -25,7 +25,7 @@ import kotlinx.coroutines.withContext
 
 internal enum class SettingsStatus { Loading, Ready, ReadError, Resetting, ResetError }
 
-internal enum class SettingsField { Theme, DeviceColors, Fuel, Radius, Mode, LpgMode, Municipality }
+internal enum class SettingsField { Theme, DeviceColors, Fuel, Radius, Mode, LpgMode, Municipality, FillUp }
 
 internal enum class CatalogueStatus { Loading, Ready, Unavailable }
 
@@ -158,6 +158,8 @@ internal class SettingsViewModel(
     fun changeDeviceColors(enabled: Boolean) = save(SettingsField.DeviceColors) { repository.setDeviceColors(enabled) }
 
     fun changeFuel(fuel: PreferredFuel) = save(SettingsField.Fuel) { repository.setFuel(fuel) }
+
+    fun changeFillUp(amount: Int?) = save(SettingsField.FillUp) { repository.setFillUpTenths(amount) }
 
     fun changeRadius(radiusKm: Int) {
         if (radiusKm in nearbyRadiiKm) save(SettingsField.Radius) { repository.setRadiusKm(radiusKm) }

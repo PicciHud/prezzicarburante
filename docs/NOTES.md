@@ -3,7 +3,7 @@
 ## Current work and next steps
 
 - **Published version.** [1.1.1](RELEASE-1.1.1.md) passed the hosted release workflow. The owner confirmed the [device checks](RELEASE-1.1.1.md#device-installation) after installation through Obtainium.
-- **Next decision.** The owner has yet to select the next [roadmap](../ROADMAP.md) item. [D-028 and D-029](../ROADMAP.md#documentation-and-distribution) remain proposals. No new feature, distribution change or release is approved.
+- **[F-005](../ROADMAP.md#features) verification pending.** The owner approved optional litres, list estimates, detail comparisons and temporary simulations. Run [verification](#verification), including `:app:checkNearbyStations` for amounts, then the [debug device checks](#device-checks). Confirm persistence, offline history and both detail entry paths. Await owner results before closing F-005 or preparing the proposed 1.1.2 release. No publication is approved.
 
 ## Build configuration
 
@@ -51,7 +51,7 @@ python3 -B tools/check_map_assets.py --apk app/build/outputs/apk/release/app-rel
 | Standalone group | Coverage |
 | --- | --- |
 | Municipality | Catalogue aliases and pairs, MCB1 checksum, full decoding, inclusion rules and errors |
-| Nearby | Area selection, distance, offers, brands, simulated providers and offline response replay |
+| Nearby | Area selection, distance, offers, fill-up estimates, brands, simulated providers and offline response replay |
 | Map | URL and payload policies, notice formatting, simulated SDK and storage, cancellation, active results, camera and hit testing |
 
 Run the Python checks without Gradle or a device. The asset scripts also support the APK checks above.
@@ -107,7 +107,7 @@ Manually verify the [interface](SPEC.md) on the target device.
 1. Update over saved data. Launch offline and verify the original time, offers, filters and absence of location prompts. Exercise a paired municipality, empty results, exclusion and failed refresh.
 2. Check nearby denial, approximate and precise access, cancellation, partial coverage and explicit retry. Compare price ties, service filters, distance order and unpriced rows.
 3. Switch LPG and general presets, try one-off filters and restart. Try the offline municipality picker. Dismiss it or reselect the saved value to preserve history. Set, change and remove the default with **Nessuno**, checking the reset after each change. Restore a different saved municipality and a nearby search offline. In municipal filters, use **Usa predefinito** and verify that fuel and service remain unchanged until explicit edits. Check both themes, large text, narrow screens and rotation.
-4. Verify local details, explicit loading and retry, collapse, external directions and missing handlers.
+4. With a saved search, set **Litri per il pieno** to 45, change to 45.5 and remove it. Check the original results and time offline after restart. Compare self and served estimates, ties and methane exclusion. Simulate a different amount from List and Map, cancel or end the simulation and reopen the detail to confirm the saved setting is intact. Verify local details, explicit loading and retry, collapse, external directions and missing handlers.
 5. Test rejection, session access, remembered consent and revocation. Check credits and offline notices. Use a public area suitable for disclosure. Test both entry paths, dense markers, scrolling, live resizing, gestures and recentring.
 6. Interrupt connectivity, pan to unloaded tiles and reconnect without panning again. Check automatic recovery, manual reload and background restoration with an open detail. Verify no automatic detail request.
 7. For an authorized privacy check on a clean debug installation, use `python3 -B tools/check_map_device.py before` before first map use and `python3 -B tools/check_map_device.py after` after use. These inspect storage and filter a log sample on-device. Share only fixed summaries. Stop on conflicts. An unavailable row check cannot establish an empty cache.

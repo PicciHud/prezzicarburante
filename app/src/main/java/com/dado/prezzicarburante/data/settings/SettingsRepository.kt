@@ -23,6 +23,7 @@ internal enum class SettingsWrite { Saved, WriteError }
 private val themeKey = stringPreferencesKey("theme")
 private val deviceColorsKey = booleanPreferencesKey("use_device_colors")
 private val fuelKey = longPreferencesKey("fuel_id")
+private val fillUpKey = intPreferencesKey("fill_up_tenths")
 private val radiusKey = intPreferencesKey("radius_km")
 private val modeKey = stringPreferencesKey("service_mode")
 private val lpgModeKey = stringPreferencesKey("lpg_service_mode")
@@ -43,6 +44,7 @@ private fun Preferences.decode(): AppSettings {
         theme = ThemePreference.entries.firstOrNull { it.code == themeCode } ?: defaults.theme,
         useDeviceColors = values[deviceColorsKey] as? Boolean ?: defaults.useDeviceColors,
         fuel = PreferredFuel.entries.firstOrNull { it.portalId == fuelId } ?: defaults.fuel,
+        fillUpTenths = (values[fillUpKey] as? Int)?.takeIf { it in fillUpTenthsRange },
         radiusKm = (values[radiusKey] as? Int)?.takeIf { it in nearbyRadiiKm } ?: defaults.radiusKm,
         mode = PreferredServiceMode.entries.firstOrNull { it.code == modeCode } ?: defaults.mode,
         lpgMode = PreferredServiceMode.entries.firstOrNull { it.code == lpgModeCode } ?: defaults.lpgMode,
@@ -65,6 +67,11 @@ internal class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun setDeviceColors(enabled: Boolean) = save(deviceColorsKey, enabled)
 
     suspend fun setFuel(fuel: PreferredFuel) = save(fuelKey, fuel.portalId)
+
+    suspend fun setFillUpTenths(amount: Int?): SettingsWrite {
+        require(amount == null || amount in fillUpTenthsRange)
+        return save(fillUpKey, amount)
+    }
 
     suspend fun setRadiusKm(radiusKm: Int): SettingsWrite {
         require(radiusKm in nearbyRadiiKm)
