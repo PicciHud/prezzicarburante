@@ -147,7 +147,7 @@ cmp "$OUT/provinces.bin" app/src/main/assets/nearby/provinces.bin
 
 ### Map notice preference
 
-MapSearchResults uses only the active list. Skip missing positions, zero pairs and points beyond Web Mercator limits. Require usable results and [consent](SPEC.md#access-and-privacy) before SDK setup or any provider request, including metadata. MapNoticeViewModel distinguishes session access from the explicit stored flag. Preserve `openfreemap_notice_v1`. Revoke both choices even after a read error. Block map access after a failed removal until retry succeeds.
+MapSearchResults uses only the active list. Skip missing positions, zero pairs and points beyond Web Mercator limits. Require usable results and [consent](SPEC.md#access-and-privacy) before SDK setup or any provider request, including metadata. MapNoticeViewModel distinguishes session access from the explicit stored flag. Preserve `openfreemap_notice_v1`. Keep revocation available after a read error or a failed attempt to remember consent. Clear both choices on revocation. Block map access after a failed removal until retry succeeds.
 
 Keep `ACCESS_NETWORK_STATE` and remove `ACCESS_WIFI_STATE` in the main manifest. Recheck the [provider terms](https://openfreemap.org/tos/) and [privacy policy](https://openfreemap.org/privacy/) against [the disclosure](../app/src/main/res/values/map.xml) when either changes.
 

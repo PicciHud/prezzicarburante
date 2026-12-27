@@ -98,7 +98,8 @@ object MapSearchResultsCheck {
             check(labels.status == statuses[decision] && labels.error == errors[decision])
             check((labels.status == null) != (labels.error == null))
             val action = when {
-                decision.accepted || decision == MapDecision.ReadError -> R.string.map_reset
+                decision.accepted || decision == MapDecision.ReadError || decision == MapDecision.WriteError ->
+                    R.string.map_reset
                 decision == MapDecision.ResetError -> R.string.search_retry
                 else -> null
             }
