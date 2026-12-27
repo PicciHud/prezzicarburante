@@ -11,6 +11,13 @@ internal class MarkerSelection(private val size: Int) {
     }
 
     private val dots = MarkerClusters(size)
+    // Dots are painted back to front. Visit only those dots in reverse for price placement.
+    private val drawn = IntArray(size)
+    var drawnCount = 0
+        private set
+
+    fun labelCandidate(rank: Int): Int = drawn[drawnCount - 1 - rank]
+
     // Reuse targets up to the largest number of labels placed in a single frame.
     private val labels = ArrayList<Label>()
     private var visibleCount = 0
@@ -65,6 +72,7 @@ internal class MarkerSelection(private val size: Int) {
     fun beginFrame() {
         referenceRadius = 0f
         dots.beginFrame()
+        drawnCount = 0
         visibleCount = 0
     }
 
@@ -76,6 +84,7 @@ internal class MarkerSelection(private val size: Int) {
 
     fun dot(index: Int, x: Float, y: Float) {
         dots.dot(index, x, y)
+        drawn[drawnCount++] = index
     }
 
     fun label(index: Int, left: Float, top: Float, right: Float, bottom: Float) {

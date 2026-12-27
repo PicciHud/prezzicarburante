@@ -76,7 +76,7 @@ ISTAT documents the five renamings and the five mergers or incorporations in its
 - Request coarse and fine permissions together only on submission. ApproximateLocation accepts precise GPS, fused or network fixes measured since lookup start within 30 seconds. With approximate permission use fused or network fixes up to ten minutes old, waiting up to six seconds if needed. Stop listeners on selection, cancellation or timeout. Keep the origin in RAM.
 - NearbyAreaSelector intersects the local search disk with packaged province geometry. NearbySearch queries selected areas sequentially. Use one regional request for Sardinia (region 10) whenever touched. Send neither radius nor device coordinates.
 - NearbyStationFilter applies the inclusive radius per decoded response using haversine distance and a 6,371 km Earth radius. Keep the first distance per station. Merge across successful areas using the predecessor merge rule before offer filtering and final sorting.
-- A valid empty response counts as success. All selected areas must succeed for complete coverage. With mixed success keep available results and warnings in memory. Zero successful areas means failure.
+- Prepare stable price and distance orders off the main thread for live and restored results. Store only price order in Room. A valid empty response counts as success. All selected areas must succeed for complete coverage. With mixed success keep available results and warnings in memory. Zero successful areas means failure.
 
 ## Persistence
 
@@ -109,7 +109,7 @@ The municipality search model resolves the default ISTAT code after loading the 
 
 ### Fill-up costs
 
-Keep the optional quantity outside search defaults, reset keys, Room and network requests. Compute totals from matching search offers only. Multiply the exact thousandths of a euro per litre by the quantity in tenths of a litre and round once to cents with HALF_UP. Compare the displayed totals using the same quantity and the active list minimum, regardless of map eligibility or distance ordering. Show a positive difference only when the rounded totals differ. Identify tied minima by unit price. Skip missing prices, methane and unknown fuels. Keep simulation overrides local to the open detail.
+Keep the optional quantity outside search defaults, reset keys, Room and network requests. Compute totals from matching search offers only. Multiply the exact thousandths of a euro per litre by the quantity in tenths of a litre and round once to cents with HALF_UP. Compare the displayed totals using the same quantity and the active list minimum, regardless of map eligibility or distance ordering. Show a positive difference only when the rounded totals differ. Identify tied minima by unit price. Skip missing prices, methane and unknown fuels. Keep simulation overrides local to the open detail. Cache totals by eligible unit price within one list or detail, with a new cache when quantity or comparison minimum changes.
 
 ### Search reset
 
@@ -181,7 +181,7 @@ Validate tile coordinates against zoom and glyph ranges in aligned blocks of 256
 ### Rendering and recovery
 
 - MapPreview wraps the native MapView in AndroidView. Fit after measuring insets and reserve one tenth of the shorter usable dimension. Cap initial zoom at 14. MapVisitState keeps the original fit separate from current camera and selection. Restore only within the [same visit](SPEC.md#recovery).
-- MapPriceOverlay updates margins and tap targets on resize. Preserve marker order at shared label edges, prioritize visible labels, exclude covered dot centres and keep the blue reference out of hit testing. Resolve List entry by station ID before the first frame.
+- MapSearchResults indexes unique station IDs on first lookup. MapPriceOverlay considers only dots drawn in the current frame for labels, in reverse drawing order. It updates margins and tap targets on resize. Preserve marker order at shared label edges, prioritize visible labels, exclude covered dot centres and keep the blue reference out of hit testing. Resolve List entry by station ID before the first frame.
 - MapTab supplies a detail sheet only for the selected station with an accepted notice. MapScreen hides the card and removes its control offset while the sheet is open. Dismissal clears the overlay selection or, if the renderer is restarting, the selection in MapVisitState. This closes the shared detail and cancels any pending request.
 - Startup requires a validated vector tile and full render. Preserve the 30-second timeout and separate startup retry. MapConnectivity allows 1.5 seconds for handover. Delay native reconnection until Android validates the replacement network. Clear the override at session end.
 - MapTileObserver and MapRecovery track visible tile identities including wrap and overscaling. Allow 1.5 seconds for errors and ten seconds for pending requests. Ignore cancelled or offscreen tiles. Require load, parse and subsequent idle to clear a recovered tile. Manual reload has a 30-second deadline. Neither path repeats a station request.

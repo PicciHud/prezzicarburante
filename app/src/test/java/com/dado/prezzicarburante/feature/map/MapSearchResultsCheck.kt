@@ -627,6 +627,13 @@ object MapSearchResultsCheck {
         check(!selection.selectFromList(1_000))
         check(selection.selectFromList(999))
         selection.beginFrame()
+        for (rank in 999 downTo 0) {
+            val index = selection.indexAt(rank)
+            if (index == 7 || index == 42 || index == 999) selection.dot(index, 50f, 60f)
+        }
+        check((0 until selection.drawnCount).map(selection::labelCandidate) == listOf(999, 7, 42))
+        selection.beginFrame()
+        check(selection.drawnCount == 0)
         selection.label(999, 70f, 20f, 130f, 40f)
         selection.label(7, 10f, 20f, 70f, 40f)
         check(selection.tap(70f, 30f, 24f) && selection.selected == 7)
