@@ -59,6 +59,15 @@ internal class MapConnectivity<N : Any>(
     private var warning: MapNetworkWarning? = null
     private var closed = false
 
+    fun register(subscribe: () -> Unit): Boolean = try {
+        subscribe()
+        true
+    } catch (_: RuntimeException) {
+        // Ignore callbacks queued before a registration failure.
+        close()
+        false
+    }
+
     // Wait for onCapabilitiesChanged before treating a new network as validated.
     fun available(network: N) {
         if (closed || current == network) return
@@ -110,13 +119,39 @@ internal class MapConnectivity<N : Any>(
     }
 }
 
+private fun networkManager(app: Context): ConnectivityManager? = try {
+    app.getSystemService(ConnectivityManager::class.java)
+} catch (_: RuntimeException) {
+    null
+}
+
+// Used only for an explicit reload when callback registration was unavailable.
+internal fun mapNetworkSnapshot(app: Context): MapNetworkWarning? {
+    val manager = networkManager(app) ?: return MapNetworkWarning.Unvalidated
+    return readMapNetwork({ manager.activeNetwork }) { network ->
+        val capabilities = manager.getNetworkCapabilities(network)
+        capabilities != null && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
+}
+
+internal fun <N : Any> readMapNetwork(active: () -> N?, validated: (N) -> Boolean): MapNetworkWarning? {
+    return try {
+        val network = active() ?: return MapNetworkWarning.Offline
+        // Reject a handover between the network and capabilities reads.
+        if (validated(network) && active() == network) null else MapNetworkWarning.Unvalidated
+    } catch (_: RuntimeException) {
+        MapNetworkWarning.Unvalidated
+    }
+}
+
 internal fun monitorMapConnectivity(
     app: Context,
     scope: CoroutineScope,
     onNetworkChange: (MapNetworkWarning?) -> Unit,
     show: (MapNetworkWarning?) -> Unit,
 ): AutoCloseable? {
-    val manager = app.getSystemService(ConnectivityManager::class.java) ?: return null
+    val manager = networkManager(app) ?: return null
     val state = MapConnectivity<Network>(scope, onNetworkChange, show = show)
     val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) = state.available(network)
@@ -131,13 +166,10 @@ internal fun monitorMapConnectivity(
 
         override fun onLost(network: Network) = state.lost(network)
     }
-    try {
+    val registered = state.register {
         manager.registerDefaultNetworkCallback(callback, Handler(Looper.getMainLooper()))
-    } catch (_: RuntimeException) {
-        // A missing permission or exhausted callback quota must not prevent rendering.
-        state.close()
-        return null
     }
+    if (!registered) return null
     // A disconnected device need not receive any initial callback.
     try {
         if (manager.activeNetwork == null) state.initiallyOffline()

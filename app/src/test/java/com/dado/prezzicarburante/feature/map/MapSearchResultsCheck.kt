@@ -526,6 +526,11 @@ object MapSearchResultsCheck {
 
     private fun checkManualReload() {
         check(canReloadMap(loading = false, incomplete = true, validated = true, reloading = false))
+        // An unavailable callback allows an explicit network check, never a concurrent reload.
+        check(canReloadMap(false, true, null, false))
+        check(!canReloadMap(false, true, null, true))
+        check(!canReloadMap(false, false, null, false))
+        check(!canReloadMap(true, true, null, false))
         check(!canReloadMap(true, true, true, false))
         check(!canReloadMap(false, false, true, false))
         check(!canReloadMap(false, true, false, false))

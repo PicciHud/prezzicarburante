@@ -15,6 +15,7 @@ import com.dado.prezzicarburante.data.map.MapRenderCalls
 import com.dado.prezzicarburante.data.map.MapRequests
 import com.dado.prezzicarburante.data.map.MapStyle
 import com.dado.prezzicarburante.data.map.fileName
+import com.dado.prezzicarburante.data.map.mapNetworkSnapshot
 import com.dado.prezzicarburante.data.map.monitorMapConnectivity
 import com.dado.prezzicarburante.data.map.openMapSession
 import com.dado.prezzicarburante.data.map.renderMapStyle
@@ -62,8 +63,10 @@ internal class MapPreview(
 
     var reloading by mutableStateOf(false)
         private set
-    private var validated by mutableStateOf(false)
-    val canReload get() = canReloadMap(loading, incompleteTiles, validated, reloading)
+    // null means there is no callback. A tap must then validate the active network.
+    private var validated by mutableStateOf<Boolean?>(false)
+    val canReload get() = canReloadMap(loading, incompleteTiles, validated, reloading) &&
+        (validated == null || networkWarning == null)
     private var savedCamera: CameraPosition? = null
     private var attempt: MapRenderAttempt? = null
     private var tileObserver: MapTileObserver? = null
@@ -202,7 +205,11 @@ internal class MapPreview(
         val data = content ?: return
         val overlay = prices ?: return
         val frame = overlay.parent as? FrameLayout ?: return
-        if (!canReload || networkWarning != null) return
+        if (!canReload) return
+        if (validated == null) {
+            networkWarning = mapNetworkSnapshot(app)
+        }
+        if (networkWarning != null) return
         val camera = try {
             overlay.cameraPosition() ?: savedCamera ?: return
         } catch (_: RuntimeException) {
@@ -268,6 +275,7 @@ internal class MapPreview(
             calls = requests
             MapRequests.install(requests)
             if (connectivity == null) {
+                validated = false
                 connectivity = monitorMapConnectivity(
                     app, scope,
                     onNetworkChange = { state ->
@@ -276,6 +284,7 @@ internal class MapPreview(
                     },
                     show = { networkWarning = it },
                 )
+                if (connectivity == null) validated = null
             }
             val map = MapView(frame.context, options)
             map.isSaveFromParentEnabled = false
@@ -327,7 +336,10 @@ internal class MapPreview(
                         tileObserver = MapTileObserver(map, ready, data.session.source) { incomplete ->
                             if (attempt === current) {
                                 current.incomplete = incomplete
-                                if (savedCamera == null) incompleteTiles = incomplete
+                                if (savedCamera == null) {
+                                    incompleteTiles = incomplete
+                                    if (!incomplete && validated == null) networkWarning = null
+                                }
                             }
                         }
                         ready.setStyle(Style.Builder().fromJson(data.json))

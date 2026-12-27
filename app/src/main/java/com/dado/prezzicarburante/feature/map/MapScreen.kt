@@ -423,7 +423,7 @@ private fun MapSummary(
                             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                             color = Color.White, style = MaterialTheme.typography.bodyMedium,
                         )
-                        if (networkWarning == null && (canReload || reloading)) {
+                        if (canReload || (networkWarning == null && reloading)) {
                             OutlinedButton(
                                 onClick = onReload,
                                 enabled = canReload,

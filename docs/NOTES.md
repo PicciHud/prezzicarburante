@@ -3,7 +3,7 @@
 ## Current work and next steps
 
 - **Published version.** [1.1.2](RELEASE-1.1.2.md) includes F-005. The public APK passed [independent verification](RELEASE-1.1.2.md#public-apk). The owner reported successful installation through Obtainium.
-- **Current work.** [Audit items](AUDIT-BACKLOG.md) 02, 06 and 07 are approved. Item 02 awaits owner build and device checks. Next, handle unavailable network monitoring and enforce increasing release codes.
+- **Current work.** [Audit items](AUDIT-BACKLOG.md) 02, 06 and 07 are approved. Items 02 and 06 await owner build and device checks. Next, enforce increasing release codes.
 - **MapLibre.** Apply the [standing M-013 decision](DATA_SOURCES.md#native-security-review) during each release review. No new release or feature work is approved.
 
 ## Build configuration

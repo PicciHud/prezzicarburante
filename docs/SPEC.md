@@ -65,6 +65,8 @@ The Liberty basemap stays light in both themes. Keep compact credits visible. Di
 
 Startup failure offers **Riprova** or return to List. During use, a red network warning takes priority over incomplete tiles. Once connectivity is validated, allow automatic recovery. **Ricarica mappa** retries unresolved tiles while preserving results, camera, selected card and original target.
 
+If network monitoring is unavailable, tapping **Ricarica mappa** checks the current connection. If Android cannot confirm Internet access, the map stays open and you can retry.
+
 Backgrounding can stop the native session. Returning during the same visit restores camera, selection and open detail from RAM. An interrupted detail request stays cancelled. Leaving the tab, replacing results, losing consent or recreating the Activity ends the visit.
 
 ## Settings
