@@ -4,8 +4,8 @@ import android.content.res.AssetManager
 import java.io.InputStream
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.math.sqrt
 
+internal const val NEARBY_EARTH_RADIUS_KM = 6371.0
 internal val nearbyRadiiKm = setOf(5, 10, 15, 20, 50)
 
 /** Administrative scope of a fuel search. A null province selects the whole region. */
@@ -162,11 +162,8 @@ private class SearchDisk(val latitude: Double, val longitude: Double, radius: Do
     private val sinLat = sin(Math.toRadians(latitude))
     private val cosLat = cos(Math.toRadians(latitude))
 
-    // Project WGS84 surface points onto the local east/north tangent plane.
-    private val eccentricitySquared = 6.6943799901413165e-3
-    private val originNormal = normalRadius(sinLat)
-
-    private fun normalRadius(s: Double) = 6378137.0 / sqrt(1.0 - eccentricitySquared * s * s)
+    // On the station filter's sphere, projected distance R sin(angle) never exceeds arc length.
+    private val earthMetres = NEARBY_EARTH_RADIUS_KM * 1000.0
 
     fun overlaps(province: Province): Boolean {
         if (province.east < longitude - longitudeSpan || province.west > longitude + longitudeSpan ||
@@ -181,12 +178,9 @@ private class SearchDisk(val latitude: Double, val longitude: Double, radius: Do
             for (i in ring.indices step 2) {
                 val deltaLon = Math.toRadians(ring[i] / 1e6 - longitude)
                 val lat = Math.toRadians(ring[i + 1] / 1e6)
-                val s = sin(lat)
-                val normal = normalRadius(s)
-                val horizontal = normal * cos(lat)
+                val horizontal = earthMetres * cos(lat)
                 val x = horizontal * sin(deltaLon)
-                val y = cosLat * (1.0 - eccentricitySquared) * (normal * s - originNormal * sinLat) -
-                    sinLat * (horizontal * cos(deltaLon) - originNormal * cosLat)
+                val y = cosLat * earthMetres * sin(lat) - sinLat * horizontal * cos(deltaLon)
                 if (i > 0) {
                     if (touchesSegment(previousX, previousY, x, y)) return true
                     if ((previousY > 0) != (y > 0)) {

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixes
+
+- Audit 02, 06 — Keep map consent removal available after storage failures and allow a manual reload when network monitoring is unavailable.
+
 ### Performance
 
 - Audit 03, 04, 05, 08 — Prepare nearby sort orders off the main thread, index map stations, reuse fill-up estimates and limit price label placement to visible markers.
