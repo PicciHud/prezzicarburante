@@ -2,8 +2,7 @@
 
 ## Current work and next steps
 
-- **Published version.** [1.1.2](RELEASE-1.1.2.md) includes F-005. The public APK passed [independent verification](RELEASE-1.1.2.md#public-apk). The owner reported successful installation through Obtainium.
-- **Current work.** The 1.1.3 candidate includes [audit items 01–10](AUDIT-BACKLOG.md). Run build, lint, variant, permission and debug device checks before merging. Before tagging the reviewed merge, complete the [release gates](#release-gates) and signed candidate checks. Hosted release order checks remain unverified.
+- **Published version.** [1.1.3](RELEASE-1.1.3.md) includes all ten [audit items](AUDIT-BACKLOG.md). The public APK passed [independent verification](RELEASE-1.1.3.md#public-apk). The owner reported successful installation through Obtainium.
 - **MapLibre.** Apply the [standing M-013 decision](DATA_SOURCES.md#native-security-review) during each release review. Publication requires explicit owner approval.
 
 ## Build configuration
@@ -18,7 +17,7 @@ Follow the [SDK setup](../README.md#run-locally). Run shell commands from the re
 
 ## Application IDs and versioning
 
-These values describe the 1.1.3 candidate. Keep the namespace and Kotlin packages at `com.dado.prezzicarburante` for both variants.
+These values describe the 1.1.3 release. Keep the namespace and Kotlin packages at `com.dado.prezzicarburante` for both variants.
 
 | Variant | Application ID | Version name | Version code |
 | --- | --- | --- | --- |
@@ -26,7 +25,7 @@ These values describe the 1.1.3 candidate. Keep the namespace and Kotlin package
 | Debug | `com.dado.prezzicarburante.debug` | `1.1.3-debug` | `1001003` |
 
 - Define major, minor and patch once. Derive `versionName` as `X.Y.Z` and calculate `versionCode = X * 1_000_000 + Y * 1_000 + Z` automatically. Keep minor and patch in 0–999. Check the result using wide integer arithmetic before converting to a positive Android integer. Each published release must exceed the previous code.
-- For example, `1.0.3` yields `1000003`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The published pair is `v1.1.2` and `PrezziCarburante-1.1.2.apk`.
+- For example, `1.0.3` yields `1000003`, `1.1.0` yields `1001000` and `2.0.0` yields `2000000`. Use the release name for tag `vX.Y.Z` and asset `PrezziCarburante-X.Y.Z.apk`. The published pair is `v1.1.3` and `PrezziCarburante-1.1.3.apk`.
 - Apply `applicationIdSuffix` of `.debug` and `versionNameSuffix` of `-debug` only to debug. The new debug installation will have independent data, permissions and map consent. An existing debug installation with the original ID will retain that ID and may block installation of a differently signed release.
 - Update the [instrumentation target](../app/src/androidTest/AndroidManifest.xml) and [device helper](../tools/check_map_device.py) together. Resolve the debug app and test APK IDs separately from the unchanged runner class name. Check the process filter and storage target. Preserve Room schema paths.
 

@@ -33,18 +33,18 @@ The release uses `com.dado.prezzicarburante`. The [debug variant](docs/NOTES.md#
 e1af4aeb4c80bbecfa5ab5346f00060390a0009575887238e2b32df35c7b1bff
 ```
 
-In the download directory, run the command for your system. Replace `PrezziCarburante-1.1.2.apk` in the examples below with the name of the APK you downloaded.
+In the download directory, run the command for your system. Replace `PrezziCarburante-1.1.3.apk` in the examples below with the name of the APK you downloaded.
 
 | System | Command |
 | --- | --- |
-| Linux | `sha256sum PrezziCarburante-1.1.2.apk` |
-| macOS | `shasum -a 256 PrezziCarburante-1.1.2.apk` |
-| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\PrezziCarburante-1.1.2.apk` |
+| Linux | `sha256sum PrezziCarburante-1.1.3.apk` |
+| macOS | `shasum -a 256 PrezziCarburante-1.1.3.apk` |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\PrezziCarburante-1.1.3.apk` |
 
 Compare the file checksum with the SHA-256 in the release notes for that version. To verify the signer, add Android SDK Build Tools to your PATH and run the following command.
 
 ```sh
-apksigner verify --verbose --print-certs PrezziCarburante-1.1.2.apk
+apksigner verify --verbose --print-certs PrezziCarburante-1.1.3.apk
 ```
 
 Check that verification succeeds and there is exactly one signer. Compare the `certificate SHA-256 digest` for that signer (the prefix varies by Build Tools version) with the certificate fingerprint above, ignoring case and colons. Do not install the APK if either check fails or a reference value is missing.
@@ -65,7 +65,7 @@ Open **Prezzi Carburante Debug** from the launcher. New searches require Interne
 ## Documentation
 
 - [Changelog](CHANGELOG.md)
-- [1.1.2 release verification](docs/RELEASE-1.1.2.md)
+- [1.1.3 release verification](docs/RELEASE-1.1.3.md)
 - [Roadmap and open issues](ROADMAP.md)
 - [Search, station details, map and settings](docs/SPEC.md)
 - [Architecture, data contracts, asset generation and credits](docs/DATA_SOURCES.md)
