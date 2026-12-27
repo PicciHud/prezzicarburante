@@ -35,6 +35,7 @@ import com.dado.prezzicarburante.feature.search.MunicipalitySearchViewModel
 import com.dado.prezzicarburante.feature.search.NearbySearchViewModel
 import com.dado.prezzicarburante.feature.search.StationDetailDialog
 import com.dado.prezzicarburante.feature.search.StationDetailState
+import com.dado.prezzicarburante.feature.search.activeMinimum
 
 internal fun InitializerViewModelFactoryBuilder.addMapModel(app: Context) {
     initializer { MapNoticeViewModel(MapNoticeRepository(SettingsDataStore.open(app))) }
@@ -69,7 +70,7 @@ internal fun createMapTab(models: ViewModelProvider): MapTab? {
                 }
             }
         },
-        screen = { stationId, onExit ->
+        screen = { stationId, fillUpTenths, onExit ->
             val decision by notice.state.collectAsState()
             val townForm by search.state.collectAsState()
             val nearbyForm by nearby.state.collectAsState()
@@ -81,6 +82,7 @@ internal fun createMapTab(models: ViewModelProvider): MapTab? {
                 if (state == null || scale == null) null else ({ onClose ->
                     StationDetailDialog(
                         state, onClose, search::loadStationDetail, search::toggleStationOffers,
+                        fillUpTenths, remember(townForm, nearbyForm) { activeMinimum(townForm, nearbyForm) },
                         mapAction = { _, _ -> },
                         priceChip = { price ->
                             val style = scale.style(price)

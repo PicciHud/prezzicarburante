@@ -27,6 +27,12 @@ Open the nearby form to choose fuel, service and radius. Manual municipality fue
 - Each card shows all matching offers with service mode, a local logo or pump, and the station communication time when available. Prices use three decimal places in €/l, or €/kg for methane. Missing prices remain unknown. A star identifies every offer tied for the lowest displayed price. Reported prices can change.
 - **Ultima ricerca** shows the original acquisition time of the last complete search, including an empty search. Offline restoration requires readable settings. A save error leaves current results visible with a warning. See the [replacement and fallback rules](DATA_SOURCES.md#persistence).
 
+### Fill-up estimates
+
+Set **Litri per il pieno** to see a cost estimate for each priced petrol, diesel or LPG offer in either list and in the search offers of the station detail. Estimates also work offline. Methane is priced per kilogram and is excluded. A rounded background highlights each estimated total in bold. Map markers still show unit prices.
+
+From List or Map, the detail compares the estimate with the cheapest matching offer in the entire current list, including stations without a marker. A bold plus-prefixed amount shows any extra cost. **Simula un rifornimento** sits below the search offers and above the full detail action. It works even without a saved quantity. Both the saved quantity and the simulation use a bottom sheet. Dismissing the simulation editor returns to the detail without applying edits. **Modifica simulazione** lets you change or end it. Closing the detail discards the simulation. The list and saved quantity stay unchanged.
+
 ## Station detail
 
 Tap a station to open its local offers. Only **Carica dettaglio completo** or **Riprova** sends the station ID to MIMIT. Keep the disclosure beside the request. The expanded sheet keeps its header and close control visible while scrolling through returned fuels and validity dates. **Riduci** and **Mostra tutti i carburanti** reuse the response until dismissal.
@@ -64,7 +70,8 @@ Backgrounding can stop the native session. Returning during the same visit resto
 ## Settings
 
 - **Aspetto** applies system, light or dark theme immediately. Device colours are independent and fall back to the green palette when unavailable.
-- **Preferenze di ricerca** controls the default municipality, fuel, service for the selected fuel group and nearby radius. Changing a saved search preference clears both forms, current results and offline history. Appearance, notice changes, unchanged values and failed writes preserve searches.
+- **Preferenze di ricerca** controls the default municipality, fuel, service for the selected fuel group and nearby radius. Changing one of those defaults clears both forms, current results and offline history. Appearance, notice changes, unchanged values and failed writes preserve searches.
+- **Litri per il pieno** is optional. Enter 0.1–999.9 litres with a comma or point and at most one decimal place. **Salva** and **Rimuovi** update estimates without clearing either search. **Annulla** leaves the value unchanged.
 - **Comune predefinito** offers offline suggestions with province and region. Selecting a municipality saves it immediately. With the input empty, choose **Nessuno** to clear it. Typing and dismissing the picker leave the preference unchanged. A missing municipality remains removable. No selection starts a search.
 - **Informazioni → Versione app** displays the installed version name or **In sviluppo** when unavailable. See the [configured variant values](NOTES.md#application-ids-and-versioning).
 - **Informazioni** provides offline search privacy, data source and logo credits, plus external licence and source links. It also includes map information, attribution and twelve offline documents. Open **Attribuzioni della mappa → Licenze**. The index stays visible while a document loads. The same dialog then shows the document. **Indice** or Back returns to the previous index position. **Chiudi** closes the dialog. Only explicit taps open external links.

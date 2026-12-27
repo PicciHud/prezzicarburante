@@ -30,7 +30,9 @@ import com.dado.prezzicarburante.data.nearby.nearbyRadiiKm
 import com.dado.prezzicarburante.data.settings.PreferredFuel
 import com.dado.prezzicarburante.data.settings.PreferredServiceMode
 import com.dado.prezzicarburante.data.settings.ThemePreference
+import com.dado.prezzicarburante.feature.search.FillUpDialog
 import com.dado.prezzicarburante.feature.search.SearchFuel
+import com.dado.prezzicarburante.feature.search.litresText
 import com.dado.prezzicarburante.ui.SelectionSheet
 import kotlinx.coroutines.delay
 
@@ -120,9 +122,9 @@ internal fun SettingsScreen(
                                 })
                             },
                             if (lpg) viewModel::changeLpgMode else viewModel::changeMode,
-                            last = true,
                         )
                     }
+                    FillUpPreference(settings.fillUpTenths, SettingsField.FillUp in state.writeErrors, viewModel::changeFillUp)
                 }
                 AutosaveNotice(resetting = state.status == SettingsStatus.Resetting)
             }
@@ -134,6 +136,34 @@ internal fun SettingsScreen(
             )
             AboutContent(mapInformation)
         }
+    }
+}
+
+@Composable
+private fun FillUpPreference(amount: Int?, writeError: Boolean, onChange: (Int?) -> Unit) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    SettingsRow(
+        R.string.fill_up_title, R.drawable.ic_search_fuel,
+        modifier = Modifier.clickable(role = Role.Button) { editing = true },
+        value = amount?.let { stringResource(R.string.fill_up_value, litresText(it)) }
+            ?: stringResource(R.string.fill_up_unset),
+        last = true,
+        trailing = { SettingsChevron(editing) },
+    ) {
+        Column(Modifier.padding(start = 60.dp, end = 16.dp, bottom = 14.dp)) {
+            Text(
+                stringResource(R.string.fill_up_exclusion), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (writeError) SettingsError(R.string.settings_write_error)
+        }
+    }
+    if (editing) {
+        FillUpDialog(
+            amount, temporary = false, onDismiss = { editing = false },
+            onConfirm = { editing = false; onChange(it) },
+            onRemove = if (amount == null) null else ({ editing = false; onChange(null) }),
+        )
     }
 }
 

@@ -61,7 +61,10 @@ internal object SettingsRepositoryCheck {
                 repository.acknowledgeSearchReset()
                 check(repository.setMode(saved.mode) == SettingsWrite.Saved)
                 repository.expect(saved, pending = true)
+                check(repository.setFillUpTenths(450) == SettingsWrite.Saved)
+                repository.expect(saved.copy(fillUpTenths = 450), pending = true)
                 repository.acknowledgeSearchReset()
+                check(repository.setFillUpTenths(null) == SettingsWrite.Saved)
                 check(store.data.first().asMap().size == 4)
                 val notice = MapNoticeRepository(store)
                 withContext(Dispatchers.Main) {
@@ -78,9 +81,19 @@ internal object SettingsRepositoryCheck {
                 check(store.data.first().asMap().size == 5)
                 check(store.data.first()[originalMapKey] == true)
                 repository.expect(saved)
+                check(repository.setFillUpTenths(455) == SettingsWrite.Saved)
             }
             withStore(file) { store ->
                 val repository = SettingsRepository(store)
+                repository.expect(saved.copy(fillUpTenths = 455))
+                for (amount in listOf(0, 10000)) {
+                    check(runCatching { repository.setFillUpTenths(amount) }.exceptionOrNull() is IllegalArgumentException)
+                }
+                check(SettingsRepository(failingWrites(store)).setFillUpTenths(null) == SettingsWrite.WriteError)
+                repository.expect(saved.copy(fillUpTenths = 455))
+                store.edit { it[intPreferencesKey("fill_up_tenths")] = -1 }
+                repository.expect(saved)
+                check(repository.setFillUpTenths(null) == SettingsWrite.Saved)
                 repository.expect(saved)
                 val notice = MapNoticeRepository(store)
                 check(notice.remembered())

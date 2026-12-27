@@ -10,7 +10,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -26,7 +30,9 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.dado.prezzicarburante.R
@@ -44,6 +50,8 @@ internal fun StationDetailDialog(
     onClose: () -> Unit,
     onLoad: (StationDetailState) -> Unit,
     onToggle: (StationDetailState.Ready) -> Unit,
+    fillUpTenths: Int?,
+    minimum: Long?,
     mapAction: @Composable (Long, Modifier) -> Unit,
     priceChip: ((Long?) -> DetailPriceChip)? = null,
 ) {
@@ -51,6 +59,18 @@ internal fun StationDetailDialog(
     val searchStation = (state as? StationDetailState.Ready)?.searchStation ?: station
     val expanded = state is StationDetailState.Ready && state.expanded
     val compactScroll = rememberScrollState()
+    val expandedScroll = if (expanded) rememberScrollState() else null
+    var simulation by rememberSaveable(station.id) { mutableStateOf<Int?>(null) }
+    var editing by rememberSaveable(station.id) { mutableStateOf(false) }
+    val amount = simulation ?: fillUpTenths
+    if (editing) {
+        FillUpDialog(
+            amount, temporary = true, onDismiss = { editing = false },
+            onConfirm = { simulation = it; editing = false },
+            onRemove = if (simulation == null) null else ({ simulation = null; editing = false }),
+        )
+        return
+    }
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
     ModalBottomSheet(
@@ -79,8 +99,8 @@ internal fun StationDetailDialog(
                     Icon(painterResource(R.drawable.ic_settings_close), stringResource(R.string.detail_close))
                 }
             }
-            val body = if (expanded) {
-                Modifier.verticalScroll(rememberScrollState(), overscrollEffect = null)
+            val body = if (expandedScroll != null) {
+                Modifier.verticalScroll(expandedScroll, overscrollEffect = null)
             } else {
                 Modifier
             }
@@ -93,7 +113,18 @@ internal fun StationDetailDialog(
                 address?.takeIf { it.isNotBlank() }?.let {
                     Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
                 }
-                SearchOffers(searchStation, priceChip)
+                SearchOffers(searchStation, priceChip, amount, minimum)
+                if (searchStation.fuels.any { it.supportsFillUp }) {
+                    FilledTonalButton(
+                        onClick = { editing = true },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            stringResource(if (simulation == null) R.string.fill_up_simulate else R.string.fill_up_edit),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
                 if (state is StationDetailState.Ready) {
                     FullOffers(state) {
                         onToggle(state)
@@ -109,7 +140,12 @@ internal fun StationDetailDialog(
 }
 
 @Composable
-private fun SearchOffers(station: OspzStation, priceChip: ((Long?) -> DetailPriceChip)?) {
+private fun SearchOffers(
+    station: OspzStation,
+    priceChip: ((Long?) -> DetailPriceChip)?,
+    amount: Int?,
+    minimum: Long?,
+) {
     val colors = MaterialTheme.colorScheme
     val content = if (priceChip == null) colors.onPrimaryContainer else colors.onSurface
     val source = stringResource(R.string.detail_search_offers)
@@ -129,12 +165,48 @@ private fun SearchOffers(station: OspzStation, priceChip: ((Long?) -> DetailPric
                 ) {
                     Text(offerLabel(offer), style = MaterialTheme.typography.titleMedium)
                     SearchPrice(offer, priceChip?.invoke(offer.price?.value))
+                    if (amount != null) FillUpEstimate(offer, amount, minimum)
                 }
             }
             val communication = station.insertDate?.let {
                 stringResource(R.string.detail_communication, stationDateFormat.format(it))
             } ?: stringResource(R.string.station_communication_missing)
             Text(communication, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+internal fun FillUpEstimate(offer: OspzFuelPrice, tenths: Int, minimum: Long? = null) {
+    val estimate = offer.fillUpCost(tenths, minimum) ?: return
+    val ink = LocalContentColor.current
+    FlowRow(
+        Modifier.padding(vertical = 4.dp).semantics(mergeDescendants = true) { },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.fill_up_total, litresText(tenths)), style = MaterialTheme.typography.bodyMedium)
+        Surface(shape = MaterialTheme.shapes.small, color = ink.copy(alpha = 0.09f), contentColor = ink) {
+            Text(
+                stringResource(R.string.fill_up_amount, estimate.total),
+                Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+    when {
+        estimate.isMinimum -> Text(stringResource(R.string.fill_up_minimum), style = MaterialTheme.typography.bodySmall)
+        estimate.extra != null -> {
+            val extra = stringResource(R.string.fill_up_extra, estimate.extra)
+            val comparison = stringResource(R.string.fill_up_comparison)
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(extra) }
+                    append(' ')
+                    append(comparison)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }

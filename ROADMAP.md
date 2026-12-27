@@ -12,7 +12,6 @@ Each section lists items in order of increasing estimated complexity. Priority a
 
 | ID | Feature | Scope | Complexity | Priority | Status |
 | --- | --- | --- | --- | --- | --- |
-| F-005 | Fill-up cost | Let users set the number of litres in Settings and compare estimated totals and savings by station. Handle fuels priced per kilogram separately. | Low | TBD | Proposed |
 | F-018 | Favourite stations | Let users save and remove stations locally and find them quickly in search results. | Low | TBD | Proposed |
 | F-008 | Guided first launch | Walk users through search options, initial preferences and privacy. Explain permissions in context and request location only when the user starts a nearby search. Keep map consent separate. | Medium | TBD | Proposed |
 | F-010 | Friuli Venezia Giulia fuel card | Show the reported price, estimated discounted price and savings for eligible cardholders. Verify current regional rules and eligibility criteria before implementation. | Medium | TBD | Proposed |

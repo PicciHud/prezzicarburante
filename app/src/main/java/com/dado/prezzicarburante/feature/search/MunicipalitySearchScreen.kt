@@ -54,6 +54,7 @@ internal fun MunicipalitySearchScreen(
     viewModel: MunicipalitySearchViewModel,
     nearby: NearbySearchViewModel,
     onNearby: () -> Unit,
+    fillUpTenths: Int?,
     selection: MapListSelection?,
     clearSelection: () -> Unit,
     mapAction: @Composable (Long, Modifier) -> Unit,
@@ -70,9 +71,11 @@ internal fun MunicipalitySearchScreen(
     }
     val detail by viewModel.detail.collectAsState()
     val nearbyForm by nearby.state.collectAsState()
+    val minimum = remember(form.stations, nearbyForm.stations, nearbyForm.status) { activeMinimum(form, nearbyForm) }
     detail?.let {
         StationDetailDialog(
-            it, viewModel::closeStation, viewModel::loadStationDetail, viewModel::toggleStationOffers, mapAction,
+            it, viewModel::closeStation, viewModel::loadStationDetail, viewModel::toggleStationOffers,
+            fillUpTenths, minimum, mapAction,
         )
     }
     val formState = rememberLazyListState()
@@ -86,7 +89,7 @@ internal fun MunicipalitySearchScreen(
     }
     if (nearbyForm.status != NearbyStatus.Hidden) {
         NearbySearchScreen(
-            nearbyForm, nearby, handleBack = detail == null, clearSelection = clearSelection,
+            nearbyForm, nearby, fillUpTenths, minimum, handleBack = detail == null, clearSelection = clearSelection,
             onSearch = {
                 clearSelection()
                 onNearby()
@@ -116,7 +119,6 @@ internal fun MunicipalitySearchScreen(
     }
     if (stations != null && showingResults) {
         if (selectedIndex != null) LaunchedEffect(selection) { view = MunicipalityView.Results }
-        val minimum = remember(stations) { minimumOfferPrice(stations.asSequence()) }
         SearchResultsList(selection, selectedIndex, stations.size) {
             item {
                 SearchResultsHeader(form.town, municipalityHint(form), stations.size, form.fuel, form.mode) {
@@ -139,7 +141,7 @@ internal fun MunicipalitySearchScreen(
                 itemsIndexed(stations) { index, station ->
                     val label = if (index == selectedIndex) selection?.label else null
                     StationCard(
-                        station, form.fuel, form.mode, minimum,
+                        station, form.fuel, form.mode, minimum, fillUpTenths,
                         first = index == 0, last = index == stations.lastIndex, selectionLabel = label,
                     ) { openStation(station) }
                 }

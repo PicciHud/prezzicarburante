@@ -5,6 +5,7 @@ import com.dado.prezzicarburante.data.mimit.OspzFuelPrice
 import com.dado.prezzicarburante.data.mimit.OspzJsonReader
 import com.dado.prezzicarburante.data.mimit.OspzStation
 import com.dado.prezzicarburante.data.mimit.StationCoordinates
+import com.dado.prezzicarburante.data.mimit.PriceInThousandths
 import java.io.File
 
 // Independent expected IDs from the 10 December province/region comparison in DATA_SOURCES.md.
@@ -28,7 +29,25 @@ internal fun filterNearbyStations(
     return filter.results(fuel, mode)
 }
 
+private fun checkFillUpCosts() {
+    check(parseFillUpTenths("45") == 450 && litresText(450) == "45,0")
+    check(parseFillUpTenths("45,5") == 455 && parseFillUpTenths("45.5") == 455)
+    check(parseFillUpTenths("0,1") == 1 && parseFillUpTenths("999.9") == 9999)
+    for (input in listOf("", "0", "0,0", "-1", "1,23", "1000", "1.", "1e2", "1,2.3")) {
+        check(parseFillUpTenths(input) == null)
+    }
+    val price = PriceInThousandths.fromEuros("1.699".toBigDecimal())
+    val offer = OspzFuelPrice(1, "Petrol", true, price, null, null)
+    check(offer.fillUpCost(450, 1699) == FillUpCost("76,46", null, true))
+    check(offer.copy(fuelId = 2).fillUpCost(450, 1669) == FillUpCost("76,46", "1,35", false))
+    check(offer.copy(fuelId = 4).fillUpCost(1, 1698) == FillUpCost("0,17", null, false))
+    check(offer.fillUpCost(455)?.total == "77,30")
+    check(offer.fillUpCost(null) == null && offer.copy(price = null).fillUpCost(450) == null)
+    check(offer.copy(fuelId = 3).fillUpCost(450) == null && offer.copy(fuelId = 99).fillUpCost(450) == null)
+}
+
 fun main(args: Array<String>) {
+    checkFillUpCosts()
     val directory = File(args.single())
     val expectedByProvince = mapOf("MI" to areseMilanIds, "MB" to emptySet<Long>(), "VA" to areseVareseIds)
     val provinces = expectedByProvince.keys.associateWith { province ->

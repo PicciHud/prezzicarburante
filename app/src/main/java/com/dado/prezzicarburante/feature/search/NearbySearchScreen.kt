@@ -19,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -33,6 +32,8 @@ import com.dado.prezzicarburante.data.nearby.nearbyRadiiKm
 internal fun NearbySearchScreen(
     form: NearbyForm,
     viewModel: NearbySearchViewModel,
+    fillUpTenths: Int?,
+    minimum: Long?,
     handleBack: Boolean,
     clearSelection: () -> Unit,
     onSearch: () -> Unit,
@@ -67,7 +68,6 @@ internal fun NearbySearchScreen(
     }
     if (stations != null && (!editing || selectedIndex != null)) {
         if (selectedIndex != null) LaunchedEffect(selection) { editing = false }
-        val minimum = remember(stations) { minimumOfferPrice(stations.asSequence().map { it.station }) }
         SearchResultsList(selection, selectedIndex, stations.size) {
             item {
                 SearchResultsHeader(
@@ -105,7 +105,7 @@ internal fun NearbySearchScreen(
             itemsIndexed(stations, key = { _, row -> row.station.id }) { index, row ->
                 val label = if (index == selectedIndex) selection?.label else null
                 StationCard(
-                    row.station, form.fuel, form.mode, minimum,
+                    row.station, form.fuel, form.mode, minimum, fillUpTenths,
                     first = index == 0, last = index == stations.lastIndex,
                     distanceKm = row.distanceKm, selectionLabel = label,
                 ) { openStation(row.station) }

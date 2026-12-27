@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
             ) { deviceColorsAvailable ->
                 SystemBarAppearance()
                 if (searchReady) {
-                    AppNavigation(search, nearby, ::startNearby, map, state.resetPending) {
+                    AppNavigation(search, nearby, ::startNearby, map, state.resetPending, state.settings?.fillUpTenths) {
                         SettingsScreen(state, settings, deviceColorsAvailable, map?.information)
                     }
                 } else {

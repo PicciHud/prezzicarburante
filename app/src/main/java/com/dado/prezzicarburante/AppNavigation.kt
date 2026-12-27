@@ -44,7 +44,7 @@ internal class MapTab(
     val municipalityCentre: (MunicipalityBoundary) -> StationCoordinates?,
     val selectedStation: () -> MapListSelection?,
     val detailAction: @Composable (stationId: Long, modifier: Modifier, onShow: () -> Unit) -> Unit,
-    val screen: @Composable (stationId: Long?, onExit: () -> Unit) -> Unit,
+    val screen: @Composable (stationId: Long?, fillUpTenths: Int?, onExit: () -> Unit) -> Unit,
     val information: @Composable () -> Unit,
 )
 
@@ -69,6 +69,7 @@ internal fun AppNavigation(
     onNearby: () -> Unit,
     map: MapTab?,
     resetting: Boolean,
+    fillUpTenths: Int?,
     settingsContent: @Composable () -> Unit,
 ) {
     var destinationSection by rememberSaveable { mutableStateOf(AppSection.List) }
@@ -137,14 +138,14 @@ internal fun AppNavigation(
             sections.SaveableStateProvider(section.name) {
                 when (section) {
                     AppSection.List -> MunicipalitySearchScreen(
-                        search, nearby, onNearby, listSelection, clearSelection = { listSelection = null },
+                        search, nearby, onNearby, fillUpTenths, listSelection, clearSelection = { listSelection = null },
                     ) { id, modifier ->
                         map?.detailAction?.invoke(id, modifier) {
                             search.closeStation()
                             navigate(AppSection.Map, id)
                         }
                     }
-                    AppSection.Map -> map?.screen?.invoke(requestedStationId) {
+                    AppSection.Map -> map?.screen?.invoke(requestedStationId, fillUpTenths) {
                         navigate(AppSection.List)
                     }
                     AppSection.Settings -> settingsContent()
